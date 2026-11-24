@@ -40,6 +40,15 @@ export function useTheme(): Theme {
   return useColorScheme() === 'dark' ? dark : light;
 }
 
+// react-native-web adds `hovered` to Pressable's state; Android never sets it, so there it's press only.
+type PressState = { pressed: boolean; hovered?: boolean };
+
+// Press and web-hover feedback for a row or button: a translucent tint over whatever it sits on.
+// Icon-only buttons dim with opacity.pressed instead.
+export function pressTint(t: Theme, { pressed, hovered }: PressState): string | undefined {
+  return pressed ? t.colors.pressed : hovered ? t.colors.hover : undefined;
+}
+
 // false until the system answers, so the first frame may animate; with reduce motion on, show end states.
 export function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);

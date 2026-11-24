@@ -15,6 +15,7 @@ import {
   latestDate,
   leagueGroups,
   pageId,
+  rowCaption,
   rowLabel,
   rowNote,
   rowText,
@@ -326,6 +327,25 @@ describe('rowNote', () => {
     ['upcoming in a FINAL game', upcomingRow, 'FINAL', 'Waiting for stats'],
   ])('%s', (_label, row, status, note) => {
     expect(rowNote(row, status)).toBe(note);
+  });
+});
+
+describe('rowCaption', () => {
+  it.each<[string, PlayerRow, GameStatus, string | null]>([
+    // A line's tiles say enough; its stripe marks the side.
+    ['a line', skaterRow, 'FINAL', null],
+    ['upcoming in a SCHEDULED game', upcomingRow, 'SCHEDULED', 'for PIT'],
+    ['upcoming in a LIVE game', upcomingRow, 'LIVE', 'for PIT · In progress'],
+    ['upcoming in a FINAL game', upcomingRow, 'FINAL', 'for PIT · Waiting for stats'],
+    [
+      "a coach's decision DNP",
+      dnpRow("COACH'S DECISION"),
+      'FINAL',
+      "for PIT · DNP — Coach's decision",
+    ],
+    ['not in lineup', notInLineupRow, 'FINAL', 'for PIT · Not in lineup'],
+  ])('%s', (_label, row, status, caption) => {
+    expect(rowCaption(row, status, 'PIT')).toBe(caption);
   });
 });
 

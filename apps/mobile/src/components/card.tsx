@@ -14,7 +14,12 @@ export function SectionHeading({ title, aside }: { title: string; aside?: string
         paddingHorizontal: t.space.xs,
       }}
     >
-      <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.heading }}>
+      <Text
+        accessibilityRole="header"
+        // A section under the screen's h1 title; aria-level isn't in RN's types, Android ignores it.
+        {...{ 'aria-level': 2 }}
+        style={{ color: t.colors.text, ...t.type.heading }}
+      >
         {title}
       </Text>
       {aside ? <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{aside}</Text> : null}

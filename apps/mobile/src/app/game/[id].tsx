@@ -63,8 +63,14 @@ export default function GamePage() {
     );
     body = (
       <ScrollView>
-        <View style={[t.column, { padding: t.space.md, gap: t.space.md }]}>
-          <View style={box}>
+        <View style={[t.column, { padding: t.layout.gutter, gap: t.space.md }]}>
+          {/* The plate is the page's h1 (the header draws none), read as one line. */}
+          <View
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={`${g.league}, ${scoreText(g)}, ${statusLabel(g)}, ${gameWhen(g)}`}
+            style={box}
+          >
             <Plate
               away={g.away}
               home={g.home}
@@ -112,7 +118,7 @@ export default function GamePage() {
   } else if (id === null || (q.error instanceof ApiError && q.error.status === 404)) {
     // Trying again can't make the game exist.
     body = (
-      <View style={[t.column, { padding: t.space.md }]}>
+      <View style={[t.column, { padding: t.layout.gutter }]}>
         <DayMessageCard text="No such game." />
       </View>
     );
@@ -125,7 +131,8 @@ export default function GamePage() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
-      <Stack.Screen options={{ title: g ? scoreText(g) : 'Game' }} />
+      {/* The title names the web tab; the bar shows only Back, since the plate under it says the score. */}
+      <Stack.Screen options={{ title: g ? scoreText(g) : 'Game', headerTitle: () => null }} />
       {body}
     </View>
   );

@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { type Column, columnWidth } from '../lib/stat-table';
-import { useTheme } from '../theme';
+import { pressTint, useTheme } from '../theme';
 
 export type StatTableRow = {
   key: string;
@@ -62,6 +62,11 @@ export function StatTable({
   const measure = (key: string) => (e: LayoutChangeEvent) => {
     const h = e.nativeEvent.layout.height;
     setHeights((hs) => (hs[key] === h ? hs : { ...hs, [key]: h }));
+  };
+  // Over a washed row too: the tint replaces the wash while pressed, then the wash comes back.
+  const tint = (state: { pressed: boolean }) => {
+    const color = pressTint(t, state);
+    return color ? { backgroundColor: color } : null;
   };
   const widths = columns?.map((c) => columnWidth(c.wide, fontScale)) ?? [];
   const total = widths.reduce((sum, w) => sum + w, 0);
@@ -130,7 +135,7 @@ export function StatTable({
                   accessibilityLabel={row.label}
                   onPress={row.onPress}
                   onLayout={measure(row.key)}
-                  style={({ pressed }) => [
+                  style={(state) => [
                     rule,
                     inset(row.marked),
                     {
@@ -139,7 +144,7 @@ export function StatTable({
                       paddingVertical: t.space.xs,
                       paddingRight: t.space.sm,
                     },
-                    pressed && { opacity: t.opacity.pressed },
+                    tint(state),
                   ]}
                 >
                   {row.lead}
@@ -224,11 +229,11 @@ export function StatTable({
               accessibilityRole="button"
               accessibilityLabel={row.label}
               onPress={row.onPress}
-              style={({ pressed }) => [
+              style={(state) => [
                 rule,
                 wash(row.marked),
                 { flexDirection: 'row', minHeight: t.layout.target },
-                pressed && { opacity: t.opacity.pressed },
+                tint(state),
               ]}
             >
               <View
@@ -277,7 +282,7 @@ export function StatTable({
             accessibilityRole="button"
             accessibilityLabel={row.label}
             onPress={row.onPress}
-            style={({ pressed }) => [
+            style={(state) => [
               {
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -285,6 +290,10 @@ export function StatTable({
                 // A name wrapped onto two lines keeps some air above and below.
                 paddingVertical: t.space.xs,
                 minHeight: t.layout.target,
+                // The press tint reaches a little past the text; the content keeps its place.
+                marginHorizontal: -t.space.sm,
+                paddingHorizontal: t.space.sm,
+                borderRadius: t.radius.control,
               },
               row.marked && {
                 borderLeftWidth: t.layout.markBar,
@@ -292,7 +301,7 @@ export function StatTable({
                 paddingLeft: t.space.sm,
                 marginLeft: -(t.space.sm + t.layout.markBar),
               },
-              pressed && { opacity: t.opacity.pressed },
+              tint(state),
             ]}
           >
             {/* A text row lets name and text share the width; a stat row gives the name what the columns leave. */}

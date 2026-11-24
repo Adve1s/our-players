@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { DayGameResponse } from '@our-players/shared';
 import { router } from 'expo-router';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, Text, View } from 'react-native';
 import { leagueGroups, scoreText, statusLabel } from '../lib/format';
-import { useReducedMotion, useTheme } from '../theme';
+import { pressTint, useReducedMotion, useTheme } from '../theme';
 import { Matchup } from './matchup';
 
 // Open on mount, so a night with one of your games isn't one box over an empty screen; the screen
@@ -39,13 +39,14 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
         accessibilityLabel={title}
         aria-expanded={open}
         onPress={() => setOpen((o) => !o)}
-        style={({ pressed }) => ({
+        style={(state) => ({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
           minHeight: t.layout.target,
           paddingHorizontal: t.space.xs,
-          opacity: pressed ? t.opacity.pressed : 1,
+          borderRadius: t.radius.control,
+          backgroundColor: pressTint(t, state),
         })}
       >
         <Text style={{ color: t.colors.text, ...t.type.heading }}>{title}</Text>
@@ -64,64 +65,82 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
             paddingHorizontal: t.space.lg,
           }}
         >
-          {leagueGroups(games).map((group, gi) => (
-            <View key={group.league ?? 'all'}>
-              {/* A league header only on a night with both leagues; a one-league night says it in the rows' labels. */}
-              {group.league ? (
-                <Text
-                  accessibilityRole="header"
-                  style={{
-                    paddingTop: t.space.md,
-                    paddingBottom: t.space.xs,
-                    borderTopWidth: gi === 0 ? 0 : t.layout.hairline,
-                    borderTopColor: t.colors.border,
-                    color: t.colors.textMuted,
-                    ...t.type.label,
-                  }}
-                >
-                  {group.league}
-                </Text>
-              ) : null}
-              {group.games.map((g, i) => {
-                const score = scoreText(g);
-                const status = statusLabel(g);
-                return (
-                  <Pressable
-                    key={g.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${g.league}, ${score}, ${status}, open game`}
-                    onPress={() => router.push(`/game/${g.id}`)}
-                    style={({ pressed }) => ({
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      // At large font scales the status wraps under the matchup; alignContent keeps a
-                      // single line centred in the row.
-                      flexWrap: 'wrap',
-                      alignContent: 'center',
-                      columnGap: t.space.sm,
-                      minHeight: t.layout.target,
-                      paddingVertical: t.space.sm,
-                      borderTopWidth: i === 0 ? 0 : t.layout.hairline,
+          {leagueGroups(games).map((group, gi) => {
+            const scores = group.games.some((g) => g.away.score !== null);
+            return (
+              <View key={group.league ?? 'all'}>
+                {/* A league header only on a night with both leagues; a one-league night says it in the rows' labels. */}
+                {group.league ? (
+                  <Text
+                    accessibilityRole="header"
+                    {...{ 'aria-level': 2 }}
+                    style={{
+                      paddingTop: t.space.md,
+                      paddingBottom: t.space.xs,
+                      borderTopWidth: gi === 0 ? 0 : t.layout.hairline,
                       borderTopColor: t.colors.border,
-                      opacity: pressed ? t.opacity.pressed : 1,
-                    })}
+                      color: t.colors.textMuted,
+                      ...t.type.label,
+                    }}
                   >
-                    <Matchup league={g.league} away={g.away} home={g.home} compact />
-                    <Text
-                      style={{
-                        flexGrow: 1,
-                        textAlign: 'right',
-                        color: t.colors.textMuted,
-                        ...t.type.meta,
-                      }}
-                    >
-                      {status}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ))}
+                    {group.league}
+                  </Text>
+                ) : null}
+                {group.games.map((g, i) => {
+                  const score = scoreText(g);
+                  const status = statusLabel(g);
+                  return (
+                    <Fragment key={g.id}>
+                      {i === 0 ? null : (
+                        <View
+                          style={{ height: t.layout.hairline, backgroundColor: t.colors.border }}
+                        />
+                      )}
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${g.league}, ${score}, ${status}, open game`}
+                        onPress={() => router.push(`/game/${g.id}`)}
+                        style={(state) => ({
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          // At large font scales the status wraps under the matchup; alignContent keeps a
+                          // single line centred in the row.
+                          flexWrap: 'wrap',
+                          alignContent: 'center',
+                          columnGap: t.space.sm,
+                          minHeight: t.layout.target,
+                          paddingVertical: t.space.sm,
+                          // The tint reaches a little past the text, as on your players' rows.
+                          marginHorizontal: -t.space.sm,
+                          paddingHorizontal: t.space.sm,
+                          borderRadius: t.radius.control,
+                          backgroundColor: pressTint(t, state),
+                        })}
+                      >
+                        <Matchup
+                          league={g.league}
+                          away={g.away}
+                          home={g.home}
+                          compact
+                          scores={scores}
+                        />
+                        <Text
+                          style={{
+                            flexGrow: 1,
+                            textAlign: 'right',
+                            color: t.colors.textMuted,
+                            ...t.type.meta,
+                          }}
+                        >
+                          {status}
+                        </Text>
+                      </Pressable>
+                    </Fragment>
+                  );
+                })}
+              </View>
+            );
+          })}
         </Animated.View>
       ) : null}
     </View>

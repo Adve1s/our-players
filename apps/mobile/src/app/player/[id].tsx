@@ -16,7 +16,7 @@ import { DayMessageCard } from '../../components/day-message';
 import { ErrorState } from '../../components/error-state';
 import { FlagChip } from '../../components/flag-chip';
 import { MarkToggles } from '../../components/mark-button';
-import { PlayerLine, StatTile } from '../../components/player-line';
+import { PlayerLine, TileGrid } from '../../components/player-line';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable } from '../../components/stat-table';
 import { dayLabel, pageId, rowLabel, rowNote, rowText } from '../../lib/format';
@@ -30,7 +30,7 @@ import {
 import { columns, todayGroups, values } from '../../lib/stat-table';
 import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
-import { useTheme } from '../../theme';
+import { pressTint, useTheme } from '../../theme';
 
 // The hero sits on the page, not in a box: flag chip, name, "#17 Right wing, Penguins", then the
 // three facts side by side.
@@ -83,19 +83,11 @@ function Bio({ player }: { player: PlayerResponse }) {
   );
 }
 
-// The season in the same tiles as a game's line, one step smaller, four to a row; a value too wide
-// for its quarter at a large font scale takes more room and wraps the rest.
+// The season in the same tiles and columns as the last game above it, one step smaller.
 function Season({ entry }: { entry: SeasonStatsEntry }) {
-  const t = useTheme();
   return (
     <Section title={seasonHeading(entry)}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: t.space.sm }}>
-        {seasonCells(entry).map((cell) => (
-          <View key={cell.label} accessible style={{ minWidth: '25%', paddingRight: t.space.md }}>
-            <StatTile value={cell.value} label={cell.label} small />
-          </View>
-        ))}
-      </View>
+      <TileGrid kind={entry.kind} tiles={seasonCells(entry)} small accessible />
     </Section>
   );
 }
@@ -125,11 +117,12 @@ function HiddenNote({ player, unfavorited }: { player: PlayerResponse; unfavorit
         accessibilityRole="button"
         accessibilityLabel={`Unhide ${player.firstName} ${player.lastName}`}
         onPress={() => toggleHidden(player.id)}
-        style={({ pressed }) => ({
+        style={(state) => ({
           minHeight: t.layout.target,
           justifyContent: 'center',
           paddingHorizontal: t.space.sm,
-          opacity: pressed ? t.opacity.pressed : 1,
+          borderRadius: t.radius.control,
+          backgroundColor: pressTint(t, state),
         })}
       >
         <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>Unhide</Text>
@@ -154,8 +147,7 @@ function LastGame({ entry, player }: { entry: GameLogEntry; player: PlayerRespon
         <PlayerLine
           title={dayLabel(entry.game.gameDate)}
           caption={logCaption(entry)}
-          columns={entry.type === 'line' ? columns(entry.line.kind, 'today') : null}
-          values={entry.type === 'line' ? values(entry.line, 'today') : null}
+          line={entry.type === 'line' ? entry.line : null}
           note={rowNote({ ...entry, player }, entry.game.status)}
           label={logLabel(entry, player)}
           onPress={() => router.push(`/game/${entry.game.id}`)}
@@ -215,7 +207,7 @@ export default function PlayerPage() {
     const [last, ...older] = p.gameLog;
     body = (
       <ScrollView>
-        <View style={[t.column, { padding: t.space.md, gap: t.space.md }]}>
+        <View style={[t.column, { padding: t.layout.gutter, gap: t.space.md }]}>
           <Bio player={p} />
           {hidden ? <HiddenNote player={p} unfavorited={unfavorited} /> : null}
           {last ? <LastGame entry={last} player={p} /> : null}
@@ -241,7 +233,7 @@ export default function PlayerPage() {
   } else if (id === null || (q.error instanceof ApiError && q.error.status === 404)) {
     // Trying again can't make the player exist.
     body = (
-      <View style={[t.column, { padding: t.space.md }]}>
+      <View style={[t.column, { padding: t.layout.gutter }]}>
         <DayMessageCard text="No such player." />
       </View>
     );
@@ -256,9 +248,10 @@ export default function PlayerPage() {
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
       <Stack.Screen
         options={{
-          // The title names the page for the web tab and screen readers; the header shows only the toggles.
+          // The title names the page for the web tab; the hero's name is the page's one h1, so the header
+          // draws no (empty) heading of its own, only the toggles.
           title: p ? `${p.firstName} ${p.lastName}` : 'Player',
-          headerTitle: '',
+          headerTitle: () => null,
           headerRight: p
             ? () => (
                 <View style={{ flexDirection: 'row' }}>

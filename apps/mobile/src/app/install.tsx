@@ -32,8 +32,13 @@ export default function Install() {
   const t = useTheme();
   return (
     <ScrollView style={{ backgroundColor: t.colors.background }}>
-      <View style={[t.column, { padding: t.space.lg, gap: t.space.xl }]}>
-        <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
+      <View
+        style={[t.column, { padding: t.layout.gutter, paddingTop: t.space.lg, gap: t.space.xl }]}
+      >
+        <Text
+          accessibilityRole="header"
+          style={{ paddingHorizontal: t.space.xs, color: t.colors.text, ...t.type.title }}
+        >
           Add to Home Screen
         </Text>
         {PLATFORMS.map((p) => (

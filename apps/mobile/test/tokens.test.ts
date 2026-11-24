@@ -35,6 +35,33 @@ const pairs: [ColorRole, ColorRole][] = [
   ['text', 'fill'],
 ];
 
+// A #RRGGBBAA tint laid over an opaque #RRGGBB background, as the screen shows it.
+function over(tint: string, bg: string): string {
+  const a = Number.parseInt(tint.slice(7, 9), 16) / 255;
+  const mix = [1, 3, 5].map((i) => {
+    const f = Number.parseInt(tint.slice(i, i + 2), 16);
+    const b = Number.parseInt(bg.slice(i, i + 2), 16);
+    return Math.round(f * a + b * (1 - a))
+      .toString(16)
+      .padStart(2, '0');
+  });
+  return `#${mix.join('')}`;
+}
+
+// Press and hover tint whatever a control sits on; its text must still read there.
+const tinted: [ColorRole, ColorRole][] = [
+  ['text', 'surface'],
+  ['textMuted', 'surface'],
+  ['accent', 'surface'],
+  ['text', 'background'],
+  ['textMuted', 'background'],
+  ['text', 'accentWash'],
+  ['onPlate', 'plate'],
+  ['onPlateMuted', 'plate'],
+  ['text', 'fill'],
+  ['onInverse', 'inverse'],
+];
+
 const schemes: [string, Colors][] = [
   ['light', light],
   ['dark', dark],
@@ -44,6 +71,14 @@ const cases = schemes.flatMap(([scheme, colors]) =>
   pairs.map(([fg, bg]) => [scheme, fg, bg, colors[fg], colors[bg]] as const),
 );
 
+const tintCases = schemes.flatMap(([scheme, colors]) =>
+  (['hover', 'pressed'] as const).flatMap((tint) =>
+    tinted.map(
+      ([fg, bg]) => [scheme, fg, bg, tint, colors[fg], over(colors[tint], colors[bg])] as const,
+    ),
+  ),
+);
+
 describe('color tokens', () => {
   it('contrast of black on white is 21', () => {
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
@@ -51,6 +86,14 @@ describe('color tokens', () => {
 
   it.each(cases)('%s: %s on %s reaches 4.5:1', (_scheme, _fg, _bg, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(tintCases)('%s: %s on %s under %s reaches 4.5:1', (_s, _fg, _bg, _tint, fg, bg) => {
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('lays a half-transparent tint halfway over its background', () => {
+    expect(over('#00000080', '#FFFFFF')).toBe('#7f7f7f');
   });
 
   // A control, not text: WCAG 1.4.11 asks 3:1.

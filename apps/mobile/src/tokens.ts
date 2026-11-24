@@ -15,6 +15,8 @@ export type ColorRole =
   | 'onAccent'
   | 'accentWash'
   | 'fill'
+  | 'hover'
+  | 'pressed'
   | 'inverse'
   | 'onInverse'
   | 'thumb'
@@ -40,8 +42,12 @@ export const light: Colors = {
   accentWash: '#FCEBCB',
   // Neutral tonal fill: secondary buttons and the Hidden pill, never amber.
   fill: '#E6E7E3',
-  inverse: '#1D2024',
-  onInverse: '#F5F5F4',
+  // Translucent ink over whatever a row or button sits on: web hover, then press.
+  hover: '#17191C08',
+  pressed: '#17191C10',
+  // The Latest pill: a raised white surface with amber text, mirroring dark; its shadow and hairline lift it.
+  inverse: '#FFFFFF',
+  onInverse: '#8C5200',
   thumb: '#2A1700',
   danger: '#B3261E',
 };
@@ -62,6 +68,8 @@ export const dark: Colors = {
   onAccent: '#2A1700',
   accentWash: '#3A2F1C',
   fill: '#33383E',
+  hover: '#ECEDEF0A',
+  pressed: '#ECEDEF14',
   // The Latest pill: a raised surface with amber text, not the brightest thing on a night screen.
   inverse: '#3A3F46',
   onInverse: '#FFB547',
@@ -100,19 +108,22 @@ export const icon = { inline: 16, bar: 22 } as const;
 export const layout = {
   target: 48,
   maxWidth: 600,
+  // Every screen's boxes sit this far from the window edge; titles and section headings add space.xs.
+  gutter: 12,
   hairline: 1,
   markBar: 3,
   statColumn: 34,
   statColumnWide: 52,
   // The fixed name column of a scrolling box score, its inset included.
   statLead: 140,
-  // A stat tile's narrowest width, so one-digit values still line up in a grid.
-  statTile: 44,
+  // A stat tile column's narrowest width at font scale 1: a goalie's "30/33" and its gap fit it.
+  statTile: 60,
   // A team color stripe beside its abbreviation.
   stripe: 4,
-  // Other games' fixed columns, so abbreviations and scores line up row to row ("UTAH", "124").
+  // Other games' fixed columns, so stripes, abbreviations and scores line up row to row ("UTAH");
+  // a score slot holds a league's usual digits (hockey 2, basketball 3), so scores hug the dash.
   abbrevSlot: 46,
-  scoreSlot: 30,
+  scoreSlot: { NHL: 20, NBA: 30 },
   // The fade at a scrolling box score's edge, drawn in this many steps.
   fade: 16,
   fadeSteps: 6,

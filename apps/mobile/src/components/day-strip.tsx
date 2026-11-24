@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { dayLabel, stripDays } from '../lib/format';
-import { useTheme } from '../theme';
+import { pressTint, useTheme } from '../theme';
 
 type Props = { date: string; disabled: boolean; onGo: (date: string) => void };
 
@@ -57,11 +57,13 @@ export function DayStrip({ date, disabled, onGo }: Props) {
               disabled={disabled}
               onPress={() => onGo(d)}
               onLayout={selected ? (e) => setMid(e.nativeEvent.layout) : undefined}
-              style={({ pressed }) => ({
+              style={(state) => ({
                 minWidth: t.layout.target + t.space.sm,
                 alignItems: 'center',
                 paddingTop: t.space.sm,
-                opacity: pressed ? t.opacity.pressed : 1,
+                borderTopLeftRadius: t.radius.control,
+                borderTopRightRadius: t.radius.control,
+                backgroundColor: pressTint(t, state),
               })}
             >
               <Text style={{ color: selected ? color : t.colors.textMuted, ...t.type.label }}>

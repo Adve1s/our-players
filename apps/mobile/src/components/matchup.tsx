@@ -5,20 +5,23 @@ import { useTheme } from '../theme';
 type TeamScore = DayGameResponse['away'];
 
 // "▌PIT 7 – 2 COL▐": team stripes, the winner bold, the loser muted. `compact` (Other games) sets
-// it in fixed columns at body size, so abbreviations and scores line up row under row and stay
-// quieter than your players'. Its row's button carries the label, so this is only what the eye reads.
+// it in fixed columns at body size ("▌PIT 7 – 2 ▌COL"), so stripes, abbreviations and scores line up
+// row under row and stay quieter than your players'. Its row's button carries the label, so this is only what the eye reads.
 export function Matchup({
   league,
   away,
   home,
   onPlate = false,
   compact = false,
+  scores = true,
 }: {
   league: DayGameResponse['league'];
   away: TeamScore;
   home: TeamScore;
   onPlate?: boolean;
   compact?: boolean;
+  // compact only: whether rows beside this one show scores, so a scheduled row keeps their columns.
+  scores?: boolean;
 }) {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -61,41 +64,46 @@ export function Matchup({
 
   if (compact) {
     const scale = Math.max(1, fontScale);
-    // The stripe hugs its abbreviation on the outer side; each pair sits against the score block.
-    const slot = (team: TeamScore, end: boolean) => (
+    // Stripe then abbreviation, left-aligned in a fixed slot, so stripes and names start at one x row
+    // under row on both sides.
+    const slot = (team: TeamScore, other: TeamScore) => (
       <View
         style={{
           width: t.layout.stripe + t.space.xs * 2 + t.layout.abbrevSlot * scale,
           flexDirection: 'row',
-          justifyContent: end ? 'flex-start' : 'flex-end',
           gap: t.space.xs,
         }}
       >
-        {end ? null : stripe(team)}
-        <Text numberOfLines={1} style={style(team, end ? away : home)}>
+        {stripe(team)}
+        <Text numberOfLines={1} style={style(team, other)}>
           {team.abbrev}
         </Text>
-        {end ? stripe(team) : null}
       </View>
     );
+    const scoreWidth = t.layout.scoreSlot[league] * scale;
+    const dash = t.space.lg * scale;
+    // Scores hug the dash; a slot holds the league's usual digits.
     const score = (team: TeamScore, other: TeamScore, end: boolean) => (
-      <Text
-        style={{
-          width: t.layout.scoreSlot * scale,
-          textAlign: end ? 'left' : 'right',
-          ...style(team, other),
-        }}
-      >
-        {team.score ?? ''}
+      <Text style={{ width: scoreWidth, textAlign: end ? 'left' : 'right', ...style(team, other) }}>
+        {team.score}
       </Text>
     );
+    // A game without scores keeps the block's width only where scored rows share its columns.
+    const middle =
+      away.score === null ? (
+        <View style={{ width: scores ? 2 * scoreWidth + dash : dash }}>{separator}</View>
+      ) : (
+        <>
+          {score(away, home, false)}
+          <View style={{ width: dash }}>{separator}</View>
+          {score(home, away, true)}
+        </>
+      );
     return (
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {slot(away, false)}
-        {score(away, home, false)}
-        <View style={{ width: (t.space.lg + t.space.xs) * scale }}>{separator}</View>
-        {score(home, away, true)}
-        {slot(home, true)}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
+        {slot(away, home)}
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>{middle}</View>
+        {slot(home, away)}
       </View>
     );
   }

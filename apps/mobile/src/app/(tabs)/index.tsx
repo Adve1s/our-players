@@ -15,7 +15,7 @@ import { type DayMessage, dayMessage, refreshBanner } from '../../lib/day-messag
 import { errorMessage } from '../../lib/errors';
 import { dateParam, dateParamFor, dayEyebrow, dayTitle, latestDate } from '../../lib/format';
 import { usePrefs } from '../../state/prefs-store';
-import { useTheme } from '../../theme';
+import { pressTint, useTheme } from '../../theme';
 
 const ACTION_LABELS = {
   prev: 'Previous game day',
@@ -45,12 +45,15 @@ function Banner({ text, onRetry }: { text: string; onRetry?: () => void }) {
           accessibilityRole="button"
           accessibilityLabel="Try again"
           onPress={onRetry}
-          style={({ pressed }) => ({
+          style={(state) => ({
             minHeight: t.layout.target,
             // The target reaches into the box's padding, so one line of text keeps the 48 px box.
             marginVertical: -t.space.md,
             justifyContent: 'center',
-            opacity: pressed ? t.opacity.pressed : 1,
+            paddingHorizontal: t.space.sm,
+            marginRight: -t.space.sm,
+            borderRadius: t.radius.control,
+            backgroundColor: pressTint(t, state),
           })}
         >
           <Text style={{ color: t.colors.accent, ...t.type.bodyStrong }}>Try again</Text>
@@ -111,7 +114,12 @@ export default function Today() {
   const header = (d: string | null, localTimes = false) => {
     const eyebrow = d === null ? null : dayEyebrow(d, localDate(new Date()));
     return (
-      <View style={[t.column, { padding: t.space.lg, gap: t.space.sm }]}>
+      <View
+        style={[
+          t.column,
+          { padding: t.space.lg, paddingHorizontal: t.layout.gutter + t.space.xs, gap: t.space.sm },
+        ]}
+      >
         <View>
           {eyebrow ? (
             <Text style={{ color: t.colors.textMuted, ...t.type.bodyStrong }}>{eyebrow}</Text>
@@ -142,7 +150,7 @@ export default function Today() {
   };
   // An error sits where the first box would, under the strip when there is a day to step from.
   const failed = (error: unknown) => (
-    <View style={[t.column, { padding: t.space.md }]}>
+    <View style={[t.column, { padding: t.layout.gutter }]}>
       <DayMessageCard
         text={errorMessage(error)}
         actions={[{ label: 'Try again', onPress: retry }]}
@@ -165,7 +173,7 @@ export default function Today() {
       // Meta is in but no selected league has a game day.
       if (meta.data)
         return bare(
-          <View style={[t.column, { padding: t.space.lg }]}>
+          <View style={[t.column, { padding: t.layout.gutter }]}>
             <DayMessageCard text="No games yet." />
           </View>,
         );
@@ -225,7 +233,7 @@ export default function Today() {
           disabled={loading}
           onGo={go}
         />
-        <View style={[t.column, { padding: t.space.md, gap: t.space.md }]}>
+        <View style={[t.column, { padding: t.layout.gutter, gap: t.space.md }]}>
           {banner ? <Banner text={banner.text} onRetry={banner.retry ? retry : undefined} /> : null}
           {message ? (
             <DayMessageCard

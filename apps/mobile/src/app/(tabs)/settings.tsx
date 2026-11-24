@@ -19,6 +19,7 @@ import { useCountries, usePlayers } from '../../api/queries';
 import { Caption } from '../../components/caption';
 import { Section } from '../../components/card';
 import { ErrorState } from '../../components/error-state';
+import { LinkRow } from '../../components/link-row';
 import { PlayerItem } from '../../components/player-item';
 import { SearchField } from '../../components/search-field';
 import { type CountryRow, countryPreview, countryRows } from '../../lib/countries';
@@ -27,7 +28,7 @@ import { PRIVACY_URL } from '../../lib/links';
 import { listIds, listRows, listView } from '../../lib/players';
 import { type Mark, markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
-import { useTheme } from '../../theme';
+import { pressTint, useTheme } from '../../theme';
 
 const LEAGUES: League[] = ['NHL', 'NBA'];
 // Settings' short country list: besides the selected ones, this many with the most players.
@@ -40,44 +41,50 @@ function CountryItem({ row, onPress }: { row: CountryRow; onPress: () => void })
     .map((l) => `${l} ${row.counts[l]}`)
     .join(', ');
   return (
-    <Pressable
-      accessibilityRole="checkbox"
-      aria-checked={row.selected}
-      accessibilityLabel={row.name}
-      onPress={onPress}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: t.space.md,
-        paddingVertical: t.space.sm,
-        minHeight: t.layout.target,
-        borderTopWidth: t.layout.hairline,
-        borderTopColor: t.colors.border,
-      }}
-    >
-      <Text
-        style={{
-          color: t.colors.text,
-          ...t.type.bodyStrong,
-          // Wide enough for a flag and any code at the default size, so the names line up.
-          minWidth: t.layout.target + t.space.xl,
-        }}
+    <>
+      <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />
+      <Pressable
+        accessibilityRole="checkbox"
+        aria-checked={row.selected}
+        accessibilityLabel={row.name}
+        onPress={onPress}
+        style={(state) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: t.space.md,
+          paddingVertical: t.space.sm,
+          minHeight: t.layout.target,
+          // The tint reaches a little past the text; the divider above keeps its inset.
+          marginHorizontal: -t.space.sm,
+          paddingHorizontal: t.space.sm,
+          borderRadius: t.radius.control,
+          backgroundColor: pressTint(t, state),
+        })}
       >
-        {`${flag(row.code)} ${row.code}`}
-      </Text>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: t.colors.text, ...t.type.body }}>{row.name}</Text>
-        {counts ? <Caption>{counts}</Caption> : null}
-      </View>
-      {row.selected ? (
-        // Grows with the text it marks.
-        <Ionicons
-          name="checkmark"
-          size={t.icon.bar * Math.max(1, fontScale)}
-          color={t.colors.accent}
-        />
-      ) : null}
-    </Pressable>
+        <Text
+          style={{
+            color: t.colors.text,
+            ...t.type.bodyStrong,
+            // Wide enough for a flag and any code at the default size, so the names line up.
+            minWidth: t.layout.target + t.space.xl,
+          }}
+        >
+          {`${flag(row.code)} ${row.code}`}
+        </Text>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: t.colors.text, ...t.type.body }}>{row.name}</Text>
+          {counts ? <Caption>{counts}</Caption> : null}
+        </View>
+        {row.selected ? (
+          // Grows with the text it marks.
+          <Ionicons
+            name="checkmark"
+            size={t.icon.bar * Math.max(1, fontScale)}
+            color={t.colors.accent}
+          />
+        ) : null}
+      </Pressable>
+    </>
   );
 }
 
@@ -129,13 +136,17 @@ function PlayerList({
                 accessibilityRole="button"
                 accessibilityLabel={gone ? `Undo removing ${name}` : `Remove ${name}`}
                 onPress={() => (gone ? onUndo(player.id) : onRemove(player.id))}
-                style={{
+                style={(state) => ({
                   minWidth: t.layout.target,
                   minHeight: t.layout.target,
-                  // Right-aligned: Remove ↔ Undo keeps the label on the card's edge.
+                  // Right-aligned: Remove ↔ Undo keeps the label on the card's edge, the tint a little past it.
                   alignItems: 'flex-end',
                   justifyContent: 'center',
-                }}
+                  marginRight: -t.space.sm,
+                  paddingHorizontal: t.space.sm,
+                  borderRadius: t.radius.control,
+                  backgroundColor: pressTint(t, state),
+                })}
               >
                 <Text style={{ color: t.colors.accent, ...t.type.bodyStrong }}>
                   {gone ? 'Undo' : 'Remove'}
@@ -209,8 +220,13 @@ export default function Settings() {
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.colors.background }}>
       <ScrollView keyboardShouldPersistTaps="handled">
-        <View style={[t.column, { padding: t.space.lg, gap: t.space.xl }]}>
-          <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
+        <View
+          style={[t.column, { padding: t.layout.gutter, paddingTop: t.space.lg, gap: t.space.xl }]}
+        >
+          <Text
+            accessibilityRole="header"
+            style={{ paddingHorizontal: t.space.xs, color: t.colors.text, ...t.type.title }}
+          >
             Settings
           </Text>
           <Section title="Leagues">
@@ -266,20 +282,10 @@ export default function Settings() {
               </View>
             ) : null}
             {shown.length < rows.length ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Show all ${rows.length} countries`}
+              <LinkRow
+                label={`Show all ${rows.length} countries`}
                 onPress={() => setAllCountries(true)}
-                style={({ pressed }) => ({
-                  minHeight: t.layout.target,
-                  justifyContent: 'center',
-                  opacity: pressed ? t.opacity.pressed : 1,
-                })}
-              >
-                <Text style={{ color: t.colors.accent, ...t.type.bodyStrong }}>
-                  {`Show all ${rows.length} countries`}
-                </Text>
-              </Pressable>
+              />
             ) : null}
             {data && rows.length === 0 && query.trim() ? (
               <Caption>No country matches "{query.trim()}".</Caption>
@@ -310,26 +316,18 @@ export default function Settings() {
             <Caption>{`Version ${Constants.expoConfig?.version}`}</Caption>
             <Caption>Data from the public NHL and ESPN web APIs.</Caption>
             <Caption>Not affiliated with the NHL or NBA.</Caption>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel="Privacy policy"
+            <LinkRow
+              role="link"
+              label="Privacy policy"
               onPress={() => void Linking.openURL(PRIVACY_URL)}
-              style={{ minHeight: t.layout.target, justifyContent: 'center' }}
-            >
-              <Text style={{ color: t.colors.accent, ...t.type.bodyStrong }}>Privacy policy</Text>
-            </Pressable>
+            />
             {/* Web only: on Android the app is already installed. */}
             {Platform.OS === 'web' ? (
-              <Pressable
-                accessibilityRole="link"
-                accessibilityLabel="Add to Home Screen"
+              <LinkRow
+                role="link"
+                label="Add to Home Screen"
                 onPress={() => router.push('/install')}
-                style={{ minHeight: t.layout.target, justifyContent: 'center' }}
-              >
-                <Text style={{ color: t.colors.accent, ...t.type.bodyStrong }}>
-                  Add to Home Screen
-                </Text>
-              </Pressable>
+              />
             ) : null}
           </Section>
         </View>

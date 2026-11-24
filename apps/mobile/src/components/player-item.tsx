@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { playerMeta } from '../lib/players';
-import { useTheme } from '../theme';
+import { pressTint, useTheme } from '../theme';
 import { FlagChip } from './flag-chip';
 
 // Name, then flag chip and "FLA, Defense"; `tag` ("Hidden") sits muted beside the name.
@@ -38,13 +38,18 @@ export function PlayerItem({
         accessibilityRole="button"
         accessibilityLabel={`Open ${player.firstName} ${player.lastName}`}
         onPress={() => router.push(`/player/${player.id}`)}
-        style={{
+        style={(state) => ({
           flex: 1,
           opacity: dimmed ? t.opacity.dimmed : 1,
           minHeight: t.layout.target,
           justifyContent: 'center',
           marginVertical: -t.space.sm,
-        }}
+          // The tint reaches a little past the name.
+          marginLeft: -t.space.sm,
+          paddingLeft: t.space.sm,
+          borderRadius: t.radius.control,
+          backgroundColor: pressTint(t, state),
+        })}
       >
         <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
           {`${player.firstName} ${player.lastName}`}

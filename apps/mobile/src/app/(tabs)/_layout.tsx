@@ -14,7 +14,9 @@ export default function TabsLayout() {
   const tabIcon =
     (active: IconName, idle: IconName) =>
     ({ focused }: { focused: boolean }) => (
+      // Decoration: the tab's label names it, and the icon font's glyph would read as a stray letter.
       <View
+        aria-hidden
         style={{
           flex: 1,
           justifyContent: 'center',

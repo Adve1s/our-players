@@ -153,3 +153,27 @@ export const boxGroups = <R extends Row>(rows: R[]): RowGroup<R>[] =>
 
 export const columnWidth = (wide: boolean, fontScale: number): number =>
   Math.ceil((wide ? layout.statColumnWide : layout.statColumn) * Math.max(1, fontScale));
+
+// Stat tiles sit in equal columns, as many per row for every row of a sport, so stacked rows line up
+// (goalies leave a skater's fifth empty); a column narrower than `min` drops out, so values never clip.
+const TILE_COLUMNS: Record<LineKind, number> = {
+  hockey_skater: 5,
+  hockey_goalie: 5,
+  basketball_player: 4,
+};
+
+export const tileColumns = (kind: LineKind, width: number | null, min: number): number =>
+  width === null
+    ? TILE_COLUMNS[kind]
+    : Math.max(1, Math.min(TILE_COLUMNS[kind], Math.floor(width / min)));
+
+// How many columns each tile takes: a wide one ("30/33") a column and a half when the row still fits
+// in `n` columns (a goalie's line). Narrower than the sport's columns, a row that still holds every
+// tile shares them by those weights; otherwise every tile takes one and the row wraps.
+export function tileSpans(kind: LineKind, wide: boolean[], n: number): number[] {
+  const spans = wide.map((w) => (w ? 1.5 : 1));
+  const sum = spans.reduce((total, s) => total + s, 0);
+  if (sum <= n) return spans;
+  if (n < TILE_COLUMNS[kind] && wide.length <= n) return spans.map((s) => (s * n) / sum);
+  return wide.map(() => 1);
+}

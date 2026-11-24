@@ -5,6 +5,8 @@ import {
   type ColumnSet,
   columns,
   columnWidth,
+  tileColumns,
+  tileSpans,
   todayGroups,
   values,
 } from '../src/lib/stat-table';
@@ -253,5 +255,58 @@ describe('columnWidth', () => {
     [false, 1.3, 45],
   ])('wide %s at font scale %s is %s', (wide, fontScale, expected) => {
     expect(columnWidth(wide, fontScale)).toBe(expected);
+  });
+});
+
+describe('tileColumns', () => {
+  // Goalies get a skater's five columns, so a goalie's tiles line up under a skater's.
+  it.each([
+    ['hockey_skater', 5],
+    ['hockey_goalie', 5],
+    ['basketball_player', 4],
+  ] as const)('%s takes %i columns where they fit', (kind, n) => {
+    expect(tileColumns(kind, 356, 64)).toBe(n);
+  });
+
+  it('takes the sport count before the width is measured', () => {
+    expect(tileColumns('hockey_goalie', null, 64)).toBe(5);
+  });
+
+  it('drops columns that would be narrower than the minimum', () => {
+    expect(tileColumns('hockey_skater', 256, 64)).toBe(4);
+  });
+
+  it('drops to two columns at a large font scale', () => {
+    expect(tileColumns('basketball_player', 256, 128)).toBe(2);
+  });
+
+  it('keeps one column however narrow', () => {
+    expect(tileColumns('hockey_skater', 40, 64)).toBe(1);
+  });
+});
+
+describe('tileSpans', () => {
+  // A goalie's SV/SA and SV% take a column and a half, so GA and DEC sit under a skater's SOG and TOI.
+  it('gives wide tiles a column and a half when the row still fits', () => {
+    expect(tileSpans('hockey_goalie', [true, true, false, false], 5)).toEqual([1.5, 1.5, 1, 1]);
+  });
+
+  it("keeps a skater's tiles one column each: a wide TOI would overflow the row", () => {
+    expect(tileSpans('hockey_skater', [false, false, false, false, true], 5)).toEqual([
+      1, 1, 1, 1, 1,
+    ]);
+  });
+
+  // Past the sport's columns nothing lines up with a skater anyway, and "30/33" needs the room.
+  it('shares fewer columns by weight when a narrow row still holds every tile', () => {
+    expect(tileSpans('hockey_goalie', [true, true, false, false], 4)).toEqual([1.2, 1.2, 0.8, 0.8]);
+  });
+
+  it('keeps one column each when the tiles wrap anyway', () => {
+    expect(tileSpans('hockey_goalie', [true, true, false, false], 3)).toEqual([1, 1, 1, 1]);
+  });
+
+  it('keeps one column each without wide tiles', () => {
+    expect(tileSpans('basketball_player', [false, false, false, false], 4)).toEqual([1, 1, 1, 1]);
   });
 });

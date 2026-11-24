@@ -79,8 +79,13 @@ export default function Search() {
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.colors.background }}>
       <ScrollView keyboardShouldPersistTaps="handled">
-        <View style={[t.column, { padding: t.space.lg, gap: t.space.lg }]}>
-          <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
+        <View
+          style={[t.column, { padding: t.layout.gutter, paddingTop: t.space.lg, gap: t.space.lg }]}
+        >
+          <Text
+            accessibilityRole="header"
+            style={{ paddingHorizontal: t.space.xs, color: t.colors.text, ...t.type.title }}
+          >
             Search
           </Text>
           <SearchField

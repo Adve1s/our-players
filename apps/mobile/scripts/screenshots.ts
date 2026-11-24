@@ -594,7 +594,9 @@ const SHOTS: Shot[] = [
     name: 'game-regulation',
     take: async (page) => {
       await game(page, 'nhl-2025021067');
-      await seen(page, 'PIT 7 – 2 COL', 'Silovs');
+      // The score is the plate's heading now; the bar above it has no title.
+      await page.getByRole('heading', { name: /PIT 7 – 2 COL/ }).waitFor();
+      await seen(page, 'Silovs');
     },
   },
   {

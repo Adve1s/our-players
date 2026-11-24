@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLayoutEffect, useRef } from 'react';
 import { Animated, Platform, Pressable, Text } from 'react-native';
 import { dayLabel } from '../lib/format';
-import { useReducedMotion, useTheme } from '../theme';
+import { pressTint, useReducedMotion, useTheme } from '../theme';
 
 // Floats over the list, above the tab bar; the screen mounts it only off the latest day.
 export function LatestPill({ date, onPress }: { date: string; onPress: () => void }) {
@@ -26,23 +26,32 @@ export function LatestPill({ date, onPress }: { date: string; onPress: () => voi
     return () => anim.stop();
   }, [reduced, fade, t.motion.expand]);
   return (
+    // A raised surface: the shadow lifts it, the hairline edges it where the shadow is faint (light).
     <Animated.View
-      style={{ position: 'absolute', bottom: t.space.lg, alignSelf: 'center', opacity: fade }}
+      style={{
+        position: 'absolute',
+        bottom: t.space.lg,
+        alignSelf: 'center',
+        opacity: fade,
+        backgroundColor: t.colors.inverse,
+        borderRadius: t.radius.full,
+        borderWidth: t.layout.hairline,
+        borderColor: t.colors.border,
+        boxShadow: t.shadow.float,
+      }}
     >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={text}
         onPress={onPress}
-        style={({ pressed }) => ({
+        style={(state) => ({
           flexDirection: 'row',
           alignItems: 'center',
           gap: t.space.sm,
           minHeight: t.layout.target,
           paddingHorizontal: t.space.lg,
-          backgroundColor: t.colors.inverse,
           borderRadius: t.radius.full,
-          boxShadow: t.shadow.float,
-          opacity: pressed ? t.opacity.pressed : 1,
+          backgroundColor: pressTint(t, state),
         })}
       >
         <Text style={{ color: t.colors.onInverse, ...t.type.bodyStrong }}>{text}</Text>
