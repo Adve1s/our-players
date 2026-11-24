@@ -373,39 +373,39 @@ const BALL = [34, 34, 34, 34, 52, 52, 52, 34, 34, 34, 34, 34, 34, 34];
 
 describe('fitGap', () => {
   it('keeps the gap when the columns fit', () => {
-    expect(fitGap(GOALIE, 8, 2, 300, 300)).toBe(8);
+    expect(fitGap(GOALIE, 8, 2, 316, 16, 16)).toBe(8);
   });
 
   // 412 dp: a goalie's columns need 256 dp with 8 dp gaps in a 232 dp pane, 232 with 2 dp gaps.
   it('narrows the gaps of a table that overflows by less than them, so it needs no scroll', () => {
-    expect(fitGap(GOALIE, 8, 2, 232, 232)).toBe(2);
+    expect(fitGap(GOALIE, 8, 2, 248, 16, 16)).toBe(2);
   });
 
   // 412 dp: G A PTS +/- SOG take 202 dp at 8 dp gaps, TOI needs 232 at 2 dp: no blank band before the hint.
   it('narrows the gaps of a scrolling table when that brings the next whole column in', () => {
-    expect(fitGap(SKATER, 8, 2, 232, 232)).toBe(2);
+    expect(fitGap(SKATER, 8, 2, 248, 16, 16)).toBe(2);
   });
 
   // 412 dp basketball: MIN PTS REB AST FG end at 220 with 8 dp gaps; 3PT can't come in.
   it('spreads the leftover over the visible gaps when no other column fits', () => {
-    expect(fitGap(BALL, 8, 2, 232, 232)).toBe(11);
+    expect(fitGap(BALL, 8, 2, 248, 16, 16)).toBe(11);
   });
 
   // 320 dp: five skater columns need 178 dp at 2 dp gaps in 173, so four show, spread.
   it('spreads the gaps of the columns that fit when the next one would need less than the least gap', () => {
-    expect(fitGap(SKATER, 8, 2, 173, 173)).toBe(12);
+    expect(fitGap(SKATER, 8, 2, 189, 16, 16)).toBe(12);
   });
 
   it('spreads no wider than twice the gap', () => {
-    expect(fitGap([68, 68, 68, 104], 8, 2, 197, 197)).toBe(16);
+    expect(fitGap([68, 68, 68, 104], 8, 2, 213, 16, 16)).toBe(16);
   });
 
   it('keeps the gap when not even two columns fit the visible width', () => {
-    expect(fitGap([52, 52, 34], 8, 2, 80, 80)).toBe(8);
+    expect(fitGap([52, 52, 34], 8, 2, 96, 16, 16)).toBe(8);
   });
 
   it('keeps the gap of a single column', () => {
-    expect(fitGap([52], 8, 2, 40, 40)).toBe(8);
+    expect(fitGap([52], 8, 2, 56, 16, 16)).toBe(8);
   });
 });
 
@@ -425,6 +425,18 @@ describe('cutMask', () => {
 
   it('covers nothing once scrolled to the last column', () => {
     expect(cutMask(SKATER, 8, 200, 248, 20)).toBe(0);
+  });
+});
+
+// The box's stats pane at 412 dp: 248 dp, 16 dp right padding, a 16 dp scroll hint. Both functions
+// measure the same pane, so a column fitGap brings in is never under cutMask's mask.
+describe('fitGap and cutMask in one pane', () => {
+  it.each([
+    ['hockey: TOI', SKATER, 16],
+    ['basketball: FG', BALL, 16],
+  ])('leaves the last column fitGap fits unmasked (%s)', (_, widths, mask) => {
+    const gap = fitGap(widths, 8, 2, 248, 16, 16);
+    expect(cutMask(widths, gap, 0, 248, 16)).toBe(mask);
   });
 });
 

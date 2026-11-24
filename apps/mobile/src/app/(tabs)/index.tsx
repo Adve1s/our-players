@@ -17,7 +17,7 @@ import { Skeleton } from '../../components/skeleton';
 import { type DayMessage, dayMessage, refreshBanner } from '../../lib/day-message';
 import { errorMessage } from '../../lib/errors';
 import { dateParam, dateParamFor, dayEyebrow, dayTitle, latestDate } from '../../lib/format';
-import { bySide } from '../../lib/side';
+import { bySide, sideHeader } from '../../lib/side';
 import { usePrefs } from '../../state/prefs-store';
 import { pressTint, useTheme } from '../../theme';
 
@@ -174,6 +174,8 @@ export default function Today() {
     localDate(new Date()),
   );
   const shown = data.games.filter((g) => g.rows.length > 0);
+  // On a day mixing finals and later games, untagged cards keep the tag's room.
+  const tagSlot = shown.some((g) => bySide(g.rows).some(({ side }) => sideHeader(g, side).mark));
   const others = data.games.filter((g) => g.rows.length === 0);
   const loading = day.isPlaceholderData && day.fetchStatus === 'fetching';
   const actions = {
@@ -242,7 +244,13 @@ export default function Today() {
             // One box per side with your players, so a game with them on both sides reads as two nights.
             shown.flatMap((g) =>
               bySide(g.rows).map(({ side, rows }) => (
-                <GameCard key={`${g.id}-${side}`} game={g} side={side} rows={rows} />
+                <GameCard
+                  key={`${g.id}-${side}`}
+                  game={g}
+                  side={side}
+                  rows={rows}
+                  tagSlot={tagSlot}
+                />
               )),
             )
           )}

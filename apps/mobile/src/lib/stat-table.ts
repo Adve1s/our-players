@@ -187,17 +187,20 @@ export function tileSpans(kind: LineKind, wide: boolean[], n: number): number[] 
   return wide.map(() => 1);
 }
 
-// A table that overflows its pane (`room`: less its right padding) by less than its gaps narrows them
-// (to `min`) and needs no scroll. Past that it scrolls, and its gaps end the most whole columns at
-// `visible` (the pane less the scroll hint), narrowed to `min` or spread up to twice `gap`, so no
-// blank band sits before the hint.
+// A table that overflows its stats pane (less its right padding `pad`) by less than its gaps narrows
+// them (to `min`) and needs no scroll. Past that it scrolls, and its gaps end the most whole columns at
+// the pane less the scroll hint, narrowed to `min` or spread up to twice `gap`, so no blank band sits
+// before the hint. `pane` is the one cutMask measures, so no column brought in here is masked.
 export function fitGap(
   widths: number[],
   gap: number,
   min: number,
-  room: number,
-  visible: number,
+  pane: number,
+  pad: number,
+  hint: number,
 ): number {
+  const room = pane - pad;
+  const visible = pane - hint;
   const gaps = widths.length - 1;
   const sum = widths.reduce((total, w) => total + w, 0);
   if (gaps < 1 || sum + gap * gaps <= room) return gap;

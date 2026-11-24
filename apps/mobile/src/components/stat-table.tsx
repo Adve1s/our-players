@@ -111,15 +111,12 @@ export function StatTable({
   // Crowded, the row's own › sits right of the pane in the box's padding, with the stats `sm` from it.
   const end = crowded && chevron ? t.icon.inline + t.space.lg : 0;
   const pad = end > 0 ? t.space.sm : t.space.lg;
+  // The stats pane: what the name column leaves of the edge until it is measured. The gap and the mask
+  // both use this one width, so a column the gap brings in is never masked.
+  const pane = view.width > 0 ? view.width : edge === null ? 0 : edge - lead - end;
   const gap =
-    (scroll || crowded) && edge !== null
-      ? fitGap(
-          widths,
-          t.layout.statGap,
-          t.layout.statGapMin,
-          edge - lead - pad - end,
-          edge - lead - hint - end,
-        )
+    (scroll || crowded) && pane > 0
+      ? fitGap(widths, t.layout.statGap, t.layout.statGapMin, pane, pad, hint)
       : t.layout.statGap;
   // The same values keep the same object, so a repeated layout doesn't render again.
   const track = (next: Partial<typeof view>) =>
@@ -127,8 +124,6 @@ export function StatTable({
       (next.x ?? v.x) === v.x && (next.width ?? v.width) === v.width ? v : { ...v, ...next },
     );
   // How much of the pane's right edge covers cut columns; > 0 says the table scrolls.
-  // Until the pane is measured, its width is what the name column leaves of the edge.
-  const pane = view.width > 0 ? view.width : edge === null ? 0 : edge - lead - end;
   const mask = pane > 0 ? cutMask(widths, gap, view.x, pane, hint) : 0;
   const cell = (i: number, value: string, color: string, type: TextStyle) => (
     <Text
@@ -243,58 +238,68 @@ export function StatTable({
                 </Pressable>
               ))}
             </View>
-            {/* Header and values scroll together; on a wide screen the columns sit right, as on Today. */}
-            <View style={{ flex: 1 }}>
-              <ScrollView
-                horizontal
-                // Under the card's rounded corner Chrome antialiases each layer's clip on its own, so a cut
-                // header bled a sliver past the mask; ending a hairline short keeps it fully covered.
-                style={{ flex: 1, marginRight: mask > 0 ? t.layout.hairline : 0 }}
-                contentContainerStyle={{ flexGrow: 1 }}
-                scrollEventThrottle={16}
-                snapToOffsets={columnStarts(widths, gap)}
-                decelerationRate="fast"
-                onScroll={(e) => track({ x: e.nativeEvent.contentOffset.x })}
-                onLayout={(e) => track({ width: e.nativeEvent.layout.width })}
-              >
-                <View style={{ flexGrow: 1 }}>
-                  {columns ? (
-                    <View onLayout={measure('')} style={[statRow, { paddingVertical: t.space.xs }]}>
-                      {columns.map((c, i) => cell(i, c.label, t.colors.textMuted, t.type.label))}
-                    </View>
-                  ) : null}
-                  {lines.map((row) => (
-                    // The same row's other half: it opens the player too, but the name is its one
-                    // screen-reader and keyboard stop.
-                    <Pressable
-                      key={row.key}
-                      accessible={false}
-                      // react-native-web makes every Pressable a tab stop unless told otherwise.
-                      tabIndex={-1}
-                      aria-hidden
-                      importantForAccessibility="no-hide-descendants"
-                      onPress={row.onPress}
-                      {...shared.handlers(row.key)}
-                      style={[
-                        rule(row.marked),
-                        statRow,
-                        wash(row.marked),
-                        { height: heights[row.key], minHeight: t.layout.target },
-                        rowTint(row.key),
-                      ]}
-                    >
-                      {row.values?.map((v, i) =>
-                        cell(
-                          i,
-                          v,
-                          t.colors.text,
-                          columns?.[i]?.strong ? t.type.bodyStrong : t.type.body,
-                        ),
-                      )}
-                    </Pressable>
-                  ))}
-                </View>
-              </ScrollView>
+            {/* Header and values scroll together; on a wide screen the columns sit right, as on Today.
+                Measured here, not on the scroller: the scroller ends a hairline short under a mask that
+                reaches the edge, and measuring that trim masked the last column the gap brought in. */}
+            <View
+              style={{ flex: 1 }}
+              onLayout={(e) => track({ width: e.nativeEvent.layout.width })}
+            >
+              {/* Not drawn until the box is measured: a first frame at the default gap showed cut columns. */}
+              {pane > 0 ? (
+                <ScrollView
+                  horizontal
+                  // Under the card's rounded corner Chrome antialiases each layer's clip on its own, so a cut
+                  // header bled a sliver past the mask; ending a hairline short keeps it fully covered.
+                  style={{ flex: 1, marginRight: mask > 0 ? t.layout.hairline : 0 }}
+                  contentContainerStyle={{ flexGrow: 1 }}
+                  scrollEventThrottle={16}
+                  snapToOffsets={columnStarts(widths, gap)}
+                  decelerationRate="fast"
+                  onScroll={(e) => track({ x: e.nativeEvent.contentOffset.x })}
+                >
+                  <View style={{ flexGrow: 1 }}>
+                    {columns ? (
+                      <View
+                        onLayout={measure('')}
+                        style={[statRow, { paddingVertical: t.space.xs }]}
+                      >
+                        {columns.map((c, i) => cell(i, c.label, t.colors.textMuted, t.type.label))}
+                      </View>
+                    ) : null}
+                    {lines.map((row) => (
+                      // The same row's other half: it opens the player too, but the name is its one
+                      // screen-reader and keyboard stop.
+                      <Pressable
+                        key={row.key}
+                        accessible={false}
+                        // react-native-web makes every Pressable a tab stop unless told otherwise.
+                        tabIndex={-1}
+                        aria-hidden
+                        importantForAccessibility="no-hide-descendants"
+                        onPress={row.onPress}
+                        {...shared.handlers(row.key)}
+                        style={[
+                          rule(row.marked),
+                          statRow,
+                          wash(row.marked),
+                          { height: heights[row.key], minHeight: t.layout.target },
+                          rowTint(row.key),
+                        ]}
+                      >
+                        {row.values?.map((v, i) =>
+                          cell(
+                            i,
+                            v,
+                            t.colors.text,
+                            columns?.[i]?.strong ? t.type.bodyStrong : t.type.body,
+                          ),
+                        )}
+                      </Pressable>
+                    ))}
+                  </View>
+                </ScrollView>
+              ) : null}
               {mask > 0 ? (
                 // Covers the cut columns, each row in its own background, so a washed row keeps its wash.
                 <View

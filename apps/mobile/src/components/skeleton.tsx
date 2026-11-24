@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Platform, View } from 'react-native';
+import { Animated, Platform, Text, View } from 'react-native';
 import { useReducedMotion, useTheme } from '../theme';
 
 // Today and the game page load as two game-box shapes, a plate over three rows; the player page as its
@@ -76,7 +76,20 @@ export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' }) {
       ) : (
         [0, 1].map((i) => (
           <View key={i} style={box}>
-            <View style={{ height: t.layout.target, backgroundColor: t.colors.plate }} />
+            {/* As tall as a card's side header (status over league), at any font size, so nothing shifts. */}
+            <View
+              aria-hidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                paddingVertical: t.space.sm,
+                backgroundColor: t.colors.plate,
+                borderBottomWidth: t.layout.hairline,
+                borderBottomColor: t.colors.border,
+              }}
+            >
+              <Text style={t.type.bodyStrong}> </Text>
+              <Text style={t.type.meta}> </Text>
+            </View>
             {rows}
           </View>
         ))

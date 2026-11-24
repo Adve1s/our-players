@@ -1,6 +1,6 @@
 import type { DayGameResponse, PlayerRow } from '@our-players/shared';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { sideHeader } from '../lib/side';
 import { pressTint, useTheme } from '../theme';
 import { TeamStripe } from './matchup';
@@ -10,16 +10,20 @@ import { ResultTag } from './result-tag';
 // Today's box for one side of a game with your players: a plate band written from that side
 // ("W ▌PIT 7–2 @ COL") over their rows, so a glance says whether your team won, and the players'
 // numbers stay the largest thing on the screen. A game with your players on both sides gets two.
+// `tagSlot`: another card that day has a tag, so an untagged one keeps its width and the stripes line up.
 export function GameCard({
   game,
   side,
   rows,
+  tagSlot = false,
 }: {
   game: DayGameResponse;
   side: 'away' | 'home';
   rows: PlayerRow[];
+  tagSlot?: boolean;
 }) {
   const t = useTheme();
+  const { fontScale } = useWindowDimensions();
   const header = sideHeader(game, side);
   return (
     <View
@@ -62,7 +66,11 @@ export function GameCard({
               gap: t.space.sm,
             }}
           >
-            {header.mark ? <ResultTag mark={header.mark} onPlate /> : null}
+            {header.mark ? (
+              <ResultTag mark={header.mark} onPlate />
+            ) : tagSlot ? (
+              <View style={{ width: t.layout.tag * Math.max(1, fontScale) }} />
+            ) : null}
             <TeamStripe league={game.league} abbrev={header.team} />
             <Text style={{ flexShrink: 1, color: t.colors.onPlate, ...t.type.heading }}>
               <Text style={t.type.headingBold}>{header.team}</Text>

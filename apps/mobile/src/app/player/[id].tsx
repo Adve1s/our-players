@@ -17,6 +17,7 @@ import { FlagChip } from '../../components/flag-chip';
 import { MarkToggles } from '../../components/mark-button';
 import { Notice } from '../../components/notice';
 import { PlayerLine, TileGrid } from '../../components/player-line';
+import { ResultTag } from '../../components/result-tag';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable } from '../../components/stat-table';
 import { errorMessage } from '../../lib/errors';
@@ -125,20 +126,18 @@ function logLabel(entry: GameLogEntry, player: PlayerResponse): string {
   return `${dayLabel(entry.game.gameDate)}, ${logResultLabel(logResult(entry))}, ${label}, open game`;
 }
 
-// "W 4–3 SO vs PIT" under the day, inside a muted caption: the result a small bold tag, ink for a win.
+// "W 4–3 SO vs PIT" under the day as a muted caption, the result first in the small tag Today's cards use.
 function ResultCaption({ entry }: { entry: GameLogEntry }) {
   const t = useTheme();
   const { mark, text } = logResult(entry);
   return (
-    <>
-      {mark ? (
-        <Text style={{ color: mark === 'W' ? t.colors.text : t.colors.textMuted, ...t.type.label }}>
-          {`${mark} `}
-        </Text>
-      ) : null}
-      {/* "vs CBJ" stays together, so a narrow name column breaks "L 3–4 SO" / "vs CBJ", not after "vs". */}
-      {text.replace(/(vs|@) /, '$1\u00A0')}
-    </>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
+      {mark ? <ResultTag mark={mark} small /> : null}
+      {/* "vs CBJ" stays together, so a narrow name column breaks "3–4 SO" / "vs CBJ", not after "vs". */}
+      <Text style={{ flexShrink: 1, color: t.colors.textMuted, ...t.type.meta }}>
+        {text.replace(/(vs|@) /, '$1\u00A0')}
+      </Text>
+    </View>
   );
 }
 
@@ -172,9 +171,7 @@ function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntr
         <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
           {dayLabel(entry.game.gameDate)}
         </Text>
-        <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
-          <ResultCaption entry={entry} />
-        </Text>
+        <ResultCaption entry={entry} />
       </>
     ),
     values: entry.type === 'line' ? values(entry.line, 'today') : null,

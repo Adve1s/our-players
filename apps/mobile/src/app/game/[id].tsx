@@ -72,7 +72,8 @@ function BoxName({ first, last, lines }: { first: string; last: string; lines: n
   );
 }
 
-// Your players' side in a game, over their rows: "▌CBJ W". The plate above already gives the score.
+// The band atop a side's card under "Your players": "W ▌CBJ" on the plate tint, as Today's card has
+// it. The plate above already gives the score.
 function SideLabel({ game, side }: { game: GameResponse; side: 'away' | 'home' }) {
   const t = useTheme();
   const team = game[side].abbrev;
@@ -81,7 +82,8 @@ function SideLabel({ game, side }: { game: GameResponse; side: 'away' | 'home' }
     <View
       accessible
       accessibilityRole="header"
-      accessibilityLabel={[team, mark === 'W' ? 'Win' : mark === 'L' ? 'Loss' : null]
+      // Read as shown: the result first.
+      accessibilityLabel={[mark === 'W' ? 'Win' : mark === 'L' ? 'Loss' : null, team]
         .filter(Boolean)
         .join(', ')}
       // A group under the "Your players" section; aria-level isn't in RN's types, Android ignores it.
@@ -90,12 +92,17 @@ function SideLabel({ game, side }: { game: GameResponse; side: 'away' | 'home' }
         flexDirection: 'row',
         alignItems: 'center',
         gap: t.space.sm,
-        paddingTop: t.space.md,
+        paddingHorizontal: t.space.lg,
+        paddingVertical: t.space.sm,
+        backgroundColor: t.colors.plate,
+        // In light the plate is a pale tint, so a hairline marks where the rows start.
+        borderBottomWidth: t.layout.hairline,
+        borderBottomColor: t.colors.border,
       }}
     >
+      {mark ? <ResultTag mark={mark} onPlate /> : null}
       <TeamStripe league={game.league} abbrev={team} />
-      <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{team}</Text>
-      {mark ? <ResultTag mark={mark} /> : null}
+      <Text style={{ color: t.colors.onPlate, ...t.type.headingBold }}>{team}</Text>
     </View>
   );
 }
@@ -166,27 +173,23 @@ export default function GamePage() {
             <Plate away={g.away} home={g.home} status={status} league={g.league} when={when} />
           </View>
           {/* Your players first, so the reason you opened the game is above the fold. */}
+          {/* One card per side, so a game with your players on both sides reads as two groups. */}
           {yours.length > 0 ? (
-            <Section title="Your players">
-              {/* The card's padding already spaces the rows from its edges. */}
-              <View style={{ marginVertical: -t.space.md }}>
-                {bySide(yours).map(({ side, rows }, gi) => (
-                  <View
-                    key={side}
-                    style={
-                      gi === 0
-                        ? undefined
-                        : { borderTopWidth: t.layout.hairline, borderTopColor: t.colors.border }
-                    }
-                  >
+            <View style={{ gap: t.space.sm }}>
+              <SectionHeading title="Your players" />
+              <View style={{ gap: t.space.md }}>
+                {bySide(yours).map(({ side, rows }) => (
+                  <View key={side} style={box}>
                     <SideLabel game={g} side={side} />
-                    {rows.map((row, i) => (
-                      <GameRowLine key={row.player.id} row={row} game={g} divider={i > 0} />
-                    ))}
+                    <View style={{ paddingHorizontal: t.space.lg }}>
+                      {rows.map((row, i) => (
+                        <GameRowLine key={row.player.id} row={row} game={g} divider={i > 0} />
+                      ))}
+                    </View>
                   </View>
                 ))}
               </View>
-            </Section>
+            </View>
           ) : null}
           {table ? (
             <Section title="By period">

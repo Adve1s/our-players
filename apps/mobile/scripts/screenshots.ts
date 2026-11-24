@@ -597,6 +597,8 @@ const SHOTS: Shot[] = [
       await page
         .getByRole('button', { name: /^Elvis Merzlikins, CBJ, .*, your player$/ })
         .waitFor();
+      // The box's stats draw once it is measured (Gudbranson's TOI; stat cells are aria-hidden).
+      await page.getByText('19:50', { exact: true }).first().waitFor();
     },
   },
   {
@@ -605,6 +607,8 @@ const SHOTS: Shot[] = [
       await game(page, 'nba-401810899');
       await seen(page, 'Q4', 'Final/OT');
       await page.getByRole('button', { name: /^Kristaps Porzingis, .*, your player$/ }).waitFor();
+      // The box's stats draw once it is measured (Porzingis's FG, aria-hidden; the card says "FG 7-17").
+      await page.getByText('7-17', { exact: true }).first().waitFor();
     },
   },
   {

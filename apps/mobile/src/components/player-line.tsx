@@ -136,9 +136,10 @@ export function PlayerLine({
             <Text style={{ color: t.colors.text, ...t.type.heading }}>{title}</Text>
             {typeof caption === 'string' ? (
               <DotLine text={caption} style={{ color: t.colors.textMuted, ...t.type.meta }} />
-            ) : caption ? (
-              <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{caption}</Text>
-            ) : null}
+            ) : (
+              // A node caption brings its own type (the player page's result line).
+              (caption ?? null)
+            )}
           </View>
           {chevron ? (
             <Ionicons name="chevron-forward" size={t.icon.inline} color={t.colors.textMuted} />
