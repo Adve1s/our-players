@@ -289,3 +289,32 @@ Considered and dropped by the dark critic: the dark switch track's second amber 
 **Elements changed:** `game.box.header-cell`, `game.box.mask`, `game.box.group-labels`, `game.box.dnp-group`, `game.box.divider`, `player-line.shooting`, `player.loading`, `nav.title`.
 
 **Libraries:** none. **Tests:** new, red first: `shootingLine` (5). None changed. **Selectors:** none. Outcome: kept.
+
+### Round 8 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark today, light-night-mixed, dark-night-busy, light-upcoming, light-waiting, light-dnp, dark-empty-past, light-api-down, light-today-step-failed, light-nothing-followed, light-game-hockey, dark-game-basketball, light-game-upcoming, light-player-skater, dark-player-basketball, dark-player-goalie, light-player-override, light-search-results, dark-search-empty, light-settings, light-settings-lists. Flows: Today Mar 23 (Other games in dark + reduced motion: 0 animations; Porzingis → player; plate → GS–DAL in dark down to GS's "Did not play" and DAL); Mar 16; Mar 24 with "Back to Mon, Mar 23"; CBJ@PIT to goalies, Did not play, PIT; Rust in dark hide/notice/unhide; Merzlikins; Search "berg"; Settings; player at 1280; keyboard Tab on Today; glyph widths in the shooting line measured; two Mobbin queries. Overflow at 412/320: only the intended tint bleed, the hanging stripe and the three surnames from round 6. Browser reset. No stray files. "The app has earned a short list."
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | medium | Search before typing | One hint card over ~1400 px of empty background; a favorite who didn't play can only be reached by typing again ([theScore](https://mobbin.com/screens/90172d23-daa9-4d3d-8769-8c78efa3167e), [Fixtured](https://mobbin.com/screens/6689830d-dd89-47fa-bd11-c2c50b32517c), [NBA](https://mobbin.com/screens/28bd0300-c837-4193-9418-1dc33efbf4ae)). → Empty query: the hint as one muted line under the field, then a "Favorites" section of Settings' `PlayerItem` rows from `usePlayers(favorites)`; no favorites, only the hint; typing replaces it. |
+| 2 | polish | "·" joins (`player-line.shooting`; new reason: measured) | Instrument Sans's space is 2.6 px at 13 px, so " · " is as wide as the hyphen: "FG 7-17·3PT 2-6·FT 6-7", "for CBJ·Not in lineup", "Fri, Oct 16·starts Sat 04:00". → Parts as separate `Text`s with `gap: space.sm`, the dot its own muted `Text`, for every "·" join. |
+| 3 | polish | Box "Did not play" group (`game.box.dnp-group`; new reason: the header says it) | Rows still read "DNP — Coach's decision". → The reason only inside the group ("No reason given" when null; "Not in lineup" unchanged; label stays full); Today keeps "DNP — …". |
+| 4 | polish | Basketball box header (`game.box.group-labels`; new reason: a titled second group) | First group's header cell blank while the second says "Did not play". → "Players". |
+| 5 | polish | Settings Hidden list | "Remove" there vs "Unhide" on the player page. → "Unhide" (label "Unhide <name>"); Favorites keeps "Remove". |
+| 6 | polish | Today flag chip | Looks like a control, does nothing; label "Following LVA". → A link to Settings → Countries (role link, "Following LVA, change countries", press tint); the player page's flag stays static. |
+
+**Keep:** your players first; Other games on fixed columns; the directional pill, relative eyebrow and one-shape notice; the player-side log line and the "Did not play" group; the dark palette's roles, reduce motion, h1/h2, labels, no clipping.
+
+**Controller ruling:** the search-empty shot keeps its default prefs (no favorites, so it still shows the hint-only state); finding 1's filled state gets a new shot (e.g. `search-favorites`), a new file name, so no existing before/after pair changes.
+
+**Implementer (opus):** commit `863fa62` "style(s18): round 8 — search favorites, spaced dot lines, box DNP reasons, Unhide, linked follow chips". 79 files / 2024 tests green, token grep empty, no server/shared diff; live: CBJ box at 412, Today at 320 (no overflow, follow link 48 dp, opens /settings), Search favorites in dark at 320.
+- 1 done: empty query = the hint as one muted line, then a "Favorites" section of `PlayerItem` rows via `usePlayers(favorites)` (`listRows`/`listView`, query key shared with Settings), with offline/error/loading states; no favorites (or none in the leagues on) → only the hint; typing replaces both. The rows have no star toggle (unstarring would drop the row from under the finger with no Undo; managing stays in Settings).
+- 2 done: `components/dot-line.tsx` (`DotLine`) splits " · " lines into Texts with `space.sm` around the dot (each part wraps whole); used for the shooting line, row captions and the plate's "Fri, Oct 16 · starts Sat 04:00"; all inside one labelled button/header, so no extra stops; helpers still return strings.
+- 3 done: `boxNote(row, status)` — the reason alone inside the box, "No reason given" when null, "Not in lineup" unchanged, label full; Today keeps "DNP — …".
+- 4 done: `GROUP_TITLES.basketball_player = 'Players'` (every kind listed). 5 done: Hidden list "Unhide" (labels "Unhide <name>", "Undo unhiding <name>"); Favorites keeps "Remove".
+- 6 done: Today's follow chips (and the "★ N players" chip) are a link (role link, "Following LVA, change countries", press tint, muted chevron) to Settings via `router.navigate('/settings')` (no scroll to Countries); 48 dp target from padding cancelled by a negative margin; the player page's chip stays static.
+- Left for later (implementer): the follow link's tap area reaches ~6 px into the title above (touch area and tint only); the Favorites card looks a little airy (Settings' row padding); no shot of the moment typing replaces Favorites.
+
+**Elements changed:** `search.empty-favorites`, `search.empty-hint`, `text.dot-joins` (covers `player-line.shooting`, `today.player-row.upcoming-caption`, `game.plate.when`), `game.box.dnp-text`, `game.box.group-labels`, `settings.hidden-action`, `today.header.follow-chips`.
+
+**Libraries:** none. **Tests:** new, red first: `boxNote` (3). None changed. **Shots:** new `search-favorites` (favorites Porzingis and Rust; its after-check types "ins" and confirms results replace them); `search-empty` keeps default prefs; no selector changed. The full set is now 96 images (48 per scheme). Outcome: kept.
