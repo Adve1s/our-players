@@ -342,3 +342,50 @@ Considered and dropped by the dark critic: the dark switch track's second amber 
 **Elements changed:** `search.empty-favorites.chevron`, `game.plate.status-scheduled`, `game.plate.when`, `player.log.layout`, `player.log.result-wrap`.
 
 **Tests:** `gameWhen` deleted from `lib/game-page.ts` with its `describe` (6 tests) in `test/game-page.test.ts`: no callers were left. **Controller ruling: accepted** — the function no longer exists, and what it did is now `dayLabel` (date line) and `statusLabel`/`startTime` (status slot), already tested in `test/format.test.ts` including the cross-day "Sat 04:00" case; no live logic lost coverage. **Selectors:** none. Outcome: kept.
+
+### Round 10 — critique, full set (light + dark critics)
+
+**Light critic** (fresh). Looked at all 48 `light-*.png`. Flows in light: Today → Porzingis → Last game → GS–DAL (both teams, Did not play); Search "berg", star Lomberg, open, hide/unhide, Back to /search; Settings; CBJ@PIT to goalies, Did not play, PIT; Mar 16 → PIT plate → PIT–COL; Mar 16 → Mar 17 ("No games"); Other games under reduced motion (0 animations); a brief dark switch; two cold-load probes sampled every 25 ms; one Mobbin query. Overflow at 412/320: only the intended tint bleed, the log table reaching the card edges at 320 by design, and the round-6 surnames. Browser reset, prefs back to the seed. No stray files.
+
+**No major or medium findings** ("the light set looks finished and consistent").
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| L1 | polish | Today cold open | Measured: ~320 ms of empty background with only the tab bar, then header + skeleton with the day strip at the start of its range (Mar 9–15), then a jump to the right week. → Page chrome (title/chip/strip placeholders + `Skeleton shape='games'`) while meta loads ([Riot Mobile](https://mobbin.com/screens/4e5a96da-9b2d-4753-8f2f-510b1e1e0e58)); the strip's initial offset at the selected day so it never paints another week. |
+| L2 | polish | Player log at 320 (`player.log.layout`; new reason: two chevrons, two meanings) | The header's scroll-hint › sits ~17 px from the row's open-game ›. → With a row chevron column, the header hint takes another shape (muted `ellipsis-horizontal` or "+2"). |
+| L3 | polish | Today favorites-only chip | The chip's ★ is ink; every other favorite star is amber. → `accent` star, ink text; 3:1 pair tested. |
+| L4 | polish | Hockey box header | A sliver of the next header still shows right of "TOI ›" at the card's rounded corner (light-game-regulation). → Opaque hint cell to the card's inner edge, or clip 1 dp inside the radius. |
+| L5 | polish | Box Did not play (`game.box.dnp-text`; new reason: the backup goalie) | J. Greaves, a dressed backup goalie, reads "No reason given", like missing data, in every hockey box. → Empty cell when the reason is null, or "Backup" for a goalie; label stays full. |
+
+**Light Keep:** your players first everywhere; Other games; the day header (eyebrow, linked chip, directional pill, one notice shape); the player page (log line, shooting line, hidden state, Did not play); discipline (one gutter, one heading rule, one error card, reduce motion, h1/h2, labels, no new clipping).
+
+**Dark critic** (fresh, after the light one). Looked at all 48 `dark-*.png`. Flows in dark: Porzingis hover → player, star, hide (note), unhide; Last game → GS–DAL to Did not play and DAL with a hovered row; CBJ@PIT to goalies and Did not play; Mar 16 reduced motion (0 animations); the Latest pill; Search "ins"; Settings; Rust at 320; console 0 errors/warnings; one Mobbin query. Overflow: only the intended tint bleed (measured) and the round-6 surnames. Browser reset, prefs back to the seed (localStorage checked). No stray files. Also sees L2–L5 in dark (counted once).
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| D1 | polish | Search/country field focus, dark (`search.field.focus`; new reason: round 5's `text` ring is the brightest stroke in dark, jumping from a ~1.2:1 unfocused outline to a white frame) | → `textMuted` 2 dp in both schemes (~7:1 on dark surface), or `text` at 1.5 dp ([theScore](https://mobbin.com/screens/f4531fbd-de13-416b-bc46-a18f4891398d), [Riot Mobile](https://mobbin.com/screens/19341b7a-fe47-41e7-8821-3b76792cc3f4)). |
+| D2 | polish | Notices, dark (`notice.refresh`) | `fill` #33383E ≈ dark `plate` #353A41, so a notice above the first game reads as a plate without a body. → Notice on `surface` with a `border` hairline and a `textMuted` icon. |
+| D3 | polish | Settings locked league, dark (`settings.switch`) | The whole-switch `opacity.disabled` turns the on-track a dim brown: a third, broken-looking state. → Full-strength on-track and thumb; the caption and `aria-disabled` carry the lock (or dim only the thumb). |
+
+**Dark Keep:** the dark palette's roles; your players first; Other games; the day header and states; discipline.
+
+**Merged:** 0 major, 0 medium, 8 polish (L1–L5, D1–D3).
+
+**Convergence (controller):** rounds 9 and 10 both have no major or medium findings, and round 10 is a full set: polishing has converged. Round 10's implementer does the polish it judges worth doing; then the breakthrough rounds start (round 11 onward).
+
+**Implementer (opus):** commit `8f87ecc` "style(s18): round 10 — strip opens on its day, quieter focus and notices, amber favorites chip, clean box corner". 79 files / 2020 tests green, token grep empty, no server/shared diff; 96 shots (the first run failed the step-failed check — the notice's new hairline made the one-line banner 50 px, not 48; padding fixed, second run passed); live checks of the focus ring, Rust's log and the CBJ Did not play rows at 320, the favorites-only chip in dark.
+- L1 partly: the day strip starts scrolled to the selected day before measuring (`stripOffset(view, item, count)`; Android `contentOffset`, web a mount `useLayoutEffect` before first paint); a cold load sampled per frame keeps the day centred, no jump. Skipped "page chrome while meta loads": Today already shows its title and skeleton during meta (~17 ms locally); the blank first ~690 ms is app start (bundle, fonts, prefs), covered by the splash on Android.
+- L2 done: header hint `ellipsis-horizontal` when a chevron column exists. L3 done: the favorites-only chip's ★ in `accent` (`Chip` `star`). L4 done: the box scroller ends a hairline short of the card edge and the mask is a hairline wider (Chrome smoothed each layer at the rounded corner separately); gone at 8× zoom.
+- L5 done: `boxNote` returns nothing for a DNP without a reason (empty cell under "Did not play"; label still full; no position field, so no "Backup").
+- D1 done: focus border `textMuted` 2 dp. D2 done: notices on `surface` with a `border` hairline and a `textMuted` icon (padding one hairline smaller to stay 48 px). D3 done: the locked switch keeps full strength; the caption and `aria-disabled` carry the lock.
+- Left for later (implementer): no shot of the favorites-only chip or the cold open (checked live); the light notice reads a little more like a card than before.
+
+**Elements changed:** `day-strip.initial-offset`, `player.log.header-hint`, `today.header.follow-chips.star`, `chip.star`, `game.box.header-corner`, `game.box.dnp-text`, `search.field.focus`, `notice.refresh`, `settings.switch.locked`.
+
+**Libraries:** none. **Tests:** new, red first: `stripOffset` (2); changed: `boxNote` "a DNP without a reason" now expects `undefined` (deliberate L5 change, case kept). **Selectors:** none. Outcome: kept.
+
+## Breakthrough rounds
+
+Procedure (§S18, D-075): before building, `pnpm screenshots` on HEAD and the 28 key shots copied to `.superpowers/s18-staging/round-<n>/before/`; after the build and a fresh capture, to `…/after/`; `abset.sh` flips a coin (`shuf -n1 -e before-is-A before-is-B`, written to the staging folder, read only after both verdicts), builds `.superpowers/s18/round-<n>/1/{A,B}` and the swapped `/2/{A,B}`, and `touch`es every file to one fixed time. Two fresh `design-judge` agents each get one pair. A win needs both judges to pick the new set; otherwise `git revert`.
