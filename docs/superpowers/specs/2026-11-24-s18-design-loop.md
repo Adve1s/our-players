@@ -183,3 +183,41 @@ Element — rounds that changed it (frozen = set back to an earlier state).
 **Elements changed:** `game.plate.when`, `game.plate.heading`, `press.feedback`, `game.box.row-press`, `game.box.columns`, `game.box.name-column`, `tokens.layout.statGap`, `tokens.layout.statLeadMin`, `settings.switch`, `tokens.layout.switch`, `color.thumb`, `color.switchOn`, `player.season-empty`, `search.sort`, `search.row.meta`, `search.row-tint`, `dividers.row`.
 
 **Libraries:** none. **Tests:** new, red first: `searchOrder` (3), `leadWidth` (6), `gameWhen` final/live/postponed/cancelled/scheduled cases; changed (UI deliberately changed): `game-page.test.ts` (two old local-start `gameWhen` cases replaced by the above), `players.test.ts` (`playerMeta` without a team "NBA, Center", plus a no-team-no-position case), `tokens.test.ts` (on-thumb 3:1 now against `switchOn`; added 3:1 for `switchOn` on `surface` and the off thumb on `fill`, both schemes; written with the values, not before). **Selectors:** settings-one-league moves the mouse away after the click (the whole row is now the switch and its hover tint showed). Outcome: kept.
+
+### Round 5 — critique, full set (light + dark critics)
+
+**Light critic** (fresh). Looked at all 47 `light-*.png`. Flows: Mar 16 → Latest pill → Porzingis → hide/look/unhide (prefs back to the seed); hockey box scrollers measured, goalie rows; Rust at 412/320; Search "ins" row heights; Settings row heights; 1280 px; reduced motion (0 animations). Overflow at 412/320: only the rows' −8 dp tint bleed (intended) and eight intended ellipses in the CBJ box at 320. No stray files.
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| L1 | medium | Game box, hockey (`game.box.columns`; new reason: values cut mid-value since round 4's `statGap`) | The goalie table is 272 dp in a 248 dp pane: DEC cut to a sliver, header "DE"; skater TOI cut mid-value ("19:") on game-hockey/-regulation/-ot; the log's TOI at 320; the fade too faint to read as scrollable. → (a) overflow under one column: trim that table's gaps / lead to `statLeadMin` so it fits; (b) otherwise end the visible width on a column boundary and snap per column. Test: no glyph cut at the pane edge at 412/320; the goalie table needs no scroll at 412. |
+| L2 | medium | Player Last game / Recent games | The score line is away–home with no point of view ("GS 137 – 131 DAL" on Flagg, DAL); nothing says whether his team won; the hockey log lead wraps to 3 lines and drops into the narrow layout (rule, empty header, no chevron) while basketball's stays one line. → From the player's side: "W 4–3 SO vs PIT", "L 131–137 OT @ GS"; W/L a small bold tag (ink W, muted L); pure helper, test first; one-line lead so both sports share the row layout with a chevron ([NBA](https://mobbin.com/screens/f38470ec-8fae-46c0-ac27-89bde58b0f3e), [theScore](https://mobbin.com/screens/a9626c05-7c71-4e83-bd7e-23ed09288a3c)). |
+| L3 | medium | Error states | Three treatments of "Can't reach the server": a card at 28 dp (Today); a card with `RetryMessage`'s own padding nested, text at 44 dp (Search, Settings); bare text at 16 dp (player). → One geometry: message + Try again in a card at the gutter, content at the card padding; `RetryMessage` drops its padding inside a card; player and game errors use the "No such player." card. |
+| L4 | medium | Search results; Settings Favorites/Hidden | Two-line rows squeezed into 48 dp (4 dp above, 5 below); country rows are 54 dp. → One two-line row spec (min ~60 dp, `sm`–`md` above and below) shared by `PlayerItem` and country rows; one-line rows keep 48. |
+| L5 | medium | Settings Remove / Undo | "Remove" is bold amber on every row, the loudest thing in the card (accent drift left by round 3); Undo's tint pill runs past the content edge. → Remove `textMuted` `bodyStrong` (or an × icon labelled "Remove <name>"), Undo ink `bodyStrong`, both on the shared row tint geometry. |
+| L6 | polish | Refresh / offline notices | "Couldn't refresh — showing saved data." looks like an empty-state card; step-failed has an amber Try again. → A slim `fill` notice with an alert/offline icon, `text`, ink Try again; one shape for all three. |
+| L7 | polish | Game box at 320 (`game.box.name-column`; new reason: truncates your players) | The 107 dp lead cuts "E. Merzlik…", "Z. Girgen…" on the washed rows. → Surname only when it would truncate, or two lines for marked rows. |
+| L8 | polish | Game page | Period table and "No box score yet." are the only untitled boxes. → "By period", "Box score" headings. |
+| L9 | polish | Settings cards | About's link rows 60 dp apart, no dividers; slack under card contents (~28–40 dp). → Bottom padding = top; hairline dividers between link rows. |
+| L10 | polish | Install page | Footnote at 12 dp, not at the headings; amber step numbers. → Align with the headings; numbers `textMuted` `bodyStrong`. |
+| L11 | polish | Not-found states | No way forward but Back. → A tonal "Go to Today" in the card. |
+
+**Light Keep:** your players first (slim plate, big tiles on fixed columns, same row on Today and the game page, washed barred box row); Other games' fixed columns; one gutter and one heading rule; the hidden state; the relative eyebrow, flag chip, reduce motion.
+
+**Dark critic** (fresh, run after the light one). Looked at all 47 `dark-*.png` (and light-night-mixed for D1). Flows in dark: Porzingis row hover/tap → player, star/hide/unhide; Last game → GS–DAL box scores both ways; CBJ goalie rows; Search "ber", "ins"; Settings; Mar 16 and Rust at 320; reduce motion (0 animations); team stripe contrast computed against both schemes. Overflow: the intended tint bleed and CBJ ellipses (L7), and the log's TOI cut at 320 (L1). Prefs back to the seed. No stray files. It says L1, L3, L5–L10 apply to dark too.
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| D1 | medium | Team stripes (`tokens.teams`; new reason: since round 2 the stripe is the only cue for a player's side, so it carries meaning and 3:1 applies) | One table for both schemes: on the dark plate NYR 1.16:1, WPG 1.35, DAL 1.43, CLE 1.45, TBL 1.56, COL 1.74; on dark surface 1.7–2.8; in light GS 1.26, SEA 1.27, SA 1.29, PIT 1.44 on the light plate. → Per-scheme team colors (same hue, lightness adjusted to ≥ 3:1 on `surface` and `plate`), with a 3:1 check for every team × {surface, plate} × scheme in `tokens.test.ts`. |
+| D2 | polish | Hockey box, goalie block | The goalie header starts mid-table with an empty name cell. → "Skaters" / "Goalies" in the header's name cell (`label`, `textMuted`) ([NBA](https://mobbin.com/screens/6406c4cb-4349-45c8-82f3-65a9bc0da55b)). |
+| D3 | polish | Box, dark, adjacent washed rows (`game.box.marked-wash`) | The `border` hairline vanishes on dark `accentWash`, two marked rows merge. → A divider that shows on the wash (e.g. `background`) or a 1 dp gap. |
+| D4 | polish | Player Recent games | Appears or not by player (Merzlikins none, Embiid "No games yet.", Rust one row). → Always the heading; "No other games yet." when the only game is the Last game. |
+| D5 | polish | Last game tiles at 320 (new reason: orphan tile at 320) | Rust's five tiles wrap 4 + 1. → Balance wrapped rows (3 + 2). |
+| D6 | polish | Search field focus, dark | The 2 dp amber focus border is the loudest thing on every Search state. → Focus border in `text` (3:1), amber stays "yours". |
+| D7 | polish | Today, favorites only | No chip when no country is followed. → A "★ 1 player" chip styled like the flag chip. |
+
+Considered and dropped by the dark critic: the dark switch track's second amber (settled in round 4), the step-failed strip showing Mar 13–19 (the user scrolled there), the hover box landing on the neighbour day after a strip tap (web-only, harness pointer).
+
+**Dark Keep:** the dark palette's roles (raised plate, one amber for "yours", the grey Latest pill with amber text); your players first; Other games in dark; the hidden state; reduce motion and layout discipline.
+
+**Merged list:** 6 medium (L1–L5, D1), 12 polish (L6–L11, D2–D7); no major. No duplicates between the halves (the dark critic left the shared ones to the light list).
