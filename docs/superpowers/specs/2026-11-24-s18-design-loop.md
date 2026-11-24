@@ -318,3 +318,27 @@ Considered and dropped by the dark critic: the dark switch track's second amber 
 **Elements changed:** `search.empty-favorites`, `search.empty-hint`, `text.dot-joins` (covers `player-line.shooting`, `today.player-row.upcoming-caption`, `game.plate.when`), `game.box.dnp-text`, `game.box.group-labels`, `settings.hidden-action`, `today.header.follow-chips`.
 
 **Libraries:** none. **Tests:** new, red first: `boxNote` (3). None changed. **Shots:** new `search-favorites` (favorites Porzingis and Rust; its after-check types "ins" and confirms results replace them); `search-empty` keeps default prefs; no selector changed. The full set is now 96 images (48 per scheme). Outcome: kept.
+
+### Round 9 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark today, light-night-mixed, dark-night-busy, light-upcoming, light-waiting, light-dnp, dark-empty-past, light-api-down, light-game-hockey, dark-game-basketball, light-game-upcoming, light-player-skater, dark-player-basketball, dark-player-goalie, light-player-override, light/dark search-favorites, light-search-results, light-settings. Flows: Porzingis → player; CBJ@PIT to goalies, Did not play, PIT; Search "ber": star Lomberg, clear the query to see Favorites, open him, hide/unhide, Back to /search; "ins"; Settings with "Show all 10 countries"; Mar 16 in dark + reduced motion (0 animations); 1280 px; one Mobbin query. Overflow at 412/320: only the intended tint bleed, the day strip's scroller and the three round-6 surnames. Browser reset, prefs back to the seed. No stray files.
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Search Favorites (`search.empty-favorites`; new reason: same row, three looks) | Rows end in nothing (star in results, "Remove" in Settings); nothing says they open. → A trailing muted `chevron-forward` like the log's; star stays off ([DAZN](https://mobbin.com/screens/23512053-4ca2-4514-982e-8f78c99ddf41), [Fixtured](https://mobbin.com/screens/4d9cdff2-5b72-473d-bc68-ffd80c179f41)). |
+| 2 | polish | Game plate, scheduled (`game.plate.when`; new reason: the same fact has two weights) | Today's scheduled plate shows "Sat 04:00" bold; the game page shows only muted "NHL" in the status slot and the start in the muted date line. → The finished plate's layout: "Sat 04:00" bold in the status slot, "NHL" under it, "Fri, Oct 16" alone on the date line; h1 label rebuilt. |
+| 3 | polish | Player Recent games at 320 (`player.log.layout`) | The narrow layout drops the chevron and wraps "L 3–4 SO vs / CBJ". → Chevron at the row's right end outside the scroller; the result ellipsizes or the opponent moves to the date line. |
+
+**No major or medium findings.** **Keep:** your players first; Other games; the relative eyebrow, linked follow chip, directional pill and one notice shape; the player-side log line, shooting line and "Did not play" group; the dark palette's roles, reduce motion, h1/h2, labels, no clipping.
+
+**Controller:** round 9 has no major or medium finding, so round 10 is a full-set round; if it also has none, polishing has converged and breakthrough rounds start.
+
+**Implementer (opus):** commit `38f8284` "style(s18): round 9 — favorites chevrons, start time in the game plate, log chevron outside the scroller". 79 files / 2018 tests green (6 fewer, see below), token grep empty, no server/shared diff; live at 320: Rust's and Porzingis's logs, the upcoming plate, Search Favorites, no overflow.
+- 1 done: `PlayerItem` `chevron` (muted `chevron-forward` inside the row's button, no extra stop), only Search Favorites passes it.
+- 2 done: the game page's status slot is `statusLabel(g)` for every status ("Sat 04:00" bold, "NHL" under it), the date line `dayLabel(g.gameDate)` alone; h1 label "NHL, PIT @ COL, Sat 04:00, Fri, Oct 16".
+- 3 done: a crowded `StatTable` with `chevron` puts each row's › in its own column right of the scroller (no stop of its own, presses and tints with the row; its width subtracted from `fitGap`'s room); the result keeps "vs CBJ" together with a non-breaking space (wraps "L 3–4 SO" / "vs CBJ" at 320 rather than ellipsizing).
+- Left for later (implementer): at 320 the header › sits just left of the rows' ›; the chevron column (~32 dp) leaves G, A, +/- visible at 320 (SOG was); Porzingis's "Mon, Mar 16" wraps in the 104 dp name column at 320 (likely older); the chevron column uses measured row heights, so the first frame uses the minimum height.
+
+**Elements changed:** `search.empty-favorites.chevron`, `game.plate.status-scheduled`, `game.plate.when`, `player.log.layout`, `player.log.result-wrap`.
+
+**Tests:** `gameWhen` deleted from `lib/game-page.ts` with its `describe` (6 tests) in `test/game-page.test.ts`: no callers were left. **Controller ruling: accepted** — the function no longer exists, and what it did is now `dayLabel` (date line) and `statusLabel`/`startTime` (status slot), already tested in `test/format.test.ts` including the cross-day "Sat 04:00" case; no live logic lost coverage. **Selectors:** none. Outcome: kept.
