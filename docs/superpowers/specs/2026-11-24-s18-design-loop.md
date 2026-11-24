@@ -23,11 +23,11 @@ This log is the loop's state: a fresh context continues from it. Each round reco
 
 ## Element ledger (no-churn)
 
-Element — rounds that changed it (frozen = set back to an earlier state).
+Element — rounds that changed it (frozen = set back to an earlier state). Each round's "Elements changed" line is the record; frozen so far: `today.player-row.team-stripe`, the "for X" part of `today.player-row.caption` (round 11).
 
 ## Breakthrough lenses used
 
-(none yet)
+- Round 11: a 5-second glance over coffee — won (both judges).
 
 ## Rounds
 
@@ -389,3 +389,28 @@ Considered and dropped by the dark critic: the dark switch track's second amber 
 ## Breakthrough rounds
 
 Procedure (§S18, D-075): before building, `pnpm screenshots` on HEAD and the 28 key shots copied to `.superpowers/s18-staging/round-<n>/before/`; after the build and a fresh capture, to `…/after/`; `abset.sh` flips a coin (`shuf -n1 -e before-is-A before-is-B`, written to the staging folder, read only after both verdicts), builds `.superpowers/s18/round-<n>/1/{A,B}` and the swapped `/2/{A,B}`, and `touch`es every file to one fixed time. Two fresh `design-judge` agents each get one pair. A win needs both judges to pick the new set; otherwise `git revert`.
+
+### Round 11 — breakthrough, lens "a 5-second glance over coffee"
+
+**Before set:** HEAD `8f87ecc` (round 10's polish, committed before these shots were taken), 28 key shots in `.superpowers/s18-staging/round-11/before/`.
+
+**Critic** (fresh, breakthrough; stopped once by the 5-hour limit, resumed). Looked at light-today, light-night-mixed, light/dark night-busy, light-upcoming, light-dnp, dark-empty-past, light-game-hockey, light-player-skater; Today Mar 23 (overflow at 412: only the tint bleed); `/?date=2026-01-17` (CBJ 4–3 PIT, your players on both sides; 320: none); one Mobbin query. Browser reset. No stray files.
+
+**Proposal (major): "your side's night" cards.** Each card's header is the neutral away-first plate; nothing on the rows says whether *your* player's team won — the fan decodes the bold abbreviation, its stripe and the row's stripe; only goalies get W/OTL. → (1) One card per game per side with your players (a two-sided game becomes two cards, away first, both open the game page). (2) The header is written from that side in the plate band: a W/L tag (W filled ink: `text` background, `surface` letter; L outlined `textMuted`; same size), the team abbreviation bold with its stripe, the line from `logResult` ("W PIT 7–2 @ COL", "L PIT 3–4 SO @ CBJ"), status and league right; no tag for scheduled, live, postponed, cancelled; a final "Waiting for stats" game gets the tag; label "Win, Penguins side: PIT 7–2 at COL, Final, NHL". (3) Rows get lighter: no per-row stripe, no "for PIT", "DNP — Coach's decision", "Not in lineup". (4) Game page "Your players" split into side groups with a compact sub-header ("CBJ · W" with the stripe). (5) No new data: a pure `sideHeader(game, team)` built on `logResult`, tested first (two-sided, scheduled, waiting, postponed, SO/OT). Why: the eye lands on the tag and the name, then the numbers ("W, Porzingis 22 PTS"); no color decoding; works on both sides of one game; removes ~3 repeated cues per card ([NBA](https://mobbin.com/screens/0f18235e-4a25-4384-a89f-f550534c1846), [Riot Mobile](https://mobbin.com/screens/94c87784-e20a-4b2e-bded-b5cab317c465), [Fixtured](https://mobbin.com/screens/e9b1a011-6e94-41b5-89eb-24465fb133f7)). Shows in: today, night-mixed, night-busy, dnp, upcoming, game-hockey, game-basketball. Checks: squint test; Jan 17 two cards; game-hockey "CBJ · W" / "PIT · L" above the fold; overflow empty at 412/320 (longest "UTAH 127–143 @ TOR" fits at 320); tag pairs in `tokens.test.ts`. Risks it named: no key shot has a two-sided night; a judge may miss the neutral away–home symmetry on Today.
+
+Considered and not picked: "Last night" as the title with a smaller date; a digest strip of every player; muting zero stats.
+
+**Implementer (opus):** commit `15c3938` "style(s18): round 11 — your side's night: per-side cards with W/L headers (breakthrough)". 80 files / 2036 tests green, token grep empty, no server/shared diff; 96 shots; live at 320 on Mar 23 and the two-sided Jan 17: no overflow (with "UTAH 127–143 @ TOR" swapped in, it fits).
+- Built: per-side cards on Today (away side first; Jan 17 shows two cards, both open the game page); the plate band carries a W/L tag (`components/result-tag.tsx`; W filled ink, L outlined muted, same size; final only), the team stripe and the line ("GS 137–131 OT @ DAL"), label "Win, GS 137–131 OT at DAL, Final, NBA, open game"; rows lose the stripe and "for X" (only the reason; scheduled rows just the name; row labels still name the team); the game page's "Your players" split per side under a small sub-header (stripe, abbreviation, tag; an h3 "CBJ, Win"); the game page's top plate and Other games unchanged. `src/lib/side.ts` (`bySide`, `sideHeader`); `logResult`'s core moved to `sideResult` (same output, its tests untouched); `TeamStripe` exported and shared; `Matchup` keeps only Other games' form. Tokens `radius.tag` 4, `layout.tag` 22 (font-scaled).
+- Changed from the proposal: a final's status reads "Final" (the line already says OT/SO); status sits over the league (side by side it wrapped at 320; header band 48 → 54 dp); the label has no team name (day data carries only the abbreviation).
+- Left for later (implementer): the skeleton plate is still 48 dp; no key shot has a two-sided night; the light W tag reads strong; side groups on the game page are divided like rows.
+
+**Elements changed:** `today.card.side-split`, `today.plate.side-header`, `today.plate.status-stack`, `tag.result`, `today.player-row.team-stripe` (removed), `today.player-row.caption` (incl. `upcoming-caption`), `game.your-players.side-groups`, `game.your-players.team-stripe` (removed), `today.plate.stripes`, `tokens.radius.tag`, `tokens.layout.tag`.
+
+**Tests:** new, red first: `test/side.test.ts` (10: `bySide` 3, `sideHeader` 7); 12 tag contrast cases in `tokens.test.ts`. Removed: `rowCaption` and its 6 cases (no callers left; "for X" dropped on purpose; the reason text stays covered by `rowNote`). **Controller ruling: accepted**, as round 9's `gameWhen`. **Selectors:** none changed.
+
+**Blind judging.** After set: fresh `pnpm screenshots` at `15c3938`, 28 key shots. Judge 1 (pair `1/A` vs `1/B`): **B** — "gives the result from your side at a glance", fewer repeated cues, CBJ W / PIT L grouping on game-hockey, one result wording with the player page; the loser's header matched its Other games rows and carried the result with less weight; moderate, not a landslide. Judge 2 (pair `2/A` vs `2/B`, swapped): **A** (narrowly) — the result said outright, clearer two-sided grouping, less repeated decoration, same wording as the player screens; the loser had one score grammar on Today and a shorter header. **Coin flip (read after both verdicts): `before-is-A`** → pair 1: A = before, B = after; pair 2: A = after, B = before. **Both judges picked the new version: WIN — kept.** Breakthroughs not won in a row: 0.
+
+Both judges noticed light-game-hockey's TOI column blank in the after set while dark showed it: a flaky first-measure of round 6's mask (seen by the controller in the after set; not part of round 11's design). Carried into round 12 as a controller finding.
+
+**No-churn:** round 11 set `today.player-row.team-stripe` and the "for X" part of `today.player-row.caption` back to their round-1 state (no stripe, no "for X"): **frozen** for the rest of the loop.
