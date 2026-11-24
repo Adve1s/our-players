@@ -4,7 +4,14 @@ import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { rowCaption, rowLabel } from '../lib/format';
-import { columns, type LineKind, tileColumns, tileSpans, values } from '../lib/stat-table';
+import {
+  columns,
+  type LineKind,
+  shootingLine,
+  tileColumns,
+  tileSpans,
+  values,
+} from '../lib/stat-table';
 import { pressTint, useTheme } from '../theme';
 
 // A number over its muted label; `small` is the season grid, one step under a game's tiles.
@@ -104,6 +111,8 @@ export function PlayerLine({
 }) {
   const t = useTheme();
   const cols = line ? columns(line.kind, 'today') : null;
+  // Basketball's shooting, the one line the tiles leave out (the box score has it in columns).
+  const shooting = line ? shootingLine(line) : null;
   return (
     <>
       {divider ? (
@@ -163,6 +172,13 @@ export function PlayerLine({
           />
         ) : note ? (
           <Text style={{ color: t.colors.textMuted, ...t.type.body }}>{note}</Text>
+        ) : null}
+        {shooting ? (
+          <Text
+            style={{ color: t.colors.textMuted, fontVariant: ['tabular-nums'], ...t.type.meta }}
+          >
+            {shooting}
+          </Text>
         ) : null}
       </Pressable>
     </>

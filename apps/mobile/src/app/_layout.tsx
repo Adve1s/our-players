@@ -91,9 +91,10 @@ export default function RootLayout() {
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          {/* Until the page sets its own title, the header would show the route name. */}
-          <Stack.Screen name="player/[id]" options={{ title: 'Player' }} />
-          <Stack.Screen name="game/[id]" options={{ title: 'Game' }} />
+          {/* Until the page sets its own title, the web tab would show the route name. The bar shows
+              no title in any state: the page's hero or plate is its heading. */}
+          <Stack.Screen name="player/[id]" options={{ title: 'Player', headerTitle: '' }} />
+          <Stack.Screen name="game/[id]" options={{ title: 'Game', headerTitle: '' }} />
           {/* The page draws its own title, as the tabs do; this one names the web tab. */}
           <Stack.Screen name="install" options={{ title: 'Add to Home Screen', headerTitle: '' }} />
         </Stack>

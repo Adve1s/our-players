@@ -230,3 +230,12 @@ export function cutMask(
   const whole = ends.filter((end) => end <= edge - hint).at(-1);
   return whole === undefined ? 0 : edge - whole;
 }
+
+// A basketball line's shooting under its tiles, as the box score's FG, 3PT and FT columns word it;
+// null for hockey and for a player who took no shots.
+export function shootingLine(line: LineStats): string | null {
+  if (line.kind !== 'basketball_player') return null;
+  const s = line.stats;
+  if (s.fgAttempted + s.threeAttempted + s.ftAttempted === 0) return null;
+  return [ball.FG, ball.TP, ball.FT].map((c) => `${c.label} ${c.value(s)}`).join(' · ');
+}

@@ -9,6 +9,7 @@ import {
   cutMask,
   fitGap,
   leadWidth,
+  shootingLine,
   tileColumns,
   tileSpans,
   todayGroups,
@@ -181,6 +182,40 @@ describe('values', () => {
     [porzingis, 'box'],
   ])('values line up with the columns (case %#)', (line, set) => {
     expect(values(line, set)).toHaveLength(columns(line.kind, set).length);
+  });
+});
+
+describe('shootingLine', () => {
+  it('a basketball line reads its makes and attempts from the field, from three and from the line', () => {
+    expect(shootingLine(porzingis)).toBe('FG 8-13 · 3PT 1-5 · FT 13-14');
+  });
+
+  it('keeps a kind of shot he took none of, when he took others', () => {
+    const line: LineStats = {
+      kind: 'basketball_player',
+      stats: { ...porzingis.stats, fgMade: 0, fgAttempted: 0, threeMade: 0, threeAttempted: 0 },
+    } as LineStats;
+    expect(shootingLine(line)).toBe('FG 0-0 · 3PT 0-0 · FT 13-14');
+  });
+
+  it('is null when he took no shots', () => {
+    const line = {
+      kind: 'basketball_player',
+      stats: {
+        ...porzingis.stats,
+        fgMade: 0,
+        fgAttempted: 0,
+        threeMade: 0,
+        threeAttempted: 0,
+        ftMade: 0,
+        ftAttempted: 0,
+      },
+    } as LineStats;
+    expect(shootingLine(line)).toBeNull();
+  });
+
+  it.each([skater, goalie])('is null for a hockey line (case %#)', (line) => {
+    expect(shootingLine(line)).toBeNull();
   });
 });
 

@@ -19,6 +19,16 @@ import {
 } from '../lib/stat-table';
 import { pressTint, useRowPress, useTheme } from '../theme';
 
+// One empty line of header type: a header cell with no text of its own gets the stats header's height.
+function LabelStrut() {
+  const t = useTheme();
+  return (
+    <Text aria-hidden importantForAccessibility="no" style={t.type.label}>
+      {' '}
+    </Text>
+  );
+}
+
 export type StatTableRow = {
   key: string;
   lead: ReactNode;
@@ -44,19 +54,22 @@ const NAME_SHARE = 0.28;
 // narrows them and fits; otherwise the columns past the last whole one are covered, a › in the header
 // says there are more, and on Android the scroll snaps to a column's edge.
 // `chevron` (side by side only) ends each row with a ›, as rows that open another page. `title`
-// (scrolling only) names the group in the header's name cell ("Goalies").
+// (scrolling only) names the group in the header's name cell ("Goalies"); `ruled` (scrolling only)
+// draws a rule above the header, for a group under another in one box.
 export function StatTable({
   columns,
   rows,
   scroll = false,
   chevron = false,
   title,
+  ruled = false,
 }: {
   columns: Column[] | null;
   rows: StatTableRow[];
   scroll?: boolean;
   chevron?: boolean;
   title?: string;
+  ruled?: boolean;
 }) {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -110,7 +123,9 @@ export function StatTable({
       (next.x ?? v.x) === v.x && (next.width ?? v.width) === v.width ? v : { ...v, ...next },
     );
   // How much of the pane's right edge covers cut columns; > 0 says the table scrolls.
-  const mask = view.width > 0 ? cutMask(widths, gap, view.x, view.width, hint) : 0;
+  // Until the pane is measured, its width is what the name column leaves of the edge.
+  const pane = view.width > 0 ? view.width : edge === null ? 0 : edge - lead;
+  const mask = pane > 0 ? cutMask(widths, gap, view.x, pane, hint) : 0;
   const cell = (i: number, value: string, color: string, type: TextStyle) => (
     <Text
       key={i}
@@ -152,8 +167,35 @@ export function StatTable({
       gap,
       paddingRight: t.space.lg,
     } as const;
+    // The name column's header cell: the group's title, or an empty line of header type. As tall as
+    // the stats header on its own (the same type and padding), so the first frame, before anything is
+    // measured, already lines each name up with its stats.
+    const headerCell = (
+      <View
+        style={{
+          minHeight: heights[''],
+          justifyContent: 'center',
+          paddingVertical: t.space.xs,
+          paddingLeft: t.space.lg,
+        }}
+      >
+        {title ? (
+          <Text numberOfLines={1} style={{ color: t.colors.textMuted, ...t.type.label }}>
+            {title}
+          </Text>
+        ) : (
+          <LabelStrut />
+        )}
+      </View>
+    );
     content = (
-      <View style={crowded ? { marginHorizontal: -t.space.lg } : undefined}>
+      <View
+        style={[
+          crowded ? { marginHorizontal: -t.space.lg } : null,
+          // A group after the first in its box starts at a rule, as its rows do.
+          ruled ? rule() : null,
+        ]}
+      >
         {lines.length > 0 ? (
           <View style={{ flexDirection: 'row' }}>
             <View
@@ -163,15 +205,7 @@ export function StatTable({
                 borderRightColor: t.colors.border,
               }}
             >
-              <View
-                style={{ height: heights[''], justifyContent: 'center', paddingLeft: t.space.lg }}
-              >
-                {title ? (
-                  <Text numberOfLines={1} style={{ color: t.colors.textMuted, ...t.type.label }}>
-                    {title}
-                  </Text>
-                ) : null}
-              </View>
+              {headerCell}
               {lines.map((row) => (
                 <Pressable
                   key={row.key}
@@ -259,16 +293,19 @@ export function StatTable({
                 >
                   <View
                     style={{
-                      height: heights[''],
+                      minHeight: heights[''],
                       justifyContent: 'center',
                       alignItems: 'flex-end',
+                      paddingVertical: t.space.xs,
                       backgroundColor: t.colors.surface,
                     }}
                   >
+                    <LabelStrut />
                     <Ionicons
                       name="chevron-forward"
                       size={t.icon.inline}
                       color={t.colors.textMuted}
+                      style={{ position: 'absolute' }}
                     />
                   </View>
                   {lines.map((row) => (
@@ -279,6 +316,7 @@ export function StatTable({
                         rule(row.marked),
                         {
                           height: heights[row.key],
+                          minHeight: t.layout.target,
                           backgroundColor:
                             row.marked && !shared.tint(row.key)
                               ? t.colors.accentWash
@@ -292,6 +330,18 @@ export function StatTable({
                 </View>
               ) : null}
             </View>
+          </View>
+        ) : null}
+        {/* A table of text rows alone still names its group, over the same fixed column. */}
+        {lines.length === 0 && title ? (
+          <View
+            style={{
+              width: lead,
+              borderRightWidth: t.layout.hairline,
+              borderRightColor: t.colors.border,
+            }}
+          >
+            {headerCell}
           </View>
         ) : null}
         {/* A text row has no stat cells: its name sits in the same fixed column, its text spans the rest. */}

@@ -248,7 +248,7 @@ export default function PlayerPage() {
     // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
     body = <ErrorPage message={errorMessage(q.error)} onRetry={() => void q.refetch()} />;
   } else {
-    body = <Skeleton />;
+    body = <Skeleton shape="player" />;
   }
 
   return (

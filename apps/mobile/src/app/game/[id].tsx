@@ -27,11 +27,13 @@ import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table'
 import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
 
-// A hockey box's two tables name themselves in the header's name cell; basketball has only one.
+// A box's tables name themselves in the header's name cell; basketball's one stat table needs no name.
 const GROUP_TITLES: Partial<Record<LineKind, string>> = {
   hockey_skater: 'Skaters',
   hockey_goalie: 'Goalies',
 };
+// DNP and not-in-lineup rows close the box under their own name, so a skater there never reads as a goalie.
+const TEXT_TITLE = 'Did not play';
 
 // A box row's name: "E. Gudbranson", or "Gudbranson" where that would be cut. Its full width is
 // measured once beside it, out of sight and out of the accessibility tree.
@@ -147,13 +149,14 @@ export default function GamePage() {
             <View key={s.side} style={{ gap: t.space.sm }}>
               <SectionHeading title={s.abbrev} />
               <View style={box}>
-                {boxGroups(s.rows).map((group) => (
+                {boxGroups(s.rows).map((group, i) => (
                   <StatTable
                     key={group.kind ?? 'text'}
                     scroll
                     columns={group.kind ? columns(group.kind, 'box') : null}
                     rows={group.rows.map((row) => tableRow(row, s.abbrev))}
-                    title={group.kind ? GROUP_TITLES[group.kind] : undefined}
+                    title={group.kind ? GROUP_TITLES[group.kind] : TEXT_TITLE}
+                    ruled={i > 0}
                   />
                 ))}
               </View>
