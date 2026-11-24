@@ -53,9 +53,10 @@ const NAME_SHARE = 0.28;
 // Scrolling, no column shows cut at the pane's right edge: a table that overflows by less than its gaps
 // narrows them and fits; otherwise the columns past the last whole one are covered, a › in the header
 // says there are more, and on Android the scroll snaps to a column's edge.
-// `chevron` (side by side only) ends each row with a ›, as rows that open another page. `title`
-// (scrolling only) names the group in the header's name cell ("Goalies"); `ruled` (scrolling only)
-// draws a rule above the header, for a group under another in one box.
+// `chevron` ends each row with a ›, as rows that open another page; crowded, it gets a column of its own
+// outside the scroller, so it stays on the row's right end. `title` (scrolling only) names the group in
+// the header's name cell ("Goalies"); `ruled` (scrolling only) draws a rule above the header, for a group
+// under another in one box.
 export function StatTable({
   columns,
   rows,
@@ -107,14 +108,17 @@ export function StatTable({
   const lead = leadWidth(edge, fontScale);
   // The › hint's room at the pane's right edge: the icon alone, its glyph's own side bearing is the air.
   const hint = t.icon.inline;
+  // Crowded, the row's own › sits right of the pane in the box's padding, with the stats `sm` from it.
+  const end = crowded && chevron ? t.icon.inline + t.space.lg : 0;
+  const pad = end > 0 ? t.space.sm : t.space.lg;
   const gap =
     (scroll || crowded) && edge !== null
       ? fitGap(
           widths,
           t.layout.statGap,
           t.layout.statGapMin,
-          edge - lead - t.space.lg,
-          edge - lead - hint,
+          edge - lead - pad - end,
+          edge - lead - hint - end,
         )
       : t.layout.statGap;
   // The same values keep the same object, so a repeated layout doesn't render again.
@@ -124,7 +128,7 @@ export function StatTable({
     );
   // How much of the pane's right edge covers cut columns; > 0 says the table scrolls.
   // Until the pane is measured, its width is what the name column leaves of the edge.
-  const pane = view.width > 0 ? view.width : edge === null ? 0 : edge - lead;
+  const pane = view.width > 0 ? view.width : edge === null ? 0 : edge - lead - end;
   const mask = pane > 0 ? cutMask(widths, gap, view.x, pane, hint) : 0;
   const cell = (i: number, value: string, color: string, type: TextStyle) => (
     <Text
@@ -165,8 +169,17 @@ export function StatTable({
       justifyContent: 'flex-end',
       alignItems: 'center',
       gap,
-      paddingRight: t.space.lg,
+      paddingRight: pad,
     } as const;
+    // The row's ›, in the same box padding where the column of them stands.
+    const endChevron = (
+      <Ionicons
+        name="chevron-forward"
+        size={t.icon.inline}
+        color={t.colors.textMuted}
+        style={{ marginRight: t.space.lg }}
+      />
+    );
     // The name column's header cell: the group's title, or an empty line of header type. As tall as
     // the stats header on its own (the same type and padding), so the first frame, before anything is
     // measured, already lines each name up with its stats.
@@ -330,6 +343,37 @@ export function StatTable({
                 </View>
               ) : null}
             </View>
+            {end > 0 ? (
+              <View style={{ width: end }}>
+                <View style={{ minHeight: heights[''], paddingVertical: t.space.xs }}>
+                  <LabelStrut />
+                </View>
+                {lines.map((row) => (
+                  // Like the stats half: the row's other end, one press, no stop of its own.
+                  <Pressable
+                    key={row.key}
+                    accessible={false}
+                    tabIndex={-1}
+                    aria-hidden
+                    importantForAccessibility="no-hide-descendants"
+                    onPress={row.onPress}
+                    {...shared.handlers(row.key)}
+                    style={[
+                      rule(row.marked),
+                      wash(row.marked),
+                      {
+                        height: heights[row.key],
+                        minHeight: t.layout.target,
+                        justifyContent: 'center',
+                      },
+                      rowTint(row.key),
+                    ]}
+                  >
+                    {endChevron}
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
           </View>
         ) : null}
         {/* A table of text rows alone still names its group, over the same fixed column. */}
@@ -386,6 +430,7 @@ export function StatTable({
               >
                 {row.text}
               </Text>
+              {end > 0 ? <View style={{ alignSelf: 'center' }}>{endChevron}</View> : null}
             </Pressable>
           ))}
       </View>

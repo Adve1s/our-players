@@ -1,5 +1,4 @@
 import type { BoxScoreRow, GameResponse } from '@our-players/shared';
-import { dayLabel, startTime } from './format';
 
 export type PeriodTable = { labels: string[]; rows: { abbrev: string; cells: string[] }[] };
 
@@ -38,11 +37,3 @@ export const boxSections = (game: GameResponse): BoxSection[] =>
     abbrev: game[side].abbrev,
     rows: game.rows.filter((r) => r.side === side),
   })).filter((s) => s.rows.length > 0);
-
-// Dated by the US game day, as Today and the player's log date it; a game not started yet adds its
-// local start ("Fri, Oct 16 · starts Sat 04:00"), with the local weekday only when it differs.
-export function gameWhen(game: GameResponse, locale?: string, timeZone?: string): string {
-  const day = dayLabel(game.gameDate);
-  if (game.status !== 'SCHEDULED') return day;
-  return `${day} · starts ${startTime(game.startTimeUtc, game.gameDate, locale, timeZone)}`;
-}

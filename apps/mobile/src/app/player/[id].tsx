@@ -136,7 +136,8 @@ function ResultCaption({ entry }: { entry: GameLogEntry }) {
           {`${mark} `}
         </Text>
       ) : null}
-      {text}
+      {/* "vs CBJ" stays together, so a narrow name column breaks "L 3–4 SO" / "vs CBJ", not after "vs". */}
+      {text.replace(/(vs|@) /, '$1\u00A0')}
     </>
   );
 }

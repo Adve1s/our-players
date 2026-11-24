@@ -1,12 +1,6 @@
 import type { BoxScoreRow, GameResponse } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import {
-  boxSections,
-  gameWhen,
-  type PeriodTable,
-  periodTable,
-  periodTableLabel,
-} from '../src/lib/game-page';
+import { boxSections, type PeriodTable, periodTable, periodTableLabel } from '../src/lib/game-page';
 
 const hockey: GameResponse = {
   id: 'nhl-2025021126',
@@ -201,31 +195,5 @@ describe('boxSections', () => {
     expect(boxSections({ ...hockey, status: 'SCHEDULED', rows })).toEqual([
       { side: 'home', abbrev: 'COL', rows },
     ]);
-  });
-});
-
-describe('gameWhen', () => {
-  // Dated by the US game day, as Today and the player's log date it, so one game has one date.
-  it('dates a final by its game day, without a time', () => {
-    expect(gameWhen(hockey, 'en-GB', 'Europe/Riga')).toBe('Mon, Mar 16');
-  });
-
-  it.each(['LIVE', 'POSTPONED', 'CANCELLED'] as const)(
-    'dates a %s game by its game day',
-    (status) => {
-      expect(gameWhen({ ...hockey, status }, 'en-GB', 'Europe/Riga')).toBe('Mon, Mar 16');
-    },
-  );
-
-  it('gives a scheduled game its local start, with the local weekday when it differs', () => {
-    expect(gameWhen({ ...hockey, status: 'SCHEDULED' }, 'en-GB', 'Europe/Riga')).toBe(
-      'Mon, Mar 16 · starts Tue 01:00',
-    );
-  });
-
-  it('gives a scheduled game on the same local day only the time', () => {
-    expect(gameWhen({ ...hockey, status: 'SCHEDULED' }, 'en-GB', 'America/New_York')).toBe(
-      'Mon, Mar 16 · starts 19:00',
-    );
   });
 });

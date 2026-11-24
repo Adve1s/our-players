@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { PlayerSummary } from '@our-players/shared';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -11,13 +12,15 @@ type Action = { text: string; label: string; strong: boolean; onPress: () => voi
 // Name, then flag chip and "FLA, Defense"; `tag` ("Hidden") sits muted beside the name. A two-line row:
 // `layout.rowTwoLine` tall, so the name and its meta keep air above and below, as a country row does.
 // `children` are icon buttons beside the name (the star); `action` is a text button at the row's end
-// (Remove, Undo) that tints the whole row as the name does.
+// (Remove, Undo) that tints the whole row as the name does. `chevron` ends a row with nothing else to
+// do but open the player with a muted ›, as the log's rows that open a game.
 export function PlayerItem({
   player,
   dimmed = false,
   divider = true,
   tag,
   action,
+  chevron = false,
   children,
 }: {
   player: PlayerSummary;
@@ -25,6 +28,7 @@ export function PlayerItem({
   divider?: boolean;
   tag?: string;
   action?: Action;
+  chevron?: boolean;
   children?: ReactNode;
 }) {
   const t = useTheme();
@@ -56,28 +60,37 @@ export function PlayerItem({
           style={{
             flex: 1,
             alignSelf: 'stretch',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: t.space.sm,
             opacity: dimmed ? t.opacity.dimmed : 1,
-            justifyContent: 'center',
             paddingVertical: t.space.sm,
           }}
         >
-          <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
-            {`${player.firstName} ${player.lastName}`}
-            {tag ? (
-              <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{`  ${tag}`}</Text>
-            ) : null}
-          </Text>
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              columnGap: t.space.sm,
-            }}
-          >
-            {player.nationality ? <FlagChip code={player.nationality} /> : null}
-            <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{playerMeta(player)}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
+              {`${player.firstName} ${player.lastName}`}
+              {tag ? (
+                <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{`  ${tag}`}</Text>
+              ) : null}
+            </Text>
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                columnGap: t.space.sm,
+              }}
+            >
+              {player.nationality ? <FlagChip code={player.nationality} /> : null}
+              <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
+                {playerMeta(player)}
+              </Text>
+            </View>
           </View>
+          {chevron ? (
+            <Ionicons name="chevron-forward" size={t.icon.inline} color={t.colors.textMuted} />
+          ) : null}
         </Pressable>
         {children ? <View style={{ flexDirection: 'row' }}>{children}</View> : null}
         {action ? (

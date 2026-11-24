@@ -16,13 +16,14 @@ import { errorMessage } from '../../lib/errors';
 import {
   boxName,
   boxNote,
+  dayLabel,
   pageId,
   rowLabel,
   scoreText,
   shortName,
   statusLabel,
 } from '../../lib/format';
-import { boxSections, gameWhen, periodTable } from '../../lib/game-page';
+import { boxSections, periodTable } from '../../lib/game-page';
 import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
 import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
@@ -88,9 +89,10 @@ export default function GamePage() {
   let body: ReactNode;
   if (g) {
     const table = periodTable(g);
-    // A scheduled game's status is its start time, which the when line already has.
-    const status = g.status === 'SCHEDULED' ? '' : statusLabel(g);
-    const when = gameWhen(g);
+    // A scheduled game's status is its local start, bold in the status slot as on Today's plate; the
+    // line under the plate is the US game day alone, so one game has one date everywhere.
+    const status = statusLabel(g);
+    const when = dayLabel(g.gameDate);
     // A game without box-score rows (only upcoming ones, or none) has only your players to show.
     const upcoming = g.rows.every((r) => r.type === 'upcoming');
     const sections = upcoming ? [] : boxSections(g);

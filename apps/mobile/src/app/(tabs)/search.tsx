@@ -65,7 +65,7 @@ function Favorites() {
     body = (
       <View>
         {rows.map(({ player }, i) => (
-          <PlayerItem key={player.id} player={player} divider={i > 0} />
+          <PlayerItem key={player.id} player={player} divider={i > 0} chevron />
         ))}
       </View>
     );
