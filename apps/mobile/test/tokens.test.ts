@@ -98,7 +98,15 @@ describe('color tokens', () => {
 
   // A control, not text: WCAG 1.4.11 asks 3:1.
   it.each(schemes)('%s: the on-state switch thumb stands out on its track', (_scheme, colors) => {
-    expect(contrast(colors.thumb, colors.accentFill)).toBeGreaterThanOrEqual(3);
+    expect(contrast(colors.thumb, colors.switchOn)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(schemes)('%s: the on-state switch track stands out on its box', (_scheme, colors) => {
+    expect(contrast(colors.switchOn, colors.surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(schemes)('%s: the off-state switch thumb stands out on its track', (_scheme, colors) => {
+    expect(contrast(colors.textMuted, colors.fill)).toBeGreaterThanOrEqual(3);
   });
 });
 

@@ -20,6 +20,7 @@ export type ColorRole =
   | 'inverse'
   | 'onInverse'
   | 'thumb'
+  | 'switchOn'
   | 'danger';
 
 export type Colors = Record<ColorRole, string>;
@@ -48,7 +49,9 @@ export const light: Colors = {
   // The Latest pill: a raised white surface with amber text, mirroring dark; its shadow and hairline lift it.
   inverse: '#FFFFFF',
   onInverse: '#8C5200',
-  thumb: '#2A1700',
+  // A switch: a light thumb on the amber track when on; off, a muted thumb on the neutral fill.
+  thumb: '#FFFFFF',
+  switchOn: '#8C5200',
   danger: '#B3261E',
 };
 
@@ -73,7 +76,9 @@ export const dark: Colors = {
   // The Latest pill: a raised surface with amber text, not the brightest thing on a night screen.
   inverse: '#3A3F46',
   onInverse: '#FFB547',
-  thumb: '#2A1700',
+  // The on track is a deeper amber than the accent, so the light thumb stands out on it.
+  thumb: '#F5F5F4',
+  switchOn: '#B87400',
   danger: '#F2B8B5',
 };
 
@@ -116,8 +121,16 @@ export const layout = {
   statColumnWide: 52,
   // The fixed name column of a scrolling box score, its inset included.
   statLead: 140,
+  // Its narrowest at font scale 1, on a 320 dp phone: an initial and a short surname.
+  statLeadMin: 104,
+  // The gap between stat columns, so "+/-" and "SOG" don't run together.
+  statGap: 8,
   // A stat tile column's narrowest width at font scale 1: a goalie's "30/33" and its gap fit it.
   statTile: 60,
+  // A league switch, drawn by hand so Android and web look alike; the whole row is its target.
+  switchWidth: 44,
+  switchHeight: 24,
+  switchThumb: 18,
   // A team color stripe beside its abbreviation.
   stripe: 4,
   // Other games' fixed columns, so stripes, abbreviations and scores line up row to row ("UTAH");

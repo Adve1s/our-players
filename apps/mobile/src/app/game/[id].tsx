@@ -38,6 +38,9 @@ export default function GamePage() {
   let body: ReactNode;
   if (g) {
     const table = periodTable(g);
+    // A scheduled game's status is its start time, which the when line already has.
+    const status = g.status === 'SCHEDULED' ? '' : statusLabel(g);
+    const when = gameWhen(g);
     // A game without box-score rows (only upcoming ones, or none) has only your players to show.
     const upcoming = g.rows.every((r) => r.type === 'upcoming');
     const sections = upcoming ? [] : boxSections(g);
@@ -64,21 +67,14 @@ export default function GamePage() {
     body = (
       <ScrollView>
         <View style={[t.column, { padding: t.layout.gutter, gap: t.space.md }]}>
-          {/* The plate is the page's h1 (the header draws none), read as one line. */}
+          {/* The plate is the page's h1 (the header draws none), read as one line, as it shows. */}
           <View
             accessible
             accessibilityRole="header"
-            accessibilityLabel={`${g.league}, ${scoreText(g)}, ${statusLabel(g)}, ${gameWhen(g)}`}
+            accessibilityLabel={[g.league, scoreText(g), status, when].filter(Boolean).join(', ')}
             style={box}
           >
-            <Plate
-              away={g.away}
-              home={g.home}
-              // A scheduled game's status is its start time, which the when line already has.
-              status={g.status === 'SCHEDULED' ? '' : statusLabel(g)}
-              league={g.league}
-              when={gameWhen(g)}
-            />
+            <Plate away={g.away} home={g.home} status={status} league={g.league} when={when} />
           </View>
           {/* Your players first, so the reason you opened the game is above the fold. */}
           {yours.length > 0 ? (

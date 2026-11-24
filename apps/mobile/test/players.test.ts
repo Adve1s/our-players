@@ -6,6 +6,7 @@ import {
   listView,
   playerMeta,
   positionName,
+  searchOrder,
   searchTerm,
 } from '../src/lib/players';
 
@@ -57,12 +58,43 @@ describe('playerMeta', () => {
     expect(playerMeta(porzingis)).toBe('BOS, Center');
   });
 
-  it('shows only the position for a player without a team', () => {
-    expect(playerMeta({ ...porzingis, team: null })).toBe('Center');
+  // Without a team the league still says where he plays, so the row doesn't read as a failed lookup.
+  it('shows the league in place of a missing team', () => {
+    expect(playerMeta({ ...porzingis, team: null })).toBe('NBA, Center');
+  });
+
+  it('shows only the league for a player without team or position', () => {
+    expect(playerMeta({ ...porzingis, team: null, position: null })).toBe('NBA');
   });
 
   it('leaves the position out for a player without one (ESPN "NA")', () => {
     expect(playerMeta({ ...porzingis, position: null })).toBe('BOS');
+  });
+});
+
+describe('searchOrder', () => {
+  const ids = (ps: PlayerSummary[]) => ps.map((p) => p.id);
+  const of = (id: string, nationality: PlayerSummary['nationality']): PlayerSummary => ({
+    ...player(id, 'NHL', 'A', id),
+    nationality,
+  });
+
+  it('puts players from followed countries first, then other nationalities, then the unknown', () => {
+    const stub = of('nhl-1', null);
+    const swe = of('nhl-2', 'SWE');
+    const lva = of('nhl-3', 'LVA');
+    expect(ids(searchOrder([stub, swe, lva], ['LVA']))).toEqual(['nhl-3', 'nhl-2', 'nhl-1']);
+  });
+
+  it('keeps the server order within each group', () => {
+    const list = [of('nhl-1', 'SWE'), of('nhl-2', 'LVA'), of('nhl-3', 'FIN'), of('nhl-4', 'LVA')];
+    expect(ids(searchOrder(list, ['LVA']))).toEqual(['nhl-2', 'nhl-4', 'nhl-1', 'nhl-3']);
+  });
+
+  it('leaves the input untouched', () => {
+    const list = [of('nhl-1', null), of('nhl-2', 'LVA')];
+    searchOrder(list, ['LVA']);
+    expect(ids(list)).toEqual(['nhl-1', 'nhl-2']);
   });
 });
 

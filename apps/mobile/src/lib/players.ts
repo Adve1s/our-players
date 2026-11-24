@@ -46,11 +46,22 @@ const POSITIONS: Record<League, Record<string, string>> = {
 export const positionName = (league: League, code: string): string =>
   Object.hasOwn(POSITIONS[league], code) ? (POSITIONS[league][code] ?? code) : code;
 
-// The flag chip beside it carries the nationality.
+// The flag chip beside it carries the nationality; without a team the league says where he plays.
 export function playerMeta(p: PlayerSummary): string {
-  return [p.team?.abbrev ?? null, p.position && positionName(p.league, p.position)]
+  return [p.team?.abbrev ?? p.league, p.position && positionName(p.league, p.position)]
     .filter((part) => part !== null)
     .join(', ');
+}
+
+// Search results: players from the countries you follow first, then any nationality, then the
+// unknown (stub players, who'd otherwise read as failed rows); the server's order within each.
+export function searchOrder(
+  players: readonly PlayerSummary[],
+  countries: readonly string[],
+): PlayerSummary[] {
+  const rank = (p: PlayerSummary) =>
+    p.nationality === null ? 2 : countries.includes(p.nationality) ? 0 : 1;
+  return [...players].sort((a, b) => rank(a) - rank(b));
 }
 
 export type ListRow = { player: PlayerSummary; removed: boolean };

@@ -380,6 +380,8 @@ const SHOTS: Shot[] = [
       // NBA off leaves NHL as the last league, so its switch is the disabled one.
       await page.getByRole('switch', { name: 'NBA' }).click();
       await page.getByText('At least one league stays on.').waitFor();
+      // The whole row is the switch now: move off it, or the shot shows its hover tint.
+      await page.mouse.move(0, 0);
     },
   },
   {

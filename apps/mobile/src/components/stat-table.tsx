@@ -9,8 +9,8 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { type Column, columnWidth } from '../lib/stat-table';
-import { pressTint, useTheme } from '../theme';
+import { type Column, columnWidth, leadWidth } from '../lib/stat-table';
+import { pressTint, useRowPress, useTheme } from '../theme';
 
 export type StatTableRow = {
   key: string;
@@ -25,8 +25,6 @@ export type StatTableRow = {
 // Side by side, the name keeps at least this share of the width (it wraps); past that the table
 // switches to the box score's layout: names fixed, stats scrolling.
 const NAME_SHARE = 0.3;
-// The fixed name column of a scrolling table takes at most this share, so a stat column always shows.
-const LEAD_SHARE = 0.45;
 
 // One header row over the rows of one stat kind; each row is a single button for the screen reader.
 // `scroll` (the box score) keeps the names fixed and scrolls every stat column; it runs edge to edge
@@ -68,8 +66,15 @@ export function StatTable({
     const color = pressTint(t, state);
     return color ? { backgroundColor: color } : null;
   };
+  const rowTint = (key: string) => {
+    const color = shared.tint(key);
+    return color ? { backgroundColor: color } : null;
+  };
+  // A scrolling row's name and stats are two Pressables; they press and hover as one.
+  const shared = useRowPress(t);
   const widths = columns?.map((c) => columnWidth(c.wide, fontScale)) ?? [];
-  const total = widths.reduce((sum, w) => sum + w, 0);
+  const gap = t.layout.statGap;
+  const total = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, widths.length - 1);
   // The chevron's room (its icon and gap) counts against the name's share too.
   const trail = chevron ? t.icon.inline + t.space.xs : 0;
   const crowded =
@@ -93,10 +98,7 @@ export function StatTable({
   let content: ReactNode;
   if (scroll || crowded) {
     const lines = rows.filter((row) => row.values !== null);
-    const lead = Math.min(
-      t.layout.statLead * Math.max(1, fontScale),
-      (edge ?? Number.POSITIVE_INFINITY) * LEAD_SHARE,
-    );
+    const lead = leadWidth(edge, fontScale);
     const rule = { borderTopWidth: t.layout.hairline, borderTopColor: t.colors.border };
     // Your player: the amber bar and a wash across the whole row, so he stands out in a long box.
     const wash = (marked?: boolean) => (marked ? { backgroundColor: t.colors.accentWash } : null);
@@ -114,6 +116,7 @@ export function StatTable({
       flexDirection: 'row',
       justifyContent: 'flex-end',
       alignItems: 'center',
+      gap,
       paddingRight: t.space.lg,
     } as const;
     content = (
@@ -134,8 +137,9 @@ export function StatTable({
                   accessibilityRole="button"
                   accessibilityLabel={row.label}
                   onPress={row.onPress}
+                  {...shared.handlers(row.key)}
                   onLayout={measure(row.key)}
-                  style={(state) => [
+                  style={[
                     rule,
                     inset(row.marked),
                     {
@@ -144,7 +148,7 @@ export function StatTable({
                       paddingVertical: t.space.xs,
                       paddingRight: t.space.sm,
                     },
-                    tint(state),
+                    rowTint(row.key),
                   ]}
                 >
                   {row.lead}
@@ -169,13 +173,23 @@ export function StatTable({
                     </View>
                   ) : null}
                   {lines.map((row) => (
-                    <View
+                    // The same row's other half: it opens the player too, but the name is its one
+                    // screen-reader and keyboard stop.
+                    <Pressable
                       key={row.key}
+                      accessible={false}
+                      // react-native-web makes every Pressable a tab stop unless told otherwise.
+                      tabIndex={-1}
+                      aria-hidden
+                      importantForAccessibility="no-hide-descendants"
+                      onPress={row.onPress}
+                      {...shared.handlers(row.key)}
                       style={[
                         rule,
                         statRow,
                         wash(row.marked),
                         { height: heights[row.key], minHeight: t.layout.target },
+                        rowTint(row.key),
                       ]}
                     >
                       {row.values?.map((v, i) =>
@@ -186,7 +200,7 @@ export function StatTable({
                           columns?.[i]?.strong ? t.type.bodyStrong : t.type.body,
                         ),
                       )}
-                    </View>
+                    </Pressable>
                   ))}
                 </View>
               </ScrollView>
@@ -272,7 +286,9 @@ export function StatTable({
         {columns ? (
           <View style={{ flexDirection: 'row', paddingTop: t.space.xs }}>
             <View style={{ flex: 1 }} />
-            {columns.map((c, i) => cell(i, c.label, t.colors.textMuted, t.type.label))}
+            <View style={{ flexDirection: 'row', gap }}>
+              {columns.map((c, i) => cell(i, c.label, t.colors.textMuted, t.type.label))}
+            </View>
             {chevron ? <View style={{ width: t.icon.inline + t.space.xs }} /> : null}
           </View>
         ) : null}
@@ -307,7 +323,7 @@ export function StatTable({
             {/* A text row lets name and text share the width; a stat row gives the name what the columns leave. */}
             <View style={row.values ? { flex: 1 } : { flexShrink: 1 }}>{row.lead}</View>
             {row.values ? (
-              <View style={{ flexDirection: 'row' }}>
+              <View style={{ flexDirection: 'row', gap }}>
                 {row.values.map((v, i) =>
                   cell(i, v, t.colors.text, columns?.[i]?.strong ? t.type.bodyStrong : t.type.body),
                 )}

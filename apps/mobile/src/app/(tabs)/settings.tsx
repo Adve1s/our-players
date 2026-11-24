@@ -9,7 +9,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Switch,
   Text,
   useWindowDimensions,
   View,
@@ -83,6 +82,73 @@ function CountryItem({ row, onPress }: { row: CountryRow; onPress: () => void })
             color={t.colors.accent}
           />
         ) : null}
+      </Pressable>
+    </>
+  );
+}
+
+// A league's on/off row: the whole row is the switch, its track and thumb drawn here.
+function LeagueRow({
+  league,
+  on,
+  locked,
+  divider,
+  onPress,
+}: {
+  league: League;
+  on: boolean;
+  locked: boolean;
+  divider: boolean;
+  onPress: () => void;
+}) {
+  const t = useTheme();
+  const inset = (t.layout.switchHeight - t.layout.switchThumb) / 2;
+  return (
+    <>
+      {divider ? (
+        <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />
+      ) : null}
+      <Pressable
+        accessibilityRole="switch"
+        aria-checked={on}
+        aria-disabled={locked}
+        disabled={locked}
+        accessibilityLabel={league}
+        onPress={onPress}
+        style={(state) => ({
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          minHeight: t.layout.target,
+          // The tint reaches a little past the text, as on the country rows under it.
+          marginHorizontal: -t.space.sm,
+          paddingHorizontal: t.space.sm,
+          borderRadius: t.radius.control,
+          backgroundColor: pressTint(t, state),
+        })}
+      >
+        <Text style={{ color: t.colors.text, ...t.type.body }}>{league}</Text>
+        {/* The last league on can't go off: the whole switch fades, its colors unchanged. */}
+        <View
+          style={{
+            width: t.layout.switchWidth,
+            height: t.layout.switchHeight,
+            padding: inset,
+            borderRadius: t.radius.full,
+            alignItems: on ? 'flex-end' : 'flex-start',
+            backgroundColor: on ? t.colors.switchOn : t.colors.fill,
+            opacity: locked ? t.opacity.disabled : 1,
+          }}
+        >
+          <View
+            style={{
+              width: t.layout.switchThumb,
+              height: t.layout.switchThumb,
+              borderRadius: t.radius.full,
+              backgroundColor: on ? t.colors.thumb : t.colors.textMuted,
+            }}
+          />
+        </View>
       </Pressable>
     </>
   );
@@ -236,31 +302,14 @@ export default function Settings() {
                 const on = leagues.includes(l);
                 const locked = on && leagues.length === 1;
                 return (
-                  <View
+                  <LeagueRow
                     key={l}
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      minHeight: t.layout.target,
-                      borderTopWidth: i > 0 ? t.layout.hairline : 0,
-                      borderTopColor: t.colors.border,
-                    }}
-                  >
-                    <Text style={{ color: t.colors.text, ...t.type.body }}>{l}</Text>
-                    <Switch
-                      accessibilityLabel={l}
-                      value={on}
-                      disabled={locked}
-                      onValueChange={() => toggleLeague(l)}
-                      trackColor={{ true: t.colors.accentFill, false: t.colors.border }}
-                      thumbColor={on ? t.colors.thumb : t.colors.textMuted}
-                      // react-native-web takes the "on" thumb from this web-only prop (not in RN's types), else teal.
-                      {...{ activeThumbColor: t.colors.thumb }}
-                      // react-native-web draws a disabled switch with the given colors, unchanged.
-                      style={{ opacity: locked ? t.opacity.disabled : 1 }}
-                    />
-                  </View>
+                    league={l}
+                    on={on}
+                    locked={locked}
+                    divider={i > 0}
+                    onPress={() => toggleLeague(l)}
+                  />
                 );
               })}
             </View>

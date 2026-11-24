@@ -154,6 +154,15 @@ export const boxGroups = <R extends Row>(rows: R[]): RowGroup<R>[] =>
 export const columnWidth = (wide: boolean, fontScale: number): number =>
   Math.ceil((wide ? layout.statColumnWide : layout.statColumn) * Math.max(1, fontScale));
 
+// A scrolling box score's fixed name column: about a third of the box, between `statLeadMin` and
+// `statLead` (both grow with the font), never past 45% so a stat column always shows.
+export function leadWidth(edge: number | null, fontScale: number): number {
+  const scale = Math.max(1, fontScale);
+  const box = edge ?? Number.POSITIVE_INFINITY;
+  const share = Math.max(layout.statLeadMin * scale, box * 0.36);
+  return Math.round(Math.min(layout.statLead * scale, share, box * 0.45));
+}
+
 // Stat tiles sit in equal columns, as many per row for every row of a sport, so stacked rows line up
 // (goalies leave a skater's fifth empty); a column narrower than `min` drops out, so values never clip.
 const TILE_COLUMNS: Record<LineKind, number> = {

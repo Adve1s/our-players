@@ -5,6 +5,7 @@ import {
   type ColumnSet,
   columns,
   columnWidth,
+  leadWidth,
   tileColumns,
   tileSpans,
   todayGroups,
@@ -255,6 +256,21 @@ describe('columnWidth', () => {
     [false, 1.3, 45],
   ])('wide %s at font scale %s is %s', (wide, fontScale, expected) => {
     expect(columnWidth(wide, fontScale)).toBe(expected);
+  });
+});
+
+describe('leadWidth', () => {
+  // About a third of the box, 104–140 dp at font scale 1: a 412 dp phone keeps its full names, a
+  // 320 dp one gives the stats more room; never past 45% of the box.
+  it.each<[number | null, number, number]>([
+    [388, 1, 140],
+    [600, 1, 140],
+    [296, 1, 107],
+    [200, 1, 90],
+    [null, 1, 140],
+    [388, 2, 175],
+  ])('a %s dp box at font scale %s gives names %s dp', (edge, fontScale, expected) => {
+    expect(leadWidth(edge, fontScale)).toBe(expected);
   });
 });
 

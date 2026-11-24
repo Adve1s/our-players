@@ -11,7 +11,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { usePlayer } from '../../api/queries';
 import { Caption } from '../../components/caption';
-import { Card, Section } from '../../components/card';
+import { Section } from '../../components/card';
 import { DayMessageCard } from '../../components/day-message';
 import { ErrorState } from '../../components/error-state';
 import { FlagChip } from '../../components/flag-chip';
@@ -214,9 +214,10 @@ export default function PlayerPage() {
           {p.seasonStats.length > 0 ? (
             p.seasonStats.map((e) => <Season key={`${e.seasonType}-${e.season}`} entry={e} />)
           ) : (
-            <Card>
+            // Titled like a season with stats, so it isn't the one box without a heading.
+            <Section title="Season">
               <Caption>No season stats yet.</Caption>
-            </Card>
+            </Section>
           )}
           {last ? (
             older.length > 0 ? (

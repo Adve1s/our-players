@@ -10,7 +10,7 @@ import { ErrorState } from '../../components/error-state';
 import { MarkToggles } from '../../components/mark-button';
 import { PlayerItem } from '../../components/player-item';
 import { SearchField } from '../../components/search-field';
-import { SEARCH_MAX, searchTerm, searchView } from '../../lib/players';
+import { SEARCH_MAX, searchOrder, searchTerm, searchView } from '../../lib/players';
 import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
@@ -39,6 +39,7 @@ export default function Search() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const leagues = usePrefs((s) => s.leagues);
+  const countries = usePrefs((s) => s.countries);
   const [query, setQuery] = useState('');
   // Switching to another tab clears the search; opening a player over it keeps it for Back.
   // Widened: without Expo's generated route types (CI) the tuple has one element.
@@ -67,7 +68,7 @@ export default function Search() {
     // No gap between rows: each PlayerItem draws its own divider.
     body = (
       <View>
-        {result.data?.players.map((p, i) => (
+        {searchOrder(result.data?.players ?? [], countries).map((p, i) => (
           <ResultItem key={p.id} player={p} first={i === 0} />
         ))}
       </View>
