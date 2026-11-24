@@ -4,19 +4,26 @@ import type { ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useGame } from '../../api/queries';
 import { Caption } from '../../components/caption';
-import { Card, Section, SectionHeading } from '../../components/card';
-import { DayMessageCard } from '../../components/day-message';
-import { ErrorState } from '../../components/error-state';
+import { Section, SectionHeading } from '../../components/card';
+import { PageMessage } from '../../components/day-message';
+import { ErrorPage } from '../../components/error-state';
 import { PeriodTableView } from '../../components/period-table';
 import { Plate } from '../../components/plate';
 import { GameRowLine } from '../../components/player-line';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable, type StatTableRow } from '../../components/stat-table';
+import { errorMessage } from '../../lib/errors';
 import { pageId, rowLabel, rowText, scoreText, shortName, statusLabel } from '../../lib/format';
 import { boxSections, gameWhen, periodTable } from '../../lib/game-page';
-import { boxGroups, columns, values } from '../../lib/stat-table';
+import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
 import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
+
+// A hockey box's two tables name themselves in the header's name cell; basketball has only one.
+const GROUP_TITLES: Partial<Record<LineKind, string>> = {
+  hockey_skater: 'Skaters',
+  hockey_goalie: 'Goalies',
+};
 
 export default function GamePage() {
   const t = useTheme();
@@ -45,11 +52,15 @@ export default function GamePage() {
     const upcoming = g.rows.every((r) => r.type === 'upcoming');
     const sections = upcoming ? [] : boxSections(g);
     const yours = upcoming ? g.rows : g.rows.filter((r) => r.shown);
-    // One line per name, initial and surname; the label still says the full name.
+    // One line per name, initial and surname; the label still says the full name. Your player's name
+    // may take a second line on a narrow phone rather than lose its end.
     const tableRow = (row: BoxScoreRow, team: string): StatTableRow => ({
       key: row.player.id,
       lead: (
-        <Text numberOfLines={1} style={{ color: t.colors.text, ...t.type.bodyStrong }}>
+        <Text
+          numberOfLines={row.shown ? 2 : 1}
+          style={{ color: t.colors.text, ...t.type.bodyStrong }}
+        >
           {shortName(row.player.firstName, row.player.lastName)}
         </Text>
       ),
@@ -60,9 +71,9 @@ export default function GamePage() {
       marked: row.shown,
     });
     const noBox = (
-      <Card>
+      <Section title="Box score">
         <Caption>No box score yet.</Caption>
-      </Card>
+      </Section>
     );
     body = (
       <ScrollView>
@@ -88,9 +99,9 @@ export default function GamePage() {
             </Section>
           ) : null}
           {table ? (
-            <Card>
+            <Section title="By period">
               <PeriodTableView table={table} />
-            </Card>
+            </Section>
           ) : null}
           {sections.map((s) => (
             <View key={s.side} style={{ gap: t.space.sm }}>
@@ -102,6 +113,7 @@ export default function GamePage() {
                     scroll
                     columns={group.kind ? columns(group.kind, 'box') : null}
                     rows={group.rows.map((row) => tableRow(row, s.abbrev))}
+                    title={group.kind ? GROUP_TITLES[group.kind] : undefined}
                   />
                 ))}
               </View>
@@ -114,13 +126,14 @@ export default function GamePage() {
   } else if (id === null || (q.error instanceof ApiError && q.error.status === 404)) {
     // Trying again can't make the game exist.
     body = (
-      <View style={[t.column, { padding: t.layout.gutter }]}>
-        <DayMessageCard text="No such game." />
-      </View>
+      <PageMessage
+        text="No such game."
+        actions={[{ label: 'Go to Today', onPress: () => router.navigate('/') }]}
+      />
     );
   } else if (q.isError || q.fetchStatus === 'paused') {
     // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
-    body = <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
+    body = <ErrorPage message={errorMessage(q.error)} onRetry={() => void q.refetch()} />;
   } else {
     body = <Skeleton />;
   }

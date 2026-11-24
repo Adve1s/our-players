@@ -1,12 +1,14 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { type DayResponse, localDate } from '@our-players/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDay, useMeta } from '../../api/queries';
-import { DayMessageCard } from '../../components/day-message';
+import { DayMessageCard, PageMessage } from '../../components/day-message';
 import { DayStrip } from '../../components/day-strip';
-import { FlagChip } from '../../components/flag-chip';
+import { ErrorPage } from '../../components/error-state';
+import { Chip, FlagChip } from '../../components/flag-chip';
 import { GameCard } from '../../components/game-card';
 import { LatestPill } from '../../components/latest-pill';
 import { OtherGames } from '../../components/other-games';
@@ -23,7 +25,17 @@ const ACTION_LABELS = {
   settings: 'Open Settings',
 } as const;
 
-function Banner({ text, onRetry }: { text: string; onRetry?: () => void }) {
+// A slim notice above the day, on the neutral fill so it never reads as the day's empty card; one shape
+// for a failed refresh, a failed step and offline.
+function Banner({
+  text,
+  offline,
+  onRetry,
+}: {
+  text: string;
+  offline: boolean;
+  onRetry?: () => void;
+}) {
   const t = useTheme();
   return (
     <View
@@ -32,14 +44,19 @@ function Banner({ text, onRetry }: { text: string; onRetry?: () => void }) {
         flexDirection: 'row',
         flexWrap: 'wrap',
         alignItems: 'center',
-        columnGap: t.space.md,
-        backgroundColor: t.colors.surface,
-        borderRadius: t.radius.sheet,
-        paddingHorizontal: t.space.lg,
+        columnGap: t.space.sm,
+        backgroundColor: t.colors.fill,
+        borderRadius: t.radius.control,
+        paddingHorizontal: t.space.md,
         paddingVertical: t.space.md,
       }}
     >
-      <Text style={{ flex: 1, color: t.colors.textMuted, ...t.type.meta }}>{text}</Text>
+      <Ionicons
+        name={offline ? 'cloud-offline-outline' : 'alert-circle-outline'}
+        size={t.icon.inline}
+        color={t.colors.text}
+      />
+      <Text style={{ flex: 1, color: t.colors.text, ...t.type.meta }}>{text}</Text>
       {onRetry ? (
         <Pressable
           accessibilityRole="button"
@@ -56,7 +73,7 @@ function Banner({ text, onRetry }: { text: string; onRetry?: () => void }) {
             backgroundColor: pressTint(t, state),
           })}
         >
-          <Text style={{ color: t.colors.accent, ...t.type.bodyStrong }}>Try again</Text>
+          <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>Try again</Text>
         </Pressable>
       ) : null}
     </View>
@@ -77,6 +94,7 @@ export default function Today() {
   const date = param ?? latest;
   const day = useDay(date, { leagues, countries, favorites, hidden });
   const [refreshing, setRefreshing] = useState(false);
+  const favoriteCount = `${favorites.length} ${favorites.length === 1 ? 'player' : 'players'}`;
   // TanStack drops the placeholder when a new key errors, so the screen keeps the last day itself.
   const last = useRef<DayResponse | undefined>(undefined);
   useEffect(() => {
@@ -138,6 +156,11 @@ export default function Today() {
               <FlagChip key={c} code={c} />
             ))}
           </View>
+        ) : favorites.length > 0 ? (
+          // Favorites alone: the chip says whose night it is all the same.
+          <View accessible accessibilityLabel={`Following ${favoriteCount}`}>
+            <Chip text={`★ ${favoriteCount}`} />
+          </View>
         ) : null}
         {/* A night stays on its US game day, so a start can fall on the next local day ("Sat 04:00"). */}
         {localTimes ? (
@@ -149,14 +172,7 @@ export default function Today() {
     );
   };
   // An error sits where the first box would, under the strip when there is a day to step from.
-  const failed = (error: unknown) => (
-    <View style={[t.column, { padding: t.layout.gutter }]}>
-      <DayMessageCard
-        text={errorMessage(error)}
-        actions={[{ label: 'Try again', onPress: retry }]}
-      />
-    </View>
-  );
+  const failed = (error: unknown) => <ErrorPage message={errorMessage(error)} onRetry={retry} />;
 
   if (!data) {
     // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
@@ -171,12 +187,7 @@ export default function Today() {
       );
     if (date === null) {
       // Meta is in but no selected league has a game day.
-      if (meta.data)
-        return bare(
-          <View style={[t.column, { padding: t.layout.gutter }]}>
-            <DayMessageCard text="No games yet." />
-          </View>,
-        );
+      if (meta.data) return bare(<PageMessage text="No games yet." />);
       if (meta.isError || offline) return bare(failed(meta.error));
       return bare(<Skeleton />);
     }
@@ -234,7 +245,14 @@ export default function Today() {
           onGo={go}
         />
         <View style={[t.column, { padding: t.layout.gutter, gap: t.space.md }]}>
-          {banner ? <Banner text={banner.text} onRetry={banner.retry ? retry : undefined} /> : null}
+          {banner ? (
+            <Banner
+              text={banner.text}
+              // refreshBanner's offline lines are the paused ones.
+              offline={meta.fetchStatus === 'paused' || day.fetchStatus === 'paused'}
+              onRetry={banner.retry ? retry : undefined}
+            />
+          ) : null}
           {message ? (
             <DayMessageCard
               text={message.text}

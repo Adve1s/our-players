@@ -9,7 +9,14 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { type Column, columnWidth, leadWidth } from '../lib/stat-table';
+import {
+  type Column,
+  columnStarts,
+  columnWidth,
+  cutMask,
+  fitGap,
+  leadWidth,
+} from '../lib/stat-table';
 import { pressTint, useRowPress, useTheme } from '../theme';
 
 export type StatTableRow = {
@@ -23,25 +30,33 @@ export type StatTableRow = {
 };
 
 // Side by side, the name keeps at least this share of the width (it wraps); past that the table
-// switches to the box score's layout: names fixed, stats scrolling.
-const NAME_SHARE = 0.3;
+// switches to the box score's layout: names fixed, stats scrolling. Just under 0.3, so a hockey log row
+// ("Mon, Mar 16" over "W 7–2 @ COL") stays side by side with its chevron on a 412 dp phone, as
+// basketball's does.
+const NAME_SHARE = 0.28;
 
 // One header row over the rows of one stat kind; each row is a single button for the screen reader.
 // `scroll` (the box score) keeps the names fixed and scrolls every stat column; it runs edge to edge
 // in its box and insets the names itself, so the mark bar sits on the box edge and never scrolls away.
 // Without `scroll` the table sits in a box padded `lg`; when its columns crowd the names it takes the
 // same layout, stretched over that padding.
-// `chevron` (side by side only) ends each row with a ›, as rows that open another page.
+// Scrolling, no column shows cut at the pane's right edge: a table that overflows by less than its gaps
+// narrows them and fits; otherwise the columns past the last whole one are covered, a › in the header
+// says there are more, and on Android the scroll snaps to a column's edge.
+// `chevron` (side by side only) ends each row with a ›, as rows that open another page. `title`
+// (scrolling only) names the group in the header's name cell ("Goalies").
 export function StatTable({
   columns,
   rows,
   scroll = false,
   chevron = false,
+  title,
 }: {
   columns: Column[] | null;
   rows: StatTableRow[];
   scroll?: boolean;
   chevron?: boolean;
+  title?: string;
 }) {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -49,14 +64,10 @@ export function StatTable({
   const [width, setWidth] = useState<number | null>(null);
   // Scrolling, a name lives outside its stat row, so each stat row takes its name's measured height.
   const [heights, setHeights] = useState<Record<string, number>>({});
-  // Columns past the right edge: the fade there says the table scrolls.
-  const [more, setMore] = useState(false);
-  // A ref, not state: layout, content size and scroll can all land before the next render.
-  const view = useRef({ x: 0, width: 0, content: 0 });
-  const track = (next: Partial<typeof view.current>) => {
-    const v = Object.assign(view.current, next);
-    setMore(v.content - v.x - v.width > 1);
-  };
+  // How much of the pane's right edge covers cut columns; > 0 says the table scrolls.
+  const [mask, setMask] = useState(0);
+  // A ref, not state: layout and scroll can both land before the next render.
+  const view = useRef({ x: 0, width: 0 });
   const measure = (key: string) => (e: LayoutChangeEvent) => {
     const h = e.nativeEvent.layout.height;
     setHeights((hs) => (hs[key] === h ? hs : { ...hs, [key]: h }));
@@ -73,14 +84,24 @@ export function StatTable({
   // A scrolling row's name and stats are two Pressables; they press and hover as one.
   const shared = useRowPress(t);
   const widths = columns?.map((c) => columnWidth(c.wide, fontScale)) ?? [];
-  const gap = t.layout.statGap;
-  const total = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, widths.length - 1);
+  const total =
+    widths.reduce((sum, w) => sum + w, 0) + t.layout.statGap * Math.max(0, widths.length - 1);
   // The chevron's room (its icon and gap) counts against the name's share too.
   const trail = chevron ? t.icon.inline + t.space.xs : 0;
   const crowded =
     !scroll && width !== null && width * NAME_SHARE + t.space.md + total + trail > width;
   // The fixed layout runs edge to edge; a crowded table measures inside its box's padding.
   const edge = width === null ? null : crowded ? width + 2 * t.space.lg : width;
+  const lead = leadWidth(edge, fontScale);
+  const gap =
+    (scroll || crowded) && edge !== null
+      ? fitGap(widths, t.layout.statGap, t.layout.statGapMin, edge - lead - t.space.lg)
+      : t.layout.statGap;
+  const hint = t.icon.inline + t.space.sm;
+  const track = (next: Partial<typeof view.current>) => {
+    const v = Object.assign(view.current, next);
+    setMask(cutMask(widths, gap, v.x, v.width, hint));
+  };
   const cell = (i: number, value: string, color: string, type: TextStyle) => (
     <Text
       key={i}
@@ -98,8 +119,11 @@ export function StatTable({
   let content: ReactNode;
   if (scroll || crowded) {
     const lines = rows.filter((row) => row.values !== null);
-    const lead = leadWidth(edge, fontScale);
-    const rule = { borderTopWidth: t.layout.hairline, borderTopColor: t.colors.border };
+    // Between two washed rows the border hairline would vanish into the wash; a surface line keeps them apart.
+    const rule = (marked?: boolean) => ({
+      borderTopWidth: t.layout.hairline,
+      borderTopColor: marked ? t.colors.surface : t.colors.border,
+    });
     // Your player: the amber bar and a wash across the whole row, so he stands out in a long box.
     const wash = (marked?: boolean) => (marked ? { backgroundColor: t.colors.accentWash } : null);
     const inset = (marked?: boolean) =>
@@ -130,7 +154,15 @@ export function StatTable({
                 borderRightColor: t.colors.border,
               }}
             >
-              <View style={{ height: heights[''] }} />
+              <View
+                style={{ height: heights[''], justifyContent: 'center', paddingLeft: t.space.lg }}
+              >
+                {title ? (
+                  <Text numberOfLines={1} style={{ color: t.colors.textMuted, ...t.type.label }}>
+                    {title}
+                  </Text>
+                ) : null}
+              </View>
               {lines.map((row) => (
                 <Pressable
                   key={row.key}
@@ -140,7 +172,7 @@ export function StatTable({
                   {...shared.handlers(row.key)}
                   onLayout={measure(row.key)}
                   style={[
-                    rule,
+                    rule(row.marked),
                     inset(row.marked),
                     {
                       minHeight: t.layout.target,
@@ -162,9 +194,11 @@ export function StatTable({
                 style={{ flex: 1 }}
                 contentContainerStyle={{ flexGrow: 1 }}
                 scrollEventThrottle={16}
+                snapToOffsets={columnStarts(widths, gap)}
+                decelerationRate="fast"
                 onScroll={(e) => track({ x: e.nativeEvent.contentOffset.x })}
                 onLayout={(e) => track({ width: e.nativeEvent.layout.width })}
-                onContentSizeChange={(w) => track({ content: w })}
+                onContentSizeChange={() => track({})}
               >
                 <View style={{ flexGrow: 1 }}>
                   {columns ? (
@@ -185,7 +219,7 @@ export function StatTable({
                       onPress={row.onPress}
                       {...shared.handlers(row.key)}
                       style={[
-                        rule,
+                        rule(row.marked),
                         statRow,
                         wash(row.marked),
                         { height: heights[row.key], minHeight: t.layout.target },
@@ -204,30 +238,44 @@ export function StatTable({
                   ))}
                 </View>
               </ScrollView>
-              {more ? (
-                // Each row fades from its own background, so a washed row keeps its wash at the edge.
+              {mask > 0 ? (
+                // Covers the cut columns, each row in its own background, so a washed row keeps its wash.
                 <View
                   style={{
                     pointerEvents: 'none',
                     position: 'absolute',
                     top: 0,
                     right: 0,
+                    width: mask,
                   }}
                 >
-                  {[{ key: '', marked: false }, ...lines].map((row) => (
-                    <View key={row.key} style={{ height: heights[row.key], flexDirection: 'row' }}>
-                      {Array.from({ length: t.layout.fadeSteps }, (_, i) => (
-                        <View
-                          // biome-ignore lint/suspicious/noArrayIndexKey: the steps never reorder.
-                          key={i}
-                          style={{
-                            width: t.layout.fade / t.layout.fadeSteps,
-                            backgroundColor: row.marked ? t.colors.accentWash : t.colors.surface,
-                            opacity: (i + 1) / t.layout.fadeSteps,
-                          }}
-                        />
-                      ))}
-                    </View>
+                  <View
+                    style={{
+                      height: heights[''],
+                      justifyContent: 'center',
+                      alignItems: 'flex-end',
+                      paddingRight: t.space.xs,
+                      backgroundColor: t.colors.surface,
+                    }}
+                  >
+                    <Ionicons
+                      name="chevron-forward"
+                      size={t.icon.inline}
+                      color={t.colors.textMuted}
+                    />
+                  </View>
+                  {lines.map((row) => (
+                    <View
+                      key={row.key}
+                      style={[
+                        rule(row.marked),
+                        {
+                          height: heights[row.key],
+                          backgroundColor: row.marked ? t.colors.accentWash : t.colors.surface,
+                        },
+                        rowTint(row.key),
+                      ]}
+                    />
                   ))}
                 </View>
               ) : null}
@@ -244,7 +292,7 @@ export function StatTable({
               accessibilityLabel={row.label}
               onPress={row.onPress}
               style={(state) => [
-                rule,
+                rule(row.marked),
                 wash(row.marked),
                 { flexDirection: 'row', minHeight: t.layout.target },
                 tint(state),

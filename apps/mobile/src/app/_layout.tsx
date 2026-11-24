@@ -16,7 +16,7 @@ import {
 import { useEffect, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import { retryQuery } from '../api/queries';
-import { RetryMessage } from '../components/error-state';
+import { ErrorPage } from '../components/error-state';
 import { usePrefs } from '../state/prefs-store';
 import { useTheme } from '../theme';
 import { FONTS } from '../tokens';
@@ -107,7 +107,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   const t = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
-      <RetryMessage message="Something went wrong" onRetry={() => void retry()} />
+      <ErrorPage message="Something went wrong" onRetry={() => void retry()} />
     </View>
   );
 }

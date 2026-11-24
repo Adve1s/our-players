@@ -4,7 +4,8 @@ import {
   age,
   type Fact,
   factCells,
-  logCaption,
+  logResult,
+  logResultLabel,
   playerRole,
   seasonCells,
   seasonHeading,
@@ -303,9 +304,76 @@ const game: GameLogEntry['game'] = {
   home: { abbrev: 'DAL', score: 131 },
 };
 
-describe('logCaption', () => {
-  it('a finished overtime game reads score, status', () => {
-    const entry: GameLogEntry = { type: 'dnp', game, side: 'away', reason: null };
-    expect(logCaption(entry, 'en-GB', 'Europe/Riga')).toBe('GS 137 – 131 DAL, Final/OT');
+describe('logResult', () => {
+  const entry = (patch: Partial<GameLogEntry['game']>, side: 'away' | 'home'): GameLogEntry => ({
+    type: 'dnp',
+    game: { ...game, ...patch },
+    side,
+    reason: null,
+  });
+
+  // From the player's side: his team's score first, then where it was played and against whom.
+  it.each<[string, GameLogEntry, 'W' | 'L' | null, string]>([
+    ['an away overtime win', entry({}, 'away'), 'W', '137–131 OT @ DAL'],
+    ['a home overtime loss', entry({}, 'home'), 'L', '131–137 OT vs GS'],
+    [
+      'a shootout win',
+      entry(
+        {
+          league: 'NHL',
+          endedIn: 'SO',
+          away: { abbrev: 'PIT', score: 3 },
+          home: { abbrev: 'CBJ', score: 4 },
+        },
+        'home',
+      ),
+      'W',
+      '4–3 SO vs PIT',
+    ],
+    [
+      'a regulation loss names no period',
+      entry(
+        { endedIn: 'REG', away: { abbrev: 'GS', score: 99 }, home: { abbrev: 'DAL', score: 101 } },
+        'away',
+      ),
+      'L',
+      '99–101 @ DAL',
+    ],
+    [
+      'a live game keeps its status, no result yet',
+      entry({ status: 'LIVE', endedIn: null }, 'away'),
+      null,
+      '137–131 @ DAL, Live',
+    ],
+    [
+      'a postponed game has no score',
+      entry(
+        {
+          status: 'POSTPONED',
+          endedIn: null,
+          away: { abbrev: 'GS', score: null },
+          home: { abbrev: 'DAL', score: null },
+        },
+        'home',
+      ),
+      null,
+      'vs GS, Postponed',
+    ],
+  ])('%s', (_, e, mark, text) => {
+    expect(logResult(e, 'en-GB', 'Europe/Riga')).toEqual({ mark, text });
+  });
+
+  it('a screen reader hears the result in words', () => {
+    expect(logResultLabel(logResult(entry({}, 'away'), 'en-GB', 'Europe/Riga'))).toBe(
+      'Win, 137–131 OT at DAL',
+    );
+  });
+
+  it('a game without a result reads as its line', () => {
+    expect(
+      logResultLabel(
+        logResult(entry({ status: 'LIVE', endedIn: null }, 'home'), 'en-GB', 'Europe/Riga'),
+      ),
+    ).toBe('131–137 vs GS, Live');
   });
 });

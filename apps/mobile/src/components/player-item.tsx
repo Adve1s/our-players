@@ -6,19 +6,26 @@ import { playerMeta } from '../lib/players';
 import { useRowPress, useTheme } from '../theme';
 import { FlagChip } from './flag-chip';
 
-// Name, then flag chip and "FLA, Defense"; `tag` ("Hidden") sits muted beside the name.
+type Action = { text: string; label: string; strong: boolean; onPress: () => void };
+
+// Name, then flag chip and "FLA, Defense"; `tag` ("Hidden") sits muted beside the name. A two-line row:
+// `layout.rowTwoLine` tall, so the name and its meta keep air above and below, as a country row does.
+// `children` are icon buttons beside the name (the star); `action` is a text button at the row's end
+// (Remove, Undo) that tints the whole row as the name does.
 export function PlayerItem({
   player,
   dimmed = false,
   divider = true,
   tag,
+  action,
   children,
 }: {
   player: PlayerSummary;
   dimmed?: boolean;
   divider?: boolean;
   tag?: string;
-  children: ReactNode;
+  action?: Action;
+  children?: ReactNode;
 }) {
   const t = useTheme();
   const press = useRowPress(t);
@@ -32,14 +39,13 @@ export function PlayerItem({
           flexDirection: 'row',
           alignItems: 'center',
           gap: t.space.md,
-          paddingVertical: t.space.sm,
-          minHeight: t.layout.target,
-          // The whole row tints while its name is pressed or hovered, a little past the text, as
-          // every other row does; the buttons beside the name keep their own targets.
+          minHeight: t.layout.rowTwoLine,
+          // The whole row tints while its name or action is pressed or hovered, a little past the
+          // text, as every other row does; icon buttons beside the name keep their own targets.
           marginHorizontal: -t.space.sm,
           paddingHorizontal: t.space.sm,
           borderRadius: t.radius.control,
-          backgroundColor: press.tint('row'),
+          backgroundColor: press.tint('row') ?? press.tint('action'),
         }}
       >
         <Pressable
@@ -49,10 +55,10 @@ export function PlayerItem({
           {...press.handlers('row')}
           style={{
             flex: 1,
+            alignSelf: 'stretch',
             opacity: dimmed ? t.opacity.dimmed : 1,
-            minHeight: t.layout.target,
             justifyContent: 'center',
-            marginVertical: -t.space.sm,
+            paddingVertical: t.space.sm,
           }}
         >
           <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
@@ -73,8 +79,31 @@ export function PlayerItem({
             <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{playerMeta(player)}</Text>
           </View>
         </Pressable>
-        {/* The buttons' 48 px touch targets reach into the row's padding, so a row is as tall as a CountryItem. */}
-        <View style={{ flexDirection: 'row', marginVertical: -t.space.sm }}>{children}</View>
+        {children ? <View style={{ flexDirection: 'row' }}>{children}</View> : null}
+        {action ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            onPress={action.onPress}
+            {...press.handlers('action')}
+            style={{
+              minWidth: t.layout.target,
+              minHeight: t.layout.target,
+              // Right-aligned on the content edge, so Remove ↔ Undo keeps the label in place.
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+            }}
+          >
+            <Text
+              style={{
+                color: action.strong ? t.colors.text : t.colors.textMuted,
+                ...t.type.bodyStrong,
+              }}
+            >
+              {action.text}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </>
   );

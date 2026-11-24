@@ -7,7 +7,7 @@ import {
   signed,
   toi,
 } from '@our-players/shared';
-import { scoreText, statusLabel } from './format';
+import { statusLabel } from './format';
 import { positionName } from './players';
 
 export type Cell = { label: string; value: string };
@@ -112,6 +112,27 @@ export function factCells(p: PlayerResponse, today: string): Fact[] {
   return cells.filter((c) => c !== null);
 }
 
-// The day leads the log row on its own line, so the caption is the game alone.
-export const logCaption = (entry: GameLogEntry, locale?: string, timeZone?: string): string =>
-  `${scoreText(entry.game)}, ${statusLabel(entry.game, locale, timeZone)}`;
+export type LogResult = { mark: 'W' | 'L' | null; text: string };
+
+// From the player's side, as sports apps list a game log: "W" and "4–3 SO vs PIT" (his team's score
+// first, @ for away). A game without a final result keeps its status ("137–131 @ DAL, Live").
+export function logResult(entry: GameLogEntry, locale?: string, timeZone?: string): LogResult {
+  const { game } = entry;
+  const own = game[entry.side];
+  const opp = game[entry.side === 'home' ? 'away' : 'home'];
+  const where = `${entry.side === 'home' ? 'vs' : '@'} ${opp.abbrev}`;
+  if (own.score === null || opp.score === null)
+    return { mark: null, text: `${where}, ${statusLabel(game, locale, timeZone)}` };
+  const score = `${own.score}–${opp.score}`;
+  if (game.status !== 'FINAL')
+    return { mark: null, text: `${score} ${where}, ${statusLabel(game, locale, timeZone)}` };
+  const extra = game.endedIn === 'OT' || game.endedIn === 'SO' ? ` ${game.endedIn}` : '';
+  const mark = own.score > opp.score ? 'W' : own.score < opp.score ? 'L' : null;
+  return { mark, text: `${score}${extra} ${where}` };
+}
+
+const RESULT_WORDS = { W: 'Win', L: 'Loss' } as const;
+
+// Screen readers say "W" as a letter and "@" unevenly, so the label spells both out.
+export const logResultLabel = ({ mark, text }: LogResult): string =>
+  `${mark ? `${RESULT_WORDS[mark]}, ` : ''}${text.replace('@', 'at')}`;

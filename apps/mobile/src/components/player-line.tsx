@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { DayGameResponse, LineStats, PlayerRow } from '@our-players/shared';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { rowCaption, rowLabel } from '../lib/format';
 import { columns, type LineKind, tileColumns, tileSpans, values } from '../lib/stat-table';
@@ -93,7 +93,7 @@ export function PlayerLine({
   divider = false,
 }: {
   title: string;
-  caption?: string | null;
+  caption?: ReactNode;
   line: LineStats | null;
   note: string | null;
   label: string;

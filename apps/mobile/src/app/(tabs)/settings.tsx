@@ -52,7 +52,8 @@ function CountryItem({ row, onPress }: { row: CountryRow; onPress: () => void })
           alignItems: 'center',
           gap: t.space.md,
           paddingVertical: t.space.sm,
-          minHeight: t.layout.target,
+          // With its counts it is a two-line row, as tall as a player's.
+          minHeight: counts ? t.layout.rowTwoLine : t.layout.target,
           // The tint reaches a little past the text; the divider above keeps its inset.
           marginHorizontal: -t.space.sm,
           paddingHorizontal: t.space.sm,
@@ -196,29 +197,20 @@ function PlayerList({
         {rows.map(({ player, removed: gone }, i) => {
           const name = `${player.firstName} ${player.lastName}`;
           return (
-            // The box's top edge already bounds the first row.
-            <PlayerItem key={player.id} player={player} dimmed={gone} divider={i > 0}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={gone ? `Undo removing ${name}` : `Remove ${name}`}
-                onPress={() => (gone ? onUndo(player.id) : onRemove(player.id))}
-                style={(state) => ({
-                  minWidth: t.layout.target,
-                  minHeight: t.layout.target,
-                  // Right-aligned: Remove ↔ Undo keeps the label on the card's edge, the tint a little past it.
-                  alignItems: 'flex-end',
-                  justifyContent: 'center',
-                  marginRight: -t.space.sm,
-                  paddingHorizontal: t.space.sm,
-                  borderRadius: t.radius.control,
-                  backgroundColor: pressTint(t, state),
-                })}
-              >
-                <Text style={{ color: t.colors.accent, ...t.type.bodyStrong }}>
-                  {gone ? 'Undo' : 'Remove'}
-                </Text>
-              </Pressable>
-            </PlayerItem>
+            // The box's top edge already bounds the first row. Remove stays quiet on every row; Undo,
+            // the one thing to do after a removal, is ink.
+            <PlayerItem
+              key={player.id}
+              player={player}
+              dimmed={gone}
+              divider={i > 0}
+              action={{
+                text: gone ? 'Undo' : 'Remove',
+                label: gone ? `Undo removing ${name}` : `Remove ${name}`,
+                strong: gone,
+                onPress: () => (gone ? onUndo(player.id) : onRemove(player.id)),
+              }}
+            />
           );
         })}
       </View>
@@ -331,10 +323,13 @@ export default function Settings() {
               </View>
             ) : null}
             {shown.length < rows.length ? (
-              <LinkRow
-                label={`Show all ${rows.length} countries`}
-                onPress={() => setAllCountries(true)}
-              />
+              // The target reaches into the box's padding, so the space under the text matches the top.
+              <View style={{ marginBottom: -t.space.md }}>
+                <LinkRow
+                  label={`Show all ${rows.length} countries`}
+                  onPress={() => setAllCountries(true)}
+                />
+              </View>
             ) : null}
             {data && rows.length === 0 && query.trim() ? (
               <Caption>No country matches "{query.trim()}".</Caption>
@@ -365,19 +360,26 @@ export default function Settings() {
             <Caption>{`Version ${Constants.expoConfig?.version}`}</Caption>
             <Caption>Data from the public NHL and ESPN web APIs.</Caption>
             <Caption>Not affiliated with the NHL or NBA.</Caption>
-            <LinkRow
-              role="link"
-              label="Privacy policy"
-              onPress={() => void Linking.openURL(PRIVACY_URL)}
-            />
-            {/* Web only: on Android the app is already installed. */}
-            {Platform.OS === 'web' ? (
+            {/* One list with hairlines between; its last row's target reaches into the box's
+                padding, so the space under the text matches the space over the title. */}
+            <View style={{ marginBottom: -t.space.md }}>
               <LinkRow
                 role="link"
-                label="Add to Home Screen"
-                onPress={() => router.push('/install')}
+                label="Privacy policy"
+                onPress={() => void Linking.openURL(PRIVACY_URL)}
               />
-            ) : null}
+              {/* Web only: on Android the app is already installed. */}
+              {Platform.OS === 'web' ? (
+                <>
+                  <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />
+                  <LinkRow
+                    role="link"
+                    label="Add to Home Screen"
+                    onPress={() => router.push('/install')}
+                  />
+                </>
+              ) : null}
+            </View>
           </Section>
         </View>
       </ScrollView>

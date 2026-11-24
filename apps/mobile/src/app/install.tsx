@@ -49,7 +49,11 @@ export default function Install() {
                 {p.steps.length > 1 ? (
                   // A min width lines the steps' texts up; a wrapped line hangs under its text, not the number.
                   <Text
-                    style={{ color: t.colors.accent, ...t.type.bodyStrong, minWidth: t.space.lg }}
+                    style={{
+                      color: t.colors.textMuted,
+                      ...t.type.bodyStrong,
+                      minWidth: t.space.lg,
+                    }}
                   >
                     {`${i + 1}.`}
                   </Text>
@@ -59,10 +63,13 @@ export default function Install() {
             ))}
           </Section>
         ))}
-        <Caption>
-          Your countries, favorites and hidden players are saved in this browser only. An app added
-          to the home screen may start with the defaults: set them again there.
-        </Caption>
+        {/* At the headings' inset, not the boxes' edge. */}
+        <View style={{ paddingHorizontal: t.space.xs }}>
+          <Caption>
+            Your countries, favorites and hidden players are saved in this browser only. An app
+            added to the home screen may start with the defaults: set them again there.
+          </Caption>
+        </View>
       </View>
     </ScrollView>
   );

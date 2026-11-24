@@ -12,17 +12,19 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { usePlayer } from '../../api/queries';
 import { Caption } from '../../components/caption';
 import { Section } from '../../components/card';
-import { DayMessageCard } from '../../components/day-message';
-import { ErrorState } from '../../components/error-state';
+import { PageMessage } from '../../components/day-message';
+import { ErrorPage } from '../../components/error-state';
 import { FlagChip } from '../../components/flag-chip';
 import { MarkToggles } from '../../components/mark-button';
 import { PlayerLine, TileGrid } from '../../components/player-line';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable } from '../../components/stat-table';
+import { errorMessage } from '../../lib/errors';
 import { dayLabel, pageId, rowLabel, rowNote, rowText } from '../../lib/format';
 import {
   factCells,
-  logCaption,
+  logResult,
+  logResultLabel,
   playerRole,
   seasonCells,
   seasonHeading,
@@ -134,7 +136,23 @@ function HiddenNote({ player, unfavorited }: { player: PlayerResponse; unfavorit
 // The log entry is a day row without the player, so the day row's label words it the same way.
 function logLabel(entry: GameLogEntry, player: PlayerResponse): string {
   const label = rowLabel({ ...entry, player }, entry.game.status, entry.game[entry.side].abbrev);
-  return `${dayLabel(entry.game.gameDate)}, ${logCaption(entry)}, ${label}, open game`;
+  return `${dayLabel(entry.game.gameDate)}, ${logResultLabel(logResult(entry))}, ${label}, open game`;
+}
+
+// "W 4–3 SO vs PIT" under the day, inside a muted caption: the result a small bold tag, ink for a win.
+function ResultCaption({ entry }: { entry: GameLogEntry }) {
+  const t = useTheme();
+  const { mark, text } = logResult(entry);
+  return (
+    <>
+      {mark ? (
+        <Text style={{ color: mark === 'W' ? t.colors.text : t.colors.textMuted, ...t.type.label }}>
+          {`${mark} `}
+        </Text>
+      ) : null}
+      {text}
+    </>
+  );
 }
 
 // The newest game in large tiles, as on Today; the rest of the log follows under Recent games.
@@ -146,7 +164,7 @@ function LastGame({ entry, player }: { entry: GameLogEntry; player: PlayerRespon
       <View style={{ marginVertical: -t.space.md }}>
         <PlayerLine
           title={dayLabel(entry.game.gameDate)}
-          caption={logCaption(entry)}
+          caption={<ResultCaption entry={entry} />}
           line={entry.type === 'line' ? entry.line : null}
           note={rowNote({ ...entry, player }, entry.game.status)}
           label={logLabel(entry, player)}
@@ -167,7 +185,9 @@ function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntr
         <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
           {dayLabel(entry.game.gameDate)}
         </Text>
-        <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{logCaption(entry)}</Text>
+        <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
+          <ResultCaption entry={entry} />
+        </Text>
       </>
     ),
     values: entry.type === 'line' ? values(entry.line, 'today') : null,
@@ -219,13 +239,12 @@ export default function PlayerPage() {
               <Caption>No season stats yet.</Caption>
             </Section>
           )}
-          {last ? (
-            older.length > 0 ? (
-              <RecentGames player={p} log={older} />
-            ) : null
+          {/* Always titled, so the page has the same sections for every player. */}
+          {older.length > 0 ? (
+            <RecentGames player={p} log={older} />
           ) : (
             <Section title="Recent games">
-              <Caption>No games yet.</Caption>
+              <Caption>{last ? 'No other games yet.' : 'No games yet.'}</Caption>
             </Section>
           )}
         </View>
@@ -234,13 +253,14 @@ export default function PlayerPage() {
   } else if (id === null || (q.error instanceof ApiError && q.error.status === 404)) {
     // Trying again can't make the player exist.
     body = (
-      <View style={[t.column, { padding: t.layout.gutter }]}>
-        <DayMessageCard text="No such player." />
-      </View>
+      <PageMessage
+        text="No such player."
+        actions={[{ label: 'Go to Today', onPress: () => router.navigate('/') }]}
+      />
     );
   } else if (q.isError || q.fetchStatus === 'paused') {
     // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
-    body = <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
+    body = <ErrorPage message={errorMessage(q.error)} onRetry={() => void q.refetch()} />;
   } else {
     body = <Skeleton />;
   }

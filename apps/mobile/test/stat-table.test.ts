@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   boxGroups,
   type ColumnSet,
+  columnStarts,
   columns,
   columnWidth,
+  cutMask,
+  fitGap,
   leadWidth,
   tileColumns,
   tileSpans,
@@ -324,5 +327,53 @@ describe('tileSpans', () => {
 
   it('keeps one column each without wide tiles', () => {
     expect(tileSpans('basketball_player', [false, false, false, false], 4)).toEqual([1, 1, 1, 1]);
+  });
+});
+
+// A hockey box at font scale 1: G A PTS +/- SOG TOI PIM HIT BLK PPG, and a goalie's five.
+const SKATER = [34, 34, 34, 34, 34, 52, 34, 34, 34, 34];
+const GOALIE = [52, 52, 34, 52, 34];
+
+describe('fitGap', () => {
+  it('keeps the gap when the columns fit', () => {
+    expect(fitGap(GOALIE, 8, 2, 300)).toBe(8);
+  });
+
+  // 412 dp: a goalie's columns need 256 dp with 8 dp gaps in a 232 dp pane, 232 with 2 dp gaps.
+  it('narrows the gaps of a table that overflows by less than them, so it needs no scroll', () => {
+    expect(fitGap(GOALIE, 8, 2, 232)).toBe(2);
+  });
+
+  it('keeps the gap when even the narrowest gaps overflow, so the table scrolls as usual', () => {
+    expect(fitGap(GOALIE, 8, 2, 220)).toBe(8);
+  });
+
+  it('keeps the gap of a single column', () => {
+    expect(fitGap([52], 8, 2, 40)).toBe(8);
+  });
+});
+
+describe('cutMask', () => {
+  // Column ends with 8 dp gaps: 34 76 118 160 202 262 304 …
+  it('covers the pane from the last column that ends clear of the scroll hint', () => {
+    expect(cutMask(SKATER, 8, 0, 248, 20)).toBe(46);
+  });
+
+  it('follows the scroll: one column in, the next whole column shows', () => {
+    expect(cutMask(SKATER, 8, 42, 248, 20)).toBe(28);
+  });
+
+  it('covers nothing when every column shows whole', () => {
+    expect(cutMask(GOALIE, 2, 0, 248, 20)).toBe(0);
+  });
+
+  it('covers nothing once scrolled to the last column', () => {
+    expect(cutMask(SKATER, 8, 200, 248, 20)).toBe(0);
+  });
+});
+
+describe('columnStarts', () => {
+  it('gives each column its left edge, the scroll offsets a column snaps to', () => {
+    expect(columnStarts(GOALIE, 8)).toEqual([0, 60, 120, 162, 222]);
   });
 });

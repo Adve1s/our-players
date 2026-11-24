@@ -1,7 +1,16 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { type ColorRole, type Colors, dark, layout, light } from '../src/tokens';
+import {
+  type ColorRole,
+  type Colors,
+  dark,
+  darkTeams,
+  layout,
+  light,
+  lightTeams,
+  type Teams,
+} from '../src/tokens';
 
 // WCAG 2.x relative luminance of a #RRGGBB color.
 function luminance(hex: string): number {
@@ -107,6 +116,32 @@ describe('color tokens', () => {
 
   it.each(schemes)('%s: the off-state switch thumb stands out on its track', (_scheme, colors) => {
     expect(contrast(colors.textMuted, colors.fill)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+// A team's stripe is the only cue for which side a player is on, so it is meaningful non-text: 3:1
+// against every box it sits on (WCAG 1.4.11), in its scheme's own lightness.
+const teamSchemes: [string, Colors, Teams][] = [
+  ['light', light, lightTeams],
+  ['dark', dark, darkTeams],
+];
+const teamCases = teamSchemes.flatMap(([scheme, colors, teams]) =>
+  Object.entries(teams).flatMap(([league, table]) =>
+    Object.entries(table).flatMap(([abbrev, hex]) =>
+      (['surface', 'plate'] as const).map(
+        (bg) => [scheme, league, abbrev, bg, hex, colors[bg]] as const,
+      ),
+    ),
+  ),
+);
+
+describe('team colors', () => {
+  it.each(teamCases)('%s: %s %s on %s reaches 3:1', (_s, _l, _a, _bg, fg, bg) => {
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(['NHL', 'NBA'] as const)('both schemes color the same %s teams', (league) => {
+    expect(Object.keys(darkTeams[league]).sort()).toEqual(Object.keys(lightTeams[league]).sort());
   });
 });
 

@@ -186,3 +186,33 @@ export function tileSpans(kind: LineKind, wide: boolean[], n: number): number[] 
   if (n < TILE_COLUMNS[kind] && wide.length <= n) return spans.map((s) => (s * n) / sum);
   return wide.map(() => 1);
 }
+
+// A table that overflows its pane by less than its gaps narrows them (to `min`) and needs no scroll;
+// past that it keeps `gap` and scrolls.
+export function fitGap(widths: number[], gap: number, min: number, room: number): number {
+  const gaps = widths.length - 1;
+  const sum = widths.reduce((total, w) => total + w, 0);
+  if (gaps < 1 || sum + gap * gaps <= room) return gap;
+  const fit = Math.floor((room - sum) / gaps);
+  return fit >= min ? fit : gap;
+}
+
+// Each column's left edge: the offsets a scrolling table snaps to.
+export const columnStarts = (widths: number[], gap: number): number[] =>
+  widths.map((_, i) => widths.slice(0, i).reduce((x, w) => x + w + gap, 0));
+
+// How much of a scrolled pane's right edge to cover so no column shows cut: from the end of the last
+// column that ends `hint` (the scroll hint's room) before the edge. Nothing once the last column shows.
+export function cutMask(
+  widths: number[],
+  gap: number,
+  x: number,
+  pane: number,
+  hint: number,
+): number {
+  const ends = columnStarts(widths, gap).map((start, i) => start + (widths[i] ?? 0));
+  const edge = x + pane;
+  if ((ends.at(-1) ?? 0) <= edge) return 0;
+  const whole = ends.filter((end) => end <= edge - hint).at(-1);
+  return whole === undefined ? 0 : edge - whole;
+}

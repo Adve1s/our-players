@@ -1,27 +1,14 @@
-import { Text, View } from 'react-native';
 import { errorMessage } from '../lib/errors';
-import { useTheme } from '../theme';
-import { TonalButton } from './tonal-button';
+import { Message, PageMessage } from './day-message';
 
-// Also the root ErrorBoundary's body, which has its own message.
-export function RetryMessage({ message, onRetry }: { message: string; onRetry: () => void }) {
-  const t = useTheme();
+// Inside a box (Search, Settings): the message and Try again at the box's own padding.
+export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
-    <View
-      style={{
-        flex: 1,
-        // Top-left like the rest of the app, not floating mid-screen.
-        alignItems: 'flex-start',
-        padding: t.space.lg,
-        gap: t.space.lg,
-      }}
-    >
-      <Text style={{ color: t.colors.text, ...t.type.body }}>{message}</Text>
-      <TonalButton label="Try again" onPress={onRetry} />
-    </View>
+    <Message text={errorMessage(error)} actions={[{ label: 'Try again', onPress: onRetry }]} />
   );
 }
 
-export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  return <RetryMessage message={errorMessage(error)} onRetry={onRetry} />;
+// A screen the error leaves empty (Today, a player, a game, the root ErrorBoundary): the same in a card.
+export function ErrorPage({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return <PageMessage text={message} actions={[{ label: 'Try again', onPress: onRetry }]} />;
 }

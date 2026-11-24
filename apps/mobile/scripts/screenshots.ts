@@ -488,7 +488,7 @@ const SHOTS: Shot[] = [
     name: 'player-skater',
     take: async (page) => {
       await player(page, RUST);
-      await seen(page, 'Regular season 2025-26', 'TOI/GP', 'Mon, Mar 16', 'PIT 7 – 2 COL, Final');
+      await seen(page, 'Regular season 2025-26', 'TOI/GP', 'Mon, Mar 16', '7–2 @ COL');
     },
   },
   {
@@ -504,7 +504,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await player(page, FLAGG);
       // 1473 points in 70 games: the per-game value, not the total.
-      await seen(page, '3P%', '21.0', 'GS 137 – 131 DAL');
+      await seen(page, '3P%', '21.0', '131–137 OT vs GS');
     },
   },
   {
@@ -541,7 +541,7 @@ const SHOTS: Shot[] = [
       await tab(page, 'Search');
       await search(page, 'porzingis');
       await page.getByRole('button', { name: 'Open Kristaps Porzingis' }).click();
-      await seen(page, 'Liepaja, Latvia', 'Mon, Mar 23', 'GS 137 – 131 DAL, Final/OT');
+      await seen(page, 'Liepaja, Latvia', 'Mon, Mar 23', '137–131 OT @ DAL');
     },
     // Back keeps the search; another tab clears it.
     after: async (page) => {
@@ -665,7 +665,7 @@ const SHOTS: Shot[] = [
     name: 'flow-log-to-game',
     take: async (page) => {
       await player(page, PORZINGIS);
-      await page.getByRole('button', { name: /GS 137 – 131 DAL.*open game$/ }).click();
+      await page.getByRole('button', { name: /137–131 OT at DAL.*open game$/ }).click();
       await shown(page, 'Final/OT', true).first().waitFor();
       await column(page, 'OT');
     },

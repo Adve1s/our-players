@@ -25,9 +25,10 @@ export function SearchField({
         gap: t.space.sm,
         minHeight: t.layout.target,
         backgroundColor: t.colors.surface,
-        // The accent border is the focus indicator; the padding takes up its extra width, so the text doesn't move.
+        // An ink border is the focus indicator (amber means "yours"); the padding takes up its extra
+        // width, so the text doesn't move.
         borderWidth: border,
-        borderColor: focused ? t.colors.accent : t.colors.border,
+        borderColor: focused ? t.colors.text : t.colors.border,
         borderRadius: t.radius.control,
         paddingHorizontal: t.space.md + 2 * t.layout.hairline - border,
       }}
