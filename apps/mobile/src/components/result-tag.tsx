@@ -1,0 +1,37 @@
+import { Text, useWindowDimensions, View } from 'react-native';
+import type { LogResult } from '../lib/player-page';
+import { useTheme } from '../theme';
+
+// A side's result: W filled in ink, L outlined and muted, both one size. `onPlate` sets it on a
+// card's plate band; otherwise it sits on a box's surface. Its row's label says it in words.
+export function ResultTag({
+  mark,
+  onPlate = false,
+}: {
+  mark: NonNullable<LogResult['mark']>;
+  onPlate?: boolean;
+}) {
+  const t = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const [ink, ground, muted] = onPlate
+    ? [t.colors.onPlate, t.colors.plate, t.colors.onPlateMuted]
+    : [t.colors.text, t.colors.surface, t.colors.textMuted];
+  const win = mark === 'W';
+  return (
+    <View
+      aria-hidden
+      style={{
+        minWidth: t.layout.tag * Math.max(1, fontScale),
+        alignItems: 'center',
+        paddingHorizontal: t.space.xs,
+        paddingVertical: t.space.xs / 2,
+        borderRadius: t.radius.tag,
+        borderWidth: t.layout.hairline,
+        borderColor: win ? ink : muted,
+        backgroundColor: win ? ink : undefined,
+      }}
+    >
+      <Text style={{ color: win ? ground : muted, ...t.type.label }}>{mark}</Text>
+    </View>
+  );
+}

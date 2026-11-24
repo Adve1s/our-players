@@ -119,7 +119,27 @@ describe('color tokens', () => {
   });
 });
 
-// A team's stripe is the only cue for which side a player is on, so it is meaningful non-text: 3:1
+// The W/L tag (components/result-tag): W is the ground's color on an ink fill, L muted text in a muted
+// outline, on a card's plate band and on a box's surface.
+const tagCases = schemes.flatMap(
+  ([scheme, c]) =>
+    [
+      [scheme, 'W on the plate', 4.5, c.plate, c.onPlate],
+      [scheme, 'L on the plate', 4.5, c.onPlateMuted, c.plate],
+      [scheme, "L's outline on the plate", 3, c.onPlateMuted, c.plate],
+      [scheme, 'W on a surface', 4.5, c.surface, c.text],
+      [scheme, 'L on a surface', 4.5, c.textMuted, c.surface],
+      [scheme, "L's outline on a surface", 3, c.textMuted, c.surface],
+    ] as const,
+);
+
+describe('result tag', () => {
+  it.each(tagCases)('%s: %s reaches %s:1', (_s, _what, min, fg, bg) => {
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(min);
+  });
+});
+
+// A team's stripe marks a side beside its abbreviation, so it is meaningful non-text: 3:1
 // against every box it sits on (WCAG 1.4.11), in its scheme's own lightness.
 const teamSchemes: [string, Colors, Teams][] = [
   ['light', light, lightTeams],

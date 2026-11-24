@@ -117,13 +117,7 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
                           backgroundColor: pressTint(t, state),
                         })}
                       >
-                        <Matchup
-                          league={g.league}
-                          away={g.away}
-                          home={g.home}
-                          compact
-                          scores={scores}
-                        />
+                        <Matchup league={g.league} away={g.away} home={g.home} scores={scores} />
                         <Text
                           style={{
                             flexGrow: 1,

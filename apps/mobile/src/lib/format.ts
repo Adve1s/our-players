@@ -176,14 +176,6 @@ export function rowNote(row: PlayerRow, status: GameStatus): string | null {
   return rowText(row, status)[0] ?? null;
 }
 
-// The one muted line under a your-player row without numbers: his side in words, then why there
-// are none ("for FLA · Waiting for stats").
-export function rowCaption(row: PlayerRow, status: GameStatus, team: string): string | null {
-  if (row.type === 'line') return null;
-  const note = rowNote(row, status);
-  return note === null ? `for ${team}` : `for ${team} · ${note}`;
-}
-
 const EYEBROWS: Record<number, string> = { [-1]: 'Last night', 0: 'Tonight', 1: 'Tomorrow' };
 
 // today is the device's local date; a game day is a US date, so "last night" is the day before it.

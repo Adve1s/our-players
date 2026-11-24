@@ -17,6 +17,7 @@ import { Skeleton } from '../../components/skeleton';
 import { type DayMessage, dayMessage, refreshBanner } from '../../lib/day-message';
 import { errorMessage } from '../../lib/errors';
 import { dateParam, dateParamFor, dayEyebrow, dayTitle, latestDate } from '../../lib/format';
+import { bySide } from '../../lib/side';
 import { usePrefs } from '../../state/prefs-store';
 import { pressTint, useTheme } from '../../theme';
 
@@ -238,7 +239,12 @@ export default function Today() {
               }))}
             />
           ) : (
-            shown.map((g) => <GameCard key={g.id} game={g} />)
+            // One box per side with your players, so a game with them on both sides reads as two nights.
+            shown.flatMap((g) =>
+              bySide(g.rows).map(({ side, rows }) => (
+                <GameCard key={`${g.id}-${side}`} game={g} side={side} rows={rows} />
+              )),
+            )
           )}
           {others.length > 0 ? <OtherGames key={data.gameDate} games={others} /> : null}
         </View>

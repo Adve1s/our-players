@@ -3,7 +3,7 @@ import type { DayGameResponse, LineStats, PlayerRow } from '@our-players/shared'
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
-import { rowCaption, rowLabel } from '../lib/format';
+import { rowLabel, rowNote } from '../lib/format';
 import {
   columns,
   type LineKind,
@@ -86,9 +86,7 @@ export function TileGrid({
 }
 
 // One of your players in a game: the name, then his numbers as tiles (value large, label under), or
-// one muted line (a caption, a note). The whole row is one button for the screen reader. `team` hangs
-// its color stripe in the box's padding beside the name, so a game with players on both sides says who
-// played for whom while name, tiles and caption all start at one edge.
+// one muted line (a caption, a note). The whole row is one button for the screen reader.
 export function PlayerLine({
   title,
   caption,
@@ -96,7 +94,6 @@ export function PlayerLine({
   note,
   label,
   onPress,
-  team,
   chevron = false,
   divider = false,
 }: {
@@ -106,7 +103,6 @@ export function PlayerLine({
   note: string | null;
   label: string;
   onPress: () => void;
-  team?: { league: DayGameResponse['league']; abbrev: string };
   chevron?: boolean;
   divider?: boolean;
 }) {
@@ -137,23 +133,7 @@ export function PlayerLine({
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
           <View style={{ flex: 1 }}>
-            <View>
-              {team ? (
-                // As tall as the name, in the padding left of it.
-                <View
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    bottom: 0,
-                    left: -(t.space.sm + t.layout.stripe),
-                    width: t.layout.stripe,
-                    borderRadius: t.radius.full,
-                    backgroundColor: t.teams[team.league][team.abbrev] ?? t.colors.border,
-                  }}
-                />
-              ) : null}
-              <Text style={{ color: t.colors.text, ...t.type.heading }}>{title}</Text>
-            </View>
+            <Text style={{ color: t.colors.text, ...t.type.heading }}>{title}</Text>
             {typeof caption === 'string' ? (
               <DotLine text={caption} style={{ color: t.colors.textMuted, ...t.type.meta }} />
             ) : caption ? (
@@ -187,27 +167,26 @@ export function PlayerLine({
   );
 }
 
-// A game's row for one of your players, on Today and the game page alike. A row without numbers says
-// its side in words in one muted line ("for FLA · Waiting for stats").
+// A game's row for one of your players, on Today and the game page alike. Its side's header above
+// names the team, so a row without numbers says only why ("DNP — Coach's decision"); the label still
+// names the team for the screen reader.
 export function GameRowLine({
   row,
   game,
   divider,
 }: {
   row: PlayerRow;
-  game: Pick<DayGameResponse, 'league' | 'status' | 'away' | 'home'>;
+  game: Pick<DayGameResponse, 'status' | 'away' | 'home'>;
   divider: boolean;
 }) {
-  const abbrev = game[row.side].abbrev;
   return (
     <PlayerLine
       title={`${row.player.firstName} ${row.player.lastName}`}
-      caption={rowCaption(row, game.status, abbrev)}
+      caption={rowNote(row, game.status) ?? undefined}
       line={row.type === 'line' ? row.line : null}
       note={null}
-      label={rowLabel(row, game.status, abbrev)}
+      label={rowLabel(row, game.status, game[row.side].abbrev)}
       onPress={() => router.push(`/player/${row.player.id}`)}
-      team={{ league: game.league, abbrev }}
       divider={divider}
     />
   );

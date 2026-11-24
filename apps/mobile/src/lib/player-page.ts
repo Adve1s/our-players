@@ -114,21 +114,37 @@ export function factCells(p: PlayerResponse, today: string): Fact[] {
 
 export type LogResult = { mark: 'W' | 'L' | null; text: string };
 
-// From the player's side, as sports apps list a game log: "W" and "4–3 SO vs PIT" (his team's score
-// first, @ for away). A game without a final result keeps its status ("137–131 @ DAL, Live").
-export function logResult(entry: GameLogEntry, locale?: string, timeZone?: string): LogResult {
-  const { game } = entry;
-  const own = game[entry.side];
-  const opp = game[entry.side === 'home' ? 'away' : 'home'];
-  const where = `${entry.side === 'home' ? 'vs' : '@'} ${opp.abbrev}`;
-  if (own.score === null || opp.score === null)
-    return { mark: null, text: `${where}, ${statusLabel(game, locale, timeZone)}` };
+type Sided = {
+  game: Pick<
+    GameLogEntry['game'],
+    'status' | 'endedIn' | 'startTimeUtc' | 'gameDate' | 'away' | 'home'
+  >;
+  side: GameLogEntry['side'];
+};
+
+// A game from one side, as sports apps list a game log: "W" and "4–3 SO vs PIT" (that side's score
+// first, @ for away); a result only once the game is final. Today's side headers read the same.
+export function sideResult({ game, side }: Sided): LogResult {
+  const own = game[side];
+  const opp = game[side === 'home' ? 'away' : 'home'];
+  const where = `${side === 'home' ? 'vs' : '@'} ${opp.abbrev}`;
+  if (own.score === null || opp.score === null) return { mark: null, text: where };
   const score = `${own.score}–${opp.score}`;
-  if (game.status !== 'FINAL')
-    return { mark: null, text: `${score} ${where}, ${statusLabel(game, locale, timeZone)}` };
+  if (game.status !== 'FINAL') return { mark: null, text: `${score} ${where}` };
   const extra = game.endedIn === 'OT' || game.endedIn === 'SO' ? ` ${game.endedIn}` : '';
   const mark = own.score > opp.score ? 'W' : own.score < opp.score ? 'L' : null;
   return { mark, text: `${score}${extra} ${where}` };
+}
+
+// A final with both scores is settled; anything else keeps its status beside the score.
+export const settled = ({ status, away, home }: Sided['game']): boolean =>
+  status === 'FINAL' && away.score !== null && home.score !== null;
+
+// The player's side of a log entry; a game without a final result keeps its status ("137–131 @ DAL, Live").
+export function logResult(entry: Sided, locale?: string, timeZone?: string): LogResult {
+  const result = sideResult(entry);
+  if (settled(entry.game)) return result;
+  return { ...result, text: `${result.text}, ${statusLabel(entry.game, locale, timeZone)}` };
 }
 
 const RESULT_WORDS = { W: 'Win', L: 'Loss' } as const;

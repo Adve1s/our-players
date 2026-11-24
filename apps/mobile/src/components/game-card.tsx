@@ -1,16 +1,26 @@
-import type { DayGameResponse } from '@our-players/shared';
+import type { DayGameResponse, PlayerRow } from '@our-players/shared';
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
-import { scoreText, statusLabel } from '../lib/format';
+import { sideHeader } from '../lib/side';
 import { pressTint, useTheme } from '../theme';
-import { Matchup } from './matchup';
+import { TeamStripe } from './matchup';
 import { GameRowLine } from './player-line';
+import { ResultTag } from './result-tag';
 
-// Today's box for a game with your players: a slim plate strip over their rows, so the players'
-// numbers, not the score, are the largest thing on the screen.
-export function GameCard({ game }: { game: DayGameResponse }) {
+// Today's box for one side of a game with your players: a plate band written from that side
+// ("W ▌PIT 7–2 @ COL") over their rows, so a glance says whether your team won, and the players'
+// numbers stay the largest thing on the screen. A game with your players on both sides gets two.
+export function GameCard({
+  game,
+  side,
+  rows,
+}: {
+  game: DayGameResponse;
+  side: 'away' | 'home';
+  rows: PlayerRow[];
+}) {
   const t = useTheme();
-  const status = statusLabel(game);
+  const header = sideHeader(game, side);
   return (
     <View
       style={{
@@ -30,7 +40,7 @@ export function GameCard({ game }: { game: DayGameResponse }) {
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${game.league}, ${scoreText(game)}, ${status}, open game`}
+          accessibilityLabel={`${header.label}, open game`}
           onPress={() => router.push(`/game/${game.id}`)}
           style={(state) => ({
             flexDirection: 'row',
@@ -44,17 +54,31 @@ export function GameCard({ game }: { game: DayGameResponse }) {
             backgroundColor: pressTint(t, state),
           })}
         >
-          <Matchup league={game.league} away={game.away} home={game.home} onPlate />
-          <Text style={{ color: t.colors.onPlate, ...t.type.bodyStrong }}>
-            {status}
-            <Text
-              style={{ color: t.colors.onPlateMuted, ...t.type.meta }}
-            >{`  ${game.league}`}</Text>
-          </Text>
+          <View
+            style={{
+              flexShrink: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: t.space.sm,
+            }}
+          >
+            {header.mark ? <ResultTag mark={header.mark} onPlate /> : null}
+            <TeamStripe league={game.league} abbrev={header.team} />
+            <Text style={{ flexShrink: 1, color: t.colors.onPlate, ...t.type.heading }}>
+              <Text style={t.type.headingBold}>{header.team}</Text>
+              {` ${header.line}`}
+            </Text>
+          </View>
+          {/* Status over league, as on the game page's plate, so the longest side line ("GS 137–131 OT @ DAL")
+              keeps them on its line at 320 dp. */}
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={{ color: t.colors.onPlate, ...t.type.bodyStrong }}>{header.status}</Text>
+            <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>{game.league}</Text>
+          </View>
         </Pressable>
       </View>
       <View style={{ paddingHorizontal: t.space.lg }}>
-        {game.rows.map((row, i) => (
+        {rows.map((row, i) => (
           <GameRowLine key={row.player.id} row={row} game={game} divider={i > 0} />
         ))}
       </View>

@@ -1,4 +1,4 @@
-import { ApiError, type BoxScoreRow } from '@our-players/shared';
+import { ApiError, type BoxScoreRow, type GameResponse } from '@our-players/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
@@ -7,9 +7,11 @@ import { Caption } from '../../components/caption';
 import { Section, SectionHeading } from '../../components/card';
 import { PageMessage } from '../../components/day-message';
 import { ErrorPage } from '../../components/error-state';
+import { TeamStripe } from '../../components/matchup';
 import { PeriodTableView } from '../../components/period-table';
 import { Plate } from '../../components/plate';
 import { GameRowLine } from '../../components/player-line';
+import { ResultTag } from '../../components/result-tag';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable, type StatTableRow } from '../../components/stat-table';
 import { errorMessage } from '../../lib/errors';
@@ -24,6 +26,8 @@ import {
   statusLabel,
 } from '../../lib/format';
 import { boxSections, periodTable } from '../../lib/game-page';
+import { sideResult } from '../../lib/player-page';
+import { bySide } from '../../lib/side';
 import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
 import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
@@ -64,6 +68,34 @@ function BoxName({ first, last, lines }: { first: string; last: string; lines: n
           </Text>
         </View>
       ) : null}
+    </View>
+  );
+}
+
+// Your players' side in a game, over their rows: "▌CBJ W". The plate above already gives the score.
+function SideLabel({ game, side }: { game: GameResponse; side: 'away' | 'home' }) {
+  const t = useTheme();
+  const team = game[side].abbrev;
+  const { mark } = sideResult({ game, side });
+  return (
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={[team, mark === 'W' ? 'Win' : mark === 'L' ? 'Loss' : null]
+        .filter(Boolean)
+        .join(', ')}
+      // A group under the "Your players" section; aria-level isn't in RN's types, Android ignores it.
+      {...{ 'aria-level': 3 }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: t.space.sm,
+        paddingTop: t.space.md,
+      }}
+    >
+      <TeamStripe league={game.league} abbrev={team} />
+      <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{team}</Text>
+      {mark ? <ResultTag mark={mark} /> : null}
     </View>
   );
 }
@@ -138,8 +170,20 @@ export default function GamePage() {
             <Section title="Your players">
               {/* The card's padding already spaces the rows from its edges. */}
               <View style={{ marginVertical: -t.space.md }}>
-                {yours.map((row, i) => (
-                  <GameRowLine key={row.player.id} row={row} game={g} divider={i > 0} />
+                {bySide(yours).map(({ side, rows }, gi) => (
+                  <View
+                    key={side}
+                    style={
+                      gi === 0
+                        ? undefined
+                        : { borderTopWidth: t.layout.hairline, borderTopColor: t.colors.border }
+                    }
+                  >
+                    <SideLabel game={g} side={side} />
+                    {rows.map((row, i) => (
+                      <GameRowLine key={row.player.id} row={row} game={g} divider={i > 0} />
+                    ))}
+                  </View>
                 ))}
               </View>
             </Section>

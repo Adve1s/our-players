@@ -106,7 +106,7 @@ export const type = {
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { control: 8, sheet: 12, full: 999 } as const;
+export const radius = { tag: 4, control: 8, sheet: 12, full: 999 } as const;
 // Milliseconds.
 export const motion = { press: 100, expand: 200, pulse: 900 } as const;
 export const icon = { inline: 16, bar: 22 } as const;
@@ -137,6 +137,8 @@ export const layout = {
   switchThumb: 18,
   // A team color stripe beside its abbreviation.
   stripe: 4,
+  // A W/L result tag's narrowest width at font scale 1, so W and L are one size.
+  tag: 22,
   // Other games' fixed columns, so stripes, abbreviations and scores line up row to row ("UTAH");
   // a score slot holds a league's usual digits (hockey 2, basketball 3), so scores hug the dash.
   abbrevSlot: 46,
@@ -147,8 +149,8 @@ export const layout = {
   tabItemPadding: 5,
   tabIconSlot: 28,
 } as const;
-// Team color stripes beside abbreviations, never text or under text. A stripe is the only cue for
-// which side a player is on, so each reaches 3:1 on its scheme's surface and plate (test/tokens.test.ts):
+// Team color stripes beside abbreviations, never text or under text. A stripe marks a side as
+// a graphic, so each reaches 3:1 on its scheme's surface and plate (test/tokens.test.ts):
 // the team's own hue, darkened for light and lightened for dark where it has to be.
 export type Teams = Record<'NHL' | 'NBA', Record<string, string>>;
 
