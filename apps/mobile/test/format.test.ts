@@ -27,6 +27,7 @@ import {
   startTime,
   statusLabel,
   stripDays,
+  stripOffset,
 } from '../src/lib/format';
 
 const player: PlayerRow['player'] = {
@@ -153,6 +154,17 @@ describe('stripDays', () => {
 
   it('repeats no day around a DST change', () => {
     expect(new Set(stripDays('2026-03-29')).size).toBe(29);
+  });
+});
+
+describe('stripOffset', () => {
+  it('centres the middle day of 29 equal items in the view', () => {
+    // The middle item's centre is 14.5 items in: 812; half a 412 view back is 606.
+    expect(stripOffset(412, 56, 29)).toBe(606);
+  });
+
+  it('never scrolls before the start', () => {
+    expect(stripOffset(2000, 56, 29)).toBe(0);
   });
 });
 
@@ -337,7 +349,8 @@ describe('boxNote', () => {
   it.each<[string, PlayerRow, string | undefined]>([
     // The box's "Did not play" heading already says DNP, so the row gives only why.
     ["a coach's decision DNP", dnpRow("COACH'S DECISION"), "Coach's decision"],
-    ['a DNP without a reason', dnpRow(null), 'No reason given'],
+    // A dressed backup goalie has no reason; "No reason given" read as missing data.
+    ['a DNP without a reason', dnpRow(null), undefined],
     ['not in lineup', notInLineupRow, 'Not in lineup'],
   ])('%s', (_label, row, note) => {
     expect(boxNote(row, 'FINAL')).toBe(note);

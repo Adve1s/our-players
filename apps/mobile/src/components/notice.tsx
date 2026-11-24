@@ -3,8 +3,8 @@ import type { ComponentProps } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { pressTint, useTheme } from '../theme';
 
-// A slim notice on the neutral fill, so it never reads as a page's empty card: an icon, a line and an
-// ink action. One shape for Today's failed refresh, failed step and offline, and a hidden player.
+// A slim notice: a hairline-outlined surface (the dark fill read as a plate without its box), a muted
+// icon, a line and an ink action. One shape for Today's failed refresh, failed step and offline, and a hidden player.
 // `alert` announces it at once (an error); otherwise its text is a polite live region.
 export function Notice({
   icon,
@@ -26,13 +26,16 @@ export function Notice({
         flexWrap: 'wrap',
         alignItems: 'center',
         columnGap: t.space.sm,
-        backgroundColor: t.colors.fill,
+        backgroundColor: t.colors.surface,
+        borderWidth: t.layout.hairline,
+        borderColor: t.colors.border,
         borderRadius: t.radius.control,
         paddingHorizontal: t.space.md,
-        paddingVertical: t.space.md,
+        // The hairline counts, so a notice with an action stays 48 px tall.
+        paddingVertical: t.space.md - t.layout.hairline,
       }}
     >
-      <Ionicons name={icon} size={t.icon.inline} color={t.colors.text} />
+      <Ionicons name={icon} size={t.icon.inline} color={t.colors.textMuted} />
       <Text
         aria-live={alert ? undefined : 'polite'}
         style={{ flex: 1, color: t.colors.text, ...t.type.meta }}
@@ -46,7 +49,7 @@ export function Notice({
           onPress={action.onPress}
           style={(state) => ({
             minHeight: t.layout.target,
-            // The target reaches into the box's padding, so one line of text keeps the 48 px box.
+            // The target reaches through the box's padding and hairline, so one line of text keeps the 48 px box.
             marginVertical: -t.space.md,
             justifyContent: 'center',
             paddingHorizontal: t.space.sm,

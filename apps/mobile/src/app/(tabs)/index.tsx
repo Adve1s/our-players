@@ -131,7 +131,7 @@ export default function Today() {
             )
           : favorites.length > 0
             ? // Favorites alone: the chip says whose night it is all the same.
-              follows(`Following ${favoriteCount}`, <Chip text={`★ ${favoriteCount}`} />)
+              follows(`Following ${favoriteCount}`, <Chip star text={favoriteCount} />)
             : null}
         {/* A night stays on its US game day, so a start can fall on the next local day ("Sat 04:00"). */}
         {localTimes ? (

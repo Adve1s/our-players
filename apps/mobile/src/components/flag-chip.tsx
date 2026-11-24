@@ -3,8 +3,9 @@ import { Text, View } from 'react-native';
 import { flag } from '../lib/flags';
 import { useTheme } from '../theme';
 
-// A small outlined pill: what Today follows, a player's nationality.
-export function Chip({ text }: { text: string }) {
+// A small outlined pill: what Today follows, a player's nationality. `star` leads with an amber ★, as
+// every favorite star is.
+export function Chip({ text, star = false }: { text: string; star?: boolean }) {
   const t = useTheme();
   return (
     <View
@@ -18,7 +19,10 @@ export function Chip({ text }: { text: string }) {
         paddingVertical: t.layout.hairline,
       }}
     >
-      <Text style={{ color: t.colors.text, ...t.type.label }}>{text}</Text>
+      <Text style={{ color: t.colors.text, ...t.type.label }}>
+        {star ? <Text style={{ color: t.colors.accent }}>★ </Text> : null}
+        {text}
+      </Text>
     </View>
   );
 }

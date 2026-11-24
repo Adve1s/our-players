@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   type LayoutRectangle,
   Platform,
@@ -6,9 +6,10 @@ import {
   ScrollView,
   type ScrollViewInstance,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
-import { dayLabel, stripDays } from '../lib/format';
+import { dayLabel, stripDays, stripOffset } from '../lib/format';
 import { pressTint, useTheme } from '../theme';
 
 type Props = { date: string; disabled: boolean; onGo: (date: string) => void };
@@ -20,6 +21,19 @@ export function DayStrip({ date, disabled, onGo }: Props) {
   const scroller = useRef<ScrollViewInstance>(null);
   const [width, setWidth] = useState(0);
   const [mid, setMid] = useState<LayoutRectangle | null>(null);
+  // Before anything is measured, the strip starts where the selected day should be (each day is its
+  // minimum width at normal font sizes), so it never paints another week first; the measured centring
+  // below corrects the rest. Android takes contentOffset; web scrolls before its first paint.
+  const { width: screenWidth } = useWindowDimensions();
+  const start = stripOffset(
+    Math.min(screenWidth, t.layout.maxWidth),
+    t.layout.target + t.space.sm,
+    days.length,
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on mount only; later moves are measured.
+  useLayoutEffect(() => {
+    scroller.current?.scrollTo({ x: start, animated: false });
+  }, []);
   // Also on a new date with the same layout: a strip the user scrolled re-centres on the new day.
   // biome-ignore lint/correctness/useExhaustiveDependencies: date is the trigger, not an input.
   useEffect(() => {
@@ -37,6 +51,7 @@ export function DayStrip({ date, disabled, onGo }: Props) {
       <ScrollView
         ref={scroller}
         horizontal
+        contentOffset={{ x: start, y: 0 }}
         showsHorizontalScrollIndicator={false}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         style={t.column}

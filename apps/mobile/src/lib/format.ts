@@ -65,6 +65,12 @@ export function stripDays(date: string, span = 14): string[] {
   );
 }
 
+// Where the day strip starts scrolled before anything is measured: the middle of `count` equal items
+// centred in the view, so the first paint already shows the right week.
+export function stripOffset(view: number, item: number, count: number): number {
+  return Math.max(0, (count * item) / 2 - view / 2);
+}
+
 export function statusLabel(
   game: Pick<DayGameResponse, 'status' | 'endedIn' | 'startTimeUtc' | 'gameDate'>,
   locale?: string,
@@ -103,10 +109,11 @@ export function rowText(row: PlayerRow, status: GameStatus): string[] {
   }
 }
 
-// A box score's text row: under the box's "Did not play" heading a DNP row gives only why; Today keeps "DNP — …".
+// A box score's text row: under the box's "Did not play" heading a DNP row gives only why, and nothing when
+// there is none (a dressed backup goalie), which "No reason given" made read as missing data. Today keeps "DNP — …".
 export function boxNote(row: PlayerRow, status: GameStatus): string | undefined {
   if (row.type !== 'dnp') return rowText(row, status)[0];
-  return row.reason === null ? 'No reason given' : sentenceCase(row.reason);
+  return row.reason === null ? undefined : sentenceCase(row.reason);
 }
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;

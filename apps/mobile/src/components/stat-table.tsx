@@ -247,7 +247,9 @@ export function StatTable({
             <View style={{ flex: 1 }}>
               <ScrollView
                 horizontal
-                style={{ flex: 1 }}
+                // Under the card's rounded corner Chrome antialiases each layer's clip on its own, so a cut
+                // header bled a sliver past the mask; ending a hairline short keeps it fully covered.
+                style={{ flex: 1, marginRight: mask > 0 ? t.layout.hairline : 0 }}
                 contentContainerStyle={{ flexGrow: 1 }}
                 scrollEventThrottle={16}
                 snapToOffsets={columnStarts(widths, gap)}
@@ -300,8 +302,8 @@ export function StatTable({
                     pointerEvents: 'none',
                     position: 'absolute',
                     top: 0,
-                    right: 0,
-                    width: mask,
+                    right: -t.layout.hairline,
+                    width: mask + t.layout.hairline,
                   }}
                 >
                   <View
@@ -314,8 +316,9 @@ export function StatTable({
                     }}
                   >
                     <LabelStrut />
+                    {/* Beside a column of the rows' own ›, "more columns" takes another shape. */}
                     <Ionicons
-                      name="chevron-forward"
+                      name={end > 0 ? 'ellipsis-horizontal' : 'chevron-forward'}
                       size={t.icon.inline}
                       color={t.colors.textMuted}
                       style={{ position: 'absolute' }}

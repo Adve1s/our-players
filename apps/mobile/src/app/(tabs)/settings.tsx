@@ -129,7 +129,8 @@ function LeagueRow({
         })}
       >
         <Text style={{ color: t.colors.text, ...t.type.body }}>{league}</Text>
-        {/* The last league on can't go off: the whole switch fades, its colors unchanged. */}
+        {/* The last league on can't go off: the switch keeps its on look (a faded track read as a broken
+            third state); the caption under the list and aria-disabled say it's locked. */}
         <View
           style={{
             width: t.layout.switchWidth,
@@ -138,7 +139,6 @@ function LeagueRow({
             borderRadius: t.radius.full,
             alignItems: on ? 'flex-end' : 'flex-start',
             backgroundColor: on ? t.colors.switchOn : t.colors.fill,
-            opacity: locked ? t.opacity.disabled : 1,
           }}
         >
           <View
