@@ -103,6 +103,12 @@ export function rowText(row: PlayerRow, status: GameStatus): string[] {
   }
 }
 
+// A box score's text row: under the box's "Did not play" heading a DNP row gives only why; Today keeps "DNP — …".
+export function boxNote(row: PlayerRow, status: GameStatus): string | undefined {
+  if (row.type !== 'dnp') return rowText(row, status)[0];
+  return row.reason === null ? 'No reason given' : sentenceCase(row.reason);
+}
+
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const DECISIONS = { W: 'win', L: 'loss', OTL: 'overtime loss' } as const;
 

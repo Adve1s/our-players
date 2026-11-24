@@ -15,9 +15,9 @@ import { StatTable, type StatTableRow } from '../../components/stat-table';
 import { errorMessage } from '../../lib/errors';
 import {
   boxName,
+  boxNote,
   pageId,
   rowLabel,
-  rowText,
   scoreText,
   shortName,
   statusLabel,
@@ -27,10 +27,12 @@ import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table'
 import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
 
-// A box's tables name themselves in the header's name cell; basketball's one stat table needs no name.
-const GROUP_TITLES: Partial<Record<LineKind, string>> = {
+// A box's tables name themselves in the header's name cell, so basketball's stat table is named as
+// its "Did not play" table under it is.
+const GROUP_TITLES: Record<LineKind, string> = {
   hockey_skater: 'Skaters',
   hockey_goalie: 'Goalies',
+  basketball_player: 'Players',
 };
 // DNP and not-in-lineup rows close the box under their own name, so a skater there never reads as a goalie.
 const TEXT_TITLE = 'Did not play';
@@ -107,7 +109,7 @@ export default function GamePage() {
         />
       ),
       values: row.type === 'line' ? values(row.line, 'box') : null,
-      text: rowText(row, g.status)[0],
+      text: boxNote(row, g.status),
       label: `${rowLabel(row, g.status, team)}${row.shown ? ', your player' : ''}`,
       onPress: () => router.push(`/player/${row.player.id}`),
       marked: row.shown,

@@ -3,14 +3,21 @@ import { useSegments } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSearch } from '../../api/queries';
+import { usePlayers, useSearch } from '../../api/queries';
 import { Caption } from '../../components/caption';
-import { Card } from '../../components/card';
+import { Card, Section } from '../../components/card';
 import { ErrorState } from '../../components/error-state';
 import { MarkToggles } from '../../components/mark-button';
 import { PlayerItem } from '../../components/player-item';
 import { SearchField } from '../../components/search-field';
-import { SEARCH_MAX, searchOrder, searchTerm, searchView } from '../../lib/players';
+import {
+  listRows,
+  listView,
+  SEARCH_MAX,
+  searchOrder,
+  searchTerm,
+  searchView,
+} from '../../lib/players';
 import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
@@ -35,6 +42,37 @@ function ResultItem({ player, first }: { player: PlayerSummary; first: boolean }
   );
 }
 
+// Before a search, your favorites as Settings lists them, so one who didn't play tonight is a tap away.
+// Nothing while there are none to show: the hint above says what to do.
+function Favorites() {
+  const t = useTheme();
+  const leagues = usePrefs((s) => s.leagues);
+  const ids = usePrefs((s) => s.favorites);
+  const r = usePlayers(ids);
+  const rows = listRows(r.data?.players ?? [], ids, leagues, new Set());
+  const view = listView(ids, r, rows);
+  if (view === 'empty' || view === 'none-shown') return null;
+
+  let body: ReactNode;
+  if (view === 'offline') {
+    body = <Caption>You're offline. Your favorites load when you're back online.</Caption>;
+  } else if (view === 'error') {
+    body = <ErrorState error={r.error} onRetry={() => void r.refetch()} />;
+  } else if (view === 'loading') {
+    body = <ActivityIndicator color={t.colors.accent} />;
+  } else {
+    // No gap between rows: each PlayerItem draws its own divider.
+    body = (
+      <View>
+        {rows.map(({ player }, i) => (
+          <PlayerItem key={player.id} player={player} divider={i > 0} />
+        ))}
+      </View>
+    );
+  }
+  return <Section title="Favorites">{body}</Section>;
+}
+
 export default function Search() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -54,7 +92,7 @@ export default function Search() {
 
   let body: ReactNode;
   if (view === 'hint') {
-    body = <Caption>Type at least 2 letters of a player's name.</Caption>;
+    body = null;
   } else if (view === 'offline') {
     // shortcut: only web detects offline (no NetInfo, S09), on Android an offline fetch fails and shows the error; add NetInfo if Android needs the offline state.
     body = <Caption>You're offline. Search works when you're back online.</Caption>;
@@ -95,7 +133,17 @@ export default function Search() {
             label="Search players"
             maxLength={SEARCH_MAX}
           />
-          <Card>{body}</Card>
+          {view === 'hint' ? (
+            <>
+              {/* One quiet line close under the field, not a box of its own. */}
+              <View style={{ marginTop: -t.space.sm, paddingHorizontal: t.space.xs }}>
+                <Caption>Type at least 2 letters of a player's name.</Caption>
+              </View>
+              <Favorites />
+            </>
+          ) : (
+            <Card>{body}</Card>
+          )}
         </View>
       </ScrollView>
     </View>

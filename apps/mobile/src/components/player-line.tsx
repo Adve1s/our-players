@@ -13,6 +13,7 @@ import {
   values,
 } from '../lib/stat-table';
 import { pressTint, useTheme } from '../theme';
+import { DotLine } from './dot-line';
 
 // A number over its muted label; `small` is the season grid, one step under a game's tiles.
 export function StatTile({
@@ -153,7 +154,9 @@ export function PlayerLine({
               ) : null}
               <Text style={{ color: t.colors.text, ...t.type.heading }}>{title}</Text>
             </View>
-            {caption ? (
+            {typeof caption === 'string' ? (
+              <DotLine text={caption} style={{ color: t.colors.textMuted, ...t.type.meta }} />
+            ) : caption ? (
               <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{caption}</Text>
             ) : null}
           </View>
@@ -174,11 +177,10 @@ export function PlayerLine({
           <Text style={{ color: t.colors.textMuted, ...t.type.body }}>{note}</Text>
         ) : null}
         {shooting ? (
-          <Text
+          <DotLine
+            text={shooting}
             style={{ color: t.colors.textMuted, fontVariant: ['tabular-nums'], ...t.type.meta }}
-          >
-            {shooting}
-          </Text>
+          />
         ) : null}
       </Pressable>
     </>

@@ -1,6 +1,7 @@
 import type { DayGameResponse } from '@our-players/shared';
 import { Text, View } from 'react-native';
 import { useTheme } from '../theme';
+import { DotLine } from './dot-line';
 
 type TeamScore = DayGameResponse['away'];
 
@@ -80,9 +81,7 @@ export function Plate({
         {side(home, away, true)}
       </View>
       {when ? (
-        <Text style={{ color: t.colors.onPlateMuted, textAlign: 'center', ...t.type.meta }}>
-          {when}
-        </Text>
+        <DotLine text={when} center style={{ color: t.colors.onPlateMuted, ...t.type.meta }} />
       ) : null}
     </>
   );

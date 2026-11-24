@@ -8,6 +8,7 @@ import type {
 import { describe, expect, it } from 'vitest';
 import {
   boxName,
+  boxNote,
   dateParam,
   dateParamFor,
   dayEyebrow,
@@ -329,6 +330,17 @@ describe('rowNote', () => {
     ['upcoming in a FINAL game', upcomingRow, 'FINAL', 'Waiting for stats'],
   ])('%s', (_label, row, status, note) => {
     expect(rowNote(row, status)).toBe(note);
+  });
+});
+
+describe('boxNote', () => {
+  it.each<[string, PlayerRow, string | undefined]>([
+    // The box's "Did not play" heading already says DNP, so the row gives only why.
+    ["a coach's decision DNP", dnpRow("COACH'S DECISION"), "Coach's decision"],
+    ['a DNP without a reason', dnpRow(null), 'No reason given'],
+    ['not in lineup', notInLineupRow, 'Not in lineup'],
+  ])('%s', (_label, row, note) => {
+    expect(boxNote(row, 'FINAL')).toBe(note);
   });
 });
 

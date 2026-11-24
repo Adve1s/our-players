@@ -1,7 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { type DayResponse, localDate } from '@our-players/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDay, useMeta } from '../../api/queries';
 import { DayMessageCard, PageMessage } from '../../components/day-message';
@@ -17,7 +18,7 @@ import { type DayMessage, dayMessage, refreshBanner } from '../../lib/day-messag
 import { errorMessage } from '../../lib/errors';
 import { dateParam, dateParamFor, dayEyebrow, dayTitle, latestDate } from '../../lib/format';
 import { usePrefs } from '../../state/prefs-store';
-import { useTheme } from '../../theme';
+import { pressTint, useTheme } from '../../theme';
 
 const ACTION_LABELS = {
   prev: 'Previous game day',
@@ -39,6 +40,9 @@ export default function Today() {
   const date = param ?? latest;
   const day = useDay(date, { leagues, countries, favorites, hidden });
   const [refreshing, setRefreshing] = useState(false);
+  // A 48 dp target around chips that are less than half as tall.
+  const [chipsHeight, setChipsHeight] = useState(0);
+  const chipSlack = Math.max(0, (t.layout.target - chipsHeight) / 2);
   const favoriteCount = `${favorites.length} ${favorites.length === 1 ? 'player' : 'players'}`;
   // TanStack drops the placeholder when a new key errors, so the screen keeps the last day itself.
   const last = useRef<DayResponse | undefined>(undefined);
@@ -72,6 +76,35 @@ export default function Today() {
       {child}
     </View>
   );
+  // What Today follows is changed in Settings, so the chips lead there. The target reaches over the
+  // header's gaps by as much as it adds, so the chips sit where they would unlinked.
+  const follows = (label: string, chips: ReactNode) => (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${label}, change countries`}
+      onPress={() => router.navigate('/settings')}
+      style={(state) => ({
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: t.space.xs,
+        paddingVertical: chipSlack,
+        marginVertical: -chipSlack,
+        marginHorizontal: -t.space.sm,
+        paddingHorizontal: t.space.sm,
+        borderRadius: t.radius.control,
+        backgroundColor: pressTint(t, state),
+      })}
+    >
+      <View
+        onLayout={(e) => setChipsHeight(e.nativeEvent.layout.height)}
+        style={{ flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', gap: t.space.xs }}
+      >
+        {chips}
+      </View>
+      <Ionicons name="chevron-forward" size={t.icon.inline} color={t.colors.textMuted} />
+    </Pressable>
+  );
   // Without a day yet there is no date to name, so the title is just "Today". The eyebrow is relative
   // to the device's date ("Last night"), and the chips say whose night this is.
   const header = (d: string | null, localTimes = false) => {
@@ -91,22 +124,15 @@ export default function Today() {
             {d === null ? 'Today' : dayTitle(d)}
           </Text>
         </View>
-        {countries.length > 0 ? (
-          <View
-            accessible
-            accessibilityLabel={`Following ${countries.join(', ')}`}
-            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.xs }}
-          >
-            {countries.map((c) => (
-              <FlagChip key={c} code={c} />
-            ))}
-          </View>
-        ) : favorites.length > 0 ? (
-          // Favorites alone: the chip says whose night it is all the same.
-          <View accessible accessibilityLabel={`Following ${favoriteCount}`}>
-            <Chip text={`★ ${favoriteCount}`} />
-          </View>
-        ) : null}
+        {countries.length > 0
+          ? follows(
+              `Following ${countries.join(', ')}`,
+              countries.map((c) => <FlagChip key={c} code={c} />),
+            )
+          : favorites.length > 0
+            ? // Favorites alone: the chip says whose night it is all the same.
+              follows(`Following ${favoriteCount}`, <Chip text={`★ ${favoriteCount}`} />)
+            : null}
         {/* A night stays on its US game day, so a start can fall on the next local day ("Sat 04:00"). */}
         {localTimes ? (
           <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>

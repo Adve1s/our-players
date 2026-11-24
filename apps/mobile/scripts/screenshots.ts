@@ -332,6 +332,21 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    // Before a search, your favorites under the hint; typing replaces them.
+    name: 'search-favorites',
+    prefs: { favorites: [PORZINGIS, RUST] },
+    take: async (page) => {
+      await tab(page, 'Search');
+      await page.getByRole('button', { name: 'Open Kristaps Porzingis' }).waitFor();
+      await page.getByRole('button', { name: 'Open Bryan Rust' }).waitFor();
+    },
+    after: async (page) => {
+      await search(page, 'ins');
+      await seen(page, 'Jamir Watkins');
+      await gone(page, 'Bryan Rust');
+    },
+  },
+  {
     // "ins": both leagues, two Latvians (one starred, one hidden) and two others.
     name: 'search-results',
     prefs: { favorites: [MERZLIKINS], hidden: [BALINSKIS] },

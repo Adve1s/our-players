@@ -192,21 +192,23 @@ function PlayerList({
   } else if (view === 'none-shown') {
     body = <Caption>{noneShown}</Caption>;
   } else {
+    // A hidden player is unhidden, in the player page's word for it.
+    const [verb, undone] = mark === 'hidden' ? ['Unhide', 'unhiding'] : ['Remove', 'removing'];
     body = (
       <View>
         {rows.map(({ player, removed: gone }, i) => {
           const name = `${player.firstName} ${player.lastName}`;
           return (
-            // The box's top edge already bounds the first row. Remove stays quiet on every row; Undo,
-            // the one thing to do after a removal, is ink.
+            // The box's top edge already bounds the first row. Remove or Unhide stays quiet on every
+            // row; Undo, the one thing to do after it, is ink.
             <PlayerItem
               key={player.id}
               player={player}
               dimmed={gone}
               divider={i > 0}
               action={{
-                text: gone ? 'Undo' : 'Remove',
-                label: gone ? `Undo removing ${name}` : `Remove ${name}`,
+                text: gone ? 'Undo' : verb,
+                label: gone ? `Undo ${undone} ${name}` : `${verb} ${name}`,
                 strong: gone,
                 onPress: () => (gone ? onUndo(player.id) : onRemove(player.id)),
               }}
