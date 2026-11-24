@@ -48,6 +48,7 @@ function BoxName({ first, last, lines }: { first: string; last: string; lines: n
   const t = useTheme();
   const [room, setRoom] = useState<number | null>(null);
   const [need, setNeed] = useState<number | null>(null);
+  const { width: screen } = useWindowDimensions();
   const style = { color: t.colors.text, ...t.type.bodyStrong };
   // Two lines hold any name, so only a one-line row may need the surname alone.
   const measure = lines === 1 && need === null;
@@ -57,11 +58,19 @@ function BoxName({ first, last, lines }: { first: string; last: string; lines: n
         {lines === 1 ? boxName(first, last, need, room) : shortName(first, last)}
       </Text>
       {measure ? (
-        // A row lets its text take its own width, unwrapped; the zero height hides it.
+        // As wide as the screen, so the name lays out unwrapped (no box name is wider), anchored right so
+        // it never widens the page; the zero height hides it.
         <View
           aria-hidden
           importantForAccessibility="no-hide-descendants"
-          style={{ position: 'absolute', flexDirection: 'row', height: 0, overflow: 'hidden' }}
+          style={{
+            position: 'absolute',
+            right: 0,
+            width: screen,
+            flexDirection: 'row',
+            height: 0,
+            overflow: 'hidden',
+          }}
         >
           <Text style={style} onLayout={(e) => setNeed(e.nativeEvent.layout.width)}>
             {shortName(first, last)}

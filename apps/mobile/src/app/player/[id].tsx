@@ -24,6 +24,8 @@ import { errorMessage } from '../../lib/errors';
 import { dayLabel, pageId, rowLabel, rowNote, rowText } from '../../lib/format';
 import {
   factCells,
+  type LogResult,
+  logLead,
   logResult,
   logResultLabel,
   playerRole,
@@ -127,9 +129,8 @@ function logLabel(entry: GameLogEntry, player: PlayerResponse): string {
 }
 
 // "W 4–3 SO vs PIT" under the day as a muted caption, the result first in the small tag Today's cards use.
-function ResultCaption({ entry }: { entry: GameLogEntry }) {
+function ResultCaption({ mark, text }: LogResult) {
   const t = useTheme();
-  const { mark, text } = logResult(entry);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
       {mark ? <ResultTag mark={mark} small /> : null}
@@ -150,7 +151,7 @@ function LastGame({ entry, player }: { entry: GameLogEntry; player: PlayerRespon
       <View style={{ marginVertical: -t.space.md }}>
         <PlayerLine
           title={dayLabel(entry.game.gameDate)}
-          caption={<ResultCaption entry={entry} />}
+          caption={<ResultCaption {...logResult(entry)} />}
           line={entry.type === 'line' ? entry.line : null}
           note={rowNote({ ...entry, player }, entry.game.status)}
           label={logLabel(entry, player)}
@@ -164,21 +165,29 @@ function LastGame({ entry, player }: { entry: GameLogEntry; player: PlayerRespon
 
 function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntry[] }) {
   const t = useTheme();
-  const row = (entry: GameLogEntry) => ({
-    key: entry.game.id,
-    lead: (
-      <>
-        <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
-          {dayLabel(entry.game.gameDate)}
-        </Text>
-        <ResultCaption entry={entry} />
-      </>
-    ),
-    values: entry.type === 'line' ? values(entry.line, 'today') : null,
-    text: rowText({ ...entry, player }, entry.game.status)[0],
-    label: logLabel(entry, player),
-    onPress: () => router.push(`/game/${entry.game.id}`),
-  });
+  const row = (entry: GameLogEntry) => {
+    const { day, where, ...result } = logLead(entry);
+    return {
+      key: entry.game.id,
+      // "Jan 17 @ CBJ" over "L 3–4 SO": the opponent in muted meta keeps the longest ("Dec 28 @ UTAH") on
+      // one line in the 104 dp lead, so every row is two lines; if it wraps, "@ CBJ" moves whole.
+      lead: (
+        <>
+          <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
+            {`${day} `}
+            <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
+              {where.replace(' ', '\u00A0')}
+            </Text>
+          </Text>
+          <ResultCaption {...result} />
+        </>
+      ),
+      values: entry.type === 'line' ? values(entry.line, 'today') : null,
+      text: rowText({ ...entry, player }, entry.game.status)[0],
+      label: logLabel(entry, player),
+      onPress: () => router.push(`/game/${entry.game.id}`),
+    };
+  };
   return (
     <Section title="Recent games">
       {/* One table per run of the same kind, as on Today; no gap between them. */}

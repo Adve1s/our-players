@@ -4,6 +4,7 @@ import {
   age,
   type Fact,
   factCells,
+  logLead,
   logResult,
   logResultLabel,
   playerRole,
@@ -375,5 +376,74 @@ describe('logResult', () => {
         logResult(entry({ status: 'LIVE', endedIn: null }, 'home'), 'en-GB', 'Europe/Riga'),
       ),
     ).toBe('131–137 vs GS, Live');
+  });
+});
+
+describe('logLead', () => {
+  const entry = (patch: Partial<GameLogEntry['game']>, side: 'away' | 'home'): GameLogEntry => ({
+    type: 'dnp',
+    game: { ...game, ...patch },
+    side,
+    reason: null,
+  });
+
+  // A log row's two lines: the day and the opponent, then the result, so it is two lines in every sport.
+  it.each<[string, GameLogEntry, string, string, 'W' | 'L' | null, string]>([
+    ['an away overtime win', entry({}, 'away'), 'Mar 23', '@ DAL', 'W', '137–131 OT'],
+    ['a home overtime loss', entry({}, 'home'), 'Mar 23', 'vs GS', 'L', '131–137 OT'],
+    [
+      'a shootout loss on another day',
+      entry(
+        {
+          league: 'NHL',
+          gameDate: '2026-01-17',
+          endedIn: 'SO',
+          away: { abbrev: 'PIT', score: 3 },
+          home: { abbrev: 'CBJ', score: 4 },
+        },
+        'away',
+      ),
+      'Jan 17',
+      '@ CBJ',
+      'L',
+      '3–4 SO',
+    ],
+    [
+      'a regulation win names no period',
+      entry(
+        { endedIn: 'REG', away: { abbrev: 'GS', score: 99 }, home: { abbrev: 'DAL', score: 101 } },
+        'home',
+      ),
+      'Mar 23',
+      'vs GS',
+      'W',
+      '101–99',
+    ],
+    [
+      'a live game keeps its status, no result yet',
+      entry({ status: 'LIVE', endedIn: null }, 'away'),
+      'Mar 23',
+      '@ DAL',
+      null,
+      '137–131, Live',
+    ],
+    [
+      'a postponed game has only its status',
+      entry(
+        {
+          status: 'POSTPONED',
+          endedIn: null,
+          away: { abbrev: 'GS', score: null },
+          home: { abbrev: 'DAL', score: null },
+        },
+        'home',
+      ),
+      'Mar 23',
+      'vs GS',
+      null,
+      'Postponed',
+    ],
+  ])('%s', (_, e, day, where, mark, text) => {
+    expect(logLead(e, 'en-GB', 'Europe/Riga')).toEqual({ day, where, mark, text });
   });
 });

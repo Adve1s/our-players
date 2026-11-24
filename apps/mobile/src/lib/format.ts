@@ -48,8 +48,12 @@ const utc = (date: string) => new Date(`${date}T00:00:00Z`);
 
 // Without Intl, so neither Hermes' locale data nor the device's zone can shift the calendar day.
 export function dayLabel(date: string): string {
+  return `${abbr(WEEKDAYS, utc(date).getUTCDay())}, ${monthDay(date)}`;
+}
+
+export function monthDay(date: string): string {
   const d = utc(date);
-  return `${abbr(WEEKDAYS, d.getUTCDay())}, ${abbr(MONTHS, d.getUTCMonth())} ${d.getUTCDate()}`;
+  return `${abbr(MONTHS, d.getUTCMonth())} ${d.getUTCDate()}`;
 }
 
 export function dayTitle(date: string): string {

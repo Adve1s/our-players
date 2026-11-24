@@ -7,7 +7,7 @@ import {
   signed,
   toi,
 } from '@our-players/shared';
-import { statusLabel } from './format';
+import { monthDay, statusLabel } from './format';
 import { positionName } from './players';
 
 export type Cell = { label: string; value: string };
@@ -122,18 +122,27 @@ type Sided = {
   side: GameLogEntry['side'];
 };
 
-// A game from one side, as sports apps list a game log: "W" and "4–3 SO vs PIT" (that side's score
-// first, @ for away); a result only once the game is final. Today's side headers read the same.
-export function sideResult({ game, side }: Sided): LogResult {
+// One side's score ("4–3 SO", the period only once final), its result and where it was played.
+function sideParts({ game, side }: Sided): {
+  mark: LogResult['mark'];
+  score: string | null;
+  where: string;
+} {
   const own = game[side];
   const opp = game[side === 'home' ? 'away' : 'home'];
   const where = `${side === 'home' ? 'vs' : '@'} ${opp.abbrev}`;
-  if (own.score === null || opp.score === null) return { mark: null, text: where };
-  const score = `${own.score}–${opp.score}`;
-  if (game.status !== 'FINAL') return { mark: null, text: `${score} ${where}` };
+  if (own.score === null || opp.score === null) return { mark: null, score: null, where };
+  if (game.status !== 'FINAL') return { mark: null, score: `${own.score}–${opp.score}`, where };
   const extra = game.endedIn === 'OT' || game.endedIn === 'SO' ? ` ${game.endedIn}` : '';
   const mark = own.score > opp.score ? 'W' : own.score < opp.score ? 'L' : null;
-  return { mark, text: `${score}${extra} ${where}` };
+  return { mark, score: `${own.score}–${opp.score}${extra}`, where };
+}
+
+// A game from one side, as sports apps list a game log: "W" and "4–3 SO vs PIT" (that side's score
+// first, @ for away); a result only once the game is final. Today's side headers read the same.
+export function sideResult(entry: Sided): LogResult {
+  const { mark, score, where } = sideParts(entry);
+  return { mark, text: score === null ? where : `${score} ${where}` };
 }
 
 // A final with both scores is settled; anything else keeps its status beside the score.
@@ -145,6 +154,23 @@ export function logResult(entry: Sided, locale?: string, timeZone?: string): Log
   const result = sideResult(entry);
   if (settled(entry.game)) return result;
   return { ...result, text: `${result.text}, ${statusLabel(entry.game, locale, timeZone)}` };
+}
+
+// A log row's lead in two lines, "Jan 17 @ CBJ" over "L 3–4 SO": the opponent on the date line keeps the
+// result short enough that no sport wraps it to a third line beside the stats.
+export function logLead(
+  entry: Sided,
+  locale?: string,
+  timeZone?: string,
+): LogResult & { day: string; where: string } {
+  const { mark, score, where } = sideParts(entry);
+  const status = settled(entry.game) ? null : statusLabel(entry.game, locale, timeZone);
+  return {
+    day: monthDay(entry.game.gameDate),
+    where,
+    mark,
+    text: [score, status].filter((part) => part !== null).join(', '),
+  };
 }
 
 const RESULT_WORDS = { W: 'Win', L: 'Loss' } as const;

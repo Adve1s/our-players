@@ -24,9 +24,9 @@ export function ResultTag({
     <View
       aria-hidden
       style={{
-        minWidth: t.layout.tag * Math.max(1, fontScale),
+        // A fixed width, so a filled W and an outlined L line up the text after them on two-sided nights.
+        width: t.layout.tag * Math.max(1, fontScale),
         alignItems: 'center',
-        paddingHorizontal: t.space.xs,
         paddingVertical: small ? 0 : t.space.xs / 2,
         borderRadius: t.radius.tag,
         borderWidth: t.layout.hairline,
