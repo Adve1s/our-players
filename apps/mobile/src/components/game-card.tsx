@@ -1,11 +1,10 @@
 import type { DayGameResponse } from '@our-players/shared';
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
-import { rowLabel, rowNote, scoreText, statusLabel } from '../lib/format';
-import { columns, values } from '../lib/stat-table';
+import { scoreText, statusLabel } from '../lib/format';
 import { useTheme } from '../theme';
 import { Matchup } from './matchup';
-import { PlayerLine } from './player-line';
+import { GameRowLine } from './player-line';
 
 // Today's box for a game with your players: a slim plate strip over their rows, so the players'
 // numbers, not the score, are the largest thing on the screen.
@@ -34,6 +33,9 @@ export function GameCard({ game }: { game: DayGameResponse }) {
           paddingHorizontal: t.space.lg,
           paddingVertical: t.space.sm,
           backgroundColor: t.colors.plate,
+          // In light the plate is a pale tint, so a hairline marks where the body starts.
+          borderBottomWidth: t.layout.hairline,
+          borderBottomColor: t.colors.border,
           opacity: pressed ? t.opacity.pressed : 1,
         })}
       >
@@ -45,16 +47,7 @@ export function GameCard({ game }: { game: DayGameResponse }) {
       </Pressable>
       <View style={{ paddingHorizontal: t.space.lg }}>
         {game.rows.map((row, i) => (
-          <PlayerLine
-            key={row.player.id}
-            title={`${row.player.firstName} ${row.player.lastName}`}
-            columns={row.type === 'line' ? columns(row.line.kind, 'today') : null}
-            values={row.type === 'line' ? values(row.line, 'today') : null}
-            note={rowNote(row, game.status)}
-            label={rowLabel(row, game.status, game[row.side].abbrev)}
-            onPress={() => router.push(`/player/${row.player.id}`)}
-            divider={i > 0}
-          />
+          <GameRowLine key={row.player.id} row={row} game={game} divider={i > 0} />
         ))}
       </View>
     </View>

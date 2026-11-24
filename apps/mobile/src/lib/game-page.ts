@@ -1,5 +1,5 @@
-import type { BoxScoreRow, GameResponse } from '@our-players/shared';
-import { dayLabel, startTime } from './format';
+import { type BoxScoreRow, type GameResponse, localDate } from '@our-players/shared';
+import { clockTime, dayLabel } from './format';
 
 export type PeriodTable = { labels: string[]; rows: { abbrev: string; cells: string[] }[] };
 
@@ -39,5 +39,8 @@ export const boxSections = (game: GameResponse): BoxSection[] =>
     rows: game.rows.filter((r) => r.side === side),
   })).filter((s) => s.rows.length > 0);
 
-export const gameWhen = (game: GameResponse, locale?: string, timeZone?: string): string =>
-  `${dayLabel(game.gameDate)}, ${startTime(game.startTimeUtc, game.gameDate, locale, timeZone)}`;
+// One moment, the local start ("Tue, Mar 17 · 01:00"); the US game day is the day strip's business.
+export function gameWhen(game: GameResponse, locale?: string, timeZone?: string): string {
+  const at = new Date(game.startTimeUtc);
+  return `${dayLabel(localDate(at, timeZone))} · ${clockTime(at, locale, timeZone)}`;
+}

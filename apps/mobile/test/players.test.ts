@@ -57,8 +57,8 @@ describe('playerMeta', () => {
     expect(playerMeta(porzingis)).toBe('BOS, Center');
   });
 
-  it('shows "No team" for a player without a team', () => {
-    expect(playerMeta({ ...porzingis, team: null })).toBe('No team, Center');
+  it('shows only the position for a player without a team', () => {
+    expect(playerMeta({ ...porzingis, team: null })).toBe('Center');
   });
 
   it('leaves the position out for a player without one (ESPN "NA")', () => {

@@ -229,21 +229,20 @@ describe('factCells', () => {
   const today = '2026-10-22';
   it.each<[string, PlayerResponse, Fact[]]>([
     [
-      'a full player shows age, birthplace and nationality',
+      'a player who plays for his birth country shows age and birthplace, the country by name',
       player,
       [
         { label: 'Age', value: '32' },
-        { label: 'Born', value: 'Riga, LVA' },
-        { label: 'Nationality', value: 'LVA' },
+        { label: 'Born', value: 'Riga, Latvia' },
       ],
     ],
     [
-      'an override nationality is tagged',
+      'an override nationality gets its own tagged cell',
       { ...player, birthCountry: 'USA', nationalitySource: 'override' },
       [
         { label: 'Age', value: '32' },
-        { label: 'Born', value: 'Riga, USA' },
-        { label: 'Nationality', value: 'LVA', tag: 'override' },
+        { label: 'Born', value: 'Riga, United States' },
+        { label: 'Nationality', value: 'Latvia', tag: 'override' },
       ],
     ],
     [
@@ -251,21 +250,18 @@ describe('factCells', () => {
       { ...player, nationality: null, nationalitySource: null },
       [
         { label: 'Age', value: '32' },
-        { label: 'Born', value: 'Riga, LVA' },
+        { label: 'Born', value: 'Riga, Latvia' },
       ],
     ],
     [
-      'no birth data leaves the age and birthplace cells out',
+      'no birth data shows the nationality, since nothing else says it',
       { ...player, birthDate: null, birthCity: null, birthCountry: null },
-      [{ label: 'Nationality', value: 'LVA' }],
+      [{ label: 'Nationality', value: 'Latvia' }],
     ],
     [
-      'only a birth country shows Born with it alone',
+      'only a birth country shows Born with its name alone',
       { ...player, birthDate: null, birthCity: null },
-      [
-        { label: 'Born', value: 'LVA' },
-        { label: 'Nationality', value: 'LVA' },
-      ],
+      [{ label: 'Born', value: 'Latvia' }],
     ],
   ])('%s', (_, p, cells) => {
     expect(factCells(p, today)).toEqual(cells);
@@ -281,9 +277,9 @@ describe('playerRole', () => {
       '#90 Power forward, Columbus Blue Jackets',
     ],
     [
-      'a free agent without a jersey shows No team and no number',
+      'a free agent without a jersey shows only the position',
       { ...player, team: null, jersey: null },
-      'Goalie, No team',
+      'Goalie',
     ],
     [
       'no position (ESPN "NA") keeps the number',

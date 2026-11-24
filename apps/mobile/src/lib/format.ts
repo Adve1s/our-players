@@ -28,11 +28,14 @@ export function startTime(
   timeZone?: string,
 ): string {
   const at = new Date(iso);
-  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone }).format(at);
+  const time = clockTime(at, locale, timeZone);
   const day = localDate(at, timeZone);
   if (day === gameDate) return time;
   return `${abbr(WEEKDAYS, utc(day).getUTCDay())} ${time}`;
 }
+
+export const clockTime = (at: Date, locale?: string, timeZone?: string): string =>
+  new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone }).format(at);
 
 const WEEKDAYS = 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
 const MONTHS =
@@ -204,4 +207,13 @@ export const pageId = (raw: string | string[] | undefined): PublicId | null =>
 // latest moves on (and Latest, disabled on that day, couldn't unpin it).
 export function dateParamFor(day: string, latest: string | null): string | undefined {
   return day === latest ? undefined : day;
+}
+
+// Other games' groups: a header per league only when both leagues are listed, in first-seen order.
+export function leagueGroups<G extends { league: League }>(
+  games: readonly G[],
+): { league: League | null; games: G[] }[] {
+  const leagues = [...new Set(games.map((g) => g.league))];
+  if (leagues.length <= 1) return games.length === 0 ? [] : [{ league: null, games: [...games] }];
+  return leagues.map((league) => ({ league, games: games.filter((g) => g.league === league) }));
 }

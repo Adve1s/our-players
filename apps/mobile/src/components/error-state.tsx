@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { errorMessage } from '../lib/errors';
 import { useTheme } from '../theme';
-import { AccentButton } from './accent-button';
+import { TonalButton } from './tonal-button';
 
 // Also the root ErrorBoundary's body, which has its own message.
 export function RetryMessage({ message, onRetry }: { message: string; onRetry: () => void }) {
@@ -17,7 +17,7 @@ export function RetryMessage({ message, onRetry }: { message: string; onRetry: (
       }}
     >
       <Text style={{ color: t.colors.text, ...t.type.body }}>{message}</Text>
-      <AccentButton label="Try again" onPress={onRetry} />
+      <TonalButton label="Try again" onPress={onRetry} />
     </View>
   );
 }

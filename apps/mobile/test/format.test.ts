@@ -13,6 +13,7 @@ import {
   dayLabel,
   dayTitle,
   latestDate,
+  leagueGroups,
   pageId,
   rowLabel,
   rowNote,
@@ -352,5 +353,26 @@ describe('shortName', () => {
     ['', 'Nene', 'Nene'],
   ])('%s %s reads %s', (first, last, short) => {
     expect(shortName(first, last)).toBe(short);
+  });
+});
+
+describe('leagueGroups', () => {
+  const g = (id: string, league: League) => ({ id, league });
+
+  it('a one-league list is one group without a header', () => {
+    expect(leagueGroups([g('a', 'NBA'), g('b', 'NBA')])).toEqual([
+      { league: null, games: [g('a', 'NBA'), g('b', 'NBA')] },
+    ]);
+  });
+
+  it('a mixed list groups by league in order of first appearance, keeping game order', () => {
+    expect(leagueGroups([g('a', 'NBA'), g('b', 'NHL'), g('c', 'NBA')])).toEqual([
+      { league: 'NBA', games: [g('a', 'NBA'), g('c', 'NBA')] },
+      { league: 'NHL', games: [g('b', 'NHL')] },
+    ]);
+  });
+
+  it('an empty list has no groups', () => {
+    expect(leagueGroups([])).toEqual([]);
   });
 });

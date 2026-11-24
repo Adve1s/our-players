@@ -1,8 +1,9 @@
 import { Pressable, Text } from 'react-native';
 import { useTheme } from '../theme';
 
-// The one filled button; 48 px tall at least, Android's touch-target minimum.
-export function AccentButton({ label, onPress }: { label: string; onPress: () => void }) {
+// The neutral filled button of empty and error states: quieter than the content, and not amber,
+// which means "yours". 48 px tall at least, Android's touch-target minimum.
+export function TonalButton({ label, onPress }: { label: string; onPress: () => void }) {
   const t = useTheme();
   return (
     <Pressable
@@ -10,7 +11,7 @@ export function AccentButton({ label, onPress }: { label: string; onPress: () =>
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => ({
-        backgroundColor: t.colors.accentFill,
+        backgroundColor: t.colors.fill,
         borderRadius: t.radius.control,
         minHeight: t.layout.target,
         justifyContent: 'center',
@@ -19,7 +20,7 @@ export function AccentButton({ label, onPress }: { label: string; onPress: () =>
         opacity: pressed ? t.opacity.pressed : 1,
       })}
     >
-      <Text style={{ color: t.colors.onAccent, textAlign: 'center', ...t.type.bodyStrong }}>
+      <Text style={{ color: t.colors.text, textAlign: 'center', ...t.type.bodyStrong }}>
         {label}
       </Text>
     </Pressable>

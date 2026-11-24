@@ -2,10 +2,18 @@ import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
-function Heading({ title, aside }: { title: string; aside?: string }) {
+// Every section title sits above its box, never inside it.
+export function SectionHeading({ title, aside }: { title: string; aside?: string }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingHorizontal: t.space.xs,
+      }}
+    >
       <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.heading }}>
         {title}
       </Text>
@@ -14,15 +22,7 @@ function Heading({ title, aside }: { title: string; aside?: string }) {
   );
 }
 
-export function Card({
-  title,
-  aside,
-  children,
-}: {
-  title?: string;
-  aside?: string;
-  children: ReactNode;
-}) {
+export function Card({ children }: { children: ReactNode }) {
   const t = useTheme();
   return (
     <View
@@ -33,13 +33,12 @@ export function Card({
         gap: t.space.md,
       }}
     >
-      {title ? <Heading title={title} aside={aside} /> : null}
       {children}
     </View>
   );
 }
 
-// A list screen's section: the heading sits above its box, as "Other games" does on Today.
+// A list screen's section: the heading above its box, as "Other games" does on Today.
 export function Section({
   title,
   aside,
@@ -52,9 +51,7 @@ export function Section({
   const t = useTheme();
   return (
     <View style={{ gap: t.space.sm }}>
-      <View style={{ paddingHorizontal: t.space.xs }}>
-        <Heading title={title} aside={aside} />
-      </View>
+      <SectionHeading title={title} aside={aside} />
       <Card>{children}</Card>
     </View>
   );

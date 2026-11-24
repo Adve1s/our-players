@@ -186,26 +186,29 @@ export function StatTable({
                 </View>
               </ScrollView>
               {more ? (
+                // Each row fades from its own background, so a washed row keeps its wash at the edge.
                 <View
                   style={{
                     pointerEvents: 'none',
                     position: 'absolute',
                     top: 0,
-                    bottom: 0,
                     right: 0,
-                    flexDirection: 'row',
                   }}
                 >
-                  {Array.from({ length: t.layout.fadeSteps }, (_, i) => (
-                    <View
-                      // biome-ignore lint/suspicious/noArrayIndexKey: the steps never reorder.
-                      key={i}
-                      style={{
-                        width: t.layout.fade / t.layout.fadeSteps,
-                        backgroundColor: t.colors.surface,
-                        opacity: (i + 1) / t.layout.fadeSteps,
-                      }}
-                    />
+                  {[{ key: '', marked: false }, ...lines].map((row) => (
+                    <View key={row.key} style={{ height: heights[row.key], flexDirection: 'row' }}>
+                      {Array.from({ length: t.layout.fadeSteps }, (_, i) => (
+                        <View
+                          // biome-ignore lint/suspicious/noArrayIndexKey: the steps never reorder.
+                          key={i}
+                          style={{
+                            width: t.layout.fade / t.layout.fadeSteps,
+                            backgroundColor: row.marked ? t.colors.accentWash : t.colors.surface,
+                            opacity: (i + 1) / t.layout.fadeSteps,
+                          }}
+                        />
+                      ))}
+                    </View>
                   ))}
                 </View>
               ) : null}

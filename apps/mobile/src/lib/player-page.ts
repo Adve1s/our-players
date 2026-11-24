@@ -1,4 +1,5 @@
 import {
+  countryName,
   type GameLogEntry,
   type PlayerResponse,
   type SeasonStatsEntry,
@@ -73,7 +74,7 @@ export function age(birthDate: string, today: string): number {
   return today.slice(5) < birthDate.slice(5) ? years - 1 : years;
 }
 
-// "#17 Right wing, Penguins".
+// "#17 Right wing, Penguins"; a free agent is just "#90 Goalie".
 export function playerRole(p: PlayerResponse): string {
   const head = [
     p.jersey === null ? null : `#${p.jersey}`,
@@ -81,21 +82,30 @@ export function playerRole(p: PlayerResponse): string {
   ]
     .filter((part) => part !== null)
     .join(' ');
-  return [head, p.team?.name ?? 'No team'].filter((part) => part !== '').join(', ');
+  return [head, p.team?.name ?? ''].filter((part) => part !== '').join(', ');
 }
 
 export type Fact = Cell & { tag?: string };
 
+// Born names the country; Nationality shows only when Born doesn't already say it (an override, or no
+// birth country), and the hero's flag chip carries the code.
 export function factCells(p: PlayerResponse, today: string): Fact[] {
-  const born = [p.birthCity, p.birthCountry].filter((part) => part !== null).join(', ');
+  const born = [p.birthCity, p.birthCountry && countryName(p.birthCountry)]
+    .filter((part) => part !== null)
+    .join(', ');
+  const nationality =
+    p.nationality === null ||
+    (p.nationality === p.birthCountry && p.nationalitySource !== 'override')
+      ? null
+      : p.nationality;
   const cells: (Fact | null)[] = [
     p.birthDate === null ? null : { label: 'Age', value: String(age(p.birthDate, today)) },
     born === '' ? null : { label: 'Born', value: born },
-    p.nationality === null
+    nationality === null
       ? null
       : {
           label: 'Nationality',
-          value: p.nationality,
+          value: countryName(nationality),
           ...(p.nationalitySource === 'override' ? { tag: 'override' } : {}),
         },
   ];

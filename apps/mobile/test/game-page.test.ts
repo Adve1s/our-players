@@ -205,7 +205,12 @@ describe('boxSections', () => {
 });
 
 describe('gameWhen', () => {
-  it('a start on the next local day shows its weekday', () => {
-    expect(gameWhen(hockey, 'en-GB', 'Europe/Riga')).toBe('Mon, Mar 16, Tue 01:00');
+  // One moment, the local start: the US game day isn't repeated beside it.
+  it('a start on the next local day shows that local day', () => {
+    expect(gameWhen(hockey, 'en-GB', 'Europe/Riga')).toBe('Tue, Mar 17 · 01:00');
+  });
+
+  it('a start on the game day shows that day', () => {
+    expect(gameWhen(hockey, 'en-GB', 'America/New_York')).toBe('Mon, Mar 16 · 19:00');
   });
 });

@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { useTheme } from '../theme';
-import { AccentButton } from './accent-button';
+import { TonalButton } from './tonal-button';
 
 type Action = { label: string; onPress: () => void };
 
@@ -28,7 +28,7 @@ export function DayMessageCard({ text, actions = [] }: { text: string; actions?:
           }}
         >
           {actions.map((a) => (
-            <AccentButton key={a.label} label={a.label} onPress={a.onPress} />
+            <TonalButton key={a.label} label={a.label} onPress={a.onPress} />
           ))}
         </View>
       ) : null}

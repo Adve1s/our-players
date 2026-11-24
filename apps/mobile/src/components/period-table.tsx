@@ -2,7 +2,8 @@ import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { type PeriodTable, periodTableLabel } from '../lib/game-page';
 import { useTheme } from '../theme';
 
-// Fixed widths line the columns up across rows; the horizontal scroll takes a 4OT playoff game.
+// The period columns share the width (at least a fixed cell each, so they line up across rows); the
+// total sits apart behind a hairline. The horizontal scroll takes a 4OT playoff game.
 export function PeriodTableView({ table }: { table: PeriodTable }) {
   const t = useTheme();
   // Widths grow with the system font scale, so "137" and "DAL" still fit their columns.
@@ -17,14 +18,19 @@ export function PeriodTableView({ table }: { table: PeriodTable }) {
     const color = header ? t.colors.textMuted : t.colors.text;
     return (
       <View key={head} style={{ flexDirection: 'row' }}>
-        <Text style={{ width: first, color, ...bold }}>{head}</Text>
+        <Text style={{ width: first, paddingVertical: t.space.xs, color, ...bold }}>{head}</Text>
         {cells.map((c, i) => (
           <Text
             // biome-ignore lint/suspicious/noArrayIndexKey: a column's place is its identity.
             key={i}
             style={{
-              width: cell,
+              flex: 1,
+              minWidth: cell,
+              paddingVertical: t.space.xs,
               textAlign: 'center',
+              ...(i === last
+                ? { borderLeftWidth: t.layout.hairline, borderLeftColor: t.colors.border }
+                : null),
               color,
               fontVariant: ['tabular-nums'],
               ...(i === last ? bold : plain),
@@ -37,8 +43,8 @@ export function PeriodTableView({ table }: { table: PeriodTable }) {
     );
   };
   return (
-    <ScrollView horizontal>
-      <View accessible accessibilityLabel={label} style={{ gap: t.space.sm }}>
+    <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }}>
+      <View accessible accessibilityLabel={label} style={{ flexGrow: 1 }}>
         {line('', table.labels, true)}
         {table.rows.map((r) => line(r.abbrev, r.cells, false))}
       </View>

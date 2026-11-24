@@ -539,7 +539,7 @@ const SHOTS: Shot[] = [
       await tab(page, 'Search');
       await search(page, 'porzingis');
       await page.getByRole('button', { name: 'Open Kristaps Porzingis' }).click();
-      await seen(page, 'Liepaja, LVA', 'Mon, Mar 23', 'GS 137 – 131 DAL, Final/OT');
+      await seen(page, 'Liepaja, Latvia', 'Mon, Mar 23', 'GS 137 – 131 DAL, Final/OT');
     },
     // Back keeps the search; another tab clears it.
     after: async (page) => {

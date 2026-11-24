@@ -3,7 +3,7 @@ import type { DayGameResponse } from '@our-players/shared';
 import { router } from 'expo-router';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, Text, View } from 'react-native';
-import { scoreText, statusLabel } from '../lib/format';
+import { leagueGroups, scoreText, statusLabel } from '../lib/format';
 import { useReducedMotion, useTheme } from '../theme';
 import { Matchup } from './matchup';
 
@@ -64,46 +64,64 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
             paddingHorizontal: t.space.lg,
           }}
         >
-          {games.map((g, i) => {
-            const score = scoreText(g);
-            const status = statusLabel(g);
-            return (
-              <Pressable
-                key={g.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${g.league}, ${score}, ${status}, open game`}
-                onPress={() => router.push(`/game/${g.id}`)}
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  // Wraps at large font scales; alignContent keeps a single line centred in the row.
-                  flexWrap: 'wrap',
-                  alignContent: 'center',
-                  columnGap: t.space.sm,
-                  minHeight: t.layout.target,
-                  paddingVertical: t.space.sm,
-                  borderTopWidth: i === 0 ? 0 : t.layout.hairline,
-                  borderTopColor: t.colors.border,
-                  opacity: pressed ? t.opacity.pressed : 1,
-                })}
-              >
-                {/* Fixed width, so the matchups line up whatever the league. */}
+          {leagueGroups(games).map((group, gi) => (
+            <View key={group.league ?? 'all'}>
+              {/* A league header only on a night with both leagues; a one-league night says it in the rows' labels. */}
+              {group.league ? (
                 <Text
+                  accessibilityRole="header"
                   style={{
-                    minWidth: t.space.xxl,
+                    paddingTop: t.space.md,
+                    paddingBottom: t.space.xs,
+                    borderTopWidth: gi === 0 ? 0 : t.layout.hairline,
+                    borderTopColor: t.colors.border,
                     color: t.colors.textMuted,
                     ...t.type.label,
                   }}
                 >
-                  {g.league}
+                  {group.league}
                 </Text>
-                <View style={{ flex: 1 }}>
-                  <Matchup league={g.league} away={g.away} home={g.home} compact />
-                </View>
-                <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{status}</Text>
-              </Pressable>
-            );
-          })}
+              ) : null}
+              {group.games.map((g, i) => {
+                const score = scoreText(g);
+                const status = statusLabel(g);
+                return (
+                  <Pressable
+                    key={g.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${g.league}, ${score}, ${status}, open game`}
+                    onPress={() => router.push(`/game/${g.id}`)}
+                    style={({ pressed }) => ({
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      // At large font scales the status wraps under the matchup; alignContent keeps a
+                      // single line centred in the row.
+                      flexWrap: 'wrap',
+                      alignContent: 'center',
+                      columnGap: t.space.sm,
+                      minHeight: t.layout.target,
+                      paddingVertical: t.space.sm,
+                      borderTopWidth: i === 0 ? 0 : t.layout.hairline,
+                      borderTopColor: t.colors.border,
+                      opacity: pressed ? t.opacity.pressed : 1,
+                    })}
+                  >
+                    <Matchup league={g.league} away={g.away} home={g.home} compact />
+                    <Text
+                      style={{
+                        flexGrow: 1,
+                        textAlign: 'right',
+                        color: t.colors.textMuted,
+                        ...t.type.meta,
+                      }}
+                    >
+                      {status}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
         </Animated.View>
       ) : null}
     </View>

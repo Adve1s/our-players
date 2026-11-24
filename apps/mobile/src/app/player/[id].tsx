@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   ApiError,
   type GameLogEntry,
@@ -6,16 +7,16 @@ import {
   type SeasonStatsEntry,
 } from '@our-players/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import type { ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { usePlayer } from '../../api/queries';
 import { Caption } from '../../components/caption';
-import { Card } from '../../components/card';
+import { Card, Section } from '../../components/card';
 import { DayMessageCard } from '../../components/day-message';
 import { ErrorState } from '../../components/error-state';
 import { FlagChip } from '../../components/flag-chip';
 import { MarkToggles } from '../../components/mark-button';
-import { PlayerLine } from '../../components/player-line';
+import { PlayerLine, StatTile } from '../../components/player-line';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable } from '../../components/stat-table';
 import { dayLabel, pageId, rowLabel, rowNote, rowText } from '../../lib/format';
@@ -27,6 +28,8 @@ import {
   seasonHeading,
 } from '../../lib/player-page';
 import { columns, todayGroups, values } from '../../lib/stat-table';
+import { markOf } from '../../state/prefs';
+import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
 
 // The hero sits on the page, not in a box: flag chip, name, "#17 Right wing, Penguins", then the
@@ -80,29 +83,58 @@ function Bio({ player }: { player: PlayerResponse }) {
   );
 }
 
+// The season in the same tiles as a game's line, one step smaller, four to a row; a value too wide
+// for its quarter at a large font scale takes more room and wraps the rest.
 function Season({ entry }: { entry: SeasonStatsEntry }) {
   const t = useTheme();
   return (
-    <Card title={seasonHeading(entry)}>
-      {/* Four per row; a value too wide for its quarter at a large font scale takes more room and
-          wraps the rest, so a 360 px phone never clips it. */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: t.space.md }}>
+    <Section title={seasonHeading(entry)}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: t.space.sm }}>
         {seasonCells(entry).map((cell) => (
-          <View
-            key={cell.label}
-            accessible
-            style={{ minWidth: '25%', paddingRight: t.space.md, gap: t.space.xs }}
-          >
-            <Text style={{ color: t.colors.textMuted, ...t.type.label }}>{cell.label}</Text>
-            <Text
-              style={{ color: t.colors.text, fontVariant: ['tabular-nums'], ...t.type.heading }}
-            >
-              {cell.value}
-            </Text>
+          <View key={cell.label} accessible style={{ minWidth: '25%', paddingRight: t.space.md }}>
+            <StatTile value={cell.value} label={cell.label} small />
           </View>
         ))}
       </View>
-    </Card>
+    </Section>
+  );
+}
+
+// Under the hero while he's hidden, so the state and its way back are on the page, not only in the
+// header's pill.
+function HiddenNote({ player, unfavorited }: { player: PlayerResponse; unfavorited: boolean }) {
+  const t = useTheme();
+  const toggleHidden = usePrefs((s) => s.toggleHidden);
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        columnGap: t.space.sm,
+        paddingHorizontal: t.space.xs,
+      }}
+    >
+      <Ionicons name="eye-off-outline" size={t.icon.inline} color={t.colors.textMuted} />
+      <Text aria-live="polite" style={{ flex: 1, color: t.colors.textMuted, ...t.type.meta }}>
+        {unfavorited
+          ? 'Removed from favorites and hidden from Today and game pages.'
+          : 'Hidden from Today and game pages.'}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Unhide ${player.firstName} ${player.lastName}`}
+        onPress={() => toggleHidden(player.id)}
+        style={({ pressed }) => ({
+          minHeight: t.layout.target,
+          justifyContent: 'center',
+          paddingHorizontal: t.space.sm,
+          opacity: pressed ? t.opacity.pressed : 1,
+        })}
+      >
+        <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>Unhide</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -116,8 +148,8 @@ function logLabel(entry: GameLogEntry, player: PlayerResponse): string {
 function LastGame({ entry, player }: { entry: GameLogEntry; player: PlayerResponse }) {
   const t = useTheme();
   return (
-    <Card title="Last game">
-      {/* The card's gap already spaces the row from the heading. */}
+    <Section title="Last game">
+      {/* The card's padding already spaces the row from its edges. */}
       <View style={{ marginVertical: -t.space.md }}>
         <PlayerLine
           title={dayLabel(entry.game.gameDate)}
@@ -127,9 +159,10 @@ function LastGame({ entry, player }: { entry: GameLogEntry; player: PlayerRespon
           note={rowNote({ ...entry, player }, entry.game.status)}
           label={logLabel(entry, player)}
           onPress={() => router.push(`/game/${entry.game.id}`)}
+          chevron
         />
       </View>
-    </Card>
+    </Section>
   );
 }
 
@@ -151,7 +184,7 @@ function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntr
     onPress: () => router.push(`/game/${entry.game.id}`),
   });
   return (
-    <Card title="Recent games">
+    <Section title="Recent games">
       {/* One table per run of the same kind, as on Today; no gap between them. */}
       <View>
         {todayGroups(log).map((group) => (
@@ -163,7 +196,7 @@ function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntr
           />
         ))}
       </View>
-    </Card>
+    </Section>
   );
 }
 
@@ -173,6 +206,9 @@ export default function PlayerPage() {
   const id = pageId(raw);
   const q = usePlayer(id);
   const p = q.data;
+  const hidden = usePrefs((s) => id !== null && markOf(s, id) === 'hidden');
+  // Set on each hide: whether that hide also cleared his star.
+  const [unfavorited, setUnfavorited] = useState(false);
 
   let body: ReactNode;
   if (p) {
@@ -181,6 +217,7 @@ export default function PlayerPage() {
       <ScrollView>
         <View style={[t.column, { padding: t.space.md, gap: t.space.md }]}>
           <Bio player={p} />
+          {hidden ? <HiddenNote player={p} unfavorited={unfavorited} /> : null}
           {last ? <LastGame entry={last} player={p} /> : null}
           {p.seasonStats.length > 0 ? (
             p.seasonStats.map((e) => <Season key={`${e.seasonType}-${e.season}`} entry={e} />)
@@ -194,9 +231,9 @@ export default function PlayerPage() {
               <RecentGames player={p} log={older} />
             ) : null
           ) : (
-            <Card title="Recent games">
+            <Section title="Recent games">
               <Caption>No games yet.</Caption>
-            </Card>
+            </Section>
           )}
         </View>
       </ScrollView>
@@ -225,7 +262,7 @@ export default function PlayerPage() {
           headerRight: p
             ? () => (
                 <View style={{ flexDirection: 'row' }}>
-                  <MarkToggles player={p} />
+                  <MarkToggles player={p} onHide={setUnfavorited} />
                 </View>
               )
             : undefined,

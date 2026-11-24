@@ -4,23 +4,15 @@ import type { ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useGame } from '../../api/queries';
 import { Caption } from '../../components/caption';
-import { Card } from '../../components/card';
+import { Card, Section, SectionHeading } from '../../components/card';
 import { DayMessageCard } from '../../components/day-message';
 import { ErrorState } from '../../components/error-state';
 import { PeriodTableView } from '../../components/period-table';
 import { Plate } from '../../components/plate';
-import { PlayerLine } from '../../components/player-line';
+import { GameRowLine } from '../../components/player-line';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable, type StatTableRow } from '../../components/stat-table';
-import {
-  pageId,
-  rowLabel,
-  rowNote,
-  rowText,
-  scoreText,
-  shortName,
-  statusLabel,
-} from '../../lib/format';
+import { pageId, rowLabel, rowText, scoreText, shortName, statusLabel } from '../../lib/format';
 import { boxSections, gameWhen, periodTable } from '../../lib/game-page';
 import { boxGroups, columns, values } from '../../lib/stat-table';
 import { usePrefs } from '../../state/prefs-store';
@@ -84,23 +76,14 @@ export default function GamePage() {
           </View>
           {/* Your players first, so the reason you opened the game is above the fold. */}
           {yours.length > 0 ? (
-            <Card title="Your players">
-              {/* The card's gap already spaces the rows from the heading and its bottom edge. */}
+            <Section title="Your players">
+              {/* The card's padding already spaces the rows from its edges. */}
               <View style={{ marginVertical: -t.space.md }}>
                 {yours.map((row, i) => (
-                  <PlayerLine
-                    key={row.player.id}
-                    title={`${row.player.firstName} ${row.player.lastName}`}
-                    columns={row.type === 'line' ? columns(row.line.kind, 'today') : null}
-                    values={row.type === 'line' ? values(row.line, 'today') : null}
-                    note={rowNote(row, g.status)}
-                    label={rowLabel(row, g.status, g[row.side].abbrev)}
-                    onPress={() => router.push(`/player/${row.player.id}`)}
-                    divider={i > 0}
-                  />
+                  <GameRowLine key={row.player.id} row={row} game={g} divider={i > 0} />
                 ))}
               </View>
-            </Card>
+            </Section>
           ) : null}
           {table ? (
             <Card>
@@ -108,26 +91,18 @@ export default function GamePage() {
             </Card>
           ) : null}
           {sections.map((s) => (
-            <View key={s.side} style={[box, { paddingTop: t.space.lg }]}>
-              <Text
-                accessibilityRole="header"
-                style={{
-                  color: t.colors.text,
-                  ...t.type.heading,
-                  paddingHorizontal: t.space.lg,
-                  paddingBottom: t.space.sm,
-                }}
-              >
-                {s.abbrev}
-              </Text>
-              {boxGroups(s.rows).map((group) => (
-                <StatTable
-                  key={group.kind ?? 'text'}
-                  scroll
-                  columns={group.kind ? columns(group.kind, 'box') : null}
-                  rows={group.rows.map((row) => tableRow(row, s.abbrev))}
-                />
-              ))}
+            <View key={s.side} style={{ gap: t.space.sm }}>
+              <SectionHeading title={s.abbrev} />
+              <View style={box}>
+                {boxGroups(s.rows).map((group) => (
+                  <StatTable
+                    key={group.kind ?? 'text'}
+                    scroll
+                    columns={group.kind ? columns(group.kind, 'box') : null}
+                    rows={group.rows.map((row) => tableRow(row, s.abbrev))}
+                  />
+                ))}
+              </View>
             </View>
           ))}
           {upcoming || sections.length === 0 ? noBox : null}

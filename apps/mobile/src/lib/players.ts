@@ -48,7 +48,7 @@ export const positionName = (league: League, code: string): string =>
 
 // The flag chip beside it carries the nationality.
 export function playerMeta(p: PlayerSummary): string {
-  return [p.team?.abbrev ?? 'No team', p.position && positionName(p.league, p.position)]
+  return [p.team?.abbrev ?? null, p.position && positionName(p.league, p.position)]
     .filter((part) => part !== null)
     .join(', ');
 }

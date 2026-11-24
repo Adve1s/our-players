@@ -32,6 +32,7 @@ const pairs: [ColorRole, ColorRole][] = [
   ['onInverse', 'inverse'],
   ['accent', 'accentWash'],
   ['text', 'accentWash'],
+  ['text', 'fill'],
 ];
 
 const schemes: [string, Colors][] = [

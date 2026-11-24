@@ -14,6 +14,7 @@ export type ColorRole =
   | 'accentFill'
   | 'onAccent'
   | 'accentWash'
+  | 'fill'
   | 'inverse'
   | 'onInverse'
   | 'thumb'
@@ -25,9 +26,10 @@ export type Colors = Record<ColorRole, string>;
 export const light: Colors = {
   background: '#F1F1EF',
   surface: '#FFFFFF',
-  plate: '#1D2024',
-  onPlate: '#F5F5F4',
-  onPlateMuted: '#A2A7AF',
+  // A light raised tint with ink on it, so the score strip never outweighs the players under it.
+  plate: '#E6E7E3',
+  onPlate: '#17191C',
+  onPlateMuted: '#5B6068',
   text: '#17191C',
   textMuted: '#5B6068',
   textDisabled: '#A3A6AB',
@@ -36,6 +38,8 @@ export const light: Colors = {
   accentFill: '#FFB547',
   onAccent: '#2A1700',
   accentWash: '#FCEBCB',
+  // Neutral tonal fill: secondary buttons and the Hidden pill, never amber.
+  fill: '#E6E7E3',
   inverse: '#1D2024',
   onInverse: '#F5F5F4',
   thumb: '#2A1700',
@@ -57,6 +61,7 @@ export const dark: Colors = {
   accentFill: '#FFB547',
   onAccent: '#2A1700',
   accentWash: '#3A2F1C',
+  fill: '#33383E',
   // The Latest pill: a raised surface with amber text, not the brightest thing on a night screen.
   inverse: '#3A3F46',
   onInverse: '#FFB547',
@@ -105,8 +110,11 @@ export const layout = {
   statTile: 44,
   // A team color stripe beside its abbreviation.
   stripe: 4,
+  // Other games' fixed columns, so abbreviations and scores line up row to row ("UTAH", "124").
+  abbrevSlot: 46,
+  scoreSlot: 30,
   // The fade at a scrolling box score's edge, drawn in this many steps.
-  fade: 24,
+  fade: 16,
   fadeSteps: 6,
   // Plate scores stop growing here, so two 3-digit scores and the status fit a 360 dp phone at font scale 2.
   scoreMaxScale: 1.3,
