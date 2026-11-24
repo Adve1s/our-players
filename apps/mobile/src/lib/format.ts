@@ -186,6 +186,28 @@ export function shortName(first: string, last: string): string {
   return `${first.endsWith('.') ? first : `${initial}.`} ${last}`;
 }
 
+// "E. Gudbranson" until it would be cut (need: its measured width, room: the column's), then the surname.
+export function boxName(
+  first: string,
+  last: string,
+  need: number | null,
+  room: number | null,
+): string {
+  return need !== null && room !== null && need > room ? last : shortName(first, last);
+}
+
+// The floating pill that goes to the latest results: back from a later day (in the eyebrow's words
+// when it has them), forward from an earlier one.
+export function pillLabel(
+  shown: string,
+  latest: string,
+  today: string,
+): { text: string; back: boolean } {
+  if (shown < latest) return { text: `Latest: ${dayLabel(latest)}`, back: false };
+  const eyebrow = dayEyebrow(latest, today);
+  return { text: `Back to ${eyebrow ? eyebrow.toLowerCase() : dayLabel(latest)}`, back: true };
+}
+
 export function rowLabel(row: PlayerRow, status: GameStatus, team: string): string {
   return [`${row.player.firstName} ${row.player.lastName}`, team, ...rowParts(row, status)]
     .filter((part) => part !== null)

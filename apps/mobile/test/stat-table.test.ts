@@ -333,23 +333,44 @@ describe('tileSpans', () => {
 // A hockey box at font scale 1: G A PTS +/- SOG TOI PIM HIT BLK PPG, and a goalie's five.
 const SKATER = [34, 34, 34, 34, 34, 52, 34, 34, 34, 34];
 const GOALIE = [52, 52, 34, 52, 34];
+// A basketball box: MIN PTS REB AST, FG 3PT FT, then seven narrow columns.
+const BALL = [34, 34, 34, 34, 52, 52, 52, 34, 34, 34, 34, 34, 34, 34];
 
 describe('fitGap', () => {
   it('keeps the gap when the columns fit', () => {
-    expect(fitGap(GOALIE, 8, 2, 300)).toBe(8);
+    expect(fitGap(GOALIE, 8, 2, 300, 300)).toBe(8);
   });
 
   // 412 dp: a goalie's columns need 256 dp with 8 dp gaps in a 232 dp pane, 232 with 2 dp gaps.
   it('narrows the gaps of a table that overflows by less than them, so it needs no scroll', () => {
-    expect(fitGap(GOALIE, 8, 2, 232)).toBe(2);
+    expect(fitGap(GOALIE, 8, 2, 232, 232)).toBe(2);
   });
 
-  it('keeps the gap when even the narrowest gaps overflow, so the table scrolls as usual', () => {
-    expect(fitGap(GOALIE, 8, 2, 220)).toBe(8);
+  // 412 dp: G A PTS +/- SOG take 202 dp at 8 dp gaps, TOI needs 232 at 2 dp: no blank band before the hint.
+  it('narrows the gaps of a scrolling table when that brings the next whole column in', () => {
+    expect(fitGap(SKATER, 8, 2, 232, 232)).toBe(2);
+  });
+
+  // 412 dp basketball: MIN PTS REB AST FG end at 220 with 8 dp gaps; 3PT can't come in.
+  it('spreads the leftover over the visible gaps when no other column fits', () => {
+    expect(fitGap(BALL, 8, 2, 232, 232)).toBe(11);
+  });
+
+  // 320 dp: five skater columns need 178 dp at 2 dp gaps in 173, so four show, spread.
+  it('spreads the gaps of the columns that fit when the next one would need less than the least gap', () => {
+    expect(fitGap(SKATER, 8, 2, 173, 173)).toBe(12);
+  });
+
+  it('spreads no wider than twice the gap', () => {
+    expect(fitGap([68, 68, 68, 104], 8, 2, 197, 197)).toBe(16);
+  });
+
+  it('keeps the gap when not even two columns fit the visible width', () => {
+    expect(fitGap([52, 52, 34], 8, 2, 80, 80)).toBe(8);
   });
 
   it('keeps the gap of a single column', () => {
-    expect(fitGap([52], 8, 2, 40)).toBe(8);
+    expect(fitGap([52], 8, 2, 40, 40)).toBe(8);
   });
 });
 

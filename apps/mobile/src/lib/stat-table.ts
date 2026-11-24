@@ -187,14 +187,28 @@ export function tileSpans(kind: LineKind, wide: boolean[], n: number): number[] 
   return wide.map(() => 1);
 }
 
-// A table that overflows its pane by less than its gaps narrows them (to `min`) and needs no scroll;
-// past that it keeps `gap` and scrolls.
-export function fitGap(widths: number[], gap: number, min: number, room: number): number {
+// A table that overflows its pane (`room`: less its right padding) by less than its gaps narrows them
+// (to `min`) and needs no scroll. Past that it scrolls, and its gaps end the most whole columns at
+// `visible` (the pane less the scroll hint), narrowed to `min` or spread up to twice `gap`, so no
+// blank band sits before the hint.
+export function fitGap(
+  widths: number[],
+  gap: number,
+  min: number,
+  room: number,
+  visible: number,
+): number {
   const gaps = widths.length - 1;
   const sum = widths.reduce((total, w) => total + w, 0);
   if (gaps < 1 || sum + gap * gaps <= room) return gap;
   const fit = Math.floor((room - sum) / gaps);
-  return fit >= min ? fit : gap;
+  if (fit >= min) return fit;
+  for (let k = widths.length - 1; k >= 2; k--) {
+    const shown = widths.slice(0, k).reduce((total, w) => total + w, 0);
+    const spread = Math.floor((visible - shown) / (k - 1));
+    if (spread >= min) return Math.min(spread, 2 * gap);
+  }
+  return gap;
 }
 
 // Each column's left edge: the offsets a scrolling table snaps to.

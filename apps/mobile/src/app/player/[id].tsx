@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   ApiError,
   type GameLogEntry,
@@ -8,7 +7,7 @@ import {
 } from '@our-players/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { usePlayer } from '../../api/queries';
 import { Caption } from '../../components/caption';
 import { Section } from '../../components/card';
@@ -16,6 +15,7 @@ import { PageMessage } from '../../components/day-message';
 import { ErrorPage } from '../../components/error-state';
 import { FlagChip } from '../../components/flag-chip';
 import { MarkToggles } from '../../components/mark-button';
+import { Notice } from '../../components/notice';
 import { PlayerLine, TileGrid } from '../../components/player-line';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable } from '../../components/stat-table';
@@ -32,7 +32,7 @@ import {
 import { columns, todayGroups, values } from '../../lib/stat-table';
 import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
-import { pressTint, useTheme } from '../../theme';
+import { useTheme } from '../../theme';
 
 // The hero sits on the page, not in a box: flag chip, name, "#17 Right wing, Penguins", then the
 // three facts side by side.
@@ -60,12 +60,16 @@ function Bio({ player }: { player: PlayerResponse }) {
           }}
         >
           {facts.map((fact) => (
-            // A third each; a value too long for it at a large font scale takes a line of its own.
+            // Age keeps a fixed quarter, so Born starts at one x for every player; the others share the
+            // rest, at least a third each, and a value too long for that takes a line of its own.
             <View
               key={fact.label}
               accessible
               accessibilityLabel={`${fact.label}: ${fact.value}${fact.tag ? `, ${fact.tag}` : ''}`}
-              style={{ flexGrow: 1, minWidth: '33%', paddingRight: t.space.md, gap: t.space.xs }}
+              style={[
+                { paddingRight: t.space.md, gap: t.space.xs },
+                fact.label === 'Age' ? { width: '25%' } : { flexGrow: 1, minWidth: '33%' },
+              ]}
             >
               <Text style={{ color: t.colors.textMuted, ...t.type.label }}>{fact.label}</Text>
               {/* The hero's chip already shows the flag. */}
@@ -97,39 +101,21 @@ function Season({ entry }: { entry: SeasonStatsEntry }) {
 // Under the hero while he's hidden, so the state and its way back are on the page, not only in the
 // header's pill.
 function HiddenNote({ player, unfavorited }: { player: PlayerResponse; unfavorited: boolean }) {
-  const t = useTheme();
   const toggleHidden = usePrefs((s) => s.toggleHidden);
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        columnGap: t.space.sm,
-        paddingHorizontal: t.space.xs,
-      }}
-    >
-      <Ionicons name="eye-off-outline" size={t.icon.inline} color={t.colors.textMuted} />
-      <Text aria-live="polite" style={{ flex: 1, color: t.colors.textMuted, ...t.type.meta }}>
-        {unfavorited
+    <Notice
+      icon="eye-off-outline"
+      text={
+        unfavorited
           ? 'Removed from favorites and hidden from Today and game pages.'
-          : 'Hidden from Today and game pages.'}
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Unhide ${player.firstName} ${player.lastName}`}
-        onPress={() => toggleHidden(player.id)}
-        style={(state) => ({
-          minHeight: t.layout.target,
-          justifyContent: 'center',
-          paddingHorizontal: t.space.sm,
-          borderRadius: t.radius.control,
-          backgroundColor: pressTint(t, state),
-        })}
-      >
-        <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>Unhide</Text>
-      </Pressable>
-    </View>
+          : 'Hidden from Today and game pages.'
+      }
+      action={{
+        label: 'Unhide',
+        accessibilityLabel: `Unhide ${player.firstName} ${player.lastName}`,
+        onPress: () => toggleHidden(player.id),
+      }}
+    />
   );
 }
 

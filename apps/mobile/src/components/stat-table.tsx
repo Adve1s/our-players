@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   type LayoutChangeEvent,
   Pressable,
@@ -64,10 +64,9 @@ export function StatTable({
   const [width, setWidth] = useState<number | null>(null);
   // Scrolling, a name lives outside its stat row, so each stat row takes its name's measured height.
   const [heights, setHeights] = useState<Record<string, number>>({});
-  // How much of the pane's right edge covers cut columns; > 0 says the table scrolls.
-  const [mask, setMask] = useState(0);
-  // A ref, not state: layout and scroll can both land before the next render.
-  const view = useRef({ x: 0, width: 0 });
+  // The stats pane's scroll offset and width. The mask is derived in render, so it always uses the gap
+  // the columns are drawn with (the gap changes once the table's width is known).
+  const [view, setView] = useState({ x: 0, width: 0 });
   const measure = (key: string) => (e: LayoutChangeEvent) => {
     const h = e.nativeEvent.layout.height;
     setHeights((hs) => (hs[key] === h ? hs : { ...hs, [key]: h }));
@@ -93,15 +92,25 @@ export function StatTable({
   // The fixed layout runs edge to edge; a crowded table measures inside its box's padding.
   const edge = width === null ? null : crowded ? width + 2 * t.space.lg : width;
   const lead = leadWidth(edge, fontScale);
+  // The › hint's room at the pane's right edge: the icon alone, its glyph's own side bearing is the air.
+  const hint = t.icon.inline;
   const gap =
     (scroll || crowded) && edge !== null
-      ? fitGap(widths, t.layout.statGap, t.layout.statGapMin, edge - lead - t.space.lg)
+      ? fitGap(
+          widths,
+          t.layout.statGap,
+          t.layout.statGapMin,
+          edge - lead - t.space.lg,
+          edge - lead - hint,
+        )
       : t.layout.statGap;
-  const hint = t.icon.inline + t.space.sm;
-  const track = (next: Partial<typeof view.current>) => {
-    const v = Object.assign(view.current, next);
-    setMask(cutMask(widths, gap, v.x, v.width, hint));
-  };
+  // The same values keep the same object, so a repeated layout doesn't render again.
+  const track = (next: Partial<typeof view>) =>
+    setView((v) =>
+      (next.x ?? v.x) === v.x && (next.width ?? v.width) === v.width ? v : { ...v, ...next },
+    );
+  // How much of the pane's right edge covers cut columns; > 0 says the table scrolls.
+  const mask = view.width > 0 ? cutMask(widths, gap, view.x, view.width, hint) : 0;
   const cell = (i: number, value: string, color: string, type: TextStyle) => (
     <Text
       key={i}
@@ -198,7 +207,6 @@ export function StatTable({
                 decelerationRate="fast"
                 onScroll={(e) => track({ x: e.nativeEvent.contentOffset.x })}
                 onLayout={(e) => track({ width: e.nativeEvent.layout.width })}
-                onContentSizeChange={() => track({})}
               >
                 <View style={{ flexGrow: 1 }}>
                   {columns ? (
@@ -254,7 +262,6 @@ export function StatTable({
                       height: heights[''],
                       justifyContent: 'center',
                       alignItems: 'flex-end',
-                      paddingRight: t.space.xs,
                       backgroundColor: t.colors.surface,
                     }}
                   >
@@ -265,17 +272,22 @@ export function StatTable({
                     />
                   </View>
                   {lines.map((row) => (
+                    // Opaque, with the row's tint laid over it as the row has it, so the two never stack.
                     <View
                       key={row.key}
                       style={[
                         rule(row.marked),
                         {
                           height: heights[row.key],
-                          backgroundColor: row.marked ? t.colors.accentWash : t.colors.surface,
+                          backgroundColor:
+                            row.marked && !shared.tint(row.key)
+                              ? t.colors.accentWash
+                              : t.colors.surface,
                         },
-                        rowTint(row.key),
                       ]}
-                    />
+                    >
+                      <View style={[{ flex: 1 }, rowTint(row.key)]} />
+                    </View>
                   ))}
                 </View>
               ) : null}

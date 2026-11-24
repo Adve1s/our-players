@@ -1,7 +1,7 @@
 import { ApiError, type BoxScoreRow } from '@our-players/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import type { ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useGame } from '../../api/queries';
 import { Caption } from '../../components/caption';
 import { Section, SectionHeading } from '../../components/card';
@@ -13,7 +13,15 @@ import { GameRowLine } from '../../components/player-line';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable, type StatTableRow } from '../../components/stat-table';
 import { errorMessage } from '../../lib/errors';
-import { pageId, rowLabel, rowText, scoreText, shortName, statusLabel } from '../../lib/format';
+import {
+  boxName,
+  pageId,
+  rowLabel,
+  rowText,
+  scoreText,
+  shortName,
+  statusLabel,
+} from '../../lib/format';
 import { boxSections, gameWhen, periodTable } from '../../lib/game-page';
 import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
 import { usePrefs } from '../../state/prefs-store';
@@ -25,8 +33,39 @@ const GROUP_TITLES: Partial<Record<LineKind, string>> = {
   hockey_goalie: 'Goalies',
 };
 
+// A box row's name: "E. Gudbranson", or "Gudbranson" where that would be cut. Its full width is
+// measured once beside it, out of sight and out of the accessibility tree.
+function BoxName({ first, last, lines }: { first: string; last: string; lines: number }) {
+  const t = useTheme();
+  const [room, setRoom] = useState<number | null>(null);
+  const [need, setNeed] = useState<number | null>(null);
+  const style = { color: t.colors.text, ...t.type.bodyStrong };
+  // Two lines hold any name, so only a one-line row may need the surname alone.
+  const measure = lines === 1 && need === null;
+  return (
+    <View onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
+      <Text numberOfLines={lines} style={style}>
+        {lines === 1 ? boxName(first, last, need, room) : shortName(first, last)}
+      </Text>
+      {measure ? (
+        // A row lets its text take its own width, unwrapped; the zero height hides it.
+        <View
+          aria-hidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ position: 'absolute', flexDirection: 'row', height: 0, overflow: 'hidden' }}
+        >
+          <Text style={style} onLayout={(e) => setNeed(e.nativeEvent.layout.width)}>
+            {shortName(first, last)}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export default function GamePage() {
   const t = useTheme();
+  const { fontScale } = useWindowDimensions();
   const { id: raw } = useLocalSearchParams<{ id?: string | string[] }>();
   const id = pageId(raw);
   const leagues = usePrefs((s) => s.leagues);
@@ -52,17 +91,18 @@ export default function GamePage() {
     const upcoming = g.rows.every((r) => r.type === 'upcoming');
     const sections = upcoming ? [] : boxSections(g);
     const yours = upcoming ? g.rows : g.rows.filter((r) => r.shown);
-    // One line per name, initial and surname; the label still says the full name. Your player's name
-    // may take a second line on a narrow phone rather than lose its end.
+    // One line per name, initial and surname (the surname alone where that would be cut); the label still
+    // says the full name. Your player's name may take a second line on a narrow phone rather than lose its end.
     const tableRow = (row: BoxScoreRow, team: string): StatTableRow => ({
       key: row.player.id,
       lead: (
-        <Text
-          numberOfLines={row.shown ? 2 : 1}
-          style={{ color: t.colors.text, ...t.type.bodyStrong }}
-        >
-          {shortName(row.player.firstName, row.player.lastName)}
-        </Text>
+        <BoxName
+          // Remeasured when the system font size changes.
+          key={fontScale}
+          first={row.player.firstName}
+          last={row.player.lastName}
+          lines={row.shown ? 2 : 1}
+        />
       ),
       values: row.type === 'line' ? values(row.line, 'box') : null,
       text: rowText(row, g.status)[0],

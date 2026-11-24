@@ -7,6 +7,7 @@ import type {
 } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  boxName,
   dateParam,
   dateParamFor,
   dayEyebrow,
@@ -15,6 +16,7 @@ import {
   latestDate,
   leagueGroups,
   pageId,
+  pillLabel,
   rowCaption,
   rowLabel,
   rowNote,
@@ -373,6 +375,59 @@ describe('shortName', () => {
     ['', 'Nene', 'Nene'],
   ])('%s %s reads %s', (first, last, short) => {
     expect(shortName(first, last)).toBe(short);
+  });
+});
+
+// The box score measures "E. Gudbranson" and its room; the name it shows follows.
+describe('boxName', () => {
+  it('keeps the initial before anything is measured', () => {
+    expect(boxName('Erik', 'Gudbranson', null, null)).toBe('E. Gudbranson');
+  });
+
+  it('keeps the initial when the name fits', () => {
+    expect(boxName('Erik', 'Gudbranson', 80, 83)).toBe('E. Gudbranson');
+  });
+
+  it('drops the initial when the name would be cut', () => {
+    expect(boxName('Erik', 'Gudbranson', 96, 83)).toBe('Gudbranson');
+  });
+});
+
+describe('pillLabel', () => {
+  // The device's today is Tue, Mar 24 in every case but one.
+  it('points back to last night from a later day', () => {
+    expect(pillLabel('2026-03-24', '2026-03-23', '2026-03-24')).toEqual({
+      text: 'Back to last night',
+      back: true,
+    });
+  });
+
+  it('points back to tonight when the latest results are today', () => {
+    expect(pillLabel('2026-03-25', '2026-03-24', '2026-03-24')).toEqual({
+      text: 'Back to tonight',
+      back: true,
+    });
+  });
+
+  it('points back from a day months ahead', () => {
+    expect(pillLabel('2026-10-16', '2026-03-23', '2026-03-24')).toEqual({
+      text: 'Back to last night',
+      back: true,
+    });
+  });
+
+  it('names the latest day when it is not last night', () => {
+    expect(pillLabel('2026-03-25', '2026-03-23', '2026-03-30')).toEqual({
+      text: 'Back to Mon, Mar 23',
+      back: true,
+    });
+  });
+
+  it('points forward to the latest from an earlier day', () => {
+    expect(pillLabel('2026-03-16', '2026-03-23', '2026-03-24')).toEqual({
+      text: 'Latest: Mon, Mar 23',
+      back: false,
+    });
   });
 });
 

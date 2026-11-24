@@ -1,8 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { type DayResponse, localDate } from '@our-players/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDay, useMeta } from '../../api/queries';
 import { DayMessageCard, PageMessage } from '../../components/day-message';
@@ -11,74 +10,20 @@ import { ErrorPage } from '../../components/error-state';
 import { Chip, FlagChip } from '../../components/flag-chip';
 import { GameCard } from '../../components/game-card';
 import { LatestPill } from '../../components/latest-pill';
+import { Notice } from '../../components/notice';
 import { OtherGames } from '../../components/other-games';
 import { Skeleton } from '../../components/skeleton';
 import { type DayMessage, dayMessage, refreshBanner } from '../../lib/day-message';
 import { errorMessage } from '../../lib/errors';
 import { dateParam, dateParamFor, dayEyebrow, dayTitle, latestDate } from '../../lib/format';
 import { usePrefs } from '../../state/prefs-store';
-import { pressTint, useTheme } from '../../theme';
+import { useTheme } from '../../theme';
 
 const ACTION_LABELS = {
   prev: 'Previous game day',
   next: 'Next game day',
   settings: 'Open Settings',
 } as const;
-
-// A slim notice above the day, on the neutral fill so it never reads as the day's empty card; one shape
-// for a failed refresh, a failed step and offline.
-function Banner({
-  text,
-  offline,
-  onRetry,
-}: {
-  text: string;
-  offline: boolean;
-  onRetry?: () => void;
-}) {
-  const t = useTheme();
-  return (
-    <View
-      accessibilityRole="alert"
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        columnGap: t.space.sm,
-        backgroundColor: t.colors.fill,
-        borderRadius: t.radius.control,
-        paddingHorizontal: t.space.md,
-        paddingVertical: t.space.md,
-      }}
-    >
-      <Ionicons
-        name={offline ? 'cloud-offline-outline' : 'alert-circle-outline'}
-        size={t.icon.inline}
-        color={t.colors.text}
-      />
-      <Text style={{ flex: 1, color: t.colors.text, ...t.type.meta }}>{text}</Text>
-      {onRetry ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Try again"
-          onPress={onRetry}
-          style={(state) => ({
-            minHeight: t.layout.target,
-            // The target reaches into the box's padding, so one line of text keeps the 48 px box.
-            marginVertical: -t.space.md,
-            justifyContent: 'center',
-            paddingHorizontal: t.space.sm,
-            marginRight: -t.space.sm,
-            borderRadius: t.radius.control,
-            backgroundColor: pressTint(t, state),
-          })}
-        >
-          <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>Try again</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
 
 export default function Today() {
   const t = useTheme();
@@ -246,11 +191,16 @@ export default function Today() {
         />
         <View style={[t.column, { padding: t.layout.gutter, gap: t.space.md }]}>
           {banner ? (
-            <Banner
+            <Notice
+              alert
               text={banner.text}
               // refreshBanner's offline lines are the paused ones.
-              offline={meta.fetchStatus === 'paused' || day.fetchStatus === 'paused'}
-              onRetry={banner.retry ? retry : undefined}
+              icon={
+                meta.fetchStatus === 'paused' || day.fetchStatus === 'paused'
+                  ? 'cloud-offline-outline'
+                  : 'alert-circle-outline'
+              }
+              action={banner.retry ? { label: 'Try again', onPress: retry } : undefined}
             />
           ) : null}
           {message ? (
@@ -270,6 +220,7 @@ export default function Today() {
       {offLatest ? (
         <LatestPill
           date={latest}
+          shown={data.gameDate}
           // undefined drops the param, so the day follows the latest again.
           onPress={() => router.setParams({ date: undefined })}
         />
