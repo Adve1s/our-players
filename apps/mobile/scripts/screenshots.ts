@@ -16,6 +16,8 @@ const WEB_PORT = 8091;
 const API = `http://localhost:${API_PORT}`;
 const WEB = `http://localhost:${WEB_PORT}`;
 const OUT = resolve('.screenshots');
+// apps/server/scripts/screenshot-api.ts serves with this clock.
+const SEED_NOW = new Date('2026-03-24T12:00:00Z');
 const WEB_DIR = join(OUT, 'web');
 
 const children: ChildProcess[] = [];
@@ -271,7 +273,6 @@ const SHOTS: Shot[] = [
   {
     name: 'offline-banner',
     take: async (page) => {
-      await page.clock.install();
       await day(page);
       await seen(page, 'Other games (9)');
       await page.context().route(`${API}/**`, (r) => r.abort());
@@ -732,6 +733,8 @@ async function capture(
     timezoneId: 'Europe/Riga',
     locale: 'en-GB',
   });
+  // The API's fixed clock, so date-relative text ("Last night") matches the seed; time still runs.
+  await context.clock.install({ time: SEED_NOW });
   try {
     if (shot.prefs) {
       const state = { ...DEFAULT_PREFS, ...shot.prefs };
