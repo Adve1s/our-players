@@ -10,13 +10,13 @@ export function RetryMessage({ message, onRetry }: { message: string; onRetry: (
     <View
       style={{
         flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: t.space.xl,
+        // Top-left like the rest of the app, not floating mid-screen.
+        alignItems: 'flex-start',
+        padding: t.space.lg,
         gap: t.space.lg,
       }}
     >
-      <Text style={{ color: t.colors.text, ...t.type.body, textAlign: 'center' }}>{message}</Text>
+      <Text style={{ color: t.colors.text, ...t.type.body }}>{message}</Text>
       <AccentButton label="Try again" onPress={onRetry} />
     </View>
   );

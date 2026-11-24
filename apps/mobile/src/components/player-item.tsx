@@ -4,16 +4,20 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { playerMeta } from '../lib/players';
 import { useTheme } from '../theme';
+import { FlagChip } from './flag-chip';
 
+// Name, then flag chip and "FLA, Defense"; `tag` ("Hidden") sits muted beside the name.
 export function PlayerItem({
   player,
   dimmed = false,
   divider = true,
+  tag,
   children,
 }: {
   player: PlayerSummary;
   dimmed?: boolean;
   divider?: boolean;
+  tag?: string;
   children: ReactNode;
 }) {
   const t = useTheme();
@@ -43,9 +47,22 @@ export function PlayerItem({
         }}
       >
         <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
-          {player.firstName} {player.lastName}
+          {`${player.firstName} ${player.lastName}`}
+          {tag ? (
+            <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{`  ${tag}`}</Text>
+          ) : null}
         </Text>
-        <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{playerMeta(player)}</Text>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            columnGap: t.space.sm,
+          }}
+        >
+          {player.nationality ? <FlagChip code={player.nationality} /> : null}
+          <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{playerMeta(player)}</Text>
+        </View>
       </Pressable>
       {/* The buttons' 48 px touch targets reach into the row's padding, so a row is as tall as a CountryItem. */}
       <View style={{ flexDirection: 'row', marginVertical: -t.space.sm }}>{children}</View>

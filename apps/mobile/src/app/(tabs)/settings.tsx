@@ -21,7 +21,8 @@ import { Section } from '../../components/card';
 import { ErrorState } from '../../components/error-state';
 import { PlayerItem } from '../../components/player-item';
 import { SearchField } from '../../components/search-field';
-import { type CountryRow, countryRows } from '../../lib/countries';
+import { type CountryRow, countryPreview, countryRows } from '../../lib/countries';
+import { flag } from '../../lib/flags';
 import { PRIVACY_URL } from '../../lib/links';
 import { listIds, listRows, listView } from '../../lib/players';
 import { type Mark, markOf } from '../../state/prefs';
@@ -29,6 +30,8 @@ import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
 
 const LEAGUES: League[] = ['NHL', 'NBA'];
+// Settings' short country list: besides the selected ones, this many with the most players.
+const COUNTRY_PREVIEW = 6;
 
 function CountryItem({ row, onPress }: { row: CountryRow; onPress: () => void }) {
   const t = useTheme();
@@ -56,11 +59,11 @@ function CountryItem({ row, onPress }: { row: CountryRow; onPress: () => void })
         style={{
           color: t.colors.text,
           ...t.type.bodyStrong,
-          // Wide enough for any code at the default size, so the names line up.
-          minWidth: t.layout.target,
+          // Wide enough for a flag and any code at the default size, so the names line up.
+          minWidth: t.layout.target + t.space.xl,
         }}
       >
-        {row.code}
+        {`${flag(row.code)} ${row.code}`}
       </Text>
       <View style={{ flex: 1 }}>
         <Text style={{ color: t.colors.text, ...t.type.body }}>{row.name}</Text>
@@ -72,8 +75,6 @@ function CountryItem({ row, onPress }: { row: CountryRow; onPress: () => void })
           name="checkmark"
           size={t.icon.bar * Math.max(1, fontScale)}
           color={t.colors.accent}
-          // Clear of the list's scroll indicator.
-          style={{ marginRight: t.space.md }}
         />
       ) : null}
     </Pressable>
@@ -162,13 +163,13 @@ function PlayerList({
 export default function Settings() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { fontScale } = useWindowDimensions();
   const leagues = usePrefs((s) => s.leagues);
   const countries = usePrefs((s) => s.countries);
   const toggleLeague = usePrefs((s) => s.toggleLeague);
   const toggleCountry = usePrefs((s) => s.toggleCountry);
   const { data, isPending, isError, error, fetchStatus, refetch } = useCountries();
   const [query, setQuery] = useState('');
+  const [allCountries, setAllCountries] = useState(false);
   const setMark = usePrefs((s) => s.setMark);
   // The mark each player had before Remove; leaving Settings clears it, so removals become final.
   const [removed, setRemoved] = useState<ReadonlyMap<PublicId, Mark>>(new Map());
@@ -189,6 +190,9 @@ export default function Settings() {
   };
   // Without data (loading, error) this still lists the selected countries, so they can be unticked.
   const rows = countryRows(data?.countries ?? [], countries, query);
+  // In the page's own scroll, not a box of its own: the selected and the biggest few, then Show all.
+  // A search always looks through every country.
+  const shown = allCountries || query.trim() ? rows : countryPreview(rows, COUNTRY_PREVIEW);
 
   let status: ReactNode = null;
   if (isPending && fetchStatus === 'paused') {
@@ -254,18 +258,28 @@ export default function Settings() {
             ) : null}
             {status}
             {/* No gap between rows: the Card's gap would add a band under each row's text. */}
-            {/* The list scrolls inside its box, so Favorites and Hidden stay a short scroll away;
-              about six rows show, the cut one hinting there is more. */}
-            {rows.length > 0 ? (
-              <ScrollView
-                nestedScrollEnabled
-                keyboardShouldPersistTaps="handled"
-                style={{ maxHeight: 6.5 * t.layout.target * Math.max(1, fontScale) }}
-              >
-                {rows.map((row) => (
+            {shown.length > 0 ? (
+              <View>
+                {shown.map((row) => (
                   <CountryItem key={row.code} row={row} onPress={() => toggleCountry(row.code)} />
                 ))}
-              </ScrollView>
+              </View>
+            ) : null}
+            {shown.length < rows.length ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Show all ${rows.length} countries`}
+                onPress={() => setAllCountries(true)}
+                style={({ pressed }) => ({
+                  minHeight: t.layout.target,
+                  justifyContent: 'center',
+                  opacity: pressed ? t.opacity.pressed : 1,
+                })}
+              >
+                <Text style={{ color: t.colors.accent, ...t.type.bodyStrong }}>
+                  {`Show all ${rows.length} countries`}
+                </Text>
+              </Pressable>
             ) : null}
             {data && rows.length === 0 && query.trim() ? (
               <Caption>No country matches "{query.trim()}".</Caption>

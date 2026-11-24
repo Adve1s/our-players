@@ -45,9 +45,10 @@ export const light: Colors = {
 export const dark: Colors = {
   background: '#131517',
   surface: '#1C1F22',
-  plate: '#2B2F34',
+  // Raised above the surface, so a game's plate stands apart from its box in the dark.
+  plate: '#353A41',
   onPlate: '#F5F5F4',
-  onPlateMuted: '#A8ADB4',
+  onPlateMuted: '#B4B9C0',
   text: '#ECEDEF',
   textMuted: '#A2A7AF',
   textDisabled: '#5E6268',
@@ -56,8 +57,9 @@ export const dark: Colors = {
   accentFill: '#FFB547',
   onAccent: '#2A1700',
   accentWash: '#3A2F1C',
-  inverse: '#ECEDEF',
-  onInverse: '#17191C',
+  // The Latest pill: a raised surface with amber text, not the brightest thing on a night screen.
+  inverse: '#3A3F46',
+  onInverse: '#FFB547',
   thumb: '#2A1700',
   danger: '#F2B8B5',
 };
@@ -75,6 +77,10 @@ export const type = {
   scoreLarge: { fontFamily: FONTS.bold, fontSize: 34, lineHeight: 38 },
   title: { fontFamily: FONTS.bold, fontSize: 26, lineHeight: 32 },
   heading: { fontFamily: FONTS.semiBold, fontSize: 17, lineHeight: 22 },
+  // A winning side on a slim plate; the losing side keeps heading's weight, muted.
+  headingBold: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 22 },
+  // A player's headline numbers, the largest thing in his row.
+  stat: { fontFamily: FONTS.bold, fontSize: 22, lineHeight: 26 },
   body: { fontFamily: FONTS.regular, fontSize: 15, lineHeight: 20 },
   bodyStrong: { fontFamily: FONTS.semiBold, fontSize: 15, lineHeight: 20 },
   meta: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 18 },
@@ -95,12 +101,90 @@ export const layout = {
   statColumnWide: 52,
   // The fixed name column of a scrolling box score, its inset included.
   statLead: 140,
+  // A stat tile's narrowest width, so one-digit values still line up in a grid.
+  statTile: 44,
+  // A team color stripe beside its abbreviation.
+  stripe: 4,
+  // The fade at a scrolling box score's edge, drawn in this many steps.
+  fade: 24,
+  fadeSteps: 6,
   // Plate scores stop growing here, so two 3-digit scores and the status fit a 360 dp phone at font scale 2.
   scoreMaxScale: 1.3,
   // expo-router's private tab item geometry; test/tokens.test.ts fails when an upgrade changes it.
   tabItemPadding: 5,
   tabIconSlot: 28,
 } as const;
+// Team color stripes beside abbreviations: decoration, never text or under text. Mid tones of each
+// team's colors, so a stripe shows on the dark plate and on a light surface alike.
+export const teams: Record<'NHL' | 'NBA', Record<string, string>> = {
+  NHL: {
+    ANA: '#F47A38',
+    BOS: '#FFB81C',
+    BUF: '#2E6FD8',
+    CGY: '#D2001C',
+    CAR: '#CE1126',
+    CHI: '#CF0A2C',
+    COL: '#236192',
+    CBJ: '#C8102E',
+    DAL: '#00843D',
+    DET: '#CE1126',
+    EDM: '#FF4C00',
+    FLA: '#C8102E',
+    LAK: '#A2AAAD',
+    MIN: '#2E7D4F',
+    MTL: '#AF1E2D',
+    NSH: '#FFB81C',
+    NJD: '#CE1126',
+    NYI: '#F47D30',
+    NYR: '#0038A8',
+    OTT: '#DA1A32',
+    PHI: '#F74902',
+    PIT: '#FCB514',
+    SJS: '#006D75',
+    SEA: '#99D9D9',
+    STL: '#1E56B0',
+    TBL: '#2453A6',
+    TOR: '#2A5BB0',
+    UTA: '#71AFE5',
+    VAN: '#00843D',
+    VGK: '#B4975A',
+    WSH: '#C8102E',
+    WPG: '#004C97',
+  },
+  NBA: {
+    ATL: '#E03A3E',
+    BOS: '#007A33',
+    BKN: '#A1A1A4',
+    CHA: '#00788C',
+    CHI: '#CE1141',
+    CLE: '#9A2045',
+    DAL: '#00538C',
+    DEN: '#FEC524',
+    DET: '#C8102E',
+    GS: '#FFC72C',
+    HOU: '#CE1141',
+    IND: '#FDBB30',
+    LAC: '#C8102E',
+    LAL: '#FDB927',
+    MEM: '#5D76A9',
+    MIA: '#F9A01B',
+    MIL: '#2F7D32',
+    MIN: '#236192',
+    NO: '#C8102E',
+    NY: '#F58426',
+    OKC: '#007AC1',
+    ORL: '#0077C0',
+    PHI: '#006BB6',
+    PHX: '#E56020',
+    POR: '#E03A3E',
+    SAC: '#724BB3',
+    SA: '#C4CED4',
+    TOR: '#CE1141',
+    UTAH: '#753BBD',
+    WSH: '#E31837',
+  },
+};
+
 // The Latest pill only; boxes stay flat.
 export const shadow = { float: '0 4px 14px rgba(0, 0, 0, 0.25)' } as const;
 export const opacity = { pressed: 0.6, disabled: 0.4, dimmed: 0.5 } as const;

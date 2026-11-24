@@ -198,8 +198,8 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [RUST] },
     take: async (page) => {
       await day(page, '2026-03-16');
-      await page.getByRole('button', { name: 'Other games (8)' }).click();
-      await seen(page, 'ORL 112 – 124 ATL');
+      // Other games starts open; a row's score is split into team parts, so its label finds it.
+      await page.getByRole('button', { name: /ORL 112 – 124 ATL/ }).waitFor();
       await page
         .getByText('Other games (8)')
         .evaluate((el) => el.scrollIntoView({ block: 'start' }));
@@ -225,7 +225,8 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [RUST] },
     take: async (page) => {
       await day(page, '2026-10-16');
-      await seen(page, 'Not started', 'Sat 04:00');
+      // No "Not started" under the name: the plate's start time says it.
+      await seen(page, 'Rust', 'Sat 04:00', 'Start times are in your time zone.');
     },
   },
   {
@@ -340,7 +341,8 @@ const SHOTS: Shot[] = [
       await page
         .getByRole('checkbox', { name: 'Favorite Elvis Merzlikins', checked: true })
         .waitFor();
-      await page.getByRole('checkbox', { name: 'Hide Uvis Balinskis', checked: true }).waitFor();
+      // Hide lives on the player page; a hidden player's row shows the tag.
+      await seen(page, 'Hidden');
     },
   },
   {
@@ -459,8 +461,11 @@ const SHOTS: Shot[] = [
       await seen(page, 'Monday, March 16', 'Silovs', 'Porzingis');
       await switchTo(page, 'Search');
       await search(page, 'silovs');
+      // Hide is on the player page, not the search row.
+      await page.getByRole('button', { name: 'Open Arturs Silovs' }).click();
       await page.getByRole('checkbox', { name: 'Hide Arturs Silovs' }).click();
       await page.getByRole('checkbox', { name: 'Hide Arturs Silovs', checked: true }).waitFor();
+      await page.getByLabel(BACK, { exact: true }).click();
       await switchTo(page, 'Today');
       // The date first: while Today is still aria-hidden, "gone" would pass on no match at all.
       // Once it's on screen, keepPreviousData holds the old day until the refetch lands.
@@ -468,8 +473,10 @@ const SHOTS: Shot[] = [
       await gone(page, 'Silovs');
       await seen(page, 'Porzingis');
       await switchTo(page, 'Search');
+      await page.getByRole('button', { name: 'Open Arturs Silovs' }).click();
       await page.getByRole('checkbox', { name: 'Hide Arturs Silovs' }).click();
       await page.getByRole('checkbox', { name: 'Hide Arturs Silovs', checked: false }).waitFor();
+      await page.getByLabel(BACK, { exact: true }).click();
       await switchTo(page, 'Today');
       await seen(page, 'Monday, March 16', 'Silovs', 'Porzingis');
     },
@@ -501,7 +508,8 @@ const SHOTS: Shot[] = [
     name: 'player-override',
     take: async (page) => {
       await player(page, EMBIID);
-      await seen(page, '(override)', 'No season stats yet.', 'No games yet.');
+      await shown(page, 'override', true).first().waitFor();
+      await seen(page, 'No season stats yet.', 'No games yet.');
     },
   },
   {
@@ -600,7 +608,7 @@ const SHOTS: Shot[] = [
     name: 'game-upcoming',
     take: async (page) => {
       await game(page, 'nhl-2026020119');
-      await seen(page, 'Not started', 'Silovs');
+      await seen(page, 'Your players', 'Silovs', 'No box score yet.');
     },
     // No period scores yet, so no table.
     after: async (page) => {
@@ -631,7 +639,11 @@ const SHOTS: Shot[] = [
     name: 'flow-game-to-player',
     take: async (page) => {
       await game(page, CBJ_PIT);
-      await page.getByRole('button', { name: /^Elvis Merzlikins, / }).click();
+      // .first(): Your players, above the box score's marked row for him.
+      await page
+        .getByRole('button', { name: /^Elvis Merzlikins, / })
+        .first()
+        .click();
       await seen(page, '3.40');
     },
     // Back on the game, the box score is still there: no skeleton while it refetches.
@@ -693,7 +705,7 @@ const STORE_SHOTS: { name: string; scroll?: (page: Page) => Promise<void> }[] = 
   },
   { name: 'player-skater' },
   // No search-results: the seed lacks most rosters, so its "No team" would misrepresent real players.
-  // Unscrolled, so Latvia shows ticked. The country list is its own 5.67-row scroller, so a row is always cut.
+  // Unscrolled, so Latvia shows ticked.
   { name: 'settings' },
 ];
 const STORE_VIEWPORT = { width: 360, height: 720 };

@@ -37,3 +37,18 @@ export function countryRows(
     .filter((r) => fold(r.code).includes(q) || fold(r.name).includes(q))
     .sort((a, b) => Number(b.selected) - Number(a.selected) || a.name.localeCompare(b.name));
 }
+
+const total = (r: CountryRow) => Object.values(r.counts).reduce((sum, n) => sum + n, 0);
+
+// Settings' short list: the selected countries and the n others with the most players, in list order.
+export function countryPreview(rows: CountryRow[], n: number): CountryRow[] {
+  const top = new Set(
+    rows
+      .filter((r) => !r.selected)
+      .map((r, i) => ({ r, i }))
+      .sort((a, b) => total(b.r) - total(a.r) || a.i - b.i)
+      .slice(0, n)
+      .map(({ r }) => r),
+  );
+  return rows.filter((r) => r.selected || top.has(r));
+}

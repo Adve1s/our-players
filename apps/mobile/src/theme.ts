@@ -11,6 +11,7 @@ import {
   radius,
   shadow,
   space,
+  teams,
   type,
 } from './tokens';
 
@@ -25,12 +26,13 @@ export type Theme = {
   shadow: typeof shadow;
   opacity: typeof opacity;
   column: typeof column;
+  teams: typeof teams;
   dark: boolean;
 };
 
 // Wide windows: every screen's content sits in one centered column.
 const column = { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center' } as const;
-const shared = { space, radius, type, motion, icon, layout, shadow, opacity, column };
+const shared = { space, radius, type, motion, icon, layout, shadow, opacity, column, teams };
 const light: Theme = { colors: lightColors, ...shared, dark: false };
 const dark: Theme = { colors: darkColors, ...shared, dark: true };
 

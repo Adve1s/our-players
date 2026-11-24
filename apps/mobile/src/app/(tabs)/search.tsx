@@ -27,9 +27,10 @@ function useDebounced<T>(value: T, ms: number): T {
 function ResultItem({ player, first }: { player: PlayerSummary; first: boolean }) {
   const mark = usePrefs((s) => markOf(s, player.id));
   return (
-    // The card's top edge already bounds the first row; a hidden player's name dims like a removed one.
-    <PlayerItem player={player} divider={!first} dimmed={mark === 'hidden'}>
-      <MarkToggles player={player} />
+    // The card's top edge already bounds the first row. A hidden player gets a readable tag rather than
+    // a dimmed row; the star is the one inline action, Hide lives on the player page.
+    <PlayerItem player={player} divider={!first} tag={mark === 'hidden' ? 'Hidden' : undefined}>
+      <MarkToggles player={player} hide={false} />
     </PlayerItem>
   );
 }

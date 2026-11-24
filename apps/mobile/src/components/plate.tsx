@@ -1,37 +1,40 @@
 import type { DayGameResponse } from '@our-players/shared';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
 type TeamScore = DayGameResponse['away'];
 
-// The dark score panel on top of a game box (Today) and the game page.
+// The game page's score panel; Today's boxes use the slim strip in GameCard.
 export function Plate({
   away,
   home,
   status,
   league,
-  size = 'card',
   when,
-  onPress,
-  accessibilityLabel,
 }: {
   away: TeamScore;
   home: TeamScore;
   status: string;
-  league: string;
-  size?: 'card' | 'page';
+  league: DayGameResponse['league'];
   when?: string;
-  onPress?: () => void;
-  accessibilityLabel?: string;
 }) {
   const t = useTheme();
-  const scoreType = size === 'page' ? t.type.scoreLarge : t.type.score;
+  const scoreType = t.type.scoreLarge;
   // A tie or a game without scores leaves both bright.
   const muted = (own: number | null, other: number | null) =>
     own !== null && other !== null && own < other;
   const side = (team: TeamScore, other: TeamScore, end: boolean) => {
     const abbrev = (
-      <Text style={{ color: t.colors.onPlate, ...t.type.heading }}>{team.abbrev}</Text>
+      <View style={{ flexDirection: end ? 'row-reverse' : 'row', gap: t.space.sm }}>
+        <View
+          style={{
+            width: t.layout.stripe,
+            borderRadius: t.radius.full,
+            backgroundColor: t.teams[league][team.abbrev] ?? t.colors.border,
+          }}
+        />
+        <Text style={{ color: t.colors.onPlate, ...t.type.heading }}>{team.abbrev}</Text>
+      </View>
     );
     const score =
       team.score === null ? null : (
@@ -83,25 +86,17 @@ export function Plate({
       ) : null}
     </>
   );
-  const box = {
-    backgroundColor: t.colors.plate,
-    paddingHorizontal: t.space.lg,
-    paddingVertical: t.space.sm,
-    minHeight: t.layout.target,
-    justifyContent: 'center' as const,
-    gap: t.space.sm,
-  };
-  return onPress ? (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      style={({ pressed }) => [box, pressed && { opacity: t.opacity.pressed }]}
+  return (
+    <View
+      style={{
+        backgroundColor: t.colors.plate,
+        paddingHorizontal: t.space.lg,
+        paddingVertical: t.space.sm,
+        minHeight: t.layout.target,
+        justifyContent: 'center',
+        gap: t.space.sm,
+      }}
     >
-      {content}
-    </Pressable>
-  ) : (
-    <View accessibilityLabel={accessibilityLabel} style={box}>
       {content}
     </View>
   );

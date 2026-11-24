@@ -52,7 +52,7 @@ export function Skeleton() {
             overflow: 'hidden',
           }}
         >
-          <View style={{ height: t.layout.target + t.space.xl, backgroundColor: t.colors.plate }} />
+          <View style={{ height: t.layout.target, backgroundColor: t.colors.plate }} />
           <View style={{ padding: t.space.lg, gap: t.space.lg }}>
             {line('70%')}
             {line('85%')}

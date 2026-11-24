@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { type ReactNode, useRef, useState } from 'react';
 import {
   type LayoutChangeEvent,
   Pressable,
@@ -32,14 +33,17 @@ const LEAD_SHARE = 0.45;
 // in its box and insets the names itself, so the mark bar sits on the box edge and never scrolls away.
 // Without `scroll` the table sits in a box padded `lg`; when its columns crowd the names it takes the
 // same layout, stretched over that padding.
+// `chevron` (side by side only) ends each row with a ›, as rows that open another page.
 export function StatTable({
   columns,
   rows,
   scroll = false,
+  chevron = false,
 }: {
   columns: Column[] | null;
   rows: StatTableRow[];
   scroll?: boolean;
+  chevron?: boolean;
 }) {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -47,13 +51,24 @@ export function StatTable({
   const [width, setWidth] = useState<number | null>(null);
   // Scrolling, a name lives outside its stat row, so each stat row takes its name's measured height.
   const [heights, setHeights] = useState<Record<string, number>>({});
+  // Columns past the right edge: the fade there says the table scrolls.
+  const [more, setMore] = useState(false);
+  // A ref, not state: layout, content size and scroll can all land before the next render.
+  const view = useRef({ x: 0, width: 0, content: 0 });
+  const track = (next: Partial<typeof view.current>) => {
+    const v = Object.assign(view.current, next);
+    setMore(v.content - v.x - v.width > 1);
+  };
   const measure = (key: string) => (e: LayoutChangeEvent) => {
     const h = e.nativeEvent.layout.height;
     setHeights((hs) => (hs[key] === h ? hs : { ...hs, [key]: h }));
   };
   const widths = columns?.map((c) => columnWidth(c.wide, fontScale)) ?? [];
   const total = widths.reduce((sum, w) => sum + w, 0);
-  const crowded = !scroll && width !== null && width * NAME_SHARE + t.space.md + total > width;
+  // The chevron's room (its icon and gap) counts against the name's share too.
+  const trail = chevron ? t.icon.inline + t.space.xs : 0;
+  const crowded =
+    !scroll && width !== null && width * NAME_SHARE + t.space.md + total + trail > width;
   // The fixed layout runs edge to edge; a crowded table measures inside its box's padding.
   const edge = width === null ? null : crowded ? width + 2 * t.space.lg : width;
   const cell = (i: number, value: string, color: string, type: TextStyle) => (
@@ -78,12 +93,15 @@ export function StatTable({
       (edge ?? Number.POSITIVE_INFINITY) * LEAD_SHARE,
     );
     const rule = { borderTopWidth: t.layout.hairline, borderTopColor: t.colors.border };
+    // Your player: the amber bar and a wash across the whole row, so he stands out in a long box.
+    const wash = (marked?: boolean) => (marked ? { backgroundColor: t.colors.accentWash } : null);
     const inset = (marked?: boolean) =>
       marked
         ? {
             borderLeftWidth: t.layout.markBar,
             borderLeftColor: t.colors.accent,
             paddingLeft: t.space.lg - t.layout.markBar,
+            ...wash(marked),
           }
         : { paddingLeft: t.space.lg };
     // The padding sits inside each row, so its rule meets the name's rule.
@@ -129,34 +147,69 @@ export function StatTable({
               ))}
             </View>
             {/* Header and values scroll together; on a wide screen the columns sit right, as on Today. */}
-            <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
-              <View style={{ flexGrow: 1 }}>
-                {columns ? (
-                  <View onLayout={measure('')} style={[statRow, { paddingVertical: t.space.xs }]}>
-                    {columns.map((c, i) => cell(i, c.label, t.colors.textMuted, t.type.label))}
-                  </View>
-                ) : null}
-                {lines.map((row) => (
-                  <View
-                    key={row.key}
-                    style={[
-                      rule,
-                      statRow,
-                      { height: heights[row.key], minHeight: t.layout.target },
-                    ]}
-                  >
-                    {row.values?.map((v, i) =>
-                      cell(
-                        i,
-                        v,
-                        t.colors.text,
-                        columns?.[i]?.strong ? t.type.bodyStrong : t.type.body,
-                      ),
-                    )}
-                  </View>
-                ))}
-              </View>
-            </ScrollView>
+            <View style={{ flex: 1 }}>
+              <ScrollView
+                horizontal
+                style={{ flex: 1 }}
+                contentContainerStyle={{ flexGrow: 1 }}
+                scrollEventThrottle={16}
+                onScroll={(e) => track({ x: e.nativeEvent.contentOffset.x })}
+                onLayout={(e) => track({ width: e.nativeEvent.layout.width })}
+                onContentSizeChange={(w) => track({ content: w })}
+              >
+                <View style={{ flexGrow: 1 }}>
+                  {columns ? (
+                    <View onLayout={measure('')} style={[statRow, { paddingVertical: t.space.xs }]}>
+                      {columns.map((c, i) => cell(i, c.label, t.colors.textMuted, t.type.label))}
+                    </View>
+                  ) : null}
+                  {lines.map((row) => (
+                    <View
+                      key={row.key}
+                      style={[
+                        rule,
+                        statRow,
+                        wash(row.marked),
+                        { height: heights[row.key], minHeight: t.layout.target },
+                      ]}
+                    >
+                      {row.values?.map((v, i) =>
+                        cell(
+                          i,
+                          v,
+                          t.colors.text,
+                          columns?.[i]?.strong ? t.type.bodyStrong : t.type.body,
+                        ),
+                      )}
+                    </View>
+                  ))}
+                </View>
+              </ScrollView>
+              {more ? (
+                <View
+                  style={{
+                    pointerEvents: 'none',
+                    position: 'absolute',
+                    top: 0,
+                    bottom: 0,
+                    right: 0,
+                    flexDirection: 'row',
+                  }}
+                >
+                  {Array.from({ length: t.layout.fadeSteps }, (_, i) => (
+                    <View
+                      // biome-ignore lint/suspicious/noArrayIndexKey: the steps never reorder.
+                      key={i}
+                      style={{
+                        width: t.layout.fade / t.layout.fadeSteps,
+                        backgroundColor: t.colors.surface,
+                        opacity: (i + 1) / t.layout.fadeSteps,
+                      }}
+                    />
+                  ))}
+                </View>
+              ) : null}
+            </View>
           </View>
         ) : null}
         {/* A text row has no stat cells: its name sits in the same fixed column, its text spans the rest. */}
@@ -170,6 +223,7 @@ export function StatTable({
               onPress={row.onPress}
               style={({ pressed }) => [
                 rule,
+                wash(row.marked),
                 { flexDirection: 'row', minHeight: t.layout.target },
                 pressed && { opacity: t.opacity.pressed },
               ]}
@@ -211,6 +265,7 @@ export function StatTable({
           <View style={{ flexDirection: 'row', paddingTop: t.space.xs }}>
             <View style={{ flex: 1 }} />
             {columns.map((c, i) => cell(i, c.label, t.colors.textMuted, t.type.label))}
+            {chevron ? <View style={{ width: t.icon.inline + t.space.xs }} /> : null}
           </View>
         ) : null}
         {rows.map((row) => (
@@ -258,6 +313,14 @@ export function StatTable({
                 {row.text}
               </Text>
             )}
+            {chevron ? (
+              <Ionicons
+                name="chevron-forward"
+                size={t.icon.inline}
+                color={t.colors.textMuted}
+                style={{ marginLeft: -t.space.sm }}
+              />
+            ) : null}
           </Pressable>
         ))}
       </>

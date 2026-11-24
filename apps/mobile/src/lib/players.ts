@@ -29,8 +29,26 @@ export function searchView(term: string | null, r: SearchState): SearchView {
   return count === 0 ? 'empty' : 'results';
 }
 
+const POSITIONS: Record<League, Record<string, string>> = {
+  NHL: { C: 'Center', L: 'Left wing', R: 'Right wing', D: 'Defense', G: 'Goalie' },
+  NBA: {
+    PG: 'Point guard',
+    SG: 'Shooting guard',
+    SF: 'Small forward',
+    PF: 'Power forward',
+    G: 'Guard',
+    F: 'Forward',
+    C: 'Center',
+  },
+};
+
+// A code the adapters start sending later still shows, as it is.
+export const positionName = (league: League, code: string): string =>
+  Object.hasOwn(POSITIONS[league], code) ? (POSITIONS[league][code] ?? code) : code;
+
+// The flag chip beside it carries the nationality.
 export function playerMeta(p: PlayerSummary): string {
-  return [p.league, p.team?.abbrev ?? 'No team', p.position, p.nationality]
+  return [p.team?.abbrev ?? 'No team', p.position && positionName(p.league, p.position)]
     .filter((part) => part !== null)
     .join(', ');
 }

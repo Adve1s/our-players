@@ -2,9 +2,10 @@ import type { GameLogEntry, PlayerResponse, SeasonStatsEntry } from '@our-player
 import { describe, expect, it } from 'vitest';
 import {
   age,
-  bioRows,
+  type Fact,
+  factCells,
   logCaption,
-  playerSubtitle,
+  playerRole,
   seasonCells,
   seasonHeading,
 } from '../src/lib/player-page';
@@ -224,79 +225,73 @@ const player: PlayerResponse = {
   gameLog: [],
 };
 
-describe('bioRows', () => {
+describe('factCells', () => {
   const today = '2026-10-22';
-  it.each<[string, PlayerResponse, [string, string][]]>([
+  it.each<[string, PlayerResponse, Fact[]]>([
     [
-      'a full player shows position, age, birthplace and nationality',
+      'a full player shows age, birthplace and nationality',
       player,
       [
-        ['Position', 'G'],
-        ['Age', '32'],
-        ['Born', 'Riga, LVA'],
-        ['Nationality', 'LVA'],
+        { label: 'Age', value: '32' },
+        { label: 'Born', value: 'Riga, LVA' },
+        { label: 'Nationality', value: 'LVA' },
       ],
     ],
     [
-      'a player without a position (ESPN "NA") leaves it out',
-      { ...player, position: null, positionGroup: null },
-      [
-        ['Age', '32'],
-        ['Born', 'Riga, LVA'],
-        ['Nationality', 'LVA'],
-      ],
-    ],
-    [
-      'an override nationality is marked',
+      'an override nationality is tagged',
       { ...player, birthCountry: 'USA', nationalitySource: 'override' },
       [
-        ['Position', 'G'],
-        ['Age', '32'],
-        ['Born', 'Riga, USA'],
-        ['Nationality', 'LVA (override)'],
+        { label: 'Age', value: '32' },
+        { label: 'Born', value: 'Riga, USA' },
+        { label: 'Nationality', value: 'LVA', tag: 'override' },
       ],
     ],
     [
-      'no nationality leaves the nationality row out',
+      'no nationality leaves the nationality cell out',
       { ...player, nationality: null, nationalitySource: null },
       [
-        ['Position', 'G'],
-        ['Age', '32'],
-        ['Born', 'Riga, LVA'],
+        { label: 'Age', value: '32' },
+        { label: 'Born', value: 'Riga, LVA' },
       ],
     ],
     [
-      'no birth data leaves the age and birthplace rows out',
+      'no birth data leaves the age and birthplace cells out',
       { ...player, birthDate: null, birthCity: null, birthCountry: null },
-      [
-        ['Position', 'G'],
-        ['Nationality', 'LVA'],
-      ],
+      [{ label: 'Nationality', value: 'LVA' }],
     ],
     [
       'only a birth country shows Born with it alone',
       { ...player, birthDate: null, birthCity: null },
       [
-        ['Position', 'G'],
-        ['Born', 'LVA'],
-        ['Nationality', 'LVA'],
+        { label: 'Born', value: 'LVA' },
+        { label: 'Nationality', value: 'LVA' },
       ],
     ],
-  ])('%s', (_, p, rows) => {
-    expect(bioRows(p, today)).toEqual(rows.map(([label, value]) => ({ label, value })));
+  ])('%s', (_, p, cells) => {
+    expect(factCells(p, today)).toEqual(cells);
   });
 });
 
-describe('playerSubtitle', () => {
+describe('playerRole', () => {
   it.each<[string, PlayerResponse, string]>([
-    ['a player on a team reads team, league, number', player, 'Columbus Blue Jackets, NHL, #90'],
+    ['number, spelled-out position, team', player, '#90 Goalie, Columbus Blue Jackets'],
+    [
+      'an NBA position',
+      { ...player, league: 'NBA', position: 'PF' },
+      '#90 Power forward, Columbus Blue Jackets',
+    ],
     [
       'a free agent without a jersey shows No team and no number',
       { ...player, team: null, jersey: null },
-      'No team, NHL',
+      'Goalie, No team',
     ],
-  ])('%s', (_, p, subtitle) => {
-    expect(playerSubtitle(p)).toBe(subtitle);
+    [
+      'no position (ESPN "NA") keeps the number',
+      { ...player, position: null, positionGroup: null },
+      '#90, Columbus Blue Jackets',
+    ],
+  ])('%s', (_, p, role) => {
+    expect(playerRole(p)).toBe(role);
   });
 });
 

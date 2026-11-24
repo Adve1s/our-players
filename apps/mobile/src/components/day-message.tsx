@@ -14,16 +14,16 @@ export function DayMessageCard({ text, actions = [] }: { text: string; actions?:
         borderRadius: t.radius.sheet,
         padding: t.space.lg,
         gap: t.space.md,
-        alignItems: 'center',
+        // Left-aligned like every other box, where a game's box would sit.
+        alignItems: 'flex-start',
       }}
     >
-      <Text style={{ color: t.colors.text, textAlign: 'center', ...t.type.body }}>{text}</Text>
+      <Text style={{ color: t.colors.text, ...t.type.body }}>{text}</Text>
       {actions.length > 0 ? (
         <View
           style={{
             flexDirection: 'row',
             flexWrap: 'wrap',
-            justifyContent: 'center',
             gap: t.space.sm,
           }}
         >

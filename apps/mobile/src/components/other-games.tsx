@@ -5,12 +5,14 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, Text, View } from 'react-native';
 import { scoreText, statusLabel } from '../lib/format';
 import { useReducedMotion, useTheme } from '../theme';
+import { Matchup } from './matchup';
 
-// Collapsed on mount; the screen keys it by date so each new day starts collapsed.
+// Open on mount, so a night with one of your games isn't one box over an empty screen; the screen
+// keys it by date so each new day starts open again.
 export function OtherGames({ games }: { games: DayGameResponse[] }) {
   const t = useTheme();
   const reduced = useReducedMotion();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const fade = useRef(new Animated.Value(0)).current;
   // Before paint, so a reopened list never shows a frame at its old opacity.
   useLayoutEffect(() => {
@@ -77,7 +79,7 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
                   // Wraps at large font scales; alignContent keeps a single line centred in the row.
                   flexWrap: 'wrap',
                   alignContent: 'center',
-                  columnGap: t.space.md,
+                  columnGap: t.space.sm,
                   minHeight: t.layout.target,
                   paddingVertical: t.space.sm,
                   borderTopWidth: i === 0 ? 0 : t.layout.hairline,
@@ -85,17 +87,19 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
                   opacity: pressed ? t.opacity.pressed : 1,
                 })}
               >
-                <Text style={{ color: t.colors.textMuted, ...t.type.label }}>{g.league}</Text>
+                {/* Fixed width, so the matchups line up whatever the league. */}
                 <Text
                   style={{
-                    flex: 1,
-                    color: t.colors.text,
-                    fontVariant: ['tabular-nums'],
-                    ...t.type.bodyStrong,
+                    minWidth: t.space.xxl,
+                    color: t.colors.textMuted,
+                    ...t.type.label,
                   }}
                 >
-                  {score}
+                  {g.league}
                 </Text>
+                <View style={{ flex: 1 }}>
+                  <Matchup league={g.league} away={g.away} home={g.home} compact />
+                </View>
                 <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{status}</Text>
               </Pressable>
             );

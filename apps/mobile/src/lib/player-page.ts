@@ -7,6 +7,7 @@ import {
   toi,
 } from '@our-players/shared';
 import { scoreText, statusLabel } from './format';
+import { positionName } from './players';
 
 export type Cell = { label: string; value: string };
 
@@ -72,24 +73,33 @@ export function age(birthDate: string, today: string): number {
   return today.slice(5) < birthDate.slice(5) ? years - 1 : years;
 }
 
-export const playerSubtitle = (p: PlayerResponse): string =>
-  [p.team?.name ?? 'No team', p.league, p.jersey === null ? null : `#${p.jersey}`]
+// "#17 Right wing, Penguins".
+export function playerRole(p: PlayerResponse): string {
+  const head = [
+    p.jersey === null ? null : `#${p.jersey}`,
+    p.position && positionName(p.league, p.position),
+  ]
     .filter((part) => part !== null)
-    .join(', ');
+    .join(' ');
+  return [head, p.team?.name ?? 'No team'].filter((part) => part !== '').join(', ');
+}
 
-export function bioRows(p: PlayerResponse, today: string): Cell[] {
+export type Fact = Cell & { tag?: string };
+
+export function factCells(p: PlayerResponse, today: string): Fact[] {
   const born = [p.birthCity, p.birthCountry].filter((part) => part !== null).join(', ');
-  const nationality =
+  const cells: (Fact | null)[] = [
+    p.birthDate === null ? null : { label: 'Age', value: String(age(p.birthDate, today)) },
+    born === '' ? null : { label: 'Born', value: born },
     p.nationality === null
       ? null
-      : `${p.nationality}${p.nationalitySource === 'override' ? ' (override)' : ''}`;
-  const rows: [string, string | null][] = [
-    ['Position', p.position],
-    ['Age', p.birthDate === null ? null : String(age(p.birthDate, today))],
-    ['Born', born === '' ? null : born],
-    ['Nationality', nationality],
+      : {
+          label: 'Nationality',
+          value: p.nationality,
+          ...(p.nationalitySource === 'override' ? { tag: 'override' } : {}),
+        },
   ];
-  return rows.flatMap(([label, value]) => (value === null ? [] : [{ label, value }]));
+  return cells.filter((c) => c !== null);
 }
 
 // The day leads the log row on its own line, so the caption is the game alone.

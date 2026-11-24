@@ -6,13 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDay, useMeta } from '../../api/queries';
 import { DayMessageCard } from '../../components/day-message';
 import { DayStrip } from '../../components/day-strip';
-import { ErrorState } from '../../components/error-state';
+import { FlagChip } from '../../components/flag-chip';
 import { GameCard } from '../../components/game-card';
 import { LatestPill } from '../../components/latest-pill';
 import { OtherGames } from '../../components/other-games';
 import { Skeleton } from '../../components/skeleton';
 import { type DayMessage, dayMessage, refreshBanner } from '../../lib/day-message';
-import { dateParam, dateParamFor, dayTitle, latestDate } from '../../lib/format';
+import { errorMessage } from '../../lib/errors';
+import { dateParam, dateParamFor, dayEyebrow, dayTitle, latestDate } from '../../lib/format';
 import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
 
@@ -105,13 +106,47 @@ export default function Today() {
       {child}
     </View>
   );
-  // Without a day yet there is no date to name, so the title is just "Today".
-  const header = (d: string | null) => (
-    <View style={[t.column, { paddingHorizontal: t.space.lg, paddingVertical: t.space.lg }]}>
-      {d === null ? null : <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>Today</Text>}
-      <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
-        {d === null ? 'Today' : dayTitle(d)}
-      </Text>
+  // Without a day yet there is no date to name, so the title is just "Today". The eyebrow is relative
+  // to the device's date ("Last night"), and the chips say whose night this is.
+  const header = (d: string | null, localTimes = false) => {
+    const eyebrow = d === null ? null : dayEyebrow(d, localDate(new Date()));
+    return (
+      <View style={[t.column, { padding: t.space.lg, gap: t.space.sm }]}>
+        <View>
+          {eyebrow ? (
+            <Text style={{ color: t.colors.textMuted, ...t.type.bodyStrong }}>{eyebrow}</Text>
+          ) : null}
+          <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
+            {d === null ? 'Today' : dayTitle(d)}
+          </Text>
+        </View>
+        {countries.length > 0 ? (
+          <View
+            accessible
+            accessibilityLabel={`Following ${countries.join(', ')}`}
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.xs }}
+          >
+            {countries.map((c) => (
+              <FlagChip key={c} code={c} />
+            ))}
+          </View>
+        ) : null}
+        {/* A night stays on its US game day, so a start can fall on the next local day ("Sat 04:00"). */}
+        {localTimes ? (
+          <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
+            Start times are in your time zone.
+          </Text>
+        ) : null}
+      </View>
+    );
+  };
+  // An error sits where the first box would, under the strip when there is a day to step from.
+  const failed = (error: unknown) => (
+    <View style={[t.column, { padding: t.space.md }]}>
+      <DayMessageCard
+        text={errorMessage(error)}
+        actions={[{ label: 'Try again', onPress: retry }]}
+      />
     </View>
   );
 
@@ -122,6 +157,7 @@ export default function Today() {
       screen(
         <>
           {header(date)}
+          {date === null ? null : <DayStrip date={date} disabled={false} onGo={go} />}
           {child}
         </>,
       );
@@ -133,10 +169,10 @@ export default function Today() {
             <DayMessageCard text="No games yet." />
           </View>,
         );
-      if (meta.isError || offline) return bare(<ErrorState error={meta.error} onRetry={retry} />);
+      if (meta.isError || offline) return bare(failed(meta.error));
       return bare(<Skeleton />);
     }
-    if (day.isError || offline) return bare(<ErrorState error={day.error} onRetry={retry} />);
+    if (day.isError || offline) return bare(failed(day.error));
     return bare(<Skeleton />);
   }
 
@@ -165,8 +201,8 @@ export default function Today() {
         // The header scrolls away; the strip (child 1) stays reachable at the top.
         stickyHeaderIndices={[1]}
         contentContainerStyle={{
-          // Room to scroll the last box out from under the pill.
-          paddingBottom: offLatest ? t.layout.target + t.space.xl : 0,
+          // Room to scroll the last box out from under the pill: its height, its offset and a gap.
+          paddingBottom: offLatest ? t.layout.target + 2 * t.space.lg : 0,
         }}
         refreshControl={
           <RefreshControl
@@ -178,7 +214,10 @@ export default function Today() {
           />
         }
       >
-        {header(data.gameDate)}
+        {header(
+          data.gameDate,
+          data.games.some((g) => g.status === 'SCHEDULED'),
+        )}
         <DayStrip
           date={data.gameDate}
           // While the next day loads, a tap would race the pending step; once the step has

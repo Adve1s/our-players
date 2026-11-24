@@ -1,6 +1,13 @@
 import type { PlayerSummary } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { listIds, listRows, listView, playerMeta, searchTerm } from '../src/lib/players';
+import {
+  listIds,
+  listRows,
+  listView,
+  playerMeta,
+  positionName,
+  searchTerm,
+} from '../src/lib/players';
 
 const porzingis: PlayerSummary = {
   id: 'nba-3102531',
@@ -45,20 +52,40 @@ describe('searchTerm', () => {
 });
 
 describe('playerMeta', () => {
-  it('shows league, team, position and nationality', () => {
-    expect(playerMeta(porzingis)).toBe('NBA, BOS, C, LVA');
+  // The flag chip carries the nationality and the result list mixes leagues, so neither is repeated.
+  it('shows team and spelled-out position', () => {
+    expect(playerMeta(porzingis)).toBe('BOS, Center');
   });
 
   it('shows "No team" for a player without a team', () => {
-    expect(playerMeta({ ...porzingis, team: null })).toBe('NBA, No team, C, LVA');
-  });
-
-  it('leaves the code out for a player without a nationality', () => {
-    expect(playerMeta({ ...porzingis, nationality: null })).toBe('NBA, BOS, C');
+    expect(playerMeta({ ...porzingis, team: null })).toBe('No team, Center');
   });
 
   it('leaves the position out for a player without one (ESPN "NA")', () => {
-    expect(playerMeta({ ...porzingis, position: null })).toBe('NBA, BOS, LVA');
+    expect(playerMeta({ ...porzingis, position: null })).toBe('BOS');
+  });
+});
+
+describe('positionName', () => {
+  it.each<[PlayerSummary['league'], string, string]>([
+    ['NHL', 'C', 'Center'],
+    ['NHL', 'L', 'Left wing'],
+    ['NHL', 'R', 'Right wing'],
+    ['NHL', 'D', 'Defense'],
+    ['NHL', 'G', 'Goalie'],
+    ['NBA', 'PG', 'Point guard'],
+    ['NBA', 'SG', 'Shooting guard'],
+    ['NBA', 'SF', 'Small forward'],
+    ['NBA', 'PF', 'Power forward'],
+    ['NBA', 'G', 'Guard'],
+    ['NBA', 'F', 'Forward'],
+    ['NBA', 'C', 'Center'],
+  ])('%s %s is %s', (league, code, name) => {
+    expect(positionName(league, code)).toBe(name);
+  });
+
+  it('keeps a code it does not know as it is', () => {
+    expect(positionName('NBA', 'G-F')).toBe('G-F');
   });
 });
 

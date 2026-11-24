@@ -154,6 +154,27 @@ function rowParts(row: PlayerRow, status: GameStatus): (string | null)[] {
   }
 }
 
+// The text under a row's name: a line shows tiles instead, and a scheduled game's plate already says it hasn't started.
+export function rowNote(row: PlayerRow, status: GameStatus): string | null {
+  if (row.type === 'line' || (row.type === 'upcoming' && status === 'SCHEDULED')) return null;
+  return rowText(row, status)[0] ?? null;
+}
+
+const EYEBROWS: Record<number, string> = { [-1]: 'Last night', 0: 'Tonight', 1: 'Tomorrow' };
+
+// today is the device's local date; a game day is a US date, so "last night" is the day before it.
+export function dayEyebrow(gameDate: string, today: string): string | null {
+  const days = Math.round((utc(gameDate).getTime() - utc(today).getTime()) / 86_400_000);
+  return EYEBROWS[days] ?? null;
+}
+
+// One line in a box score's name column; NHL already sends some first names as "B.".
+export function shortName(first: string, last: string): string {
+  const initial = [...first][0];
+  if (initial === undefined) return last;
+  return `${first.endsWith('.') ? first : `${initial}.`} ${last}`;
+}
+
 export function rowLabel(row: PlayerRow, status: GameStatus, team: string): string {
   return [`${row.player.firstName} ${row.player.lastName}`, team, ...rowParts(row, status)]
     .filter((part) => part !== null)

@@ -9,13 +9,16 @@ import { describe, expect, it } from 'vitest';
 import {
   dateParam,
   dateParamFor,
+  dayEyebrow,
   dayLabel,
   dayTitle,
   latestDate,
   pageId,
   rowLabel,
+  rowNote,
   rowText,
   scoreText,
+  shortName,
   startTime,
   statusLabel,
   stripDays,
@@ -307,5 +310,47 @@ describe('dateParam', () => {
     ['repeated', ['2026-03-16', '2026-03-17']],
   ])('%s → null', (_label, raw) => {
     expect(dateParam(raw)).toBeNull();
+  });
+});
+
+describe('rowNote', () => {
+  it.each<[string, PlayerRow, GameStatus, string | null]>([
+    // A line shows its numbers as tiles, so it has no note.
+    ['a line', skaterRow, 'FINAL', null],
+    ["a coach's decision DNP", dnpRow("COACH'S DECISION"), 'FINAL', "DNP — Coach's decision"],
+    ['not in lineup', notInLineupRow, 'FINAL', 'Not in lineup'],
+    // The plate above already says the game hasn't started.
+    ['upcoming in a SCHEDULED game', upcomingRow, 'SCHEDULED', null],
+    ['upcoming in a LIVE game', upcomingRow, 'LIVE', 'In progress'],
+    ['upcoming in a FINAL game', upcomingRow, 'FINAL', 'Waiting for stats'],
+  ])('%s', (_label, row, status, note) => {
+    expect(rowNote(row, status)).toBe(note);
+  });
+});
+
+describe('dayEyebrow', () => {
+  it.each<[string, string, string, string | null]>([
+    ['the day before today', '2026-03-23', '2026-03-24', 'Last night'],
+    ['today', '2026-03-24', '2026-03-24', 'Tonight'],
+    ['the day after today', '2026-03-25', '2026-03-24', 'Tomorrow'],
+    ['two days back', '2026-03-22', '2026-03-24', null],
+    ['months ahead', '2026-10-16', '2026-03-24', null],
+    ['across a month end', '2026-02-28', '2026-03-01', 'Last night'],
+    ['across a DST change', '2026-03-28', '2026-03-29', 'Last night'],
+  ])('%s', (_label, gameDate, today, eyebrow) => {
+    expect(dayEyebrow(gameDate, today)).toBe(eyebrow);
+  });
+});
+
+describe('shortName', () => {
+  it.each([
+    ['Erik', 'Gudbranson', 'E. Gudbranson'],
+    // NHL box scores already send some first names as an initial.
+    ['B.', 'Gaunce', 'B. Gaunce'],
+    ['Zach', 'Aston-Reese', 'Z. Aston-Reese'],
+    ['Ēriks', 'Ozoliņš', 'Ē. Ozoliņš'],
+    ['', 'Nene', 'Nene'],
+  ])('%s %s reads %s', (first, last, short) => {
+    expect(shortName(first, last)).toBe(short);
   });
 });

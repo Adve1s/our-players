@@ -1,6 +1,6 @@
 import type { CountriesResponse } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { countryRows } from '../src/lib/countries';
+import { countryPreview, countryRows } from '../src/lib/countries';
 
 const countries: CountriesResponse['countries'] = [
   { code: 'CAN', counts: { NHL: 300 } },
@@ -40,5 +40,42 @@ describe('countryRows', () => {
     ['zzz', []],
   ])('search "%s" finds %j (code or name, case and diacritics ignored)', (query, codes) => {
     expect(countryRows(countries, [], query).map((r) => r.code)).toEqual(codes);
+  });
+});
+
+describe('countryPreview', () => {
+  const rows = countryRows(
+    [
+      { code: 'CAN', counts: { NHL: 300 } },
+      { code: 'CHE', counts: { NHL: 40 } },
+      { code: 'CIV', counts: { NBA: 1 } },
+      { code: 'LVA', counts: { NHL: 6, NBA: 1 } },
+      { code: 'SWE', counts: { NHL: 80 } },
+      { code: 'USA', counts: { NHL: 200, NBA: 300 } },
+    ],
+    ['LVA'],
+    '',
+  );
+
+  // In list order, so Show all only adds rows between them and none moves.
+  it('keeps the selected countries, then the n with the most players, in list order', () => {
+    expect(countryPreview(rows, 3).map((r) => r.code)).toEqual(['LVA', 'CAN', 'SWE', 'USA']);
+  });
+
+  it('shows everything when there are no more than n others', () => {
+    expect(countryPreview(rows, 5)).toEqual(rows);
+  });
+
+  it('breaks a tie in player count by the list order (display name)', () => {
+    const tied = countryRows(
+      [
+        { code: 'SWE', counts: { NHL: 5 } },
+        { code: 'CAN', counts: { NHL: 5 } },
+        { code: 'FIN', counts: { NHL: 5 } },
+      ],
+      [],
+      '',
+    );
+    expect(countryPreview(tied, 2).map((r) => r.code)).toEqual(['CAN', 'FIN']);
   });
 });
