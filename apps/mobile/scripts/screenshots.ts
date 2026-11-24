@@ -821,11 +821,21 @@ async function main(): Promise<void> {
     }
   }
   console.log(`wrote ${written.length} screenshots:\n${written.join('\n')}`);
+  // S18's critics drive this seeded build through the Playwright MCP; Ctrl-C (SIGINT) stops it.
+  if (process.argv.includes('--serve')) {
+    await browser?.close();
+    browser = undefined;
+    console.log(`serving ${WEB} (API ${API}) until Ctrl-C`);
+    await new Promise(() => {});
+  }
 }
 
-process.once('SIGINT', () => {
-  void cleanup().finally(() => process.exit(130));
-});
+// SIGTERM too: a backgrounded `--serve` is stopped with kill, and the API child is in its own group.
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    void cleanup().finally(() => process.exit(130));
+  });
+}
 
 // No top-level await: apps/mobile isn't "type": "module", so tsx runs this as CommonJS.
 void main()
