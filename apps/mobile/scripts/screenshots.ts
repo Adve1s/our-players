@@ -710,7 +710,8 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await page.context().route(`${API}/**`, (r) => r.abort());
       await tab(page, 'Settings');
-      await page.getByText("Can't reach the server").waitFor();
+      // .first(): Countries and a list can both show the error once each request fails.
+      await page.getByText("Can't reach the server").first().waitFor();
     },
   },
 ];
