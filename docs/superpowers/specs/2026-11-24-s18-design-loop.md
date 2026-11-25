@@ -677,3 +677,40 @@ Seen, not counted (settled, seed or harness): the strong W tag in dark (settled;
 **Elements changed:** `today.header.local-times-caption`, `today.nothing-followed.copy`, `today.nothing-followed.action`, `web.page-title`, `copy.typography`.
 
 **Tests changed** (deliberate text, seen failing only on the old strings first): `day-message.test.ts` (nothing-followed text), `errors.test.ts` and `timeout-fetch.test.ts` ("Can’t reach the server…"), `today-queries.test.ts` (six banner strings). **Selectors:** the pinned "Can't"/"Couldn't"/"You're"/"player's"/`“zzzz”`/nothing-followed waits follow the new strings; new `titled()` checks in flow-deep-link and flow-game-to-player test L4 end to end. Outcome: kept.
+
+### Round 21 — critique, full set (light + dark critics)
+
+**Light critic** (fresh). Looked at all 48 `light-*.png`. Flows in light: Porzingis star/hide (notice, Hidden pill, star disabled)/unhide; Last game → GS–DAL to the end of both boxes; keyboard on Jan 17 (chip → "Sat, Jan 17" radio at y=112; ArrowRight → Jan 18, focus kept; "No games" offers Previous/Next); Search "ber" 412, "ins" 320; Settings 412/320; Merzlikins 412/320; CBJ@PIT and Mar 16 at 320; Mar 16 reduced motion (0 animations); Mar 16 at 1280; one Mobbin query (nothing there beats this). Web titles correct. Overflow: only the intended tint bleed and the accepted round-6 surnames. Browser reset, prefs back to the seed. No stray files. Round 20's changes work as described.
+
+**No major or medium findings** ("every light screen and state reads finished and consistent").
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| L1 | polish | Shooting line and box FG/3PT/FT | Made–attempted pairs use a hyphen ("FG 7-17") while the app sets en dashes elsewhere. → U+2013 in the display layer only (labels "7 of 17"); cheap to skip (the NBA's own apps use a hyphen). |
+| L2 | polish | Settings Countries on error | The search field stays live above "Can’t reach the server"; the lone LVA fallback row sits in a two-line slot with ~28 dp slack. → Disable the field while countries are in error; one-line 48 dp fallback rows without counts; cheap to skip. |
+
+Seen, not counted: settled items (blank eyebrow line, finals under "Tonight"/"Tomorrow", teamless Flagg, shot prefs, no strip on api-down, tight "TOI ›", the strong W tag, round-6 surnames), and desktop-only spacing at 1280 (Other games rows pack left; hockey and basketball tiles on different x).
+
+**Light Keep:** round 11's "your side's night"; your players first; Other games; the day header system; the discipline.
+
+**Dark critic** (fresh, after the light one). Looked at all 48 `dark-*.png`. Flows in dark: GS side header hover → GS–DAL to DAL's Did not play; Merzlikins deep link star/hide/unhide, Back to Today (prefs back to the seed); Mar 16 reduced motion (0 animations, 0 transitions); CBJ@PIT through Goalies and Did not play to PIT; Search "ber" at 320; Settings 412/320 with "Show all 10 countries"; one Mobbin query ([theScore](https://mobbin.com/screens/a9626c05-7c71-4e83-bd7e-23ed09288a3c), [NBA](https://mobbin.com/screens/f38470ec-8fae-46c0-ac27-89bde58b0f3e), [MLS](https://mobbin.com/screens/ab95dffc-2274-4cb5-953b-0aeef280a253): nothing to copy). Overflow: only the intended tint bleed and accepted items. Browser reset. No stray files. Round 20's changes look right in dark.
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| D1 | polish | Settings Countries after "Show all N countries" | Expanding is one-way and stays open across visits (tabs stay mounted); with 20–40 countries in production it pushes the lists ~1–2 screens down. → "Show fewer" (`chevron-up`) while expanded, or collapse on blur; cheap to skip. |
+
+**Dark Keep:** round 11 in dark; the dark palette roles; your players first; the day header system; the discipline.
+
+**Merged:** 0 major, 0 medium, 3 polish (L1, L2, D1). **Round 21 is clean, and so was round 20, both full sets: polishing has converged again.** Round 21's implementer does the polish it judges worth doing; then round 22 is the next breakthrough.
+
+**Implementer (opus):** commit `095e9cb` "style(s18): round 21 — en-dash shooting pairs, countries search off while down, Show fewer toggle". 80 files / 2058 tests green, token grep empty, no server/shared diff; shots pass.
+- L1 done: one `pair()` in `lib/stat-table.ts` for box columns and `shootingLine` ("7–17"); labels unchanged; shared's `lineText` second string keeps its hyphen (shared off-limits; not displayed).
+- L2 half: the Countries search field is disabled while countries are in error with no data (`SearchField` `disabled`: `editable={false}`, `aria-disabled`, `textDisabled`; Clear stays live). Skipped the row-height part: the fallback row already is one-line 48 dp; the space was the box's bottom padding.
+- D1 done: "Show all N countries" ⇄ "Show fewer countries" (`LinkRow` `expanded` sets `aria-expanded` and turns the chevron down/up; other link rows keep `chevron-forward`); hidden while searching.
+- Extra: "No country matches “…”" got the curly quotes round 20 missed.
+
+**Elements changed:** `text.made-attempted-dash`, `settings.countries.search-disabled-on-error`, `settings.countries.show-fewer`, `settings.countries.show-all.chevron`, `copy.typography`.
+
+**Tests changed:** `stat-table.test.ts` five pinned pairs expect the en dash (seen failing on the dash alone first). **Selectors:** game-basketball waits for "7–17". **New shot** `settings-show-fewer` (the expanded state). Outcome: kept.
