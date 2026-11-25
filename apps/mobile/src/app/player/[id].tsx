@@ -42,48 +42,22 @@ import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
 
-// The hero sits on the page, not in a box: flag chip, name, "#17 Right wing, Penguins", then the
-// three facts side by side.
+// The hero sits on the page, not in a box: flag chip, name, "#17 Right wing, Penguins", then the facts
+// in one muted line ("Age 33 · Born Pontiac, United States"), so the Last game comes up a card sooner.
 function Bio({ player }: { player: PlayerResponse }) {
   const t = useTheme();
-  const facts = factCells(player, localDate(new Date()));
+  const facts = factCells(player, localDate(new Date())).map((f) => `${f.label} ${f.value}`);
   return (
-    <View style={{ gap: t.space.md }}>
-      <View style={{ paddingHorizontal: t.space.xs, gap: t.space.xs }}>
-        {player.nationality ? <FlagChip code={player.nationality} /> : null}
-        <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
-          {`${player.firstName} ${player.lastName}`}
-        </Text>
-        <Text style={{ color: t.colors.textMuted, ...t.type.body }}>{playerRole(player)}</Text>
-      </View>
+    <View style={{ paddingHorizontal: t.space.xs, gap: t.space.xs }}>
+      {player.nationality ? <FlagChip code={player.nationality} /> : null}
+      <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
+        {`${player.firstName} ${player.lastName}`}
+      </Text>
+      <Text style={{ color: t.colors.textMuted, ...t.type.body }}>{playerRole(player)}</Text>
       {facts.length > 0 ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            rowGap: t.space.md,
-            backgroundColor: t.colors.surface,
-            borderRadius: t.radius.sheet,
-            padding: t.space.lg,
-          }}
-        >
-          {facts.map((fact) => (
-            // Age keeps a fixed quarter, so Born starts at one x for every player; the others share the
-            // rest, at least a third each, and a value too long for that takes a line of its own.
-            <View
-              key={fact.label}
-              accessible
-              accessibilityLabel={`${fact.label}: ${fact.value}`}
-              style={[
-                { paddingRight: t.space.md, gap: t.space.xs },
-                fact.label === 'Age' ? { width: '25%' } : { flexGrow: 1, minWidth: '33%' },
-              ]}
-            >
-              <Text style={{ color: t.colors.textMuted, ...t.type.label }}>{fact.label}</Text>
-              {/* The hero's chip already shows the flag. */}
-              <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{fact.value}</Text>
-            </View>
-          ))}
+        // One stop, a comma where the line has a dot.
+        <View accessible accessibilityLabel={facts.join(', ')}>
+          <DotLine text={facts.join(' · ')} style={{ color: t.colors.textMuted, ...t.type.meta }} />
         </View>
       ) : null}
     </View>
@@ -120,10 +94,13 @@ function HiddenNote({ player, unfavorited }: { player: PlayerResponse; unfavorit
   );
 }
 
-// The log entry is a day row without the player, so the day row's label words it the same way.
-function logLabel(entry: GameLogEntry, player: PlayerResponse): string {
+// The log entry is a day row without the player, so the day row's label words it the same way; over
+// the normal rows, which say the line themselves, it stops at the game.
+function logLabel(entry: GameLogEntry, player: PlayerResponse, brief = false): string {
+  const head = `${dayLabel(entry.game.gameDate)}, ${logResultLabel(logResult(entry))}`;
+  if (brief) return `${head}, open game`;
   const label = rowLabel({ ...entry, player }, entry.game.status, entry.game[entry.side].abbrev);
-  return `${dayLabel(entry.game.gameDate)}, ${logResultLabel(logResult(entry))}, ${label}, open game`;
+  return `${head}, ${label}, open game`;
 }
 
 // "W 4–3 SO vs PIT" under the day as a muted caption, the result first in the small tag Today's cards use.
@@ -163,7 +140,7 @@ function LastGame({
           caption={<ResultCaption {...logResult(entry)} />}
           line={!normal && entry.type === 'line' ? entry.line : null}
           note={rowNote({ ...entry, player }, entry.game.status)}
-          label={logLabel(entry, player)}
+          label={logLabel(entry, player, normal !== null)}
           onPress={() => router.push(`/game/${entry.game.id}`)}
           chevron
         />

@@ -140,6 +140,10 @@ export function boxNote(row: PlayerRow, status: GameStatus): string | undefined 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const DECISIONS = { W: 'win', L: 'loss', OTL: 'overtime loss' } as const;
 
+// "17 minutes 5 seconds": screen readers say "17:05" as a clock time.
+export const spokenToi = (seconds: number): string =>
+  `${count(Math.floor(seconds / 60), 'minute')} ${count(seconds % 60, 'second')}`;
+
 // Screen readers can't say "SOG" or "+2", so the label spells the card out.
 function lineParts(line: LineStats): (string | null)[] {
   switch (line.kind) {
@@ -151,7 +155,7 @@ function lineParts(line: LineStats): (string | null)[] {
         count(s.assists, 'assist'),
         pm > 0 ? `plus ${pm}` : pm < 0 ? `minus ${-pm}` : 'plus-minus 0',
         `${count(s.shots, 'shot')} on goal`,
-        `${count(Math.floor(s.toiSeconds / 60), 'minute')} ${count(s.toiSeconds % 60, 'second')}`,
+        spokenToi(s.toiSeconds),
       ];
     }
     case 'hockey_goalie': {

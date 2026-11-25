@@ -248,12 +248,12 @@ describe('factCells', () => {
       ],
     ],
     [
-      'an override nationality gets its own National team cell, untagged',
+      'an override nationality gets its own Plays for cell, untagged',
       { ...player, birthCountry: 'USA', nationalitySource: 'override' },
       [
         { label: 'Age', value: '32' },
         { label: 'Born', value: 'Riga, United States' },
-        { label: 'National team', value: 'Latvia' },
+        { label: 'Plays for', value: 'Latvia' },
       ],
     ],
     [
@@ -267,7 +267,7 @@ describe('factCells', () => {
     [
       'no birth data shows the national team, since nothing else says it',
       { ...player, birthDate: null, birthCity: null, birthCountry: null },
-      [{ label: 'National team', value: 'Latvia' }],
+      [{ label: 'Plays for', value: 'Latvia' }],
     ],
     [
       'only a birth country shows Born with its name alone',
@@ -528,12 +528,50 @@ describe('normalRows', () => {
 
   it('compares a basketball line with his per-game season averages, in tile order', () => {
     const card = normalRows(flagg, [flaggSeason]);
-    expect(card?.rows.map((r) => [r.stat, r.value, r.average])).toEqual([
-      ['PTS', '32', '21.0'],
-      ['REB', '4', '6.7'],
-      ['AST', '9', '4.5'],
-      ['MIN', '42', '33.5'],
+    expect(card?.rows.map((r) => [r.stat, r.value, r.delta])).toEqual([
+      ['PTS', '32', '+11.0'],
+      ['REB', '4', '\u22122.7'],
+      ['AST', '9', '+4.5'],
+      ['MIN', '42', '+8.5'],
     ]);
+  });
+
+  it('shows no sign when the game matches his shown average', () => {
+    const even = line({ kind: 'basketball_player', stats: { ...flaggStats, points: 21 } });
+    expect(pick(normalRows(even, [flaggSeason])?.rows, 'PTS')?.delta).toBe('0.0');
+  });
+
+  // Past 2 × his average the bar can't grow, so the row says how far past it went.
+  it('gives the multiple of his average once a game is past twice it', () => {
+    const row = pick(normalRows(rust, [rustSeason])?.rows, 'G');
+    expect(row?.multiple).toBe('2.5\u00D7');
+    expect(row?.label).toBe('Goals 1, season average 0.40, above average, 2.5 times his average');
+  });
+
+  it.each<[string, string]>([
+    ['A', 'exactly twice his average'],
+    ['SOG', 'under twice his average'],
+  ])('gives no multiple for %s, %s', (stat) => {
+    expect(pick(normalRows(rust, [rustSeason])?.rows, stat)?.multiple).toBeNull();
+  });
+
+  it('rounds the multiple before calling it past twice, so 2.0× is never shown', () => {
+    // 43 ÷ 21.0 is 2.05, shown as 2.0.
+    const near = line({ kind: 'basketball_player', stats: { ...flaggStats, points: 43 } });
+    const row = pick(normalRows(near, [flaggSeason])?.rows, 'PTS');
+    expect(row?.share).toBe(1);
+    expect(row?.multiple).toBeNull();
+  });
+
+  it('gives a multiple for goals against too, and never for a save percentage', () => {
+    const card = normalRows(keeper({ goalsAgainst: 6, saves: 26, savePct: 0.8125 }), [goalie]);
+    expect(pick(card?.rows, 'GA')?.multiple).toBe('2.4\u00D7');
+    expect(pick(card?.rows, 'SV%')?.multiple).toBeNull();
+  });
+
+  it('gives no multiple over a zero average', () => {
+    const noGoals: SeasonStatsEntry = { ...rustSeason, stats: { ...rustSeason.stats, goals: 0 } };
+    expect(pick(normalRows(rust, [noGoals])?.rows, 'G')?.multiple).toBeNull();
   });
 
   // The bar is value ÷ (2 × average), so his average sits at the middle of every track.
@@ -555,21 +593,22 @@ describe('normalRows', () => {
 
   it('compares a skater on goals, assists, shots and time on ice', () => {
     const card = normalRows(rust, [rustSeason]);
-    expect(card?.rows.map((r) => [r.stat, r.value, r.average, r.better])).toEqual([
-      ['G', '1', '0.40', true],
-      ['A', '1', '0.50', true],
-      ['SOG', '3', '2.5', true],
-      ['TOI', '17:05', '19:57', false],
+    expect(card?.rows.map((r) => [r.stat, r.value, r.delta, r.better])).toEqual([
+      ['G', '1', '+0.60', true],
+      ['A', '1', '+0.50', true],
+      ['SOG', '3', '+0.5', true],
+      ['TOI', '17:05', '\u22122:52', false],
     ]);
     expect(pick(card?.rows, 'TOI')?.share).toBeCloseTo(1025 / 2394, 3);
   });
 
-  it('compares a goalie with his GAA, saves a game and season save percentage', () => {
+  // In the order of his Today tiles and box score: saves, save percentage, then goals against.
+  it('compares a goalie with saves a game, season save percentage and his GAA', () => {
     const card = normalRows(merzlikins, [goalie]);
-    expect(card?.rows.map((r) => [r.stat, r.value, r.average, r.better])).toEqual([
-      ['SV', '30', '26.0', true],
-      ['GA', '2', '2.46', true],
-      ['SV%', '.938', '.915', true],
+    expect(card?.rows.map((r) => [r.stat, r.value, r.delta, r.better])).toEqual([
+      ['SV', '30', '+4.0', true],
+      ['SV%', '.938', '+.023', true],
+      ['GA', '2', '\u22120.46', true],
     ]);
   });
 
@@ -600,7 +639,9 @@ describe('normalRows', () => {
       basis: 'per_game',
       stats: { ...flaggSeason.stats, points: 21.04, rebounds: 6.7, assists: 4.5, minutes: 33.5 },
     };
-    expect(pick(normalRows(flagg, [perGame])?.rows, 'PTS')?.average).toBe('21.0');
+    expect(pick(normalRows(flagg, [perGame])?.rows, 'PTS')?.label).toBe(
+      'Points 32, season average 21.0, above average',
+    );
   });
 
   // Compared with the average as shown, so "21" against "21.0" is never "below".
@@ -633,13 +674,13 @@ describe('normalRows', () => {
       'Minutes 42, season average 33.5, above average',
     ]);
     expect(pick(normalRows(rust, [rustSeason])?.rows, 'TOI')?.label).toBe(
-      'Time on ice 17:05, season average 19:57, below average',
+      'Time on ice 17 minutes 5 seconds, season average 19 minutes 57 seconds, below average',
     );
   });
 
   it.each<[string, SeasonStatsEntry['seasonType'], string]>([
-    ['the regular season by its years', 'REG', '2025–26 avg'],
-    ['the playoffs by name', 'POST', 'Playoffs avg'],
+    ['the regular season by its years', 'REG', 'vs 2025–26 avg'],
+    ['the playoffs by name', 'POST', 'vs Playoffs avg'],
   ])('heads the averages with %s', (_, seasonType, heading) => {
     const entry: GameLogEntry = { ...flagg, game: { ...game, seasonType } };
     expect(normalRows(entry, [{ ...flaggSeason, seasonType }])?.heading).toBe(heading);
@@ -652,7 +693,7 @@ describe('normalRows', () => {
       stats: { ...flaggSeason.stats, gamesPlayed: 10, points: 300 },
     };
     const entry: GameLogEntry = { ...flagg, game: { ...game, seasonType: 'POST' } };
-    expect(pick(normalRows(entry, [flaggSeason, playoffs])?.rows, 'PTS')?.average).toBe('30.0');
+    expect(pick(normalRows(entry, [flaggSeason, playoffs])?.rows, 'PTS')?.delta).toBe('+2.0');
   });
 
   it.each<[string, GameLogEntry, SeasonStatsEntry[]]>([
@@ -678,11 +719,11 @@ describe('normalNote', () => {
         kind: 'hockey_skater',
         stats: { goals: 1, assists: 1, points: 2, plusMinus: -2, shots: 3, toiSeconds: 1025 },
       },
-      '+/− −2',
+      '−2 +/−',
       'Plus/minus −2',
     ],
     [
-      'a goalie’s decision and time on ice',
+      'a goalie’s shots against and time on ice, the result tag already giving the decision',
       {
         kind: 'hockey_goalie',
         stats: {
@@ -694,11 +735,11 @@ describe('normalNote', () => {
           decision: 'W',
         },
       },
-      'DEC W · TOI 65:00',
-      'Decision win, time on ice 65:00',
+      'SA 32 · TOI 65:00',
+      'Shots against 32, time on ice 65 minutes 0 seconds',
     ],
     [
-      'a goalie without a decision',
+      'a goalie without a decision the same way',
       {
         kind: 'hockey_goalie',
         stats: {
@@ -710,8 +751,8 @@ describe('normalNote', () => {
           decision: null,
         },
       },
-      'TOI 10:00',
-      'Time on ice 10:00',
+      'SA 3 · TOI 10:00',
+      'Shots against 3, time on ice 10 minutes 0 seconds',
     ],
     [
       'a basketball player’s shooting',

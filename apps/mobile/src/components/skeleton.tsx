@@ -3,7 +3,7 @@ import { Animated, Platform, Text, View } from 'react-native';
 import { useReducedMotion, useTheme } from '../theme';
 
 // Today and the game page load as two game-box shapes, a plate over three rows; the player page as its
-// own: the hero's chip, name and role on the page, the facts box, then a box of rows.
+// own: the hero's chip, name, role and facts line on the page, then a box of rows.
 export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' }) {
   const t = useTheme();
   const reduced = useReducedMotion();
@@ -62,14 +62,7 @@ export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' }) {
             {line('20%')}
             {line('60%', t.space.xl)}
             {line('45%')}
-          </View>
-          <View style={[box, { flexDirection: 'row', padding: t.space.lg, gap: t.space.lg }]}>
-            {[0, 1, 2].map((i) => (
-              <View key={i} style={{ flex: 1, gap: t.space.sm }}>
-                {line('50%')}
-                {line('80%')}
-              </View>
-            ))}
+            {line('55%')}
           </View>
           <View style={box}>{rows}</View>
         </>

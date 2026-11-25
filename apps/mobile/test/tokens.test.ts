@@ -140,13 +140,16 @@ describe('result tag', () => {
 });
 
 // The Last game's rows against his season: an ink bar at or above his average and a muted one under
-// it, both on the neutral track, and the ink tick at his average on the card.
+// it, both on the neutral track, the ink tick at his average on the card, and the card-coloured gaps.
 const normalCases = schemes.flatMap(
   ([scheme, c]) =>
     [
       [scheme, 'a bar at or above average on its track', c.text, c.fill],
       [scheme, 'a bar under average on its track', c.textMuted, c.fill],
       [scheme, 'the tick at his average on the card', c.text, c.surface],
+      // Where a bar crosses his average, and at an off-scale bar's broken end, a card-coloured gap.
+      [scheme, 'the card-coloured gap in an ink bar', c.surface, c.text],
+      [scheme, 'the card-coloured gap in a muted bar', c.surface, c.textMuted],
     ] as const,
 );
 

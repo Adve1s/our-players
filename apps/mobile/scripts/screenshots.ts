@@ -606,7 +606,7 @@ const SHOTS: Shot[] = [
     name: 'player-override',
     take: async (page) => {
       await player(page, EMBIID);
-      await shown(page, 'National team', true).first().waitFor();
+      await shown(page, 'Plays for United States', true).first().waitFor();
       await seen(page, 'No season stats yet.', 'No games yet.');
     },
   },

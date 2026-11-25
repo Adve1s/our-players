@@ -8,7 +8,7 @@ import {
   toi,
 } from '@our-players/shared';
 import { layout, space } from '../tokens';
-import { monthDay, PLUS_MINUS, plusMinus, statusLabel } from './format';
+import { monthDay, PLUS_MINUS, plusMinus, spokenToi, statusLabel } from './format';
 import { positionName } from './players';
 import { shootingLine } from './stat-table';
 
@@ -90,7 +90,7 @@ export function playerRole(p: PlayerResponse): string {
 
 export type Fact = Cell;
 
-// Born names the country; National team (the sporting nationality) shows only when Born doesn't already
+// Born names the country; Plays for (the sporting nationality) shows only when Born doesn't already
 // say it (an override, or no birth country), and the hero's flag chip carries the code.
 export function factCells(p: PlayerResponse, today: string): Fact[] {
   const born = [p.birthCity, p.birthCountry && countryName(p.birthCountry)]
@@ -104,7 +104,7 @@ export function factCells(p: PlayerResponse, today: string): Fact[] {
   const cells: (Fact | null)[] = [
     p.birthDate === null ? null : { label: 'Age', value: String(age(p.birthDate, today)) },
     born === '' ? null : { label: 'Born', value: born },
-    nationality === null ? null : { label: 'National team', value: countryName(nationality) },
+    nationality === null ? null : { label: 'Plays for', value: countryName(nationality) },
   ];
   return cells.filter((c) => c !== null);
 }
@@ -177,32 +177,54 @@ export const logResultLabel = ({ mark, text }: LogResult): string =>
   `${mark ? `${RESULT_WORDS[mark]}, ` : ''}${text.replace('@', 'at')}`;
 
 // One stat of the last game against his season: the bar is value ÷ (2 × average), capped, so his
-// average sits at the middle of every track. `better` is at or above it (at or under it for GA).
+// average sits at the middle of every track; past 2× the multiple says how far ("2.5×"). `delta` is
+// the signed difference from his average ("+11.0", "−2:52"). `better` is at or above it (at or under
+// it for GA).
 export type NormalRow = {
   stat: string;
   value: string;
-  average: string;
+  delta: string;
+  multiple: string | null;
   share: number;
   better: boolean;
   label: string;
 };
 
-// The average as shown and the number it's compared with, so "21" against "21.0" is never "below".
-type Shown = { text: string; n: number };
+// The average as shown, the number it's compared with (so "21" against "21.0" is never "below"), how a
+// difference from it is written, and how it's spoken.
+type Shown = { text: string; n: number; format: (n: number) => string; spoken?: string };
 const decimals =
   (digits: number) =>
   (avg: number): Shown => ({
     text: avg.toFixed(digits),
     n: Number(avg.toFixed(digits)),
+    format: (n) => n.toFixed(digits),
   });
-const minutes = (avg: number): Shown => ({ text: toi(Math.round(avg)), n: Math.round(avg) });
-const percent = (avg: number): Shown => ({ text: savePct(avg), n: Number(avg.toFixed(3)) });
+const minutes = (avg: number): Shown => ({
+  text: toi(Math.round(avg)),
+  n: Math.round(avg),
+  format: (n) => toi(Math.round(n)),
+  spoken: spokenToi(Math.round(avg)),
+});
+const percent = (avg: number): Shown => ({
+  text: savePct(avg),
+  n: Number(avg.toFixed(3)),
+  format: savePct,
+});
+
+// "+11.0" or "−2.7" with a true minus, as +/− is written; a difference that rounds to nothing has no sign.
+function signedDelta(d: number, format: Shown['format']): string {
+  const text = format(Math.abs(d));
+  if (text === format(0)) return text;
+  return `${d > 0 ? '+' : '\u2212'}${text}`;
+}
 
 type Stat = {
   stat: string;
   name: string;
   value: number;
   text: string;
+  spoken?: string;
   average: Shown;
   lowerIsBetter?: boolean;
   share?: (value: number, average: number) => number;
@@ -220,19 +242,24 @@ function normalRow({
   name,
   value,
   text,
+  spoken = text,
   average,
   lowerIsBetter,
   share = ratio,
 }: Stat): NormalRow {
   const a = average.n;
   const side = value === a ? 'at' : value > a ? 'above' : 'below';
+  // Rounded first, so a bar never reads "2.0×" past a full track that 2× fills exactly.
+  const times = share === ratio && a > 0 ? (value / a).toFixed(1) : null;
+  const multiple = times !== null && Number(times) > 2 ? times : null;
   return {
     stat,
     value: text,
-    average: average.text,
+    delta: signedDelta(value - a, average.format),
+    multiple: multiple === null ? null : `${multiple}\u00D7`,
     share: share(value, a),
     better: lowerIsBetter ? value <= a : value >= a,
-    label: `${name} ${text}, season average ${average.text}, ${side} average`,
+    label: `${name} ${spoken}, season average ${average.spoken ?? average.text}, ${side} average${multiple === null ? '' : `, ${multiple} times his average`}`,
   };
 }
 
@@ -258,6 +285,7 @@ function normalStats(line: LineStats, season: SeasonStatsEntry): Stat[] | null {
         name: 'Time on ice',
         value: g.toiSeconds,
         text: toi(g.toiSeconds),
+        spoken: spokenToi(g.toiSeconds),
         average: minutes(s.toiPerGameSeconds),
       },
     ];
@@ -265,25 +293,28 @@ function normalStats(line: LineStats, season: SeasonStatsEntry): Stat[] | null {
   if (line.kind === 'hockey_goalie' && season.kind === 'hockey_goalie') {
     const g = line.stats;
     const s = season.stats;
-    const stats: Stat[] = [
+    // SV, SV%, GA: the order of his Today tiles and the box score.
+    return [
       count('SV', 'Saves', g.saves, decimals(1)(s.saves / s.gamesPlayed)),
+      ...(g.savePct !== null && s.savePct !== undefined
+        ? [
+            {
+              stat: 'SV%',
+              name: 'Save percentage',
+              // As shown, so ".938" against ".915" is "+.023".
+              value: Number(g.savePct.toFixed(3)),
+              text: savePct(g.savePct),
+              average: percent(s.savePct),
+              share: savePctShare,
+            },
+          ]
+        : []),
       // GAA is per 60 minutes, the average fans know; the Season card shows the same number.
       {
         ...count('GA', 'Goals against', g.goalsAgainst, decimals(2)(s.goalsAgainstAverage)),
         lowerIsBetter: true,
       },
     ];
-    if (g.savePct !== null && s.savePct !== undefined) {
-      stats.push({
-        stat: 'SV%',
-        name: 'Save percentage',
-        value: g.savePct,
-        text: savePct(g.savePct),
-        average: percent(s.savePct),
-        share: savePctShare,
-      });
-    }
-    return stats;
   }
   if (line.kind === 'basketball_player' && season.kind === 'basketball_player') {
     const g = line.stats;
@@ -300,7 +331,7 @@ function normalStats(line: LineStats, season: SeasonStatsEntry): Stat[] | null {
   return null;
 }
 
-// The last game's numbers against his season of the same type ("2025–26 avg"); null (the plain tiles)
+// The last game's numbers against his season of the same type ("vs 2025–26 avg"); null (the plain tiles)
 // for a DNP, no such season entry, one of another kind, or a season without games.
 export function normalRows(
   entry: GameLogEntry,
@@ -315,29 +346,25 @@ export function normalRows(
   if (!stats) return null;
   const heading =
     season.seasonType === 'REG'
-      ? `${season.season.replace('-', '–')} avg`
-      : `${SEASON_TYPES[season.seasonType]} avg`;
+      ? `vs ${season.season.replace('-', '–')} avg`
+      : `vs ${SEASON_TYPES[season.seasonType]} avg`;
   return { heading, rows: stats.map(normalRow) };
 }
 
-const DECISION_WORDS = { W: 'win', L: 'loss', OTL: 'overtime loss' } as const;
-
-// What the rows leave out, in one muted line under them, with its spoken form.
+// What the rows leave out, in one muted line under them, with its spoken form. The value leads "+1 +/−",
+// as in "2 G", so the two signs never touch; a goalie's decision is the result tag's W or L already.
 export function normalNote(line: LineStats): { text: string; label: string } | null {
   switch (line.kind) {
     case 'hockey_skater': {
       const pm = plusMinus(line.stats.plusMinus);
-      return { text: `${PLUS_MINUS} ${pm}`, label: `Plus/minus ${pm}` };
+      return { text: `${pm} ${PLUS_MINUS}`, label: `Plus/minus ${pm}` };
     }
     case 'hockey_goalie': {
-      const { decision, toiSeconds } = line.stats;
-      const time = toi(toiSeconds);
-      return decision === null
-        ? { text: `TOI ${time}`, label: `Time on ice ${time}` }
-        : {
-            text: `DEC ${decision} · TOI ${time}`,
-            label: `Decision ${DECISION_WORDS[decision]}, time on ice ${time}`,
-          };
+      const { shotsAgainst, toiSeconds } = line.stats;
+      return {
+        text: `SA ${shotsAgainst} · TOI ${toi(toiSeconds)}`,
+        label: `Shots against ${shotsAgainst}, time on ice ${spokenToi(toiSeconds)}`,
+      };
     }
     case 'basketball_player': {
       const text = shootingLine(line);
