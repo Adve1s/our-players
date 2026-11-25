@@ -1,8 +1,8 @@
 import type { DayGameResponse } from '@our-players/shared';
 import { Text, View } from 'react-native';
-import { useTheme } from '../theme';
+import { type Theme, useTheme } from '../theme';
 
-type TeamScore = DayGameResponse['away'];
+type Team = DayGameResponse['away'];
 
 // A team's color beside its abbreviation, as tall as the text it stands with.
 export function TeamStripe({
@@ -26,32 +26,33 @@ export function TeamStripe({
   );
 }
 
-// One side of an Other games tile: "▌ORL ... 112" at body size, quieter than your players' lines: the
-// winner strong, the loser muted, a tie or a game without scores both strong. The tile's button carries
-// the label, so this is only what the eye reads.
-export function TeamLine({
-  league,
-  team,
-  other,
-}: {
-  league: DayGameResponse['league'];
-  team: TeamScore;
-  other: TeamScore;
-}) {
-  const t = useTheme();
+// One side of an Other games tile at body size, quieter than your players' lines: the winner strong, the
+// loser muted, a tie or a game without scores both strong. The tile's button carries the label, so the
+// abbreviation (TeamLine) and score (TeamScore) are only what the eye reads.
+function sideStyle(t: Theme, team: Team, other: Team) {
   const loser = team.score !== null && other.score !== null && team.score < other.score;
-  const style = {
+  return {
     color: loser ? t.colors.textMuted : t.colors.text,
     fontVariant: ['tabular-nums' as const],
     ...(loser ? t.type.body : t.type.bodyStrong),
   };
+}
+
+type Side = { league: DayGameResponse['league']; team: Team; other: Team };
+
+export function TeamLine({ league, team, other }: Side) {
+  const t = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
       <TeamStripe league={league} abbrev={team.abbrev} />
-      <Text numberOfLines={1} style={{ flex: 1, ...style }}>
+      <Text numberOfLines={1} style={{ flex: 1, ...sideStyle(t, team, other) }}>
         {team.abbrev}
       </Text>
-      {team.score === null ? null : <Text style={style}>{team.score}</Text>}
     </View>
   );
+}
+
+export function TeamScore({ team, other }: Omit<Side, 'league'>) {
+  const t = useTheme();
+  return <Text style={sideStyle(t, team, other)}>{team.score}</Text>;
 }

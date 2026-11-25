@@ -5,6 +5,7 @@ import { mkdirSync, rmSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
+import { type DayGameResponse, dayResponseSchema } from '@our-players/shared';
 import { type Browser, chromium, type Page } from 'playwright';
 import { DEFAULT_PREFS, type StoredPrefs } from '../src/state/prefs';
 import { layout } from '../src/tokens';
@@ -178,6 +179,50 @@ async function lists(page: Page): Promise<void> {
   await shown(page, 'Favorites', true).evaluate((el) => el.scrollIntoView({ block: 'start' }));
 }
 
+// The seed has no day with several games still to play, so scheduled-night swaps the games of a real
+// Mar 25 response for these; the shared schema parses the result, so the mock can't drift from the contract.
+// Riga is UTC+2 that week: 17:00Z is "19:00" the same day, the rest start after midnight ("Thu 01:00").
+const SCHEDULED_DATE = '2026-03-25';
+const scheduled = (
+  id: string,
+  away: string,
+  home: string,
+  startTimeUtc: string,
+  patch: Partial<DayGameResponse> = {},
+): DayGameResponse => ({
+  id,
+  league: id.startsWith('nhl') ? 'NHL' : 'NBA',
+  seasonType: 'REG',
+  gameDate: SCHEDULED_DATE,
+  startTimeUtc,
+  status: 'SCHEDULED',
+  endedIn: null,
+  away: { abbrev: away, score: null },
+  home: { abbrev: home, score: null },
+  rows: [],
+  ...patch,
+});
+const SCHEDULED_GAMES: DayGameResponse[] = [
+  scheduled('nba-9900001', 'GS', 'SAC', '2026-03-26T02:00:00Z', {
+    rows: [
+      {
+        type: 'upcoming',
+        side: 'away',
+        player: { id: PORZINGIS, firstName: 'Kristaps', lastName: 'Porzingis', nationality: 'LVA' },
+      },
+    ],
+  }),
+  scheduled('nba-9900002', 'ORL', 'ATL', '2026-03-25T23:00:00Z'),
+  scheduled('nba-9900003', 'MIL', 'NY', '2026-03-25T23:30:00Z'),
+  scheduled('nba-9900004', 'DEN', 'UTAH', '2026-03-26T01:00:00Z'),
+  scheduled('nba-9900005', 'MIA', 'CHI', '2026-03-26T00:00:00Z', { status: 'POSTPONED' }),
+  scheduled('nhl-9900001', 'NJD', 'NYR', '2026-03-25T17:00:00Z'),
+  scheduled('nhl-9900002', 'BOS', 'BUF', '2026-03-25T23:00:00Z'),
+  scheduled('nhl-9900003', 'CBJ', 'PIT', '2026-03-25T23:00:00Z'),
+  scheduled('nhl-9900004', 'EDM', 'VGK', '2026-03-26T02:00:00Z'),
+  scheduled('nhl-9900005', 'SEA', 'LAK', '2026-03-26T02:30:00Z'),
+];
+
 const SHOTS: Shot[] = [
   {
     name: 'today',
@@ -234,6 +279,23 @@ const SHOTS: Shot[] = [
       await day(page, '2026-10-16');
       // No "Not started" under the name: the plate's start time says it.
       await seen(page, 'Rust', 'Sat 04:00', 'Start times are in your time zone.');
+    },
+  },
+  {
+    // A night of games still to play: start times in the scores' place, Postponed in its own.
+    name: 'scheduled-night',
+    take: async (page) => {
+      await page.context().route(
+        (url) => url.pathname === `/v1/days/${SCHEDULED_DATE}`,
+        async (route) => {
+          const response = await route.fetch();
+          const real = dayResponseSchema.parse(await response.json());
+          const json = dayResponseSchema.parse({ ...real, games: SCHEDULED_GAMES });
+          await route.fulfill({ response, json });
+        },
+      );
+      await day(page, SCHEDULED_DATE);
+      await seen(page, 'Porzingis', 'Other games (9)', '19:00', 'Postponed');
     },
   },
   {

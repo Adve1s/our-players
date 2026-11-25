@@ -6,7 +6,7 @@ import { Animated, Platform, Pressable, Text, useWindowDimensions, View } from '
 import { leagueGroups, scoreText, statusLabel } from '../lib/format';
 import { type GridTile, scoreGrid } from '../lib/score-grid';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
-import { TeamLine } from './matchup';
+import { TeamLine, TeamScore } from './matchup';
 
 const web = Platform.OS === 'web';
 // Equal columns whatever they hold: a zero basis, so only a cell's padding (the same in each) counts
@@ -51,29 +51,40 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
     (t.layout.abbrevSlot + t.layout.scoreSlot) * scale +
     t.space.lg;
   const columns = inner / 2 >= need ? 2 : 1;
-  // Away over home, the status under them; a wide tile (a lone game) keeps the teams in the left
-  // column's width, so its scores line up with the tiles above, and puts the status at the right.
-  const tile = ({ game: g, status }: GridTile<DayGameResponse>, wide: boolean) => {
-    const teams = (
-      <View style={{ gap: t.space.xs / 2 }}>
-        <TeamLine league={g.league} team={g.away} other={g.home} />
-        <TeamLine league={g.league} team={g.home} other={g.away} />
-      </View>
+  // What a tile leaves beside the widest abbreviation (its slot holds the gap after it too), for its
+  // status and scores.
+  const lead = t.layout.stripe + 2 * t.space.xs;
+  const room = inner / columns - 2 * t.space.sm - lead - t.layout.abbrevSlot * scale;
+  // Away over home; the status sits between the names and the scores ("OT", "Live"), or in the scores'
+  // place for a game without them (a start time, "Postponed"), so every tile is two lines tall. A start
+  // time wraps at its weekday, and its clock always fits beside the names; any other status too wide for
+  // the tile goes on a third line under the names.
+  // shortcut: a 12-hour clock ("12:30 AM", ~58 dp) can crowd a two-column tile near the one-column
+  // threshold, upgrade to a measured fit if a 12-hour phone shows it.
+  const tile = ({ game: g, status }: GridTile<DayGameResponse>) => {
+    const scored = g.away.score !== null && g.home.score !== null;
+    const inline =
+      status === null ||
+      g.status === 'SCHEDULED' ||
+      room >=
+        (scored
+          ? (t.layout.markSlot + t.layout.scoreSlot) * scale + t.space.xs
+          : t.layout.statusSlot * scale);
+    const statusText = (
+      <Text
+        style={{
+          color: t.colors.textMuted,
+          fontVariant: ['tabular-nums'],
+          ...t.type.meta,
+          ...(inline
+            ? { textAlign: 'right' as const, maxWidth: room }
+            : // Under the abbreviations, past the stripe.
+              { marginLeft: lead }),
+        }}
+      >
+        {status}
+      </Text>
     );
-    const line =
-      status === null ? null : (
-        <Text
-          style={{
-            // Under the abbreviations, past the stripe.
-            marginLeft: wide ? 0 : t.layout.stripe + 2 * t.space.xs,
-            textAlign: wide ? 'right' : 'left',
-            color: t.colors.textMuted,
-            ...t.type.meta,
-          }}
-        >
-          {status}
-        </Text>
-      );
     return (
       <Pressable
         accessibilityRole="button"
@@ -82,29 +93,26 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
         style={(state) => ({
           ...half,
           minHeight: t.layout.target,
-          paddingVertical: t.space.sm,
+          padding: t.space.sm,
+          gap: t.space.xs / 2,
           borderRadius: t.radius.control,
           backgroundColor: pressTint(t, state),
-          ...(wide
-            ? {
-                flexDirection: 'row' as const,
-                alignItems: 'center' as const,
-                gap: t.layout.hairline,
-              }
-            : { paddingHorizontal: t.space.sm, gap: t.space.xs / 2 }),
         })}
       >
-        {wide ? (
-          <>
-            <View style={{ ...half, paddingHorizontal: t.space.sm }}>{teams}</View>
-            <View style={{ ...half, paddingHorizontal: t.space.sm }}>{line}</View>
-          </>
-        ) : (
-          <>
-            {teams}
-            {line}
-          </>
-        )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
+          <View style={{ flex: 1, gap: t.space.xs / 2 }}>
+            <TeamLine league={g.league} team={g.away} other={g.home} />
+            <TeamLine league={g.league} team={g.home} other={g.away} />
+          </View>
+          {status !== null && inline ? statusText : null}
+          {scored ? (
+            <View style={{ alignItems: 'flex-end', gap: t.space.xs / 2 }}>
+              <TeamScore team={g.away} other={g.home} />
+              <TeamScore team={g.home} other={g.away} />
+            </View>
+          ) : null}
+        </View>
+        {status !== null && !inline ? statusText : null}
       </Pressable>
     );
   };
@@ -210,7 +218,7 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
                           />
                         )}
                         {cell ? (
-                          tile(cell, group.wide)
+                          tile(cell)
                         ) : (
                           // A tile's padding, so the flex share left over matches its neighbour's.
                           <View style={{ ...half, paddingHorizontal: t.space.sm }} />

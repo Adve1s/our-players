@@ -143,6 +143,10 @@ export const layout = {
   // row only while a tile holds both.
   abbrevSlot: 46,
   scoreSlot: 30,
+  // At font scale 1: the widest status beside a tile's scores ("Final"), and the widest word in a
+  // tile without scores ("Postponed"); a tile too narrow for its status puts it on a third line.
+  markSlot: 30,
+  statusSlot: 66,
   // Plate scores stop growing here, so two 3-digit scores and the status fit a 360 dp phone at font scale 2.
   scoreMaxScale: 1.3,
   // expo-router's private tab item geometry; test/tokens.test.ts fails when an upgrade changes it.

@@ -37,21 +37,18 @@ describe('scoreGrid layout', () => {
       [games[0]?.id, games[1]?.id],
       [games[2]?.id, null],
     ]);
-    expect(group?.wide).toBe(false);
   });
 
-  it('gives a one-game group one wide tile', () => {
+  it('gives a lone game an ordinary tile beside an empty cell, so its score lines up with the others', () => {
     const only = game({ league: 'NHL', away: { abbrev: 'BOS', score: 3 } });
     const groups = scoreGrid(leagueGroups([game(), game(), only]), 2);
-    expect(groups.map((g) => g.wide)).toEqual([false, true]);
-    expect(ids(groups[1]?.rows ?? [])).toEqual([[only.id]]);
+    expect(ids(groups[1]?.rows ?? [])).toEqual([[only.id, null]]);
   });
 
-  it('stacks every tile in one column, none wide, when two do not fit', () => {
+  it('stacks every tile in one column when two do not fit', () => {
     const games = [game(), game(), game()];
     const [group] = scoreGrid(leagueGroups(games), 1);
     expect(ids(group?.rows ?? [])).toEqual(games.map((g) => [g.id]));
-    expect(group?.wide).toBe(false);
   });
 });
 
@@ -59,8 +56,13 @@ describe('scoreGrid status', () => {
   it('says Final once in the league caption when every game ended plainly', () => {
     const groups = scoreGrid(leagueGroups([game(), game(), game({ league: 'NHL' })]), 2);
     expect(groups.map((g) => g.caption)).toEqual(['NBA · Final', 'NHL · Final']);
-    // Two NBA tiles, then the lone NHL game's wide tile.
-    expect(groups.flatMap((g) => g.rows.flat().map((t) => t?.status))).toEqual([null, null, null]);
+    // Two NBA tiles, then the lone NHL game and its empty cell.
+    expect(groups.flatMap((g) => g.rows.flat().map((t) => t?.status))).toEqual([
+      null,
+      null,
+      null,
+      undefined,
+    ]);
   });
 
   it('captions a one-league night of finals just "Final"', () => {
@@ -68,20 +70,27 @@ describe('scoreGrid status', () => {
     expect(group?.caption).toBe('Final');
   });
 
-  it.each([
-    ['OT', 'Final/OT'],
-    ['SO', 'Final/SO'],
-  ] as const)('keeps %s on its own tile under a Final caption', (endedIn, status) => {
-    const extra = game({ endedIn });
-    const [group] = scoreGrid(leagueGroups([game(), extra]), 2);
-    expect(group?.caption).toBe('Final');
-    expect(group?.rows[0]?.map((t) => t?.status)).toEqual([null, status]);
+  it.each(['OT', 'SO'] as const)(
+    'marks a game that ended in %s with just that, under a Final caption',
+    (endedIn) => {
+      const extra = game({ endedIn });
+      const [group] = scoreGrid(leagueGroups([game(), extra]), 2);
+      expect(group?.caption).toBe('Final');
+      expect(group?.rows[0]?.map((t) => t?.status)).toEqual([null, endedIn]);
+    },
+  );
+
+  it('says Final in the caption when every game in the group went past regulation', () => {
+    const groups = scoreGrid(leagueGroups([game(), game({ league: 'NHL', endedIn: 'OT' })]), 2);
+    expect(groups.map((g) => g.caption)).toEqual(['NBA · Final', 'NHL · Final']);
+    expect(groups[1]?.rows[0]?.[0]?.status).toBe('OT');
   });
 
-  it('leaves Final out of the caption when no game in the group ended plainly', () => {
-    const groups = scoreGrid(leagueGroups([game(), game({ league: 'NHL', endedIn: 'OT' })]), 2);
-    expect(groups.map((g) => g.caption)).toEqual(['NBA · Final', 'NHL']);
-    expect(groups[1]?.rows[0]?.[0]?.status).toBe('Final/OT');
+  it('marks an OT final in a group that is not all finals with just OT', () => {
+    const live = game({ status: 'LIVE', endedIn: null });
+    const [group] = scoreGrid(leagueGroups([game({ endedIn: 'OT' }), live]), 2);
+    expect(group?.caption).toBeNull();
+    expect(group?.rows[0]?.map((t) => t?.status)).toEqual(['OT', 'Live']);
   });
 
   it('gives every tile its own status when the group is not all finals', () => {
