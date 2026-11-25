@@ -782,3 +782,38 @@ Both judges named the grid's rough edges: an OT/SO status on a third line making
 **Implementer (opus):** commit `08796ca` "style(s18): round 24 — no-break spaces inside the start time". 81 files / 2071 tests green, token grep empty, no server/shared diff; shots pass. `clockTime` (only caller `startTime`) turns the locale's plain spaces into U+00A0 (en-US, ko, hi, es-US, fil have one; U+202F already doesn't break); the space after the weekday stays breakable. Not checked live at 320 in en-US.
 
 **Elements changed:** `text.time-nbsp`. **Tests:** new, red first: "startTime > only the space after the weekday can break" (en-US). None changed. **Selectors:** none (the seed uses 24-hour Riga times). Outcome: kept.
+
+### Round 25 — critique, full set (light + dark critics)
+
+**Light critic** (fresh). Looked at all 50 `light-*.png`. Flows in light: Mar 23 TOR–UTAH tile → game → back; Porzingis star/hide (notice, pill, disabled star)/unhide; Last game → GS–DAL to the end of DAL's Did not play; Mar 28 cold load and 12-game grid; keyboard (Tab to the "Sat, Mar 28" radio, ArrowRight → Mar 29 with focus kept); dark + reduced motion (0 animations); Search "ber" (clears on tab switch, intended per the code comment); Settings 412/320; Jan 17, BOS–NJD, Rust at 320; one Mobbin query (nothing better). Overflow: only accepted items. Browser reset; the `prefs` key its taps created removed. No stray files. Rounds 23–24's tile changes look right in every light shot that has them.
+
+**No major or medium findings** ("every light screen and state reads as finished and consistent").
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| L1 | polish (harness) | light-settings-undo | The pointer stays on the row after "Remove", so its hover tint looks like a designed "removed" panel. → `page.mouse.move(0, 0)` after the Undo wait (as round 15 did for flow-log-to-game). |
+| L2 | polish | Tab titles: Today vs Search/Settings | Today's fixed eyebrow line puts its title ~20 dp lower than "Search"/"Settings", so the title jumps on tab switch. → An eyebrow-height strut on Search and Settings, or accept it; cheap to skip. |
+
+**Light Keep:** round 22's grid with round 23's fixes; round 11's "your side's night"; your players first; the day header system; the discipline.
+
+**Dark critic** (fresh, after the light one). Looked at all 50 `dark-*.png`. Flows in dark: TOR–UTAH tile hover → game (title right; "No box score yet." from the seed); CBJ@PIT through Goalies and Did not play to PIT; Merzlikins star/hide/unhide; Search "ber"; Settings 412/320; Mar 28, BOS–NJD, Rust at 320; Mar 16 reduced motion (0 animations) → Mar 17 "No games"; one Mobbin query ([DAZN](https://mobbin.com/screens/b312587d-28c7-4248-befb-4753096f1603), [Apple Sports](https://mobbin.com/screens/df62e2f0-6d75-4f29-8063-96de6bea5e5f), [NBA](https://mobbin.com/screens/d82cfc84-982d-4555-a0f9-d9c16c0ebaec), [Fixtured](https://mobbin.com/screens/f4fd1320-14b4-489b-9fd5-5261bb88ac63): none handles dark better). Overflow: only accepted items. Browser reset; `prefs` key removed. No stray files. L1 seen in dark too (counted once).
+
+**No major or medium findings** ("dark mode looks as finished as light").
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| D1 | polish | "+/-" labels (`text.minus-sign`; new reason: round 15 fixed only the values) | Values use "−", every "+/-" label a hyphen; visible as two strokes in box headers. → "+/−" in label strings only; screen reader "plus/minus"; cheap to skip. |
+| D2 | polish | Settings, all countries expanded | Rows lead with the code but sort by name ("RUS, SWE, CHE, USA"). → Sort the expanded list by code, or lead with the name; cheap to skip. |
+
+**Dark Keep:** round 22's grid with round 23's fixes; round 11's per-side cards; the dark palette's roles; the day header system; the discipline.
+
+**Merged:** 0 major, 0 medium, 4 polish (L1, L2, D1, D2). **Round 25 is clean, and so was round 24 (round 25 a full set): polishing has converged for the third time.** Round 25's implementer does the polish it judges worth doing; round 26 is the next breakthrough.
+
+**Implementer (opus):** commit `0a8b05c` "style(s18): round 25 — +/− labels, countries by code, undo shot off hover". 81 files / 2071 tests green, token grep empty, no server/shared diff; shots pass.
+- L1 done (harness): `settings-undo` moves the mouse away after the Undo wait. L2 skipped: a strut would leave ~20 dp of blank space above "Search"/"Settings", worse than the jump (the App Store's Today tab has the same eyebrow-only offset).
+- D1 done: `PLUS_MINUS = '+/−'` in `format.ts`, used by the box and today columns and the season grid; fits the 34 dp column. Box headers are aria-hidden; season-grid tiles read their visible text ("+/−").
+- D2 done (test first): `countryRows` sorts unselected countries by the code each row starts with (CHE before CIV); selected first, also in code order; the short list and search results follow. **Owner note:** this changes the order the owner chose at S17's phone check (ticked first, then alphabetical by English name; PROGRESS "Revisit for v2"). Allowed under D-074, but flagged for the owner's review at the end.
+
+**Elements changed:** `text.plus-minus-label`, `settings.countries.order`, `harness.settings-undo.pointer`.
+
+**Tests changed:** `stat-table.test.ts` (3) and `player-page.test.ts` (1) pin "+/−"; `countries.test.ts`: "…then the rest by code" (unsorted selected input, result CAN, CHE, CIV), search `sw` → `['CHE','SWE']`, the tie-break uses SWE/FIN/CHE → `['CHE','FIN']` (seen failing with the old order first). Outcome: kept.
