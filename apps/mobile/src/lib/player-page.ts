@@ -85,10 +85,10 @@ export function playerRole(p: PlayerResponse): string {
   return [head, p.team?.name ?? ''].filter((part) => part !== '').join(', ');
 }
 
-export type Fact = Cell & { tag?: string };
+export type Fact = Cell;
 
-// Born names the country; Nationality shows only when Born doesn't already say it (an override, or no
-// birth country), and the hero's flag chip carries the code.
+// Born names the country; National team (the sporting nationality) shows only when Born doesn't already
+// say it (an override, or no birth country), and the hero's flag chip carries the code.
 export function factCells(p: PlayerResponse, today: string): Fact[] {
   const born = [p.birthCity, p.birthCountry && countryName(p.birthCountry)]
     .filter((part) => part !== null)
@@ -101,13 +101,7 @@ export function factCells(p: PlayerResponse, today: string): Fact[] {
   const cells: (Fact | null)[] = [
     p.birthDate === null ? null : { label: 'Age', value: String(age(p.birthDate, today)) },
     born === '' ? null : { label: 'Born', value: born },
-    nationality === null
-      ? null
-      : {
-          label: 'Nationality',
-          value: countryName(nationality),
-          ...(p.nationalitySource === 'override' ? { tag: 'override' } : {}),
-        },
+    nationality === null ? null : { label: 'National team', value: countryName(nationality) },
   ];
   return cells.filter((c) => c !== null);
 }

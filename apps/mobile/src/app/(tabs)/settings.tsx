@@ -219,12 +219,14 @@ function PlayerList({
     );
   }
 
-  // No count until the list is in: "0" beside a spinner reads as "your favorites are gone".
+  // No count until the list is in: "0" beside a spinner reads as "your favorites are gone". None
+  // shows no count either: the box already says the list is empty.
   const counted = view === 'empty' || view === 'none-shown' || view === 'rows';
+  const n = rows.filter((row) => !row.removed).length;
   return (
     <Section
       title={title}
-      aside={counted ? `${rows.filter((row) => !row.removed).length}` : undefined}
+      aside={counted && n > 0 ? `${n} ${n === 1 ? 'player' : 'players'}` : undefined}
     >
       {body}
     </Section>
@@ -310,7 +312,10 @@ export default function Settings() {
             {leagues.length === 1 ? <Caption>At least one league stays on.</Caption> : null}
           </Section>
 
-          <Section title="Countries" aside={`${countries.length} selected`}>
+          <Section
+            title="Countries"
+            aside={countries.length > 0 ? `${countries.length} selected` : undefined}
+          >
             <SearchField value={query} onChangeText={setQuery} label="Search countries" />
             {countries.length === 0 ? (
               <Caption>No countries selected — Today stays empty until you pick one.</Caption>

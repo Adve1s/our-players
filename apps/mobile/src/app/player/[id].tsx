@@ -68,7 +68,7 @@ function Bio({ player }: { player: PlayerResponse }) {
             <View
               key={fact.label}
               accessible
-              accessibilityLabel={`${fact.label}: ${fact.value}${fact.tag ? `, ${fact.tag}` : ''}`}
+              accessibilityLabel={`${fact.label}: ${fact.value}`}
               style={[
                 { paddingRight: t.space.md, gap: t.space.xs },
                 fact.label === 'Age' ? { width: '25%' } : { flexGrow: 1, minWidth: '33%' },
@@ -76,14 +76,7 @@ function Bio({ player }: { player: PlayerResponse }) {
             >
               <Text style={{ color: t.colors.textMuted, ...t.type.label }}>{fact.label}</Text>
               {/* The hero's chip already shows the flag. */}
-              <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
-                {fact.value}
-                {fact.tag ? (
-                  <Text
-                    style={{ color: t.colors.textMuted, ...t.type.meta }}
-                  >{`  ${fact.tag}`}</Text>
-                ) : null}
-              </Text>
+              <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{fact.value}</Text>
             </View>
           ))}
         </View>

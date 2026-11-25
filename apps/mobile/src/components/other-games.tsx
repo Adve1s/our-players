@@ -7,6 +7,8 @@ import { leagueGroups, scoreText, statusLabel } from '../lib/format';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
 import { Matchup } from './matchup';
 
+const web = Platform.OS === 'web';
+
 // Open on mount, so a night with one of your games isn't one box over an empty screen; the screen
 // keys it by date so each new day starts open again.
 export function OtherGames({ games }: { games: DayGameResponse[] }) {
@@ -42,32 +44,37 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
   return (
     // Today's column puts space.md before it.
     <View style={{ marginTop: t.space.xl - t.space.md, gap: t.space.sm }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={title}
-        aria-expanded={open}
-        onPress={() => setOpen((o) => !o)}
-        style={(state) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          minHeight: t.layout.target,
-          paddingTop: above,
-          paddingBottom: below,
-          marginTop: -above,
-          marginBottom: -below,
-          paddingHorizontal: t.space.xs,
-          borderRadius: t.radius.control,
-          backgroundColor: pressTint(t, state),
-        })}
-      >
-        <Text style={{ color: t.colors.text, ...t.type.heading }}>{title}</Text>
-        <Ionicons
-          name={open ? 'chevron-up' : 'chevron-down'}
-          size={t.icon.inline}
-          color={t.colors.textMuted}
-        />
-      </Pressable>
+      {/* Web: an h2 holding the toggle, so the section sits in the heading outline over its league h3s.
+          Native keeps the plain button: aria-level means nothing there, and a header role belongs on
+          the focusable node, which is the button. */}
+      <View role={web ? 'heading' : undefined} {...(web ? { 'aria-level': 2 } : {})}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={title}
+          aria-expanded={open}
+          onPress={() => setOpen((o) => !o)}
+          style={(state) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            minHeight: t.layout.target,
+            paddingTop: above,
+            paddingBottom: below,
+            marginTop: -above,
+            marginBottom: -below,
+            paddingHorizontal: t.space.xs,
+            borderRadius: t.radius.control,
+            backgroundColor: pressTint(t, state),
+          })}
+        >
+          <Text style={{ color: t.colors.text, ...t.type.heading }}>{title}</Text>
+          <Ionicons
+            name={open ? 'chevron-up' : 'chevron-down'}
+            size={t.icon.inline}
+            color={t.colors.textMuted}
+          />
+        </Pressable>
+      </View>
       {open ? (
         <Animated.View
           style={{
@@ -85,7 +92,7 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
                 {group.league ? (
                   <Text
                     accessibilityRole="header"
-                    {...{ 'aria-level': 2 }}
+                    {...{ 'aria-level': 3 }}
                     style={{
                       paddingTop: t.space.md,
                       paddingBottom: t.space.xs,

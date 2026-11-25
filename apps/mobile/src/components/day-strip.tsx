@@ -95,8 +95,19 @@ export function DayStrip({ date, disabled, onGo }: Props) {
                     }
                   : undefined
               }
-              // Focus can scroll the strip; leaving it puts the selected day back in the middle.
-              onBlur={web && selected ? centre : undefined}
+              // Focus can scroll the strip; leaving it puts the selected day back in the middle. A press
+              // on another day moves focus there on mousedown: re-centring then would scroll the
+              // target out from under the pointer, and its onPress re-centres anyway.
+              onBlur={
+                web && selected
+                  ? (e) => {
+                      const { target, relatedTarget: to } = e.nativeEvent as unknown as FocusEvent;
+                      const group = (n: unknown) =>
+                        n instanceof Element ? n.closest('[role="radiogroup"]') : null;
+                      if (to === null || group(to) !== group(target)) centre();
+                    }
+                  : undefined
+              }
               // Not aria-current="date": that means today's date, and the shown day often isn't.
               aria-checked={web ? selected : undefined}
               aria-selected={web ? undefined : selected}

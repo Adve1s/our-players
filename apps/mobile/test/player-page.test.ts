@@ -239,12 +239,12 @@ describe('factCells', () => {
       ],
     ],
     [
-      'an override nationality gets its own tagged cell',
+      'an override nationality gets its own National team cell, untagged',
       { ...player, birthCountry: 'USA', nationalitySource: 'override' },
       [
         { label: 'Age', value: '32' },
         { label: 'Born', value: 'Riga, United States' },
-        { label: 'Nationality', value: 'Latvia', tag: 'override' },
+        { label: 'National team', value: 'Latvia' },
       ],
     ],
     [
@@ -256,9 +256,9 @@ describe('factCells', () => {
       ],
     ],
     [
-      'no birth data shows the nationality, since nothing else says it',
+      'no birth data shows the national team, since nothing else says it',
       { ...player, birthDate: null, birthCity: null, birthCountry: null },
-      [{ label: 'Nationality', value: 'Latvia' }],
+      [{ label: 'National team', value: 'Latvia' }],
     ],
     [
       'only a birth country shows Born with its name alone',

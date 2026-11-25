@@ -108,7 +108,7 @@ export default function Today() {
   );
   // Without a day yet there is no date to name, so the title is just "Today". The eyebrow is relative
   // to the device's date ("Last night"), and the chips say whose night this is.
-  const header = (d: string | null, localTimes = false) => {
+  const header = (d: string | null) => {
     const eyebrow = d === null ? null : dayEyebrow(d, localDate(new Date()));
     return (
       <View
@@ -117,10 +117,15 @@ export default function Today() {
           { padding: t.space.lg, paddingHorizontal: t.layout.gutter + t.space.xs, gap: t.space.sm },
         ]}
       >
+        {/* The eyebrow line and the chip row are always there, so the sticky strip under the header
+            sits at one height on every day and never moves under the finger between taps. */}
         <View>
-          {eyebrow ? (
-            <Text style={{ color: t.colors.textMuted, ...t.type.bodyStrong }}>{eyebrow}</Text>
-          ) : null}
+          <Text
+            aria-hidden={eyebrow ? undefined : true}
+            style={{ color: t.colors.textMuted, ...t.type.bodyStrong }}
+          >
+            {eyebrow ?? '\u00a0'}
+          </Text>
           <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
             {d === null ? 'Today' : dayTitle(d)}
           </Text>
@@ -133,13 +138,7 @@ export default function Today() {
           : favorites.length > 0
             ? // Favorites alone: the chip says whose night it is all the same.
               follows(`Following ${favoriteCount}`, <Chip star text={favoriteCount} />)
-            : null}
-        {/* A night stays on its US game day, so a start can fall on the next local day ("Sat 04:00"). */}
-        {localTimes ? (
-          <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
-            Start times are in your time zone.
-          </Text>
-        ) : null}
+            : follows('Not following anyone', <Chip text="Not following anyone" />)}
       </View>
     );
   };
@@ -207,10 +206,7 @@ export default function Today() {
           />
         }
       >
-        {header(
-          data.gameDate,
-          data.games.some((g) => g.status === 'SCHEDULED'),
-        )}
+        {header(data.gameDate)}
         <DayStrip
           date={data.gameDate}
           // While the next day loads, a tap would race the pending step; once the step has
@@ -254,6 +250,12 @@ export default function Today() {
               )),
             )
           )}
+          {/* A night stays on its US game day, so a start can fall on the next local day ("Sat 04:00"). */}
+          {data.games.some((g) => g.status === 'SCHEDULED') ? (
+            <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
+              Start times are in your time zone.
+            </Text>
+          ) : null}
           {others.length > 0 ? <OtherGames key={data.gameDate} games={others} /> : null}
         </View>
       </ScrollView>
