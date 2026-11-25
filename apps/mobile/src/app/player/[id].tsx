@@ -13,9 +13,11 @@ import { usePlayer } from '../../api/queries';
 import { Caption } from '../../components/caption';
 import { Section } from '../../components/card';
 import { PageMessage } from '../../components/day-message';
+import { DotLine } from '../../components/dot-line';
 import { ErrorPage } from '../../components/error-state';
 import { FlagChip } from '../../components/flag-chip';
 import { MarkToggles } from '../../components/mark-button';
+import { NormalRows } from '../../components/normal-rows';
 import { Notice } from '../../components/notice';
 import { PlayerLine, TileGrid } from '../../components/player-line';
 import { ResultTag } from '../../components/result-tag';
@@ -29,6 +31,8 @@ import {
   logLead,
   logResult,
   logResultLabel,
+  normalNote,
+  normalRows,
   playerRole,
   seasonCells,
   seasonHeading,
@@ -136,23 +140,44 @@ function ResultCaption({ mark, text }: LogResult) {
   );
 }
 
-// The newest game in large tiles, as on Today; the rest of the log follows under Recent games.
-function LastGame({ entry, player }: { entry: GameLogEntry; player: PlayerResponse }) {
+// The newest game against his season (bars around his average) when there's a season of the same type
+// to compare with; otherwise in large tiles, as on Today. The rest of the log follows under Recent games.
+function LastGame({
+  entry,
+  player,
+  seasons,
+}: {
+  entry: GameLogEntry;
+  player: PlayerResponse;
+  seasons: SeasonStatsEntry[];
+}) {
   const t = useTheme();
+  const normal = normalRows(entry, seasons);
+  const note = normal && entry.type === 'line' ? normalNote(entry.line) : null;
   return (
     <Section title="Last game">
-      {/* The card's padding already spaces the row from its edges. */}
+      {/* The card's padding already spaces the row from its edges, and its gap from the rows below. */}
       <View style={{ marginVertical: -t.space.md }}>
         <PlayerLine
           title={dayLabel(entry.game.gameDate)}
           caption={<ResultCaption {...logResult(entry)} />}
-          line={entry.type === 'line' ? entry.line : null}
+          line={!normal && entry.type === 'line' ? entry.line : null}
           note={rowNote({ ...entry, player }, entry.game.status)}
           label={logLabel(entry, player)}
           onPress={() => router.push(`/game/${entry.game.id}`)}
           chevron
         />
       </View>
+      {normal ? <NormalRows {...normal} /> : null}
+      {note ? (
+        // One stop, spelled out: the screen reader can't say "+/−" or "3PT".
+        <View accessible accessibilityLabel={note.label}>
+          <DotLine
+            text={note.text}
+            style={{ color: t.colors.textMuted, fontVariant: ['tabular-nums'], ...t.type.meta }}
+          />
+        </View>
+      ) : null}
     </Section>
   );
 }
@@ -220,7 +245,7 @@ export default function PlayerPage() {
             <Bio player={p} />
             {hidden ? <HiddenNote player={p} unfavorited={unfavorited} /> : null}
           </View>
-          {last ? <LastGame entry={last} player={p} /> : null}
+          {last ? <LastGame entry={last} player={p} seasons={p.seasonStats} /> : null}
           {p.seasonStats.length > 0 ? (
             p.seasonStats.map((e) => <Season key={`${e.seasonType}-${e.season}`} entry={e} />)
           ) : (

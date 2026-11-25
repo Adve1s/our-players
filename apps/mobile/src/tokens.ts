@@ -137,6 +137,16 @@ export const layout = {
   switchThumb: 18,
   // A team color stripe beside its abbreviation.
   stripe: 4,
+  // The Last game's rows against his season at font scale 1: the stat's label, its value and his
+  // average (wide enough for "17:05" and "19:57"); the track between them takes what's left.
+  normalLabel: 40,
+  normalValue: 60,
+  normalAverage: 48,
+  // The track's height, the width of the tick at his average, and the narrowest track that stays
+  // beside the numbers before it takes a line of its own.
+  normalTrack: 8,
+  normalTick: 2,
+  normalTrackMin: 48,
   // A W/L result tag's narrowest width at font scale 1, so W and L are one size.
   tag: 22,
   // The widest abbreviation ("UTAH") and score ("143") at font scale 1: Other games sits two tiles a

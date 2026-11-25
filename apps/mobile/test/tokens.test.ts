@@ -139,6 +139,23 @@ describe('result tag', () => {
   });
 });
 
+// The Last game's rows against his season: an ink bar at or above his average and a muted one under
+// it, both on the neutral track, and the ink tick at his average on the card.
+const normalCases = schemes.flatMap(
+  ([scheme, c]) =>
+    [
+      [scheme, 'a bar at or above average on its track', c.text, c.fill],
+      [scheme, 'a bar under average on its track', c.textMuted, c.fill],
+      [scheme, 'the tick at his average on the card', c.text, c.surface],
+    ] as const,
+);
+
+describe('normal rows', () => {
+  it.each(normalCases)('%s: %s reaches 3:1', (_s, _what, fg, bg) => {
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 // A team's stripe marks a side beside its abbreviation, so it is meaningful non-text: 3:1
 // against every box it sits on (WCAG 1.4.11), in its scheme's own lightness.
 const teamSchemes: [string, Colors, Teams][] = [
