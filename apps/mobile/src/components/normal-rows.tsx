@@ -59,8 +59,8 @@ function Bar({ share, better, multiple }: Pick<NormalRow, 'share' | 'better' | '
 }
 
 // The last game against his season, one row a stat: label, value (and "2.5×" once off the scale), a bar
-// whose middle tick is his average (ink at or above it, muted under it), then the difference from it,
-// ink when better. The Season card below has the averages themselves. Fixed columns put every tick on one
+// whose middle tick is his average (ink when better, muted when worse; GA's runs mirrored), then the
+// difference from it, ink when better. The Season card below has the averages themselves. Fixed columns put every tick on one
 // x; when a large font leaves the track too narrow, it takes a line of its own under its numbers.
 export function NormalRows({ heading, rows }: { heading: string; rows: NormalRow[] }) {
   const t = useTheme();

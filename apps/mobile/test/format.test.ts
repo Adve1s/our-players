@@ -25,6 +25,7 @@ import {
   scoreText,
   sharedSurnames,
   shortName,
+  spokenToi,
   startTime,
   statusLabel,
   stripDays,
@@ -285,6 +286,17 @@ describe('rowLabel', () => {
 
   it('an upcoming row in a SCHEDULED game reads not started', () => {
     expect(rowLabel(upcomingRow, 'SCHEDULED', 'CBJ')).toBe('Elvis Merzlikins, CBJ, not started');
+  });
+});
+
+describe('spokenToi', () => {
+  it.each<[number, string]>([
+    [1025, '17 minutes 5 seconds'],
+    [61, '1 minute 1 second'],
+    // A whole minute stops there: "65 minutes 0 seconds" is noise.
+    [3900, '65 minutes'],
+  ])('says %s seconds as %s', (seconds, spoken) => {
+    expect(spokenToi(seconds)).toBe(spoken);
   });
 });
 

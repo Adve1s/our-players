@@ -8,7 +8,7 @@ import {
   toi,
 } from '@our-players/shared';
 import { layout, space } from '../tokens';
-import { monthDay, PLUS_MINUS, plusMinus, spokenToi, statusLabel } from './format';
+import { DECISIONS, monthDay, PLUS_MINUS, plusMinus, spokenToi, statusLabel } from './format';
 import { positionName } from './players';
 import { shootingLine } from './stat-table';
 
@@ -179,7 +179,7 @@ export const logResultLabel = ({ mark, text }: LogResult): string =>
 // One stat of the last game against his season: the bar is value ÷ (2 × average), capped, so his
 // average sits at the middle of every track; past 2× the multiple says how far ("2.5×"). `delta` is
 // the signed difference from his average ("+11.0", "−2:52"). `better` is at or above it (at or under
-// it for GA).
+// it for GA, whose bar runs mirrored so a better night always reaches past the middle).
 export type NormalRow = {
   stat: string;
   value: string;
@@ -236,6 +236,8 @@ const ratio = (v: number, a: number) => (a === 0 ? (v > 0 ? 1 : 0.5) : clamp(v /
 // Save percentages sit close together, so their track runs from his average (middle) to 1.000 (full).
 const savePctShare = (v: number, a: number) =>
   a === 1 ? (v === 1 ? 0.5 : 0) : clamp(0.5 + (v - a) / (2 * (1 - a)));
+// Fewer goals against is better: a shutout fills the track, twice his GAA leaves it empty.
+const mirrored = (v: number, a: number) => 1 - ratio(v, a);
 
 function normalRow({
   stat,
@@ -248,7 +250,13 @@ function normalRow({
   share = ratio,
 }: Stat): NormalRow {
   const a = average.n;
-  const side = value === a ? 'at' : value > a ? 'above' : 'below';
+  // "Below average" would sound bad for a goalie's goals against, so his says fewer or more goals.
+  const side =
+    value === a
+      ? 'at average'
+      : lowerIsBetter
+        ? `${value > a ? 'more' : 'fewer'} goals than his average`
+        : `${value > a ? 'above' : 'below'} average`;
   // Rounded first, so a bar never reads "2.0×" past a full track that 2× fills exactly.
   const times = share === ratio && a > 0 ? (value / a).toFixed(1) : null;
   const multiple = times !== null && Number(times) > 2 ? times : null;
@@ -259,7 +267,7 @@ function normalRow({
     multiple: multiple === null ? null : `${multiple}\u00D7`,
     share: share(value, a),
     better: lowerIsBetter ? value <= a : value >= a,
-    label: `${name} ${spoken}, season average ${average.spoken ?? average.text}, ${side} average${multiple === null ? '' : `, ${multiple} times his average`}`,
+    label: `${name} ${spoken}, season average ${average.spoken ?? average.text}, ${side}${multiple === null ? '' : `, ${multiple} times his average`}`,
   };
 }
 
@@ -313,6 +321,7 @@ function normalStats(line: LineStats, season: SeasonStatsEntry): Stat[] | null {
       {
         ...count('GA', 'Goals against', g.goalsAgainst, decimals(2)(s.goalsAgainstAverage)),
         lowerIsBetter: true,
+        share: mirrored,
       },
     ];
   }
@@ -352,7 +361,8 @@ export function normalRows(
 }
 
 // What the rows leave out, in one muted line under them, with its spoken form. The value leads "+1 +/−",
-// as in "2 G", so the two signs never touch; a goalie's decision is the result tag's W or L already.
+// as in "2 G", so the two signs never touch. A goalie's decision leads every time: without "No decision"
+// a won game's W tag would read as his win.
 export function normalNote(line: LineStats): { text: string; label: string } | null {
   switch (line.kind) {
     case 'hockey_skater': {
@@ -360,10 +370,10 @@ export function normalNote(line: LineStats): { text: string; label: string } | n
       return { text: `${pm} ${PLUS_MINUS}`, label: `Plus/minus ${pm}` };
     }
     case 'hockey_goalie': {
-      const { shotsAgainst, toiSeconds } = line.stats;
+      const { decision, shotsAgainst, toiSeconds } = line.stats;
       return {
-        text: `SA ${shotsAgainst} · TOI ${toi(toiSeconds)}`,
-        label: `Shots against ${shotsAgainst}, time on ice ${spokenToi(toiSeconds)}`,
+        text: `${decision === null ? 'No decision' : `DEC ${decision}`} · SA ${shotsAgainst} · TOI ${toi(toiSeconds)}`,
+        label: `${decision === null ? 'No decision' : `Decision ${DECISIONS[decision]}`}, shots against ${shotsAgainst}, time on ice ${spokenToi(toiSeconds)}`,
       };
     }
     case 'basketball_player': {

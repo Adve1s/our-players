@@ -563,10 +563,28 @@ describe('normalRows', () => {
     expect(row?.multiple).toBeNull();
   });
 
-  it('gives a multiple for goals against too, and never for a save percentage', () => {
+  // GA's bar runs mirrored, so "2.4×" would sit on an empty track; neither row is proportional.
+  it('gives no multiple for goals against or a save percentage', () => {
     const card = normalRows(keeper({ goalsAgainst: 6, saves: 26, savePct: 0.8125 }), [goalie]);
-    expect(pick(card?.rows, 'GA')?.multiple).toBe('2.4\u00D7');
+    expect(pick(card?.rows, 'GA')?.multiple).toBeNull();
     expect(pick(card?.rows, 'SV%')?.multiple).toBeNull();
+  });
+
+  // Fewer goals against is better, so the bar grows as GA falls: his GAA at the middle, a shutout full.
+  it.each<[string, number, number]>([
+    ['a shutout', 0, 1],
+    ['2 against a 2.46 GAA', 2, 1 - 2 / 4.92],
+    ['twice his GAA or more', 6, 0],
+  ])('fills the GA track mirrored for %s', (_, goalsAgainst, share) => {
+    const row = pick(normalRows(keeper({ goalsAgainst }), [goalie])?.rows, 'GA');
+    expect(row?.share).toBeCloseTo(share, 3);
+  });
+
+  it.each<[number, string]>([
+    [2, 'Goals against 2, season average 2.46, fewer goals than his average'],
+    [5, 'Goals against 5, season average 2.46, more goals than his average'],
+  ])('says %s goals against as fewer or more goals than his average', (goalsAgainst, label) => {
+    expect(pick(normalRows(keeper({ goalsAgainst }), [goalie])?.rows, 'GA')?.label).toBe(label);
   });
 
   it('gives no multiple over a zero average', () => {
@@ -723,7 +741,7 @@ describe('normalNote', () => {
       'Plus/minus −2',
     ],
     [
-      'a goalie’s shots against and time on ice, the result tag already giving the decision',
+      'a goalie’s decision first, then shots against and time on ice',
       {
         kind: 'hockey_goalie',
         stats: {
@@ -735,11 +753,11 @@ describe('normalNote', () => {
           decision: 'W',
         },
       },
-      'SA 32 · TOI 65:00',
-      'Shots against 32, time on ice 65 minutes 0 seconds',
+      'DEC W · SA 32 · TOI 65:00',
+      'Decision win, shots against 32, time on ice 65 minutes',
     ],
     [
-      'a goalie without a decision the same way',
+      'a goalie without a decision saying so, as a won game’s tag would read as his win',
       {
         kind: 'hockey_goalie',
         stats: {
@@ -751,8 +769,24 @@ describe('normalNote', () => {
           decision: null,
         },
       },
-      'SA 3 · TOI 10:00',
-      'Shots against 3, time on ice 10 minutes 0 seconds',
+      'No decision · SA 3 · TOI 10:00',
+      'No decision, shots against 3, time on ice 10 minutes',
+    ],
+    [
+      'an overtime loss spelled out',
+      {
+        kind: 'hockey_goalie',
+        stats: {
+          saves: 25,
+          shotsAgainst: 28,
+          goalsAgainst: 3,
+          savePct: 0.893,
+          toiSeconds: 3725,
+          decision: 'OTL',
+        },
+      },
+      'DEC OTL · SA 28 · TOI 62:05',
+      'Decision overtime loss, shots against 28, time on ice 62 minutes 5 seconds',
     ],
     [
       'a basketball player’s shooting',

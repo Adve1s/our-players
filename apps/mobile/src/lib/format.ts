@@ -138,11 +138,13 @@ export function boxNote(row: PlayerRow, status: GameStatus): string | undefined 
 }
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const DECISIONS = { W: 'win', L: 'loss', OTL: 'overtime loss' } as const;
+export const DECISIONS = { W: 'win', L: 'loss', OTL: 'overtime loss' } as const;
 
-// "17 minutes 5 seconds": screen readers say "17:05" as a clock time.
-export const spokenToi = (seconds: number): string =>
-  `${count(Math.floor(seconds / 60), 'minute')} ${count(seconds % 60, 'second')}`;
+// "17 minutes 5 seconds" ("65 minutes" on the minute): screen readers say "17:05" as a clock time.
+export const spokenToi = (seconds: number): string => {
+  const rest = seconds % 60;
+  return `${count(Math.floor(seconds / 60), 'minute')}${rest === 0 ? '' : ` ${count(rest, 'second')}`}`;
+};
 
 // Screen readers can't say "SOG" or "+2", so the label spells the card out.
 function lineParts(line: LineStats): (string | null)[] {
