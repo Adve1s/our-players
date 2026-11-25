@@ -764,3 +764,21 @@ Both judges named the grid's rough edges: an OT/SO status on a third line making
 **Elements changed:** `today.other-games.status-mark`, `today.other-games.tile.scheduled`, `today.other-games.status-label` (now only a third-line fallback), `today.other-games.group-caption`, `today.other-games.tile`, `today.other-games.tile.wide` (retired), `tokens.layout.markSlot`, `tokens.layout.statusSlot`.
 
 **Tests changed** (`score-grid.test.ts`, seen failing first): three `wide` assertions removed (field retired; the one-game group expects `[[id, null]]`); "Final once in caption" expects four entries (lone game + empty cell); the OT/SO cases expect "OT"/"SO"; "leaves Final out…" became "says Final in the caption when every game went past regulation"; new: an OT final in a mixed group shows "OT". **New shot** `scheduled-night`: `page.route` on `/v1/days/2026-03-25` fetches the real response and swaps in 10 games (GS @ SAC with Porziņģis upcoming, 8 scheduled Other games, 1 Postponed); both the real and the mocked body are parsed with the shared `dayResponseSchema`. Outcome: kept.
+
+### Round 24 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark scheduled-night, light/dark today, light-night-mixed, dark-night-busy, light-dnp, light-upcoming, light-waiting, light-empty-past, dark-api-down, light-game-hockey, light-game-upcoming, dark-game-basketball, light-player-skater, dark-player-basketball, light-search-results, dark-settings. Flows: Mar 23 GS card → GS–DAL → Porzingis star/hide ("None of your players played")/unhide; Mar 28 at 412 and 320 (SO tiles 58 dp, two columns hold); Oct 16 at 412, 360, 320 (live browser en-US, 12-hour clock); Mar 16 dark + reduced motion (0 animations, 0 transitions); Search "ber" and Settings at 320; game and player pages at 412/320; one Mobbin query. Overflow: only accepted items. Browser reset; the `prefs` key its taps created removed. No stray files. Seen, not counted: settled or deliberate items, and "Thu" repeated on 8 of 9 scheduled-night tiles (honest: one game is on Wednesday locally).
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Scheduled tile, 12-hour locale at 320 (`today.other-games.tile.scheduled`; new reason: measured live, breaks round 23's intended wrap) | Live en-US Oct 16 at 320: "Sat 5:00" / "AM" — `clockTime` returns "5:00 AM" with a plain space, so the break falls before "AM". → In `startTime`, U+00A0 inside the time, a normal space after the weekday ("Sat" / "5:00 AM" when forced); test that `en-US` output has no breakable space inside the time ([X / NFL](https://mobbin.com/screens/ab9e17d1-af63-41eb-b8e2-84547b2fa911)). |
+
+**Keep:** round 22's grid with round 23's fixes (time where the score goes, like [Apple Sports](https://mobbin.com/screens/6e38370d-dd88-40f6-a066-6aa6cd4b0931), [DAZN](https://mobbin.com/screens/e739f2c9-0d25-410f-afa1-330e5df558f0)); round 11's cards; the day header system; the dark palette roles; the discipline.
+
+**Controller:** round 24 is clean, so round 25 is a full set (also the fifth since 20); if clean, round 26 is the next breakthrough.
+
+**Implementer (opus):** commit `08796ca` "style(s18): round 24 — no-break spaces inside the start time". 81 files / 2071 tests green, token grep empty, no server/shared diff; shots pass. `clockTime` (only caller `startTime`) turns the locale's plain spaces into U+00A0 (en-US, ko, hi, es-US, fil have one; U+202F already doesn't break); the space after the weekday stays breakable. Not checked live at 320 in en-US.
+
+**Elements changed:** `text.time-nbsp`. **Tests:** new, red first: "startTime > only the space after the weekday can break" (en-US). None changed. **Selectors:** none (the seed uses 24-hour Riga times). Outcome: kept.
