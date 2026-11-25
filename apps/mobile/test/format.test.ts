@@ -23,6 +23,7 @@ import {
   rowNote,
   rowText,
   scoreText,
+  sharedSurnames,
   shortName,
   startTime,
   statusLabel,
@@ -396,6 +397,22 @@ describe('boxName', () => {
 
   it('drops the initial when the name would be cut', () => {
     expect(boxName('Erik', 'Gudbranson', 96, 83)).toBe('Gudbranson');
+  });
+
+  it('keeps the initial when a teammate in the table shares the surname', () => {
+    expect(boxName('Elias', 'Lindholm', 96, 83, true)).toBe('E. Lindholm');
+  });
+});
+
+// Two Lindholms in one box: each keeps its initial.
+describe('sharedSurnames', () => {
+  it('names the surnames more than one player in the table has', () => {
+    const rows = [{ lastName: 'Lindholm' }, { lastName: 'Pastrnak' }, { lastName: 'Lindholm' }];
+    expect([...sharedSurnames(rows)]).toEqual(['Lindholm']);
+  });
+
+  it('is empty when every surname is unique', () => {
+    expect(sharedSurnames([{ lastName: 'Lindholm' }, { lastName: 'Pastrnak' }]).size).toBe(0);
   });
 });
 

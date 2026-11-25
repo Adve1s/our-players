@@ -22,6 +22,7 @@ import {
   pageId,
   rowLabel,
   scoreText,
+  sharedSurnames,
   shortName,
   statusLabel,
 } from '../../lib/format';
@@ -42,18 +43,21 @@ const GROUP_TITLES: Record<LineKind, string> = {
 // DNP and not-in-lineup rows close the box under their own name, so a skater there never reads as a goalie.
 const TEXT_TITLE = 'Did not play';
 
-// A box row's name: "E. Gudbranson", or "Gudbranson" where that would be cut. Its full width is
-// measured once beside it, out of sight and out of the accessibility tree.
+// A box row's name: "E. Gudbranson", or "Gudbranson" where that would be cut (never when a teammate
+// shares the surname). Its full width is measured once beside it, out of sight and out of the
+// accessibility tree.
 function BoxName({
   first,
   last,
   lines,
   strong,
+  shared,
 }: {
   first: string;
   last: string;
   lines: number;
   strong: boolean;
+  shared: boolean;
 }) {
   const t = useTheme();
   const [room, setRoom] = useState<number | null>(null);
@@ -62,11 +66,11 @@ function BoxName({
   // Regular, so the numbers lead the table; your players' names semibold, with the row's wash and bar.
   const style = { color: t.colors.text, ...(strong ? t.type.bodyStrong : t.type.body) };
   // Two lines hold any name, so only a one-line row may need the surname alone.
-  const measure = lines === 1 && need === null;
+  const measure = lines === 1 && !shared && need === null;
   return (
     <View onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
       <Text numberOfLines={lines} style={style}>
-        {lines === 1 ? boxName(first, last, need, room) : shortName(first, last)}
+        {lines === 1 ? boxName(first, last, need, room, shared) : shortName(first, last)}
       </Text>
       {measure ? (
         // As wide as the screen, so the name lays out unwrapped (no box name is wider), anchored right so
@@ -158,7 +162,7 @@ export default function GamePage() {
     const yours = upcoming ? g.rows : g.rows.filter((r) => r.shown);
     // One line per name, initial and surname (the surname alone where that would be cut); the label still
     // says the full name. Your player's name may take a second line on a narrow phone rather than lose its end.
-    const tableRow = (row: BoxScoreRow, team: string): StatTableRow => ({
+    const tableRow = (row: BoxScoreRow, team: string, shared: Set<string>): StatTableRow => ({
       key: row.player.id,
       lead: (
         <BoxName
@@ -168,6 +172,7 @@ export default function GamePage() {
           last={row.player.lastName}
           lines={row.shown ? 2 : 1}
           strong={row.shown}
+          shared={shared.has(row.player.lastName)}
         />
       ),
       values: row.type === 'line' ? values(row.line, 'box') : null,
@@ -218,23 +223,26 @@ export default function GamePage() {
               <PeriodTableView table={table} />
             </Section>
           ) : null}
-          {sections.map((s) => (
-            <View key={s.side} style={{ gap: t.space.sm }}>
-              <SectionHeading title={s.abbrev} />
-              <View style={box}>
-                {boxGroups(s.rows).map((group, i) => (
-                  <StatTable
-                    key={group.kind ?? 'text'}
-                    scroll
-                    columns={group.kind ? columns(group.kind, 'box') : null}
-                    rows={group.rows.map((row) => tableRow(row, s.abbrev))}
-                    title={group.kind ? GROUP_TITLES[group.kind] : TEXT_TITLE}
-                    ruled={i > 0}
-                  />
-                ))}
+          {sections.map((s) => {
+            const shared = sharedSurnames(s.rows.map((r) => r.player));
+            return (
+              <View key={s.side} style={{ gap: t.space.sm }}>
+                <SectionHeading title={s.abbrev} />
+                <View style={box}>
+                  {boxGroups(s.rows).map((group, i) => (
+                    <StatTable
+                      key={group.kind ?? 'text'}
+                      scroll
+                      columns={group.kind ? columns(group.kind, 'box') : null}
+                      rows={group.rows.map((row) => tableRow(row, s.abbrev, shared))}
+                      title={group.kind ? GROUP_TITLES[group.kind] : TEXT_TITLE}
+                      ruled={i > 0}
+                    />
+                  ))}
+                </View>
               </View>
-            </View>
-          ))}
+            );
+          })}
           {upcoming || sections.length === 0 ? noBox : null}
         </View>
       </ScrollView>

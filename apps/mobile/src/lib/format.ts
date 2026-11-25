@@ -200,14 +200,24 @@ export function shortName(first: string, last: string): string {
   return `${first.endsWith('.') ? first : `${initial}.`} ${last}`;
 }
 
-// "E. Gudbranson" until it would be cut (need: its measured width, room: the column's), then the surname.
+// "E. Gudbranson" until it would be cut (need: its measured width, room: the column's), then the surname,
+// unless a teammate in the table shares it (shared): two "Lindholm"s can't be told apart, so it ellipsizes.
 export function boxName(
   first: string,
   last: string,
   need: number | null,
   room: number | null,
+  shared = false,
 ): string {
-  return need !== null && room !== null && need > room ? last : shortName(first, last);
+  return !shared && need !== null && room !== null && need > room ? last : shortName(first, last);
+}
+
+// The surnames more than one player in a team's box has.
+export function sharedSurnames(players: readonly { lastName: string }[]): Set<string> {
+  const seen = new Set<string>();
+  const shared = new Set<string>();
+  for (const { lastName } of players) (seen.has(lastName) ? shared : seen).add(lastName);
+  return shared;
 }
 
 // The floating pill that goes to the latest results: back from a later day (in the eyebrow's words
