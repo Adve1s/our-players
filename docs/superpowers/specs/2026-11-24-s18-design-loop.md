@@ -465,3 +465,26 @@ Both judges noticed light-game-hockey's TOI column blank in the after set while 
 **Tests:** new, red first: `logLead` (6; the round's red set revised once before commit to split `date` into `day` + `where`). None changed. **Selectors:** none (the listed selectors match Last game, which keeps its form). Outcome: kept.
 
 **Controller:** `settings-api-down` waited with a strict `getByText("Can't reach the server")`, which fails when Countries and a list both show the error; made it `.first()` (harness only, committed with this log).
+
+### Round 14 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark today, light-night-mixed, dark-night-busy, light/dark not-in-lineup, light-upcoming, light-waiting, light-dnp, dark-empty-past, light-empty-future, light-api-down, light-offline-banner, light/dark game-hockey, dark-game-basketball, light-game-upcoming, light-player-skater, dark-player-basketball, light-search-results, dark-search-favorites, light-settings, light-settings-lists. Flows: Mar 23; Jan 17 PIT (L) card → CBJ@PIT, box to Goalies, Did not play, PIT; Merzlikins star/hide/unhide; Flagg cold load; Rust at 320; Search "ber"; Settings; Mar 16 dark + reduced motion (0 animations), Silovs → Recent games in dark; BOS–NJD at 1280; one Mobbin query. Overflow at 412/320: only the intended tint bleed, the round-6 surnames and Rust's log reaching the card edges at 320 (accepted in round 10). Browser reset, prefs back to the seed. No stray files. Seen, not counted: finals under "Tonight"/"Tomorrow" in waiting/empty-future (seed + fixed clock), Flagg and Merzlikins teamless in the seed, the ~1 s cold-load blank (settled in round 10), Rust's 4 + 1 tiles at 320 (round 5 D5).
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Today side header (`today.plate.status-stack`) | On every tagged final, "Final" is ink semibold, the band's second-loudest text, repeating the tag. → With a tag, status in `onPlateMuted` regular (like Other games); untagged states (start time, Live, Postponed) stay bold ink; label unchanged; the game page's centre status unchanged ([FotMob](https://mobbin.com/screens/7218059e-c194-4c92-a0a4-1294045af4a0), [DAZN](https://mobbin.com/screens/c201be8a-81f9-4fea-a217-6d85da18e938)). |
+| 2 | polish | Player season heading | "Regular season 2025-26" uses a hyphen; scores use an en dash. → Display "2025–26" (data unchanged). |
+
+**Keep:** round 11's "your side's night" and side cards; lighter player rows; Other games; the day header system; discipline.
+
+**Controller:** round 14 is clean, so round 15 is a full-set round (it is also the fifth since round 10); if it is clean too, polishing has converged again and round 16 is the next breakthrough.
+
+**Implementer (opus):** commit `7f2a586` "style(s18): round 14 — muted Final beside a result tag, en dash in the season heading". 80 files / 2044 tests green, token grep empty, no server/shared diff; 96 shots.
+- 1 done: with a W/L tag, the side header's status is `onPlateMuted` `type.body` (same size, band height unchanged); untagged states stay bold ink; labels and the game page unchanged.
+- 2 done: `seasonHeading` displays "2025–26" (data keeps "2025-26").
+
+**Elements changed:** `today.plate.status-stack` (tagged status), `player.season-heading`.
+
+**Tests changed:** `test/player-page.test.ts` `seasonHeading` expects "Regular season 2025–26" / "Playoffs 2025–26" (deliberate display change; both cases kept). **Selectors:** player-skater waits for "Regular season 2025–26". Outcome: kept.
