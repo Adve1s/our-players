@@ -139,10 +139,10 @@ export const layout = {
   stripe: 4,
   // A W/L result tag's narrowest width at font scale 1, so W and L are one size.
   tag: 22,
-  // Other games' fixed columns, so stripes, abbreviations and scores line up row to row ("UTAH");
-  // a score slot holds a league's usual digits (hockey 2, basketball 3), so scores hug the dash.
+  // The widest abbreviation ("UTAH") and score ("143") at font scale 1: Other games sits two tiles a
+  // row only while a tile holds both.
   abbrevSlot: 46,
-  scoreSlot: { NHL: 20, NBA: 30 },
+  scoreSlot: 30,
   // Plate scores stop growing here, so two 3-digit scores and the status fit a 360 dp phone at font scale 2.
   scoreMaxScale: 1.3,
   // expo-router's private tab item geometry; test/tokens.test.ts fails when an upgrade changes it.
