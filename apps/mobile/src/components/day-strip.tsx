@@ -52,6 +52,9 @@ export function DayStrip({ date, disabled, onGo }: Props) {
   };
   return (
     <View
+      // Web: one radio group, so a reader names the strip and the selected day as "checked".
+      role={web ? 'radiogroup' : undefined}
+      aria-label={web ? 'Game day' : undefined}
       style={{
         backgroundColor: t.colors.background,
         borderBottomWidth: t.layout.hairline,
@@ -69,7 +72,7 @@ export function DayStrip({ date, disabled, onGo }: Props) {
         {days.map((d, i) => {
           const selected = d === date;
           const color = selected ? t.colors.accent : t.colors.text;
-          // RNW disables a web <button> natively, which drops its focus: the focused day stays
+          // A day disabled under focus can drop it to <body> on web: the focused day stays
           // enabled while the next day loads, and its press and steps wait instead.
           const off = disabled && !(web && selected);
           return (
@@ -79,7 +82,7 @@ export function DayStrip({ date, disabled, onGo }: Props) {
               // One keyboard / screen-reader stop, the selected day; the others stay tappable. Web:
               // the rest leave the Tab order and arrows step the day (focus stays on the middle
               // item, the new selection). Native: the rest are hidden and the day is adjustable.
-              accessibilityRole={!web && selected ? 'adjustable' : 'button'}
+              accessibilityRole={web ? 'radio' : selected ? 'adjustable' : 'button'}
               accessibilityLabel={!web && selected ? `${dayLabel(d)}, day` : dayLabel(d)}
               tabIndex={web ? (selected ? 0 : -1) : undefined}
               aria-hidden={web || selected ? undefined : true}
@@ -94,8 +97,8 @@ export function DayStrip({ date, disabled, onGo }: Props) {
               }
               // Focus can scroll the strip; leaving it puts the selected day back in the middle.
               onBlur={web && selected ? centre : undefined}
-              aria-current={selected ? 'date' : undefined}
-              // RN Android ignores aria-current; aria-selected is invalid on a web button.
+              // Not aria-current="date": that means today's date, and the shown day often isn't.
+              aria-checked={web ? selected : undefined}
               aria-selected={web ? undefined : selected}
               aria-disabled={off}
               disabled={off}
