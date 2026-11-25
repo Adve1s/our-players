@@ -580,3 +580,26 @@ Seen, not counted (settled, seed or harness): the strong W tag in dark (settled;
 **Elements changed:** `day-strip.focus-model`, `day-strip.keyboard-step`, `day-strip.a11y-adjustable`, `day-strip.recentre-on-blur`.
 
 **Tests:** new, red first: `stripStep` (8). None changed. **Selectors:** none. Outcome: kept.
+
+### Round 18 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark today, light-night-mixed, dark-night-busy, light-upcoming, light-waiting, light-empty-past, dark-api-down, light-game-hockey, light-game-upcoming, dark-game-basketball, light-player-skater, dark-player-basketball, light-search-results, dark-settings. Flows: keyboard on Today (Tab: follow chip → Mon, Mar 23 → first card; ArrowRight loads Mar 24 with focus kept; dark + reduced motion ArrowLeft Mar 16 → Mar 15 "No games", focus kept); Jan 17 PIT (L) → CBJ@PIT → Silovs → star/hide/unhide (prefs back to the seed); Search "ber" at 412, "ins" at 320; Settings at 412/320; Mar 16 at 320 and in dark + reduced motion (0 animations); BOS–NJD at 320; Porzingis at 320; one Mobbin query. Overflow: only the intended tint bleed and accepted items. Browser reset (matchMedia confirmed). No stray files. Seen, not counted: settled, seed or clock items; two fast ArrowRights move one day (round 17's known limit).
+
+**No major or medium findings** ("round 17's keyboard model works as described").
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Day strip, web (`day-strip.focus-model`; new reason: round 17 gave only native a role) | On web the one stop is a plain `button` in an unnamed `div`; nothing says arrows step days; `aria-current="date"` on the selected day means "today's date", so a reader announces "current date" on Mar 15. → Web only: container `role="radiogroup"` + `aria-label="Game day"`, each day `role="radio"` with `aria-checked`, labels kept; drop `aria-current="date"` (or keep it only on the device's real today); Tab/arrows unchanged ([FotMob](https://mobbin.com/screens/7218059e-c194-4c92-a0a4-1294045af4a0), [theScore](https://mobbin.com/screens/bc93136f-e9d5-4459-a725-012fe731ae69)). |
+
+**Keep:** round 11's "your side's night"; your players first; Other games; the day header system with round 17's single strip stop; the discipline.
+
+**Controller:** round 18 is clean, so round 19 is a full-set round; if clean, round 20 is the next breakthrough.
+
+**Implementer (opus):** commit `fbc7c07` "style(s18): round 18 — the day strip is a Game day radio group on web". 80 files / 2058 tests green, token grep empty, no server/shared diff; shots pass, the strip looks the same. Web only: the strip `role="radiogroup"` + `aria-label="Game day"`, each day `accessibilityRole="radio"` + `aria-checked`, labels unchanged, `aria-current="date"` dropped; tabIndex, arrows, re-centre on blur and native props unchanged. react-native-web 0.21.4 checked in the installed package (roles passed through, `aria-checked` written incl. false, explicit `tabIndex` wins; a radio renders as a `<div>`: Enter presses, Space doesn't). A foreground check script (scratchpad) passed: one checked radio "Mon, Mar 23" in `radiogroup "Game day"`, no `aria-current`, no day a `button`, Tab order chip → day → first card, arrows step with focus kept, clicking Mar 16 checks it, one tab stop.
+- Found, not fixed (out of scope): **round 17 bug** — while a strip day has keyboard focus, clicking another day that was scrolled into view misses: mousedown blurs the focused day, `onBlur={centre}` scrolls the strip back, and the target slides out from under the pointer (seen in its check: Mar 16 at x = −214, heading stayed Mar 23). Suggested: re-centre only when the blur's `relatedTarget` is outside the strip.
+
+**Elements changed:** `day-strip.web-semantics`, `day-strip.focus-model` (dropped `aria-current`).
+
+**Tests:** none. **Selectors:** four `getByRole('button', { name: 'Mon, Mar 16' … })` → `getByRole('radio', …)` (three in today-step-failed, one in today-step-offline): the days are radios now. Outcome: kept.
+
+**Controller:** the round-17 click bug is carried into round 19 as a controller finding (C1, medium: a click that does nothing, for anyone mixing keyboard and mouse on web).
