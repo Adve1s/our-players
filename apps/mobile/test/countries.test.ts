@@ -11,10 +11,10 @@ const countries: CountriesResponse['countries'] = [
 ];
 
 describe('countryRows', () => {
-  it('lists selected countries first, then the rest by display name', () => {
-    // By name, not code or player count: Canada, Côte d'Ivoire, Sweden, Switzerland.
-    const codes = countryRows(countries, ['LVA', 'SWE'], '').map((r) => r.code);
-    expect(codes).toEqual(['LVA', 'SWE', 'CAN', 'CIV', 'CHE']);
+  it('lists selected countries first, then the rest by code', () => {
+    // By the code each row leads with, not the name or player count: CHE (Switzerland) before CIV.
+    const codes = countryRows(countries, ['SWE', 'LVA'], '').map((r) => r.code);
+    expect(codes).toEqual(['LVA', 'SWE', 'CAN', 'CHE', 'CIV']);
   });
 
   it('builds a row with code, display name, counts and the selected flag', () => {
@@ -33,7 +33,7 @@ describe('countryRows', () => {
   });
 
   it.each([
-    ['sw', ['SWE', 'CHE']],
+    ['sw', ['CHE', 'SWE']],
     ['  LAT ', ['LVA']],
     ['can', ['CAN']],
     ['cote', ['CIV']],
@@ -66,16 +66,17 @@ describe('countryPreview', () => {
     expect(countryPreview(rows, 5)).toEqual(rows);
   });
 
-  it('breaks a tie in player count by the list order (display name)', () => {
+  it('breaks a tie in player count by the list order (code)', () => {
     const tied = countryRows(
       [
         { code: 'SWE', counts: { NHL: 5 } },
-        { code: 'CAN', counts: { NHL: 5 } },
         { code: 'FIN', counts: { NHL: 5 } },
+        { code: 'CHE', counts: { NHL: 5 } },
       ],
       [],
       '',
     );
-    expect(countryPreview(tied, 2).map((r) => r.code)).toEqual(['CAN', 'FIN']);
+    // By name it would be Finland, Sweden.
+    expect(countryPreview(tied, 2).map((r) => r.code)).toEqual(['CHE', 'FIN']);
   });
 });

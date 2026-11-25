@@ -512,6 +512,8 @@ const SHOTS: Shot[] = [
       await page.getByRole('button', { name: 'Remove Kristaps Porzingis' }).click();
       await page.getByRole('button', { name: 'Undo removing Kristaps Porzingis' }).waitFor();
       await seen(page, 'Undo');
+      // The pointer stays on the removed row: move off it, or its hover tint reads as a "removed" panel.
+      await page.mouse.move(0, 0);
     },
     // Leaving Settings makes the removal final: back there, no Undo and no Porziņģis.
     after: async (page) => {

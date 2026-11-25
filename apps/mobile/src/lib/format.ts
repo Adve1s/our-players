@@ -108,6 +108,8 @@ export function statusLabel(
 // Shared's signed() with a minus sign (U+2212), as wide as "+", so a column of +/- lines up; screen
 // readers say "minus" for it, and the row labels spell the number out anyway.
 export const plusMinus = (n: number): string => signed(n).replace('-', '\u2212');
+// Its label with the same minus sign, so the header doesn't show a hyphen over "\u22123".
+export const PLUS_MINUS = '+/\u2212';
 
 export function scoreText({ away, home }: Pick<DayGameResponse, 'away' | 'home'>): string {
   return away.score === null || home.score === null

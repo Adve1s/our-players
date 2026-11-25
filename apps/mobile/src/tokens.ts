@@ -123,7 +123,7 @@ export const layout = {
   statLead: 140,
   // Its narrowest at font scale 1, on a 320 dp phone: an initial and a short surname.
   statLeadMin: 104,
-  // The gap between stat columns, so "+/-" and "SOG" don't run together.
+  // The gap between stat columns, so "+/−" and "SOG" don't run together.
   statGap: 8,
   // A table that overflows by less than its gaps narrows them to this, so a goalie's five fit at 412 dp.
   statGapMin: 2,

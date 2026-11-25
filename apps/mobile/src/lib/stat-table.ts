@@ -7,7 +7,7 @@ import {
   toi,
 } from '@our-players/shared';
 import { layout } from '../tokens';
-import { plusMinus } from './format';
+import { PLUS_MINUS, plusMinus } from './format';
 
 export type LineKind = LineStats['kind'];
 export type ColumnSet = 'today' | 'box';
@@ -33,7 +33,7 @@ const skater = {
   G: cell<HockeySkaterStats>('G', (s) => String(s.goals)),
   A: cell<HockeySkaterStats>('A', (s) => String(s.assists)),
   PTS: cell<HockeySkaterStats>('PTS', (s) => String(s.points)),
-  PM: cell<HockeySkaterStats>('+/-', (s) => plusMinus(s.plusMinus)),
+  PM: cell<HockeySkaterStats>(PLUS_MINUS, (s) => plusMinus(s.plusMinus)),
   SOG: cell<HockeySkaterStats>('SOG', (s) => String(s.shots)),
   TOI: cell<HockeySkaterStats>('TOI', (s) => toi(s.toiSeconds), true),
   PIM: cell<HockeySkaterStats>('PIM', (s) => opt(s.pim)),
@@ -67,7 +67,7 @@ const ball = {
   BLK: cell<BasketballPlayerStats>('BLK', (s) => String(s.blocks)),
   TO: cell<BasketballPlayerStats>('TO', (s) => String(s.turnovers)),
   PF: cell<BasketballPlayerStats>('PF', (s) => String(s.fouls)),
-  PM: cell<BasketballPlayerStats>('+/-', (s) => plusMinus(s.plusMinus)),
+  PM: cell<BasketballPlayerStats>(PLUS_MINUS, (s) => plusMinus(s.plusMinus)),
 };
 
 const SETS = {

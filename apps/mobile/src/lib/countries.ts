@@ -27,6 +27,7 @@ export function countryRows(
     ...selected.filter((code) => !listed.has(code)).map((code) => ({ code, counts: {} })),
   ];
   const q = fold(query);
+  // Selected first, then by the code each row leads with, so the column the eye scans is in order.
   return all
     .map((c) => ({
       code: c.code,
@@ -35,7 +36,7 @@ export function countryRows(
       selected: selected.includes(c.code),
     }))
     .filter((r) => fold(r.code).includes(q) || fold(r.name).includes(q))
-    .sort((a, b) => Number(b.selected) - Number(a.selected) || a.name.localeCompare(b.name));
+    .sort((a, b) => Number(b.selected) - Number(a.selected) || a.code.localeCompare(b.code));
 }
 
 const total = (r: CountryRow) => Object.values(r.counts).reduce((sum, n) => sum + n, 0);

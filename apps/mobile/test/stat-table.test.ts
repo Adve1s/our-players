@@ -77,13 +77,13 @@ const strongLabels = (kind: LineStats['kind'], set: ColumnSet) =>
 
 describe('columns', () => {
   it.each<[LineStats['kind'], ColumnSet, string[], string[], string[]]>([
-    ['hockey_skater', 'today', ['G', 'A', '+/-', 'SOG', 'TOI'], ['TOI'], ['G', 'A']],
+    ['hockey_skater', 'today', ['G', 'A', '+/\u2212', 'SOG', 'TOI'], ['TOI'], ['G', 'A']],
     ['hockey_goalie', 'today', ['SV/SA', 'SV%', 'GA', 'DEC'], ['SV/SA', 'SV%'], ['DEC']],
     ['basketball_player', 'today', ['PTS', 'REB', 'AST', 'MIN'], [], ['PTS']],
     [
       'hockey_skater',
       'box',
-      ['G', 'A', 'PTS', '+/-', 'SOG', 'TOI', 'PIM', 'HIT', 'BLK', 'PPG'],
+      ['G', 'A', 'PTS', '+/\u2212', 'SOG', 'TOI', 'PIM', 'HIT', 'BLK', 'PPG'],
       ['TOI'],
       ['PTS'],
     ],
@@ -105,7 +105,7 @@ describe('columns', () => {
         'BLK',
         'TO',
         'PF',
-        '+/-',
+        '+/\u2212',
       ],
       ['FG', '3PT', 'FT'],
       ['PTS'],
