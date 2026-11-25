@@ -9,10 +9,13 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { dayLabel, stripDays, stripOffset } from '../lib/format';
+import { dayLabel, stripDays, stripOffset, stripStep } from '../lib/format';
 import { pressTint, useTheme } from '../theme';
 
 type Props = { date: string; disabled: boolean; onGo: (date: string) => void };
+
+const web = Platform.OS === 'web';
+const ADJUST = [{ name: 'increment' }, { name: 'decrement' }];
 
 // Calendar days around the shown one; the window and its centre move with `date`.
 export function DayStrip({ date, disabled, onGo }: Props) {
@@ -34,12 +37,19 @@ export function DayStrip({ date, disabled, onGo }: Props) {
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ x: start, animated: false });
   }, []);
-  // Also on a new date with the same layout: a strip the user scrolled re-centres on the new day.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: date is the trigger, not an input.
-  useEffect(() => {
+  const centre = () => {
     if (width > 0 && mid)
       scroller.current?.scrollTo({ x: mid.x + mid.width / 2 - width / 2, animated: false });
-  }, [date, width, mid]);
+  };
+  // Also on a new date with the same layout: a strip the user scrolled re-centres on the new day.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: date is the trigger, not an input.
+  useEffect(centre, [date, width, mid]);
+  // True when the key or action is a step, so the caller can swallow it even while disabled.
+  const step = (key: string) => {
+    const to = stripStep(date, key);
+    if (to && !disabled) onGo(to);
+    return to !== null;
+  };
   return (
     <View
       style={{
@@ -59,18 +69,37 @@ export function DayStrip({ date, disabled, onGo }: Props) {
         {days.map((d, i) => {
           const selected = d === date;
           const color = selected ? t.colors.accent : t.colors.text;
+          // RNW disables a web <button> natively, which drops its focus: the focused day stays
+          // enabled while the next day loads, and its press and steps wait instead.
+          const off = disabled && !(web && selected);
           return (
             <Pressable
               // biome-ignore lint/suspicious/noArrayIndexKey: by position, the shown day stays the middle item, so a new date keeps its measured layout.
               key={i}
-              accessibilityRole="button"
-              accessibilityLabel={dayLabel(d)}
+              // One keyboard / screen-reader stop, the selected day; the others stay tappable. Web:
+              // the rest leave the Tab order and arrows step the day (focus stays on the middle
+              // item, the new selection). Native: the rest are hidden and the day is adjustable.
+              accessibilityRole={!web && selected ? 'adjustable' : 'button'}
+              accessibilityLabel={!web && selected ? `${dayLabel(d)}, day` : dayLabel(d)}
+              tabIndex={web ? (selected ? 0 : -1) : undefined}
+              aria-hidden={web || selected ? undefined : true}
+              accessibilityActions={!web && selected ? ADJUST : undefined}
+              onAccessibilityAction={selected ? (e) => step(e.nativeEvent.actionName) : undefined}
+              onKeyDown={
+                web && selected
+                  ? (e) => {
+                      if (step(e.nativeEvent.key)) e.preventDefault();
+                    }
+                  : undefined
+              }
+              // Focus can scroll the strip; leaving it puts the selected day back in the middle.
+              onBlur={web && selected ? centre : undefined}
               aria-current={selected ? 'date' : undefined}
               // RN Android ignores aria-current; aria-selected is invalid on a web button.
-              aria-selected={Platform.OS === 'web' ? undefined : selected}
-              aria-disabled={disabled}
-              disabled={disabled}
-              onPress={() => onGo(d)}
+              aria-selected={web ? undefined : selected}
+              aria-disabled={off}
+              disabled={off}
+              onPress={() => !disabled && onGo(d)}
               onLayout={selected ? (e) => setMid(e.nativeEvent.layout) : undefined}
               style={(state) => ({
                 minWidth: t.layout.target + t.space.sm,

@@ -29,6 +29,7 @@ import {
   statusLabel,
   stripDays,
   stripOffset,
+  stripStep,
 } from '../src/lib/format';
 
 const player: PlayerRow['player'] = {
@@ -166,6 +167,25 @@ describe('stripOffset', () => {
 
   it('never scrolls before the start', () => {
     expect(stripOffset(2000, 56, 29)).toBe(0);
+  });
+});
+
+describe('stripStep', () => {
+  it.each([
+    ['ArrowRight', '2026-03-24'],
+    ['increment', '2026-03-24'],
+    ['ArrowLeft', '2026-03-22'],
+    ['decrement', '2026-03-22'],
+  ])('steps %s to the neighbouring calendar day', (key, day) => {
+    expect(stripStep('2026-03-23', key)).toBe(day);
+  });
+
+  it('crosses a year boundary', () => {
+    expect(stripStep('2025-12-31', 'ArrowRight')).toBe('2026-01-01');
+  });
+
+  it.each(['Enter', 'Tab', 'activate'])('ignores %s', (key) => {
+    expect(stripStep('2026-03-23', key)).toBeNull();
   });
 });
 

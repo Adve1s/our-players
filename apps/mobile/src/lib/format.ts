@@ -70,6 +70,15 @@ export function stripDays(date: string, span = 14): string[] {
   );
 }
 
+const STEPS: Record<string, number> = { ArrowLeft: -1, decrement: -1, ArrowRight: 1, increment: 1 };
+
+// The calendar day an arrow key (web) or a screen reader's adjust gesture (native) moves the strip to.
+export function stripStep(date: string, key: string): string | null {
+  const step = STEPS[key];
+  if (step === undefined) return null;
+  return new Date(utc(date).getTime() + step * 86_400_000).toISOString().slice(0, 10);
+}
+
 // Where the day strip starts scrolled before anything is measured: the middle of `count` equal items
 // centred in the view, so the first paint already shows the right week.
 export function stripOffset(view: number, item: number, count: number): number {
