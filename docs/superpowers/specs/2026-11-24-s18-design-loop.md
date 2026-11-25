@@ -640,3 +640,40 @@ Seen, not counted (settled, seed or harness): the strong W tag in dark (settled;
 **Elements changed:** `today.header.fixed-height`, `today.eyebrow`, `today.header.follow-chips.empty`, `today.header.local-times-caption`, `day-strip.recentre-on-blur`, `today.other-games.heading`, `settings.list-counts`, `player.facts.plays-for`.
 
 **Tests changed:** `player-page.test.ts` — the two Nationality `factCells` cases expect `{ label: 'National team', value: 'Latvia' }` without a tag (deliberate rewording; seen red first, failing only on the label). **Selectors:** player-override waits for "National team". Outcome: kept.
+
+### Round 20 — critique, full set (light + dark critics)
+
+**Light critic** (fresh). Looked at all 48 `light-*.png`. Flows in light: GS side header → GS–DAL → K. Porzingis box row → star/hide/unhide (prefs back to the seed); Search "ber" 412, "ins" 320; Settings 412/320; Jan 17 and CBJ@PIT at 320; Rust at 320; Mar 16 reduced motion (0 animations); Oct 16 caption x measured; keyboard on Today (chip → "Mon, Mar 23" radio; ArrowRight loads Mar 24, focus kept, radiogroup still y=112; Tab → first card, Enter → game, next Tab "Go back"); Search hint measured; one Mobbin query. Overflow: only the intended tint bleed and accepted items. Browser reset. No stray files.
+
+**No major or medium findings** ("the light set reads finished and consistent").
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| L1 | polish | Today time-zone caption (`today.header.local-times-caption`; new reason: round 19's move put it on a third left edge) | x=12 (the card edge); every other loose text line is at 16. → Inset like Search's hint (gutter + `space.xs`). |
+| L2 | polish | Today nothing followed (`today.header.follow-chips.empty`; new reason: duplicates the card) | The "Not following anyone ›" chip sits ~60 dp above a card saying the same with "Open Settings". → Keep the chip; card copy benefit-first: "Pick a country or star a player to see their lines here each morning", button "Choose countries" ([Apple News](https://mobbin.com/screens/3b70b523-f045-4387-98c8-3d89b3173c7d)). |
+| L3 | polish | Player facts with a national team (`player.facts`; new reason: layout) | "Yaounde, Cameroon" fills row 1, "National team" wraps alone: a 2×2 grid with an empty quarter. → Age | Born, then National team full width (or before Born); cheap to skip. |
+| L4 | polish | Web page titles | `document.title` is "Our Players" on game and player pages (left for later in round 3). → "CBJ 4–3 PIT · Our Players", "Elvis Merzlikins · Our Players" via `Stack.Screen` `title`, `headerTitle` still empty. |
+
+**Light Keep:** round 11's "your side's night"; your players first; Other games; the day header system (fixed height, y=112); the discipline.
+
+**Dark critic** (fresh, after the light one). Looked at all 48 `dark-*.png`. Flows in dark: GS side header → GS–DAL through both boxes and Did not play groups (hovered row tints both halves); Flagg star/hide/unhide (prefs back to the seed); Rust; CBJ@PIT through Goalies, Did not play, PIT; Mar 16 reduced motion (0 animations) → Mar 17; Search "ber" 412, "ins" 320; Settings 412/320; Jan 17, BOS–NJD, Merzlikins at 320; console clean; one Mobbin query (theScore, DAZN, Apple Sports, NBA, Fixtured in dark: "nothing they do in dark beats what's here"). Overflow: only the intended tint bleed and accepted surnames. Browser reset. No stray files. L1–L4 apply to dark too.
+
+**No major or medium findings** ("dark mode reads as finished and as good as light").
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| D1 | polish | UI copy, both schemes | Straight quotes and apostrophes everywhere (`Can't`, `You're`, `"zzzz"`) in an app that sets en dashes and minus signs. → ’ and “ ” in display strings (`lib/errors.ts`, `lib/day-message.ts`, `search.tsx`, `settings.tsx`), tests that pin them updated; cheap to skip. |
+
+**Dark Keep:** the dark palette roles; round 11's "your side's night"; your players first; the day header system; the discipline.
+
+**Merged:** 0 major, 0 medium, 5 polish (L1–L4, D1). **Round 20 is clean**; round 21 is a full set; if it's clean too, polishing has converged and round 22 is the next breakthrough.
+
+**Implementer (opus):** commit `d2f239c` "style(s18): round 20 — web tab titles, benefit-first nothing-followed copy, curly quotes". 80 files / 2058 tests green, token grep empty, no server/shared diff; shots pass with the same file names.
+- L1 done: the caption at x=16 (`paddingHorizontal: space.xs`). L2 done: the card reads "Pick a country or star a player to see their lines here each morning." with "Choose countries" (still to Settings). L3 skipped: moving "National team" before Born would break Born's fixed x across players; it already takes a full row.
+- L4 done: Expo Router 58's forked NavigationContainer has no document-title support, so `title` never reached the web tab; game and player pages set it with `<Head><title>` from `expo-router/head` (part of expo-router, no new library; nothing on Android): "CBJ 4 – 3 PIT · Our Players", "Elvis Merzlikins · Our Players", "Our Players" while loading or on error; `(tabs)/_layout.tsx` sets "Our Players" back. Visible header titles stay empty.
+- D1 done: ’ and “ ” in `lib/errors.ts`, `lib/day-message.ts`, `search.tsx`, `settings.tsx`; "DNP — Coach's decision" unchanged (API data).
+- Left for later (implementer): the install page has no title of its own (shows "Our Players"); L3; the DNP reason's straight apostrophe (data).
+
+**Elements changed:** `today.header.local-times-caption`, `today.nothing-followed.copy`, `today.nothing-followed.action`, `web.page-title`, `copy.typography`.
+
+**Tests changed** (deliberate text, seen failing only on the old strings first): `day-message.test.ts` (nothing-followed text), `errors.test.ts` and `timeout-fetch.test.ts` ("Can’t reach the server…"), `today-queries.test.ts` (six banner strings). **Selectors:** the pinned "Can't"/"Couldn't"/"You're"/"player's"/`“zzzz”`/nothing-followed waits follow the new strings; new `titled()` checks in flow-deep-link and flow-game-to-player test L4 end to end. Outcome: kept.
