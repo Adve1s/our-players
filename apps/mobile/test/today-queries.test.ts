@@ -109,7 +109,7 @@ describe('refreshBanner', () => {
     expect(refreshBanner(meta, day, A, A)).toBeNull();
   });
 
-  it('a failed refetch of shown data says the data is saved', async () => {
+  it('a failed refetch of shown data says the data is saved and offers a retry', async () => {
     const qc = client();
     let up = true;
     const observer = new QueryObserver(qc, {
@@ -127,7 +127,7 @@ describe('refreshBanner', () => {
     const day = await settled(observer);
     expect(refreshBanner(meta, day, A, A)).toEqual({
       text: "Couldn't refresh — showing saved data.",
-      retry: false,
+      retry: true,
     });
   });
 

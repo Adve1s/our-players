@@ -220,9 +220,12 @@ export default function PlayerPage() {
     const [last, ...older] = p.gameLog;
     body = (
       <ScrollView>
-        <View style={[t.column, { padding: t.layout.gutter, gap: t.space.md }]}>
-          <Bio player={p} />
-          {hidden ? <HiddenNote player={p} unfavorited={unfavorited} /> : null}
+        {/* space.xl between sections, as on Settings; the hidden note belongs to the hero above it. */}
+        <View style={[t.column, { padding: t.layout.gutter, gap: t.space.xl }]}>
+          <View style={{ gap: t.space.md }}>
+            <Bio player={p} />
+            {hidden ? <HiddenNote player={p} unfavorited={unfavorited} /> : null}
+          </View>
           {last ? <LastGame entry={last} player={p} /> : null}
           {p.seasonStats.length > 0 ? (
             p.seasonStats.map((e) => <Season key={`${e.seasonType}-${e.season}`} entry={e} />)

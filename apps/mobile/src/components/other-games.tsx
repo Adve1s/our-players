@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { DayGameResponse } from '@our-players/shared';
 import { router } from 'expo-router';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { leagueGroups, scoreText, statusLabel } from '../lib/format';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
 import { Matchup } from './matchup';
@@ -32,8 +32,16 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
     return () => anim.stop();
   }, [open, reduced, fade, t.motion.expand]);
   const title = `Other games (${games.length})`;
+  // The toggle is a section heading: space.xl over its text, space.sm under it, as on every screen.
+  // Its 48 dp target takes what the text leaves from the space under it (up to the box) and the rest
+  // from the space over it, which the margins hand back, so the target never moves the heading.
+  const { fontScale } = useWindowDimensions();
+  const slack = Math.max(0, t.layout.target - t.type.heading.lineHeight * fontScale);
+  const below = Math.min(slack, t.space.sm);
+  const above = slack - below;
   return (
-    <View style={{ gap: t.space.sm }}>
+    // Today's column puts space.md before it.
+    <View style={{ marginTop: t.space.xl - t.space.md, gap: t.space.sm }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={title}
@@ -44,6 +52,10 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
           alignItems: 'center',
           justifyContent: 'space-between',
           minHeight: t.layout.target,
+          paddingTop: above,
+          paddingBottom: below,
+          marginTop: -above,
+          marginBottom: -below,
           paddingHorizontal: t.space.xs,
           borderRadius: t.radius.control,
           backgroundColor: pressTint(t, state),

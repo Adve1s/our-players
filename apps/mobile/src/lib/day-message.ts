@@ -76,7 +76,8 @@ export function refreshBanner(
   if (meta.fetchStatus === 'paused' || day.fetchStatus === 'paused')
     return { text: "You're offline — showing saved data.", retry: false };
   // A first-load failure has no saved data to show, so only refetch errors count.
+  // Web has no pull to refresh, so a failed background refetch offers the retry too.
   return day.isRefetchError || meta.isRefetchError
-    ? { text: "Couldn't refresh — showing saved data.", retry: false }
+    ? { text: "Couldn't refresh — showing saved data.", retry: true }
     : null;
 }

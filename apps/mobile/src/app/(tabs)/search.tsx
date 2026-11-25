@@ -59,7 +59,7 @@ function Favorites() {
   } else if (view === 'error') {
     body = <ErrorState error={r.error} onRetry={() => void r.refetch()} />;
   } else if (view === 'loading') {
-    body = <ActivityIndicator color={t.colors.accent} />;
+    body = <ActivityIndicator color={t.colors.textMuted} />;
   } else {
     // No gap between rows: each PlayerItem draws its own divider.
     body = (
@@ -70,7 +70,12 @@ function Favorites() {
       </View>
     );
   }
-  return <Section title="Favorites">{body}</Section>;
+  return (
+    // space.xl over a section, as on every screen: the page's own gap is space.lg.
+    <View style={{ marginTop: t.space.xl - t.space.lg }}>
+      <Section title="Favorites">{body}</Section>
+    </View>
+  );
 }
 
 export default function Search() {
@@ -99,7 +104,7 @@ export default function Search() {
   } else if (view === 'error') {
     body = <ErrorState error={result.error} onRetry={() => void result.refetch()} />;
   } else if (view === 'loading') {
-    body = <ActivityIndicator color={t.colors.accent} />;
+    body = <ActivityIndicator color={t.colors.textMuted} />;
   } else if (view === 'empty') {
     body = <Caption>No player matches "{term}".</Caption>;
   } else {

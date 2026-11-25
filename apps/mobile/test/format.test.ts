@@ -18,6 +18,7 @@ import {
   leagueGroups,
   pageId,
   pillLabel,
+  plusMinus,
   rowLabel,
   rowNote,
   rowText,
@@ -454,5 +455,15 @@ describe('leagueGroups', () => {
 
   it('an empty list has no groups', () => {
     expect(leagueGroups([])).toEqual([]);
+  });
+});
+
+describe('plusMinus', () => {
+  it.each([
+    [3, '+3'],
+    [0, '0'],
+    [-7, '\u22127'],
+  ])('%i shows as %s, a negative with the minus sign so it lines up under "+"', (n, text) => {
+    expect(plusMinus(n)).toBe(text);
   });
 });

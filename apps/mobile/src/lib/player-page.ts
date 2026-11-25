@@ -4,10 +4,9 @@ import {
   type PlayerResponse,
   type SeasonStatsEntry,
   savePct,
-  signed,
   toi,
 } from '@our-players/shared';
-import { monthDay, statusLabel } from './format';
+import { monthDay, plusMinus, statusLabel } from './format';
 import { positionName } from './players';
 
 export type Cell = { label: string; value: string };
@@ -26,7 +25,7 @@ export function seasonCells(entry: SeasonStatsEntry): Cell[] {
         ['G', s.goals],
         ['A', s.assists],
         ['PTS', s.points],
-        ['+/-', signed(s.plusMinus)],
+        ['+/-', plusMinus(s.plusMinus)],
         ['SOG', s.shots],
         ['TOI/GP', toi(Math.round(s.toiPerGameSeconds))],
       ]);

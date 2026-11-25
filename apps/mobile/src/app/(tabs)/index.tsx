@@ -201,8 +201,8 @@ export default function Today() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => void onRefresh()}
-            colors={[t.colors.accent]}
-            tintColor={t.colors.accent}
+            colors={[t.colors.textMuted]}
+            tintColor={t.colors.textMuted}
             progressBackgroundColor={t.colors.surface}
           />
         }

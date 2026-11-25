@@ -44,12 +44,23 @@ const TEXT_TITLE = 'Did not play';
 
 // A box row's name: "E. Gudbranson", or "Gudbranson" where that would be cut. Its full width is
 // measured once beside it, out of sight and out of the accessibility tree.
-function BoxName({ first, last, lines }: { first: string; last: string; lines: number }) {
+function BoxName({
+  first,
+  last,
+  lines,
+  strong,
+}: {
+  first: string;
+  last: string;
+  lines: number;
+  strong: boolean;
+}) {
   const t = useTheme();
   const [room, setRoom] = useState<number | null>(null);
   const [need, setNeed] = useState<number | null>(null);
   const { width: screen } = useWindowDimensions();
-  const style = { color: t.colors.text, ...t.type.bodyStrong };
+  // Regular, so the numbers lead the table; your players' names semibold, with the row's wash and bar.
+  const style = { color: t.colors.text, ...(strong ? t.type.bodyStrong : t.type.body) };
   // Two lines hold any name, so only a one-line row may need the surname alone.
   const measure = lines === 1 && need === null;
   return (
@@ -156,6 +167,7 @@ export default function GamePage() {
           first={row.player.firstName}
           last={row.player.lastName}
           lines={row.shown ? 2 : 1}
+          strong={row.shown}
         />
       ),
       values: row.type === 'line' ? values(row.line, 'box') : null,
@@ -171,7 +183,8 @@ export default function GamePage() {
     );
     body = (
       <ScrollView>
-        <View style={[t.column, { padding: t.layout.gutter, gap: t.space.md }]}>
+        {/* space.xl between sections, as on Settings; boxes within a section stay space.md apart. */}
+        <View style={[t.column, { padding: t.layout.gutter, gap: t.space.xl }]}>
           {/* The plate is the page's h1 (the header draws none), read as one line, as it shows. */}
           <View
             accessible

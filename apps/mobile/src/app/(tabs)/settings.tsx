@@ -188,7 +188,7 @@ function PlayerList({
   } else if (view === 'error') {
     body = <ErrorState error={r.error} onRetry={() => void r.refetch()} />;
   } else if (view === 'loading') {
-    body = <ActivityIndicator color={t.colors.accent} />;
+    body = <ActivityIndicator color={t.colors.textMuted} />;
   } else if (view === 'none-shown') {
     body = <Caption>{noneShown}</Caption>;
   } else {
@@ -270,7 +270,7 @@ export default function Settings() {
     // shortcut: only web detects offline (no NetInfo, S09), on Android an offline fetch fails and shows the error; add NetInfo if Android needs the offline state.
     status = <Caption>You're offline. Countries load when you're back online.</Caption>;
   } else if (isPending) {
-    status = <ActivityIndicator color={t.colors.accent} />;
+    status = <ActivityIndicator color={t.colors.textMuted} />;
   } else if (isError) {
     status = <ErrorState error={error} onRetry={() => void refetch()} />;
   }
@@ -316,21 +316,23 @@ export default function Settings() {
               <Caption>No countries selected — Today stays empty until you pick one.</Caption>
             ) : null}
             {status}
-            {/* No gap between rows: the Card's gap would add a band under each row's text. */}
+            {/* No gap between rows: the Card's gap would add a band under each row's text. Show all is
+                the list's last row, under a hairline like the rows above it; its target reaches into the
+                box's padding, so the space under the text matches the top. */}
             {shown.length > 0 ? (
-              <View>
+              <View style={shown.length < rows.length ? { marginBottom: -t.space.md } : undefined}>
                 {shown.map((row) => (
                   <CountryItem key={row.code} row={row} onPress={() => toggleCountry(row.code)} />
                 ))}
-              </View>
-            ) : null}
-            {shown.length < rows.length ? (
-              // The target reaches into the box's padding, so the space under the text matches the top.
-              <View style={{ marginBottom: -t.space.md }}>
-                <LinkRow
-                  label={`Show all ${rows.length} countries`}
-                  onPress={() => setAllCountries(true)}
-                />
+                {shown.length < rows.length ? (
+                  <>
+                    <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />
+                    <LinkRow
+                      label={`Show all ${rows.length} countries`}
+                      onPress={() => setAllCountries(true)}
+                    />
+                  </>
+                ) : null}
               </View>
             ) : null}
             {data && rows.length === 0 && query.trim() ? (

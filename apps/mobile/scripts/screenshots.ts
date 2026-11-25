@@ -687,6 +687,8 @@ const SHOTS: Shot[] = [
       await page.getByRole('button', { name: /137–131 OT at DAL.*open game$/ }).click();
       await shown(page, 'Final/OT', true).first().waitFor();
       await column(page, 'OT');
+      // The click leaves the pointer over a "Your players" row: move off it, or the shot shows its hover tint.
+      await page.mouse.move(0, 0);
     },
   },
   {
@@ -710,8 +712,9 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await page.context().route(`${API}/**`, (r) => r.abort());
       await tab(page, 'Settings');
-      // .first(): Countries and a list can both show the error once each request fails.
-      await page.getByText("Can't reach the server").first().waitFor();
+      // shown(): Today stays mounted (aria-hidden) under the tab and shows the same error first, so only
+      // Settings' own copy counts: Countries' error with its Try again, the spinner gone.
+      await seen(page, "Can't reach the server", 'Try again');
     },
   },
 ];
