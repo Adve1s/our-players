@@ -603,3 +603,40 @@ Seen, not counted (settled, seed or harness): the strong W tag in dark (settled;
 **Tests:** none. **Selectors:** four `getByRole('button', { name: 'Mon, Mar 16' … })` → `getByRole('radio', …)` (three in today-step-failed, one in today-step-offline): the days are radios now. Outcome: kept.
 
 **Controller:** the round-17 click bug is carried into round 19 as a controller finding (C1, medium: a click that does nothing, for anyone mixing keyboard and mouse on web).
+
+### Round 19 — critique, full set (light + dark critics)
+
+**Light critic** (fresh). Looked at all 48 `light-*.png`. Flows in light: Today keyboard (17 stops: chip → "Mon, Mar 23" radio, checked, focus ring → GS card → Porzingis → Other games → rows → tabs; a click on Fri 20 with the strip focused worked, near the centre, so C1's scrolled case untested); Jan 17 PIT (L) → Silovs → star/hide/unhide (prefs back to the seed); CBJ@PIT through PIT; Oct 16 → Oct 15 with the strip position measured; Search "ber" (320), "ins" (412); Settings 412/320; Mar 16 reduced motion (0 animations); heading list on Today; one Mobbin query. Overflow: only the intended tint bleed and the accepted surnames. Browser reset. No stray files.
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| L1 | medium | Today header → strip (`today.eyebrow`, `today.header.local-times-caption`; new reason: the strip's position across days was never measured) | The header's height changes by day, so the sticky strip moves: live Oct 16 (with the time-zone caption) y=118 → Oct 15 y=92 (26 dp); in the shots the day numbers sit at 147 (eyebrow), 127 (none), 153 (caption): up to ~46 dp. The strip moves under the finger between taps. → A fixed-height header: always keep the eyebrow line (blank, aria-hidden, same type and scale when none applies); move "Start times are in your time zone." below the strip (under the last card with a start time, or above Other games). Check: the radiogroup's y is equal on Mar 22, 23, 24, Oct 15, 16 ([theScore](https://mobbin.com/screens/bc93136f-e9d5-4459-a725-012fe731ae69), [FotMob](https://mobbin.com/screens/81517771-4531-4dc4-a1f5-373ee29dff7d), [DAZN](https://mobbin.com/screens/7d2085cd-0867-4232-8043-b4e79c20b65f)). |
+| L2 | polish | Today "Other games" (`a11y.heading-levels`; new reason: measured) | "Other games (8)" is a button, not a heading, while its "NBA"/"NHL" subheaders are h2. → Wrap the toggle in an h2 (button inside, label/`aria-expanded`/48 dp kept); league headers h3. |
+| L3 | polish | Settings Favorites/Hidden counts | A bare "0" beside cards that say "No favorites yet…"; Countries says "1 selected". → Hide 0; one count form. |
+| L4 | polish | Long box scores | The column header and team heading scroll away after ~9 rows. → A sticky header row per team table ("PIT · Skaters") ([NBA](https://mobbin.com/screens/6406c4cb-4349-45c8-82f3-65a9bc0da55b)); cheap to skip if it fights the mask. |
+
+**Light Keep:** round 11's "your side's night"; your players first; Other games; the day header system incl. rounds 17–18's single radio stop; the discipline.
+
+**Dark critic** (fresh, after the light one). Looked at all 48 `dark-*.png`. Flows in dark: GS side header → GS–DAL through both boxes; Porzingis star/hide/unhide (prefs back to the seed); Search "ber" 412, "ins" 320; Settings 412/320; Jan 17, CBJ@PIT and Rust at 320; Mar 16 reduced motion (0 animations); keyboard Tab/Shift+Tab (focus ring visible in dark); one Mobbin query. Overflow: only the intended tint bleed and accepted items. Browser reset. No stray files. Agrees with L1–L4 in dark (counted once).
+
+**No major or medium findings in the dark half.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| D1 | (extends L1) | Today header in every state | Day numbers at y≈293 (eyebrow), 253 (none), 305 (caption), 237 (nothing-followed: no chip row either). → With L1, also keep the chip row's height when nothing is followed (a muted "Not following anyone" chip linking to Settings, or a strut). |
+| D2 | polish | Player facts, override (`player.facts`; new reason: wording) | "Nationality / United States  override": "override" is the pipeline's word; a fan can't tell why "Born: Cameroon" sits beside it. → Label the cell "Plays for" (or "National team"), drop the tag; shown whenever it differs, as now ([FotMob](https://mobbin.com/screens/42133af5-3384-467d-8641-b2215be0e3f6)). |
+
+**Dark Keep:** round 11 in dark; the dark palette's roles; your players first; Other games; the discipline.
+
+**Merged:** 0 major, 2 medium (L1 with D1; C1, the controller-carried strip click), 4 polish (L2–L4, D2). Round 19 is not clean; round 20 (the fifth since round 15) is a full set.
+
+**Implementer (opus; stopped once by the 5-hour limit mid-edit, resumed):** commit `985ca22` "style(s18): round 19 — Today's header holds one height; strip clicks work under keyboard focus". 80 files / 2058 tests green, token grep empty, no server/shared diff; shots pass; a foreground check script (scratchpad) passed every check.
+- L1 + D1 done: the eyebrow line is always there (blank, same type, aria-hidden when none applies); nothing followed → a "Not following anyone" chip linking to Settings; "Start times are in your time zone." moved below the strip (under your cards, above Other games). Measured radiogroup y at 412: Mar 22, 23, 24, Oct 15, Oct 16 and nothing-followed all **112**.
+- C1 done: the strip re-centres on blur only when focus leaves the strip (or goes nowhere). Check: focus Mon 23, ArrowRight, ArrowLeft, scroll Fri 13 into view (x −382 → 178), a real click loads Friday, March 13 checked; tabbing out still re-centres (x 178).
+- L2 done (web): the Other games toggle inside an h2, NBA/NHL h3 (outline H1 date → H2 "Other games (8)" → H3 NBA/NHL; `aria-expanded` kept). L3 done: Favorites/Hidden show no count when empty, else "N player(s)"; Countries hides "0 selected". D2 done: `factCells` labels the cell "National team" with no "override" tag (the unused `tag` field removed).
+- L4 skipped: a sticky header per box table would fight the mask and the measured columns.
+- Left for later (implementer): TalkBack on the "Not following anyone" chip (**owner phone check**); at large font scales the day title can wrap and move the strip (only scale 1 measured); ~20 dp of blank eyebrow space on days without one (the cost of a fixed height).
+
+**Elements changed:** `today.header.fixed-height`, `today.eyebrow`, `today.header.follow-chips.empty`, `today.header.local-times-caption`, `day-strip.recentre-on-blur`, `today.other-games.heading`, `settings.list-counts`, `player.facts.plays-for`.
+
+**Tests changed:** `player-page.test.ts` — the two Nationality `factCells` cases expect `{ label: 'National team', value: 'Latvia' }` without a tag (deliberate rewording; seen red first, failing only on the label). **Selectors:** player-override waits for "National team". Outcome: kept.
