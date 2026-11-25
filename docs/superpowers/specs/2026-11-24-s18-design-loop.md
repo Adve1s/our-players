@@ -488,3 +488,41 @@ Both judges noticed light-game-hockey's TOI column blank in the after set while 
 **Elements changed:** `today.plate.status-stack` (tagged status), `player.season-heading`.
 
 **Tests changed:** `test/player-page.test.ts` `seasonHeading` expects "Regular season 2025–26" / "Playoffs 2025–26" (deliberate display change; both cases kept). **Selectors:** player-skater waits for "Regular season 2025–26". Outcome: kept.
+
+### Round 15 — critique, full set (light + dark critics)
+
+**Light critic** (fresh). Looked at all 48 `light-*.png`. Flows in light: Mar 23; Jan 17 Silovs hover → page; CBJ@PIT box to Goalies, Did not play, PIT; Mar 16 reduced motion (0 animations); Merzlikins star/hide/unhide (prefs back to the seed); Search "ber"; Settings; Jan 17 at 1280; section-heading and card positions measured on player, Settings, game; one Mobbin query. Overflow: only the intended tint bleed, the round-6 surnames and Rust's log at 320 (accepted). Browser reset. No stray files. Seen, not counted (settled): finals under "Tonight"/"Tomorrow", teamless Flagg, Rust's 4 + 1 tiles at 320, no strip on api-down, 48 dp box rows, the strip hover box on step-failed, the strong W tag.
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| L1 | medium | Section spacing, game/player/Today vs Settings (`section.heading` spacing, not changed in rounds 13–14) | Measured at 412: Settings 24 dp above a heading / 8 below; player and game 12 / 8, and the game's two side cards are also 12 apart, so a section break equals the gap inside a section; Today's "Other games" sits ~29 below / ~24 above. → One rule: `space.xl` above every `SectionHeading` that follows content, 8 below; cards within a section keep 12; Today's "Other games" the same 24 / 8 (toggle padding, 48 dp target kept) ([NBA](https://mobbin.com/screens/cda363e6-603d-414a-8465-8e4a8aca6def)). Check: on game-hockey PIT → "By period" is twice CBJ → PIT. |
+| L2 | polish | +/- values | Negatives use a hyphen-minus, ragged under "+". → Display U+2212 "−" (wrap `signed` in the mobile display layer; shared unchanged); labels "minus 1". |
+| L3 | polish | Box names | Every box name semibold, the table's heaviest part. → Regular `body`; your players' rows semibold with the wash and bar. |
+| L4 | polish | Settings Countries | "Show all 10 countries" floats after the last row (no divider, ~35 dp extra). → A hairline before it or the rows' spacing. |
+| L5 | polish | flow-log-to-game shot (harness) | The pointer rests on a "Your players" row, so its hover tint shows as a nested panel. → Move the mouse away after the click (as settings-one-league does). |
+
+**Light Keep:** round 11's "your side's night"; your players first; Other games; the day header system; the player page's two-line log lead, Did not play, one error card, and the discipline.
+
+**Dark critic** (fresh, after the light one; stopped once by the 5-hour limit, resumed). Looked at all 48 `dark-*.png` (and light-settings-api-down to compare). Flows in dark: GS side header hover tint measured (4% over the band), GS–DAL both boxes and Did not play groups; Rust star/hide/unhide (prefs back to the seed); reduced motion Jan 17 → Jan 18 (0 animations); Search "ber"; Settings; tab mounting checked; console 0 errors/warnings; one Mobbin query. Overflow: only the intended tint bleed and the round-6 surnames. Browser reset. No stray files. L1–L4 apply to dark too (counted once); "dark mode is as good as light".
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| D1 | polish (harness) | dark-settings-api-down | The shot shows Countries' spinner, not the error: Today stays mounted under the Settings tab with its own "Can't reach the server", so round 13's `.first()` wait matches it at once while Countries is still retrying. → Scope the wait to Settings (spinner gone and a "Try again" under "Countries", or two matches). |
+| D2 | polish | Loading spinners (Settings Countries, Search) | `ActivityIndicator` in `accent`: amber as "loading". → `textMuted`. |
+| D3 | polish | Today "Couldn't refresh — showing saved data." | Has Try again when the shown day reloads and fails, none on a refetch error (`day-message.ts`), though web has no pull to refresh either way. → `retry: true` on the refetch-error branch too. |
+
+**Dark Keep:** the dark palette's roles; round 11 in dark; the dark game page; your players first; discipline.
+
+**Merged:** 0 major, 1 medium (L1), 7 polish (L2–L5, D1–D3). Round 15 is not clean, so polish continues; round 16 is a critique round.
+
+**Controller:** D1 is a flaw in the controller's round-13 harness fix (the wait wasn't scoped to the Settings screen); the round 15 implementer fixes it.
+
+**Implementer (opus):** commit `5f88ccb` "style(s18): round 15 — one section spacing, minus signs, regular box names, quiet spinners". 80 files / 2047 tests green, token grep empty, no server/shared diff; two screenshot runs, both with settings-api-down showing the Countries error in both schemes.
+- L1 done: `space.xl` above every section heading that follows content, `space.sm` below, boxes within a section `space.md` (game page: PIT card → "By period" 24 dp vs CBJ → PIT 12; player page; Search Favorites; Settings and Install already matched; Today's "Other games" 24 / 8 with its 48 dp toggle taking slack from the surrounding space, computed from `heading.lineHeight × fontScale`).
+- L2 done: `plusMinus(n)` wraps shared `signed` with U+2212 (stat tables, season tiles); labels still "minus N". L3 done: box names regular `body`, your players `bodyStrong` (`BoxName` `strong`). L4 done: "Show all N countries" is the list's last row under a hairline. L5 done (harness).
+- D1 done (harness): `settings-api-down` waits with `seen(page, "Can't reach the server", 'Try again')`, which skips Today's aria-hidden copy. D2 done: every `ActivityIndicator` and Today's refresh spinner `textMuted`. D3 done: `refreshBanner`'s refetch-error branch `retry: true`.
+- Left for later (implementer): if "Other games (N)" wraps at a large font scale, the toggle's slack is an overestimate (a little extra space; nothing cut).
+
+**Elements changed:** `section.spacing` (game, player, Search Favorites, Today's Other games heading), `text.minus-sign`, `game.box.names.weight`, `settings.countries.show-all`, `spinner.color`, `today.refresh-control.color`, `notice.refresh.retry`.
+
+**Tests:** new, red first: `plusMinus` (3). Changed (deliberate): `stat-table.test.ts` basketball box line expects "−7"; `player-page.test.ts` skater season +/- "−3"; `today-queries.test.ts` refetch-error now `retry: true` (changed first and seen failing). **Selectors:** settings-api-down (D1), flow-log-to-game mouse move (L5). Outcome: kept.
