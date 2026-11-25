@@ -18,6 +18,8 @@ type Cell<S> = Column & { value: (s: S) => string };
 
 const DASH = '–';
 const opt = (n: number | null | undefined): string => (n == null ? DASH : String(n));
+// Made–attempted with the en dash the app sets elsewhere; screen readers get "7 of 17" from format.ts.
+const pair = (made: number, attempted: number): string => `${made}${DASH}${attempted}`;
 const cell = <S>(label: string, value: (s: S) => string, wide = false): Cell<S> => ({
   label,
   wide,
@@ -56,9 +58,9 @@ const ball = {
   PTS: cell<BasketballPlayerStats>('PTS', (s) => String(s.points)),
   REB: cell<BasketballPlayerStats>('REB', (s) => String(s.rebounds)),
   AST: cell<BasketballPlayerStats>('AST', (s) => String(s.assists)),
-  FG: cell<BasketballPlayerStats>('FG', (s) => `${s.fgMade}-${s.fgAttempted}`, true),
-  TP: cell<BasketballPlayerStats>('3PT', (s) => `${s.threeMade}-${s.threeAttempted}`, true),
-  FT: cell<BasketballPlayerStats>('FT', (s) => `${s.ftMade}-${s.ftAttempted}`, true),
+  FG: cell<BasketballPlayerStats>('FG', (s) => pair(s.fgMade, s.fgAttempted), true),
+  TP: cell<BasketballPlayerStats>('3PT', (s) => pair(s.threeMade, s.threeAttempted), true),
+  FT: cell<BasketballPlayerStats>('FT', (s) => pair(s.ftMade, s.ftAttempted), true),
   OREB: cell<BasketballPlayerStats>('OREB', (s) => String(s.offRebounds)),
   DREB: cell<BasketballPlayerStats>('DREB', (s) => String(s.defRebounds)),
   STL: cell<BasketballPlayerStats>('STL', (s) => String(s.steals)),

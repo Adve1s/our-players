@@ -1,7 +1,7 @@
 import { type StyleProp, Text, type TextStyle, View } from 'react-native';
 import { useTheme } from '../theme';
 
-// A "·" line ("FG 7-17 · 3PT 2-6 · FT 6-7") with real space around each dot: Instrument Sans's space
+// A "·" line ("FG 7–17 · 3PT 2–6 · FT 6–7") with real space around each dot: Instrument Sans's space
 // is so narrow that " · " reads no wider than a hyphen. Each part keeps its dot and wraps whole. Its
 // row or plate is labelled as one, so the parts never become stops of their own.
 export function DotLine({

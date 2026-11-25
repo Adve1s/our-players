@@ -263,9 +263,12 @@ export default function Settings() {
   };
   // Without data (loading, error) this still lists the selected countries, so they can be unticked.
   const rows = countryRows(data?.countries ?? [], countries, query);
-  // In the page's own scroll, not a box of its own: the selected and the biggest few, then Show all.
-  // A search always looks through every country.
-  const shown = allCountries || query.trim() ? rows : countryPreview(rows, COUNTRY_PREVIEW);
+  // In the page's own scroll, not a box of its own: the selected and the biggest few, then Show all,
+  // which turns into Show fewer (production has 20–40 countries). A search looks through every country.
+  const searching = query.trim() !== '';
+  const preview = countryPreview(rows, COUNTRY_PREVIEW);
+  const toggle = !searching && preview.length < rows.length;
+  const shown = allCountries || searching ? rows : preview;
 
   let status: ReactNode = null;
   if (isPending && fetchStatus === 'paused') {
@@ -316,32 +319,41 @@ export default function Settings() {
             title="Countries"
             aside={countries.length > 0 ? `${countries.length} selected` : undefined}
           >
-            <SearchField value={query} onChangeText={setQuery} label="Search countries" />
+            {/* Without the list, search would only filter the selected fallback rows. */}
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              label="Search countries"
+              disabled={isError && !data}
+            />
             {countries.length === 0 ? (
               <Caption>No countries selected — Today stays empty until you pick one.</Caption>
             ) : null}
             {status}
-            {/* No gap between rows: the Card's gap would add a band under each row's text. Show all is
-                the list's last row, under a hairline like the rows above it; its target reaches into the
-                box's padding, so the space under the text matches the top. */}
+            {/* No gap between rows: the Card's gap would add a band under each row's text. Show all (or
+                fewer) is the list's last row, under a hairline like the rows above it; its target reaches
+                into the box's padding, so the space under the text matches the top. */}
             {shown.length > 0 ? (
-              <View style={shown.length < rows.length ? { marginBottom: -t.space.md } : undefined}>
+              <View style={toggle ? { marginBottom: -t.space.md } : undefined}>
                 {shown.map((row) => (
                   <CountryItem key={row.code} row={row} onPress={() => toggleCountry(row.code)} />
                 ))}
-                {shown.length < rows.length ? (
+                {toggle ? (
                   <>
                     <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />
                     <LinkRow
-                      label={`Show all ${rows.length} countries`}
-                      onPress={() => setAllCountries(true)}
+                      label={
+                        allCountries ? 'Show fewer countries' : `Show all ${rows.length} countries`
+                      }
+                      expanded={allCountries}
+                      onPress={() => setAllCountries((all) => !all)}
                     />
                   </>
                 ) : null}
               </View>
             ) : null}
             {data && rows.length === 0 && query.trim() ? (
-              <Caption>No country matches "{query.trim()}".</Caption>
+              <Caption>No country matches “{query.trim()}”.</Caption>
             ) : null}
           </Section>
 

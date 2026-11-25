@@ -144,9 +144,9 @@ describe('values', () => {
       '30',
       '5',
       '4',
-      '8-13',
-      '1-5',
-      '13-14',
+      '8–13',
+      '1–5',
+      '13–14',
       '1',
       '4',
       '0',
@@ -187,7 +187,7 @@ describe('values', () => {
 
 describe('shootingLine', () => {
   it('a basketball line reads its makes and attempts from the field, from three and from the line', () => {
-    expect(shootingLine(porzingis)).toBe('FG 8-13 · 3PT 1-5 · FT 13-14');
+    expect(shootingLine(porzingis)).toBe('FG 8–13 · 3PT 1–5 · FT 13–14');
   });
 
   it('keeps a kind of shot he took none of, when he took others', () => {
@@ -195,7 +195,7 @@ describe('shootingLine', () => {
       kind: 'basketball_player',
       stats: { ...porzingis.stats, fgMade: 0, fgAttempted: 0, threeMade: 0, threeAttempted: 0 },
     } as LineStats;
-    expect(shootingLine(line)).toBe('FG 0-0 · 3PT 0-0 · FT 13-14');
+    expect(shootingLine(line)).toBe('FG 0–0 · 3PT 0–0 · FT 13–14');
   });
 
   it('is null when he took no shots', () => {

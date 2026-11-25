@@ -415,6 +415,17 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    // Show all opens the full list in place and becomes Show fewer at its end.
+    name: 'settings-show-fewer',
+    take: async (page) => {
+      await tab(page, 'Settings');
+      await page.getByText('Sweden').waitFor();
+      await page.getByRole('button', { name: /^Show all \d+ countries$/ }).click();
+      await page.getByRole('button', { name: 'Show fewer countries' }).scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+    },
+  },
+  {
     name: 'settings-about',
     take: async (page) => {
       await tab(page, 'Settings');
@@ -614,8 +625,8 @@ const SHOTS: Shot[] = [
       await game(page, 'nba-401810899');
       await seen(page, 'Q4', 'Final/OT');
       await page.getByRole('button', { name: /^Kristaps Porzingis, .*, your player$/ }).waitFor();
-      // The box's stats draw once it is measured (Porzingis's FG, aria-hidden; the card says "FG 7-17").
-      await page.getByText('7-17', { exact: true }).first().waitFor();
+      // The box's stats draw once it is measured (Porzingis's FG, aria-hidden; the card says "FG 7–17").
+      await page.getByText('7–17', { exact: true }).first().waitFor();
     },
   },
   {

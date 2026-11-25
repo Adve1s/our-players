@@ -8,13 +8,17 @@ export function SearchField({
   onChangeText,
   label,
   maxLength,
+  disabled = false,
 }: {
   value: string;
   onChangeText: (s: string) => void;
   label: string;
   maxLength?: number;
+  disabled?: boolean;
 }) {
   const t = useTheme();
+  // Disabled greys the icon and text; Clear stays live, so a query typed before can still go.
+  const ink = disabled ? t.colors.textDisabled : t.colors.textMuted;
   const [focused, setFocused] = useState(false);
   const border = focused ? 2 * t.layout.hairline : t.layout.hairline;
   return (
@@ -33,21 +37,23 @@ export function SearchField({
         paddingHorizontal: t.space.md + 2 * t.layout.hairline - border,
       }}
     >
-      <Ionicons name="search" size={t.icon.inline} color={t.colors.textMuted} />
+      <Ionicons name="search" size={t.icon.inline} color={ink} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={label}
         accessibilityLabel={label}
         maxLength={maxLength}
+        editable={!disabled}
+        aria-disabled={disabled}
         autoCorrect={false}
-        placeholderTextColor={t.colors.textMuted}
+        placeholderTextColor={ink}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={{
           flex: 1,
           alignSelf: 'stretch',
-          color: t.colors.text,
+          color: disabled ? t.colors.textDisabled : t.colors.text,
           ...t.type.body,
           // A 0-width solid outline hides the browser's own focus ring (style auto ignores width).
           outlineStyle: 'solid',
