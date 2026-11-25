@@ -526,3 +526,21 @@ Both judges noticed light-game-hockey's TOI column blank in the after set while 
 **Elements changed:** `section.spacing` (game, player, Search Favorites, Today's Other games heading), `text.minus-sign`, `game.box.names.weight`, `settings.countries.show-all`, `spinner.color`, `today.refresh-control.color`, `notice.refresh.retry`.
 
 **Tests:** new, red first: `plusMinus` (3). Changed (deliberate): `stat-table.test.ts` basketball box line expects "−7"; `player-page.test.ts` skater season +/- "−3"; `today-queries.test.ts` refetch-error now `retry: true` (changed first and seen failing). **Selectors:** settings-api-down (D1), flow-log-to-game mouse move (L5). Outcome: kept.
+
+### Round 16 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark today, light-night-mixed, dark-night-busy, light-not-in-lineup, light-upcoming, light-waiting, light-dnp, light-api-down, dark-empty-past, light-game-hockey, dark-game-basketball, light-game-upcoming, light-player-skater, light-player-goalie, dark-player-basketball, light-search-results, dark-search-favorites, light-settings, dark-settings-lists. Flows: Porzingis star → hide (note) → Today falls back to "None of your players played…" → unhide (prefs back to the seed); CBJ@PIT to Goalies, Did not play; Search "ber", "ins"; Settings; Mar 16 dark + reduced motion (0 animations), PIT side header → PIT–COL; BOS–NJD at 320; Jan 17 at 320 and 1280 in dark; one Mobbin query. Overflow: only the intended tint bleed, Rust's log at 320 (accepted) and the round-6 surnames. Browser reset (verified by matchMedia). No stray files. Seen, not counted (settled earlier): cold-load blank, teamless Flagg, Rust's 4 + 1 tiles, no shooting line in Recent games, 48 dp box rows, tight "TOI ›", finals under "Tonight". Considered and dropped: Today's "None of your players played" when the only player is hidden (consistent with hiding); bold zeros in PTS (NBA and Apple News do the same).
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Box at 320, BOS–NJD (`game.box.names`; new reason: same-surname teammates) | Round 6's rule shows Hampus Lindholm as "Lindholm" and Elias Lindholm as "E. Lindholm" in one table. → Never drop the initial when another row in the same team's table shares the surname (let it ellipsize); pure test first ([NBA](https://mobbin.com/screens/ed57a659-fde3-4e08-8288-df56bc0fb488)). |
+
+**Keep:** round 11's "your side's night"; your players first; Other games; the day header system; discipline.
+
+**Controller:** round 16 is clean, so round 17 is a full-set round; if clean, round 18 is the next breakthrough.
+
+**Implementer (opus):** commit `1684b6e` "style(s18): round 16 — keep the initial on box names that share a surname". 80 files / 2050 tests green, token grep empty, no server/shared diff; screenshots pass. `sharedSurnames(players)` in `format.ts`; `boxName(…, shared = false)`; the game page computes shared surnames once per team section across its groups and passes them to `BoxName` (a shared row skips the hidden measure). Not seen live at 320: its background `--serve` was blocked by the permission classifier, so round 17's critic checks BOS–NJD at 320.
+
+**Elements changed:** `game.box.names.shared-surname`. **Tests:** new, red first: 3 (`boxName` keeps the initial with a shared surname; `sharedSurnames` with and without duplicates). None changed. Outcome: kept.
