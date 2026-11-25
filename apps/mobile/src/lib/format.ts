@@ -35,8 +35,9 @@ export function startTime(
   return `${abbr(WEEKDAYS, utc(day).getUTCDay())} ${time}`;
 }
 
+// No-break spaces inside the time, so a forced wrap falls after startTime's weekday, never before "PM".
 export const clockTime = (at: Date, locale?: string, timeZone?: string): string =>
-  new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone }).format(at);
+  new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone }).format(at).replace(/ /g, ' ');
 
 const WEEKDAYS = 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
 const MONTHS =

@@ -127,6 +127,12 @@ describe('startTime', () => {
     const text = startTime('2026-10-17T01:00:00Z', '2026-10-16', 'en-US', 'America/New_York');
     expect(text.replace(/[  ]/g, ' ')).toBe('9:00 PM');
   });
+
+  // A tile too narrow for one line breaks after the weekday ("Fri" / "9:00 PM"), never before "PM".
+  it('only the space after the weekday can break', () => {
+    const text = startTime('2026-10-17T01:00:00Z', '2026-10-17', 'en-US', 'America/New_York');
+    expect(text.replace(/[  ]/g, '_')).toBe('Fri 9:00_PM');
+  });
 });
 
 describe('dayLabel', () => {
