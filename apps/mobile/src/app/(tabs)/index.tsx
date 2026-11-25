@@ -24,7 +24,7 @@ import { pressTint, useTheme } from '../../theme';
 const ACTION_LABELS = {
   prev: 'Previous game day',
   next: 'Next game day',
-  settings: 'Open Settings',
+  settings: 'Choose countries',
 } as const;
 
 export default function Today() {
@@ -252,7 +252,9 @@ export default function Today() {
           )}
           {/* A night stays on its US game day, so a start can fall on the next local day ("Sat 04:00"). */}
           {data.games.some((g) => g.status === 'SCHEDULED') ? (
-            <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
+            <Text
+              style={{ paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.meta }}
+            >
               Start times are in your time zone.
             </Text>
           ) : null}

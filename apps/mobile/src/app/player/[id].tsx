@@ -6,6 +6,7 @@ import {
   type SeasonStatsEntry,
 } from '@our-players/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import Head from 'expo-router/head';
 import { type ReactNode, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { usePlayer } from '../../api/queries';
@@ -258,8 +259,8 @@ export default function PlayerPage() {
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
       <Stack.Screen
         options={{
-          // The title names the page for the web tab; the hero's name is the page's one h1, so the header
-          // draws no (empty) heading of its own, only the toggles.
+          // The hero's name is the page's one h1, so the header draws no (empty) heading of its own,
+          // only the toggles.
           title: p ? `${p.firstName} ${p.lastName}` : 'Player',
           headerTitle: () => null,
           headerRight: p
@@ -271,6 +272,10 @@ export default function PlayerPage() {
             : undefined,
         }}
       />
+      {/* The web tab's name; Expo Router leaves document.title alone, so Head sets it. */}
+      <Head>
+        <title>{p ? `${p.firstName} ${p.lastName} · Our Players` : 'Our Players'}</title>
+      </Head>
       {body}
     </View>
   );

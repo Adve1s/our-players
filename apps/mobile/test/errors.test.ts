@@ -22,7 +22,7 @@ describe('errorMessage', () => {
     "says it can't reach the server for %s",
     (error) => {
       expect(errorMessage(error)).toBe(
-        "Can't reach the server. Check your connection and try again.",
+        'Can’t reach the server. Check your connection and try again.',
       );
     },
   );

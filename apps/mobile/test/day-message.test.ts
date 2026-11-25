@@ -87,7 +87,7 @@ describe('dayMessage', () => {
 
   it('following nothing points to Settings', () => {
     expect(dayMessage(day({}), '2026-03-23', false, TODAY)).toEqual({
-      text: "You're not following any countries or players yet.",
+      text: 'Pick a country or star a player to see their lines here each morning.',
       actions: ['settings'],
     });
   });

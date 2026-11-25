@@ -1,5 +1,6 @@
 import { ApiError, type BoxScoreRow, type GameResponse } from '@our-players/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import Head from 'expo-router/head';
 import { type ReactNode, useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useGame } from '../../api/queries';
@@ -264,8 +265,12 @@ export default function GamePage() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
-      {/* The title names the web tab; the bar shows only Back, since the plate under it says the score. */}
+      {/* The bar shows only Back, since the plate under it says the score. */}
       <Stack.Screen options={{ title: g ? scoreText(g) : 'Game', headerTitle: () => null }} />
+      {/* The web tab's name; Expo Router leaves document.title alone, so Head sets it. */}
+      <Head>
+        <title>{g ? `${scoreText(g)} · Our Players` : 'Our Players'}</title>
+      </Head>
       {body}
     </View>
   );

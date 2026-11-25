@@ -6,5 +6,5 @@ import { ZodError } from 'zod';
 export function errorMessage(error: unknown): string {
   return error instanceof ApiError || error instanceof ZodError || error instanceof SyntaxError
     ? 'The server had a problem. Try again in a moment.'
-    : "Can't reach the server. Check your connection and try again.";
+    : 'Can’t reach the server. Check your connection and try again.';
 }

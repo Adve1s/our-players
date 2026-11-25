@@ -126,7 +126,7 @@ describe('refreshBanner', () => {
     up = false;
     const day = await settled(observer);
     expect(refreshBanner(meta, day, A, A)).toEqual({
-      text: "Couldn't refresh — showing saved data.",
+      text: 'Couldn’t refresh — showing saved data.',
       retry: true,
     });
   });
@@ -139,7 +139,7 @@ describe('refreshBanner', () => {
     const day = await settled(observer);
     unsubscribe();
     expect(refreshBanner(meta, day, B, A)).toEqual({
-      text: `Couldn't load ${dayLabel(B)}.`,
+      text: `Couldn’t load ${dayLabel(B)}.`,
       retry: true,
     });
   });
@@ -154,7 +154,7 @@ describe('refreshBanner', () => {
     });
     unsubscribe();
     expect(refreshBanner(meta, day, B, A)).toEqual({
-      text: `You're offline — couldn't open ${dayLabel(B)}.`,
+      text: `You’re offline — couldn’t open ${dayLabel(B)}.`,
       retry: false,
     });
   });
@@ -187,7 +187,7 @@ describe('refreshBanner', () => {
     const day = await settled(observer);
     unsubscribe();
     expect(refreshBanner(meta, day, A, A)).toEqual({
-      text: "Couldn't refresh — showing saved data.",
+      text: 'Couldn’t refresh — showing saved data.',
       retry: true,
     });
   });
@@ -205,7 +205,7 @@ describe('refreshBanner', () => {
     });
     unsubscribe();
     expect(refreshBanner(meta, day, A, A)).toEqual({
-      text: "You're offline — showing saved data.",
+      text: 'You’re offline — showing saved data.',
       retry: false,
     });
   });
@@ -239,7 +239,7 @@ describe('refreshBanner', () => {
     unsubscribe();
     expect(meta.isRefetchError).toBe(true);
     expect(refreshBanner(meta, day, B, A)).toEqual({
-      text: `Couldn't load ${dayLabel(B)}.`,
+      text: `Couldn’t load ${dayLabel(B)}.`,
       retry: true,
     });
   });

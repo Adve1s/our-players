@@ -17,7 +17,7 @@ describe('withTimeout', () => {
     vi.useFakeTimers();
     const res = withTimeout(hangingFetch, 10_000)('http://api/v1/countries');
     const settled = expect(res).rejects.toSatisfy(
-      (e) => errorMessage(e) === "Can't reach the server. Check your connection and try again.",
+      (e) => errorMessage(e) === 'Can’t reach the server. Check your connection and try again.',
     );
     await vi.advanceTimersByTimeAsync(10_000);
     await settled;

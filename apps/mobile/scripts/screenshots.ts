@@ -116,6 +116,11 @@ async function gone(page: Page, text: string, exact = false): Promise<void> {
   await shown(page, text, exact).first().waitFor({ state: 'hidden' });
 }
 
+// The web tab's name, which the pages set through expo-router/head.
+async function titled(page: Page, title: RegExp): Promise<void> {
+  await page.waitForFunction((source) => new RegExp(source).test(document.title), title.source);
+}
+
 async function day(page: Page, date?: string): Promise<void> {
   await page.goto(date ? `${WEB}/?date=${date}` : WEB);
 }
@@ -259,7 +264,7 @@ const SHOTS: Shot[] = [
     prefs: { countries: [] },
     take: async (page) => {
       await day(page);
-      await seen(page, "You're not following any countries or players yet.");
+      await seen(page, 'Pick a country or star a player to see their lines here each morning.');
     },
   },
   {
@@ -267,7 +272,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await page.context().route(`${API}/**`, (r) => r.abort());
       await day(page);
-      await seen(page, "Can't reach the server");
+      await seen(page, 'Can’t reach the server');
     },
   },
   {
@@ -279,7 +284,7 @@ const SHOTS: Shot[] = [
       // Past the 5-minute staleTime, then the focus event TanStack Query listens for on web.
       await page.clock.fastForward('06:00');
       await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
-      await seen(page, "Couldn't refresh — showing saved data.");
+      await seen(page, 'Couldn’t refresh — showing saved data.');
     },
   },
   {
@@ -290,7 +295,7 @@ const SHOTS: Shot[] = [
       await seen(page, 'Other games (9)', 'Porzingis');
       await page.context().route(`${API}/v1/days/**`, (r) => r.abort());
       await page.getByRole('radio', { name: 'Mon, Mar 16' }).click();
-      await seen(page, "Couldn't load Mon, Mar 16.", 'Try again');
+      await seen(page, 'Couldn’t load Mon, Mar 16.', 'Try again');
       await page.getByRole('heading', { name: 'Monday, March 23' }).waitFor();
       // Not `aria-disabled="false"`: react-native-web leaves the attribute out when it's false.
       await page.getByRole('radio', { name: 'Mon, Mar 16', disabled: false }).waitFor();
@@ -304,14 +309,14 @@ const SHOTS: Shot[] = [
       // Narrow like a large font: the wrapped text still keeps air inside its box.
       await page.setViewportSize({ width: 200, height: 915 });
       const box = await page.getByRole('alert').first().boundingBox();
-      const text = await shown(page, "Couldn't load Mon, Mar 16.").first().boundingBox();
+      const text = await shown(page, 'Couldn’t load Mon, Mar 16.').first().boundingBox();
       if (!box || !text || text.y - box.y < 4 || box.y + box.height - text.y - text.height < 4)
         throw new Error(`banner text touches its box: ${JSON.stringify({ box, text })}`);
       await page.setViewportSize({ width: 412, height: 915 });
       await page.context().unroute(`${API}/v1/days/**`);
       await page.getByRole('radio', { name: 'Mon, Mar 16' }).click();
       await page.getByRole('heading', { name: 'Monday, March 16' }).waitFor();
-      await gone(page, "Couldn't load Mon, Mar 16.");
+      await gone(page, 'Couldn’t load Mon, Mar 16.');
     },
   },
   {
@@ -321,14 +326,14 @@ const SHOTS: Shot[] = [
       await seen(page, 'Other games (9)', 'Porzingis');
       await page.context().setOffline(true);
       await page.getByRole('radio', { name: 'Mon, Mar 16' }).click();
-      await seen(page, "You're offline — couldn't open Mon, Mar 16.");
+      await seen(page, 'You’re offline — couldn’t open Mon, Mar 16.');
     },
   },
   {
     name: 'search-empty',
     take: async (page) => {
       await tab(page, 'Search');
-      await seen(page, "Type at least 2 letters of a player's name.");
+      await seen(page, 'Type at least 2 letters of a player’s name.');
     },
   },
   {
@@ -366,7 +371,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await tab(page, 'Search');
       await search(page, 'zzzz');
-      await seen(page, 'No player matches "zzzz".');
+      await seen(page, 'No player matches “zzzz”.');
     },
   },
   {
@@ -376,7 +381,7 @@ const SHOTS: Shot[] = [
       // After the first load: the tab is reached with the API up, then a search finds it down.
       await page.context().route(`${API}/**`, (r) => r.abort());
       await search(page, 'silovs');
-      await seen(page, "Can't reach the server");
+      await seen(page, 'Can’t reach the server');
     },
   },
   {
@@ -459,7 +464,7 @@ const SHOTS: Shot[] = [
     prefs: { countries: [] },
     take: async (page) => {
       await day(page, '2026-03-16');
-      await seen(page, "You're not following any countries or players yet.");
+      await seen(page, 'Pick a country or star a player to see their lines here each morning.');
       await switchTo(page, 'Search');
       await search(page, 'porzingis');
       await seen(page, 'Kristaps Porzingis');
@@ -547,7 +552,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await page.context().route(`${API}/v1/players/**`, (r) => r.abort());
       await player(page, RUST);
-      await seen(page, "Can't reach the server");
+      await seen(page, 'Can’t reach the server');
     },
   },
   {
@@ -580,11 +585,13 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await player(page, MERZLIKINS);
       await seen(page, '3.40');
+      await titled(page, /^Elvis Merz.ikins · Our Players$/);
       await page.getByLabel(BACK, { exact: true }).waitFor();
     },
     after: async (page) => {
       await page.getByLabel(BACK, { exact: true }).click();
       await seen(page, 'Other games');
+      await titled(page, /^Our Players$/);
     },
   },
   {
@@ -674,6 +681,7 @@ const SHOTS: Shot[] = [
     after: async (page) => {
       await page.getByLabel(BACK, { exact: true }).last().click();
       await column(page, 'SO');
+      await titled(page, /^CBJ \d+ – \d+ PIT · Our Players$/);
       if ((await page.getByRole('progressbar', { name: 'Loading' }).count()) > 0) {
         throw new Error('a skeleton after going back');
       }
@@ -714,7 +722,7 @@ const SHOTS: Shot[] = [
       await tab(page, 'Settings');
       // shown(): Today stays mounted (aria-hidden) under the tab and shows the same error first, so only
       // Settings' own copy counts: Countries' error with its Try again, the spinner gone.
-      await seen(page, "Can't reach the server", 'Try again');
+      await seen(page, 'Can’t reach the server', 'Try again');
     },
   },
 ];

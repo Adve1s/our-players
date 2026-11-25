@@ -55,7 +55,7 @@ function Favorites() {
 
   let body: ReactNode;
   if (view === 'offline') {
-    body = <Caption>You're offline. Your favorites load when you're back online.</Caption>;
+    body = <Caption>You’re offline. Your favorites load when you’re back online.</Caption>;
   } else if (view === 'error') {
     body = <ErrorState error={r.error} onRetry={() => void r.refetch()} />;
   } else if (view === 'loading') {
@@ -100,13 +100,13 @@ export default function Search() {
     body = null;
   } else if (view === 'offline') {
     // shortcut: only web detects offline (no NetInfo, S09), on Android an offline fetch fails and shows the error; add NetInfo if Android needs the offline state.
-    body = <Caption>You're offline. Search works when you're back online.</Caption>;
+    body = <Caption>You’re offline. Search works when you’re back online.</Caption>;
   } else if (view === 'error') {
     body = <ErrorState error={result.error} onRetry={() => void result.refetch()} />;
   } else if (view === 'loading') {
     body = <ActivityIndicator color={t.colors.textMuted} />;
   } else if (view === 'empty') {
-    body = <Caption>No player matches "{term}".</Caption>;
+    body = <Caption>No player matches “{term}”.</Caption>;
   } else {
     // No gap between rows: each PlayerItem draws its own divider.
     body = (
@@ -142,7 +142,7 @@ export default function Search() {
             <>
               {/* One quiet line close under the field, not a box of its own. */}
               <View style={{ marginTop: -t.space.sm, paddingHorizontal: t.space.xs }}>
-                <Caption>Type at least 2 letters of a player's name.</Caption>
+                <Caption>Type at least 2 letters of a player’s name.</Caption>
               </View>
               <Favorites />
             </>

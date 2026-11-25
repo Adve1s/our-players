@@ -30,7 +30,10 @@ export function dayMessage(
       ],
     };
   if (!following)
-    return { text: "You're not following any countries or players yet.", actions: ['settings'] };
+    return {
+      text: 'Pick a country or star a player to see their lines here each morning.',
+      actions: ['settings'],
+    };
   if (day.games.some((g) => g.rows.length > 0)) return null;
   // Without a latest game day (meta failed) the day reads as past.
   if (latest !== null && day.gameDate > latest)
@@ -63,21 +66,21 @@ export function refreshBanner(
   if (day.isLoadingError || paused) {
     if (requested !== shown)
       return paused
-        ? { text: `You're offline — couldn't open ${dayLabel(requested)}.`, retry: false }
-        : { text: `Couldn't load ${dayLabel(requested)}.`, retry: true };
+        ? { text: `You’re offline — couldn’t open ${dayLabel(requested)}.`, retry: false }
+        : { text: `Couldn’t load ${dayLabel(requested)}.`, retry: true };
     return {
       text: paused
-        ? "You're offline — showing saved data."
-        : "Couldn't refresh — showing saved data.",
+        ? 'You’re offline — showing saved data.'
+        : 'Couldn’t refresh — showing saved data.',
       // The shown day has the old prefs, and web has no pull to refresh.
       retry: !paused,
     };
   }
   if (meta.fetchStatus === 'paused' || day.fetchStatus === 'paused')
-    return { text: "You're offline — showing saved data.", retry: false };
+    return { text: 'You’re offline — showing saved data.', retry: false };
   // A first-load failure has no saved data to show, so only refetch errors count.
   // Web has no pull to refresh, so a failed background refetch offers the retry too.
   return day.isRefetchError || meta.isRefetchError
-    ? { text: "Couldn't refresh — showing saved data.", retry: true }
+    ? { text: 'Couldn’t refresh — showing saved data.', retry: true }
     : null;
 }
