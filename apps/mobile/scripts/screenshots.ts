@@ -503,7 +503,7 @@ const SHOTS: Shot[] = [
     name: 'player-skater',
     take: async (page) => {
       await player(page, RUST);
-      await seen(page, 'Regular season 2025-26', 'TOI/GP', 'Mon, Mar 16', '7–2 @ COL');
+      await seen(page, 'Regular season 2025–26', 'TOI/GP', 'Mon, Mar 16', '7–2 @ COL');
     },
   },
   {

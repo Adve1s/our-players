@@ -65,8 +65,9 @@ export function seasonCells(entry: SeasonStatsEntry): Cell[] {
 
 const SEASON_TYPES = { PRE: 'Preseason', REG: 'Regular season', POST: 'Playoffs' } as const;
 
+// Data keeps "2025-26"; the heading shows a range with an en dash, like the scores.
 export const seasonHeading = (entry: SeasonStatsEntry): string =>
-  `${SEASON_TYPES[entry.seasonType]} ${entry.season}`;
+  `${SEASON_TYPES[entry.seasonType]} ${entry.season.replace('-', '–')}`;
 
 // Both YYYY-MM-DD, so the month-day parts compare as strings.
 export function age(birthDate: string, today: string): number {

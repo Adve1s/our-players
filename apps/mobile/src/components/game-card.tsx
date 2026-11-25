@@ -80,7 +80,16 @@ export function GameCard({
           {/* Status over league, as on the game page's plate, so the longest side line ("GS 137–131 OT @ DAL")
               keeps them on its line at 320 dp. */}
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ color: t.colors.onPlate, ...t.type.bodyStrong }}>{header.status}</Text>
+            {/* A tagged final's "Final" only repeats the tag, so it steps back like Other games' status. */}
+            <Text
+              style={
+                header.mark
+                  ? { color: t.colors.onPlateMuted, ...t.type.body }
+                  : { color: t.colors.onPlate, ...t.type.bodyStrong }
+              }
+            >
+              {header.status}
+            </Text>
             <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>{game.league}</Text>
           </View>
         </Pressable>

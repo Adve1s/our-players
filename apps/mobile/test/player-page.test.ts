@@ -191,8 +191,8 @@ describe('seasonCells', () => {
 
 describe('seasonHeading', () => {
   it.each<[SeasonStatsEntry['seasonType'], string]>([
-    ['REG', 'Regular season 2025-26'],
-    ['POST', 'Playoffs 2025-26'],
+    ['REG', 'Regular season 2025–26'],
+    ['POST', 'Playoffs 2025–26'],
   ])('%s is headed %s', (seasonType, heading) => {
     expect(seasonHeading({ ...skater, seasonType })).toBe(heading);
   });
