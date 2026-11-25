@@ -23,7 +23,7 @@ This log is the loop's state: a fresh context continues from it. Each round reco
 
 ## Element ledger (no-churn)
 
-Element — rounds that changed it (frozen = set back to an earlier state). Each round's "Elements changed" line is the record; frozen so far: `today.player-row.team-stripe`, the "for X" part of `today.player-row.caption` (round 11).
+Element — rounds that changed it (frozen = set back to an earlier state). Each round's "Elements changed" line is the record; frozen so far: `today.player-row.team-stripe`, the "for X" part of `today.player-row.caption` (round 11); the decision part of `player.last-game.note-line` (round 28, set back to its round-26 state).
 
 ## Breakthrough lenses used
 
@@ -870,3 +870,19 @@ Both judges named the costs: card height (Recent games below the fold on the ska
 **Tests changed:** `factCells` (2 cases "National team" → "Plays for"); `normalRows` (`average` replaced by `delta` in the comparisons; per-game and season-type tests; goalie order; heading "vs …"; spoken TOI label); `normalNote` ("−2 +/−"; "SA 32 · TOI 65:00" and its label; no-decision case). New, red first: no sign at zero, the 2.5× multiple and label, none at or under 2×, rounding, GA yes/SV% no, none over a zero average; `tokens.test.ts` 2 new 3:1 pairs per scheme (`surface` gap on both bars). **Selectors:** player-override waits on exact "Plays for United States". Outcome: kept.
 
 **Controller:** dropping DEC makes a no-decision goalie in a won game read as the winner — misleading data. Carried into round 28 as **C2 (medium)**: show the decision whenever it differs from the team's result (including no decision). The GA label wording ("below average" when lower is better) is carried as **C3 (polish)**.
+
+### Round 28 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark player-skater, light/dark player-basketball, light-player-goalie, light-player-override, dark-player-api-down, light/dark today, light-night-mixed, dark-night-busy, light-empty-past, light-game-hockey, dark-game-basketball, light-search-results, dark-settings. Flows: Rust and Merzlikins row labels; Mar 16 → Silovs → Last game → PIT–COL; Flagg hide/unhide/star/unstar; Today → Porzingis (fallback tiles); Search "ber" 412, "ins" 320; Settings 412/320; Mar 28 at 320; CBJ@PIT 412/320; Silovs in dark + reduced motion (0 animations); one Mobbin query. Overflow: only accepted items. Browser reset; `prefs` key removed. No stray files.
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | medium | Goalie GA row (`player.last-game.normal-rows`; new reason: the bar runs against its own colour; a shutout draws nothing) | GA uses the plain ratio (`ratio`, `player-page.ts`) though lower is better: Silovs's 2 vs 3.07 is a short ink bar, a shutout an empty track, a 7-GA night full. → Mirror GA's share `1 − min(GA ÷ (2 × GAA), 1)` (as SV% isn't proportional either); no multiple for GA; label "fewer/more goals than his average" (folds C3) ([FotMob](https://mobbin.com/screens/6ef1353d-b8f7-4d0c-bc30-92750e87464b)). Test: GA 0 → share 1. |
+| 2 | medium | Goalie decision (C2, confirmed) | Silovs's Last game has no decision while his Recent games has a DEC column ("OTL") and Today/the game page show "W / DEC". → DEC back at the head of the note every time ("DEC W · SA 27 · TOI 60:00"; "No decision · SA 12 · TOI 21:40"). |
+| 3 | polish | Spoken goalie TOI | "65 minutes 0 seconds". → `spokenToi` drops "0 seconds"; test a whole-minute value. |
+
+Seen, not counted: "Season" without stats (Embiid), teamless seed players, the 320 log collapse, the round-26/27 costs the judges accepted, mixed decimals in the difference column (aligned as tabular figures).
+
+**Keep:** round 26's rows with round 27's fixes; round 22's grid with round 23's marks; round 11's cards; the dark palette's roles; the discipline.
+
+**Controller ruling:** finding 2 returns the note line's decision to its round-26 state ("DEC W" first): after this round the decision part of `player.last-game.note-line` is **frozen**.
