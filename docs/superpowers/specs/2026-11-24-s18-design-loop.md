@@ -544,3 +544,39 @@ Both judges noticed light-game-hockey's TOI column blank in the after set while 
 **Implementer (opus):** commit `1684b6e` "style(s18): round 16 — keep the initial on box names that share a surname". 80 files / 2050 tests green, token grep empty, no server/shared diff; screenshots pass. `sharedSurnames(players)` in `format.ts`; `boxName(…, shared = false)`; the game page computes shared surnames once per team section across its groups and passes them to `BoxName` (a shared row skips the hidden measure). Not seen live at 320: its background `--serve` was blocked by the permission classifier, so round 17's critic checks BOS–NJD at 320.
 
 **Elements changed:** `game.box.names.shared-surname`. **Tests:** new, red first: 3 (`boxName` keeps the initial with a shared surname; `sharedSurnames` with and without duplicates). None changed. Outcome: kept.
+
+### Round 17 — critique, full set (light + dark critics)
+
+**Light critic** (fresh). Looked at all 48 `light-*.png`. Flows in light: Porzingis star/hide/unhide (prefs back to the seed); Last game → GS–DAL to DAL's Did not play; **BOS–NJD at 320: round 16's fix works live** (both Lindholms keep their initial, "H. Lindhol…", "E. Lindholm"); CBJ@PIT at 412/320 to PIT's goalies and Did not play; Rust at 320; Jan 17 at 320 and 1280; Search "ber" at 320; Settings at 412/320; Mar 16 reduced motion (0 animations), Mar 17 → Next game day; keyboard Tab on Today; a dark switch; one Mobbin query. Overflow: only the intended tint bleed (measured, exactly 8 px), the accepted round-6 surnames and Rust's log at 320. Browser reset. No stray files. Seen, not counted: the items settled earlier (cold-load blank, strip state on step-failed, teamless seed players, Rust's 320 tiles and log lead, "Season" without stats, tight "TOI ›", bare scheduled rows (frozen), the amber switch track, the strip spanning the 600 dp column at 1280).
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| L1 | medium | Today day strip, keyboard and screen reader (new: no round touched its focus model) | Measured: all 29 days are separate focusable buttons, so 30 Tab stops come before the first game (TalkBack's swipe likely the same, inferred, not device-checked); tabbing scrolls the strip to Mar 9–15 and leaves the selected day off-screen under a header saying March 23 (re-centring runs only on a date change). → One stop: web `tabIndex={selected ? 0 : -1}` with ArrowLeft/Right calling `onGo` (focus follows); native: other days hidden from accessibility, the selected day `accessibilityRole="adjustable"` with `increment`/`decrement` actions, label "Mon, Mar 23, day"; touch unchanged; re-centre when focus leaves. Check: Tab from the follow chip lands on Mon 23, the next Tab on the first card; ArrowRight loads Tue 24 ([FotMob](https://mobbin.com/screens/7218059e-c194-4c92-a0a4-1294045af4a0), [DAZN](https://mobbin.com/screens/92a09c9b-224f-404e-85c1-79c1e6fea478)). |
+
+No other finding in the light half ("every light screen and state reads finished and consistent").
+
+**Light Keep:** round 11's "your side's night"; your players first; Other games; the day header system; discipline.
+
+**Dark critic** (fresh, after the light one). Looked at all 48 `dark-*.png`. Flows in dark: GS side header hover; Porzingis star/hide/unhide (prefs back to the seed); BOS–NJD at 412/320 (round 16 works: "H. Lindhol…", "E. Lindholm"); CBJ@PIT box through Goalies, Did not play, PIT; Jan 17 at 320; Rust at 320; Search "ber" at 320; Settings at 412/320; Mar 16 reduced motion (0 animations), Latest pill hover; keyboard Tab (focus ring visible on dark rows); console 0 errors/warnings; one Mobbin query ([theScore](https://mobbin.com/screens/d087370b-baac-45f1-8edf-27817fd44e89), [DAZN](https://mobbin.com/screens/c201be8a-81f9-4fea-a217-6d85da18e938), [Apple Sports](https://mobbin.com/screens/ca47e978-21c7-4144-9a16-a10d5dae51e4), [NFL](https://mobbin.com/screens/e75c112e-e02e-48ce-b067-5f0312b06e80): "nothing they do in dark beats what is already here"). Overflow: only the intended tint bleed and the round-6 surnames. Browser reset (matchMedia confirmed). No stray files.
+
+**No major or medium findings** ("dark mode is as finished as light").
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| D1 | polish | Box at 320, BOS–NJD (`game.box.names.shared-surname`; new reason: measured) | "H. Lindholm" is 83 dp in an 82 dp lead, so "H. Lindhol…" sits right above a fitting "E. Lindholm". → Take ≤ 2 dp from `fitGap`'s spread or round the lead up to the widest shared name; cheap to skip. |
+
+Seen, not counted (settled, seed or harness): the strong W tag in dark (settled; both judges kept it), the floating pill over a mid-list row (inherent; end padding fixed in round 1), no strip on api-down, the step-failed hover box, teamless Flagg, 48 dp box rows, Rust's 320 tiles and log, "Season" without stats, airy Favorites rows, Rust on PIT@COL in upcoming but not on its game page (different shot prefs).
+
+**Dark Keep:** round 11 in dark; the dark palette's roles; your players first; one shape per state; the discipline.
+
+**Merged:** 0 major, 1 medium (L1), 1 polish (D1). Round 17 is not clean: polish continues with round 18 (critique); round 20 is the next scheduled full set.
+
+**Implementer (opus):** commit `0153620` "style(s18): round 17 — one keyboard and screen-reader stop for the day strip". 80 files / 2058 tests green, token grep empty, no server/shared diff; 96 shots, the strip looks unchanged.
+- L1 done (`day-strip.tsx`): web — only the selected day has `tabIndex` 0 (others -1, still clickable buttons with their labels); ArrowLeft/Right step one day (`preventDefault`), focus stays on the selected day; on blur the strip re-centres; `aria-current="date"` kept. Native — other days `aria-hidden` (touch still works), the selected day `accessibilityRole="adjustable"`, label "Mon, Mar 23, day", increment/decrement actions. Bug found and fixed: on web a disabled `<button>` drops focus to `<body>` while the next day loads, so the selected day stays enabled and ignores presses until loaded. Pure `stripStep(date, key)` in `format.ts`.
+- Verified with a foreground Playwright script (scratchpad, not the repo): Tab order follow chip → Mon, Mar 23 → first game card; ArrowRight loads Tuesday, March 24 with focus on it, centred; ArrowLeft back; clicking "Mon, Mar 16" still navigates. Limit: two fast ArrowRights move one day (the second arrives while loading).
+- D1 skipped: the lead width comes from `leadWidth` with a tuned test table; closing 1 dp needs that table changed or measured names fed back — more than cheap.
+- Left for later (implementer; **owner phone check**): TalkBack on the adjustable day (reads as a slider?), swipe up/down stepping, hidden days for touch exploration, a hardware keyboard on Android.
+
+**Elements changed:** `day-strip.focus-model`, `day-strip.keyboard-step`, `day-strip.a11y-adjustable`, `day-strip.recentre-on-blur`.
+
+**Tests:** new, red first: `stripStep` (8). None changed. **Selectors:** none. Outcome: kept.
