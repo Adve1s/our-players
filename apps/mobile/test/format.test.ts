@@ -287,6 +287,12 @@ describe('rowLabel', () => {
   it('an upcoming row in a SCHEDULED game reads not started', () => {
     expect(rowLabel(upcomingRow, 'SCHEDULED', 'CBJ')).toBe('Elvis Merzlikins, CBJ, not started');
   });
+
+  it('a favorite says so after the name, as the row shows its star there', () => {
+    expect(rowLabel(upcomingRow, 'SCHEDULED', 'CBJ', true)).toBe(
+      'Elvis Merzlikins, favorite, CBJ, not started',
+    );
+  });
 });
 
 describe('spokenToi', () => {

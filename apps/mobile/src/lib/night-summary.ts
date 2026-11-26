@@ -1,0 +1,95 @@
+import {
+  type CountriesResponse,
+  countryName,
+  type DayGameResponse,
+  type DayResponse,
+  type PlayerRow,
+} from '@our-players/shared';
+import type { StoredPrefs } from '../state/prefs';
+import { dayLabel } from './format';
+
+// The sentence under Today's "Your players": `lead` is the count the eye looks for ("1 of 7"), `rest` the words.
+export type NightSummary = { lead: string; rest: string };
+
+const OVER = new Set<DayGameResponse['status']>(['FINAL', 'POSTPONED', 'CANCELLED']);
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// Whose night it is: how many of the followed countries' players played (or play), out of how many there
+// are in the leagues on, plus the favorites from elsewhere. A row waiting for stats counts (the game is
+// played, the box score not in yet); a DNP, a scratch or a postponed game's row doesn't. `countries`
+// undefined (not loaded, or failed) drops "of N".
+// shortcut: N counts hidden players too (prefs keep only their IDs), upgrade if a hidden-heavy user notices.
+export function nightSummary(
+  day: Pick<DayResponse, 'gameDate' | 'games'>,
+  countries: CountriesResponse['countries'] | undefined,
+  prefs: StoredPrefs,
+  today: string,
+): NightSummary | null {
+  const followed = new Set<string>(prefs.countries);
+  const favorites = new Set(prefs.favorites);
+  if (followed.size === 0 && favorites.size === 0) return null;
+  const past = day.gameDate < today || day.games.every((g) => OVER.has(g.status));
+  const when = past ? '' : day.gameDate === today ? ' tonight' : ` on ${dayLabel(day.gameDate)}`;
+  const verb = (n: number) => (past ? 'played' : n === 1 ? 'plays' : 'play');
+  const rows: PlayerRow[] = day.games.flatMap((g) =>
+    g.status === 'POSTPONED' || g.status === 'CANCELLED'
+      ? []
+      : g.rows.filter(
+          (r) =>
+            (r.type === 'line' || r.type === 'upcoming') && !prefs.hidden.includes(r.player.id),
+        ),
+  );
+  // A league on with nothing that day, so "1 of 7" over an NBA-only night doesn't read as the NHL ones sitting out.
+  const missing =
+    day.games.length === 0
+      ? ''
+      : prefs.leagues
+          .filter((l) => !day.games.some((g) => g.league === l))
+          .map((l) => ` No ${l} games.`)
+          .join('');
+
+  if (followed.size === 0) {
+    const m = rows.filter((r) => favorites.has(r.player.id)).length;
+    return m === 0
+      ? { lead: 'None', rest: ` of your favorites ${verb(2)}${when}.${missing}` }
+      : { lead: `${m}`, rest: ` of your favorites ${verb(m)}${when}.${missing}` };
+  }
+
+  const home = (r: PlayerRow) =>
+    r.player.nationality !== null && followed.has(r.player.nationality);
+  const m = rows.filter(home).length;
+  const f = rows.filter((r) => !home(r) && favorites.has(r.player.id)).length;
+  const names = prefs.countries.map(countryName);
+  const from =
+    names.length === 1
+      ? names[0]
+      : names.length === 2
+        ? `${names[0]} and ${names[1]}`
+        : `${names.length} countries`;
+  const total = countries
+    ?.filter((c) => followed.has(c.code))
+    .reduce((sum, c) => sum + prefs.leagues.reduce((s, l) => s + (c.counts[l] ?? 0), 0), 0);
+  // One player, or counts behind what's on screen: "1 of 1" and "2 of 1" say nothing true.
+  const n = total !== undefined && total >= 2 && total >= m ? total : null;
+  const main: NightSummary =
+    m === 0
+      ? {
+          lead: 'None',
+          rest: ` of ${n === null ? 'your players' : `the ${n} players`} from ${from} ${verb(2)}${when}.`,
+        }
+      : n === m
+        ? { lead: `All ${n}`, rest: ` players from ${from} ${verb(2)}${when}.` }
+        : n !== null
+          ? { lead: `${m} of ${n}`, rest: ` players from ${from} ${verb(m)}${when}.` }
+          : {
+              lead: `${m}`,
+              rest: ` ${m === 1 ? 'player' : 'players'} from ${from} ${verb(m)}${when}.`,
+            };
+  const extra =
+    f === 0
+      ? ''
+      : m === 0
+        ? ` ${plural(f, 'favorite')} ${past ? 'did' : f === 1 ? 'does' : 'do'}.`
+        : ` Plus ${plural(f, 'favorite')}.`;
+  return { lead: main.lead, rest: `${main.rest}${extra}${missing}` };
+}

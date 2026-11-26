@@ -228,7 +228,8 @@ const SHOTS: Shot[] = [
     name: 'today',
     take: async (page) => {
       await day(page);
-      await seen(page, 'Other games (9)', 'Porzingis');
+      // "of 7" only once /v1/countries is in.
+      await seen(page, 'Other games (9)', 'Porzingis', '1 of 7 players from Latvia played.');
     },
   },
   {
@@ -237,7 +238,14 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [RUST] },
     take: async (page) => {
       await day(page, '2026-03-16');
-      await seen(page, 'Other games (8)', 'Silovs', 'Rust', 'Porzingis');
+      await seen(
+        page,
+        'Other games (8)',
+        'Silovs',
+        'Rust',
+        'Porzingis',
+        '2 of 7 players from Latvia played. Plus 1 favorite.',
+      );
     },
     // The pill answers to the words it shows, for voice control.
     after: async (page) => {
@@ -262,7 +270,7 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [LEONS] },
     take: async (page) => {
       await day(page, '2026-03-23');
-      await seen(page, "DNP — Coach's decision");
+      await seen(page, "DNP — Coach's decision", '1 of 7 players from Latvia played.');
     },
   },
   {
@@ -278,7 +286,13 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-10-16');
       // No "Not started" under the name: the plate's start time says it.
-      await seen(page, 'Rust', 'Sat 04:00', 'Start times are in your time zone.');
+      await seen(
+        page,
+        'Rust',
+        'Sat 04:00',
+        'Start times are in your time zone.',
+        '1 of 7 players from Latvia plays on Fri, Oct 16. Plus 1',
+      );
     },
   },
   {
@@ -310,15 +324,16 @@ const SHOTS: Shot[] = [
     prefs: { countries: ['SWE'] },
     take: async (page) => {
       await day(page, '2026-03-23');
-      await seen(page, 'None of your players played on Mon, Mar 23.', 'Other games (10)');
+      await seen(page, 'None of the 6 players from Sweden played.', 'Other games (10)');
     },
   },
   {
     name: 'empty-future',
     take: async (page) => {
       await day(page, '2026-03-25');
-      // "play", not "played": only once meta is in does the day read as after the latest.
-      await seen(page, 'None of your players play on Wed, Mar 25.');
+      // The seed has finals on this day after its latest, so the sentence reads "played" (every game is
+      // over) while the card still offers Next game day (after the latest, once meta is in).
+      await seen(page, 'None of the 7 players from Latvia played. No NBA games.', 'Next game day');
     },
   },
   {

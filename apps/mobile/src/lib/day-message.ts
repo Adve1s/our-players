@@ -8,11 +8,12 @@ export type DayMessage = { text: string; actions: ('prev' | 'next' | 'settings')
 // so this many days after today are normally stored (a failed daily run leaves them a day short).
 const LOADED_DAYS = 5;
 
-// The design's states 4–7, in its priority; null means the day has rows to show.
+// The design's states 4–7, in its priority; null means the day has rows to show. `summary` is the night's
+// sentence (lib/night-summary), null when nothing is followed; a day without your rows shows it as its text.
 export function dayMessage(
   day: Pick<DayResponse, 'gameDate' | 'games' | 'prevGameDate' | 'nextGameDate'>,
   latest: string | null,
-  following: boolean,
+  summary: string | null,
   today: string,
 ): DayMessage | null {
   const label = dayLabel(day.gameDate);
@@ -29,7 +30,7 @@ export function dayMessage(
         ...(day.nextGameDate === null ? [] : (['next'] as const)),
       ],
     };
-  if (!following)
+  if (summary === null)
     return {
       text: 'Pick a country or star a player to see their lines here each morning.',
       actions: ['settings'],
@@ -37,14 +38,8 @@ export function dayMessage(
   if (day.games.some((g) => g.rows.length > 0)) return null;
   // Without a latest game day (meta failed) the day reads as past.
   if (latest !== null && day.gameDate > latest)
-    return {
-      text: `None of your players play on ${label}.`,
-      actions: day.nextGameDate === null ? [] : ['next'],
-    };
-  return {
-    text: `None of your players played on ${label}.`,
-    actions: day.prevGameDate === null ? [] : ['prev'],
-  };
+    return { text: summary, actions: day.nextGameDate === null ? [] : ['next'] };
+  return { text: summary, actions: day.prevGameDate === null ? [] : ['prev'] };
 }
 
 type QueryState = Pick<

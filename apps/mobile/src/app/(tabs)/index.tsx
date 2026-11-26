@@ -4,7 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useDay, useMeta } from '../../api/queries';
+import { useCountries, useDay, useMeta } from '../../api/queries';
+import { SectionHeading } from '../../components/card';
 import { DayMessageCard, PageMessage } from '../../components/day-message';
 import { DayStrip } from '../../components/day-strip';
 import { ErrorPage } from '../../components/error-state';
@@ -17,6 +18,7 @@ import { Skeleton } from '../../components/skeleton';
 import { type DayMessage, dayMessage, refreshBanner } from '../../lib/day-message';
 import { errorMessage } from '../../lib/errors';
 import { dateParam, dateParamFor, dayEyebrow, dayTitle, latestDate } from '../../lib/format';
+import { nightSummary } from '../../lib/night-summary';
 import { bySide, sideHeader } from '../../lib/side';
 import { usePrefs } from '../../state/prefs-store';
 import { pressTint, useTheme } from '../../theme';
@@ -40,6 +42,9 @@ export default function Today() {
   const param = dateParam(rawDate);
   const date = param ?? latest;
   const day = useDay(date, { leagues, countries, favorites, hidden });
+  // How many players each country has, for "1 of 7" (summed over the leagues on); the line drops
+  // "of 7" while it loads or if it fails.
+  const counts = useCountries();
   const [refreshing, setRefreshing] = useState(false);
   // A 48 dp target around chips that are less than half as tall.
   const [chipsHeight, setChipsHeight] = useState(0);
@@ -166,11 +171,18 @@ export default function Today() {
     return bare(<Skeleton />);
   }
 
+  const today = localDate(new Date());
+  const summary = nightSummary(
+    data,
+    counts.data?.countries,
+    { leagues, countries, favorites, hidden },
+    today,
+  );
   const message: DayMessage | null = dayMessage(
     data,
     latest,
-    countries.length > 0 || favorites.length > 0,
-    localDate(new Date()),
+    summary && summary.lead + summary.rest,
+    today,
   );
   const shown = data.games.filter((g) => g.rows.length > 0);
   // On a day mixing finals and later games, untagged cards keep the tag's room.
@@ -186,6 +198,22 @@ export default function Today() {
   const banner = refreshBanner(meta, day, date ?? data.gameDate, data.gameDate);
 
   const offLatest = latest !== null && data.gameDate !== latest;
+  const yours = message ? (
+    <DayMessageCard
+      text={message.text}
+      actions={message.actions.map((a) => ({
+        label: ACTION_LABELS[a],
+        onPress: actions[a],
+      }))}
+    />
+  ) : (
+    // One box per side with your players, so a game with them on both sides reads as two nights.
+    shown.flatMap((g) =>
+      bySide(g.rows).map(({ side, rows }) => (
+        <GameCard key={`${g.id}-${side}`} game={g} side={side} rows={rows} tagSlot={tagSlot} />
+      )),
+    )
+  );
 
   return screen(
     <>
@@ -228,27 +256,31 @@ export default function Today() {
               action={banner.retry ? { label: 'Try again', onPress: retry } : undefined}
             />
           ) : null}
-          {message ? (
-            <DayMessageCard
-              text={message.text}
-              actions={message.actions.map((a) => ({
-                label: ACTION_LABELS[a],
-                onPress: actions[a],
-              }))}
-            />
+          {/* Your players get a heading like Other games, and a line saying whose night it is ("1 of 7
+              players from Latvia played."); a day with none of them says it in its card instead. */}
+          {summary && data.games.length > 0 ? (
+            <View style={{ gap: t.space.sm }}>
+              <View style={{ gap: t.space.xs }}>
+                <SectionHeading title="Your players" />
+                {message ? null : (
+                  <Text
+                    style={{
+                      paddingHorizontal: t.space.xs,
+                      color: t.colors.textMuted,
+                      ...t.type.body,
+                    }}
+                  >
+                    <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
+                      {summary.lead}
+                    </Text>
+                    {summary.rest}
+                  </Text>
+                )}
+              </View>
+              <View style={{ gap: t.space.md }}>{yours}</View>
+            </View>
           ) : (
-            // One box per side with your players, so a game with them on both sides reads as two nights.
-            shown.flatMap((g) =>
-              bySide(g.rows).map(({ side, rows }) => (
-                <GameCard
-                  key={`${g.id}-${side}`}
-                  game={g}
-                  side={side}
-                  rows={rows}
-                  tagSlot={tagSlot}
-                />
-              )),
-            )
+            yours
           )}
           {/* A night stays on its US game day, so a start can fall on the next local day ("Sat 04:00"). */}
           {data.games.some((g) => g.status === 'SCHEDULED') ? (

@@ -12,6 +12,7 @@ import {
   tileSpans,
   values,
 } from '../lib/stat-table';
+import { usePrefs } from '../state/prefs-store';
 import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
 
@@ -89,6 +90,7 @@ export function TileGrid({
 // one muted line (a caption, a note). The whole row is one button for the screen reader.
 export function PlayerLine({
   title,
+  star = false,
   caption,
   line,
   note,
@@ -98,6 +100,8 @@ export function PlayerLine({
   divider = false,
 }: {
   title: string;
+  // A favorite: an amber ★ after the name (the label says ", favorite").
+  star?: boolean;
   caption?: ReactNode;
   line: LineStats | null;
   note: string | null;
@@ -133,7 +137,10 @@ export function PlayerLine({
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: t.colors.text, ...t.type.heading }}>{title}</Text>
+            <Text style={{ color: t.colors.text, ...t.type.heading }}>
+              {title}
+              {star ? <Text style={{ color: t.colors.accent }}>{'\u00a0★'}</Text> : null}
+            </Text>
             {typeof caption === 'string' ? (
               <DotLine text={caption} style={{ color: t.colors.textMuted, ...t.type.meta }} />
             ) : (
@@ -180,13 +187,15 @@ export function GameRowLine({
   game: Pick<DayGameResponse, 'status' | 'away' | 'home'>;
   divider: boolean;
 }) {
+  const favorite = usePrefs((s) => s.favorites.includes(row.player.id));
   return (
     <PlayerLine
       title={`${row.player.firstName} ${row.player.lastName}`}
+      star={favorite}
       caption={rowNote(row, game.status) ?? undefined}
       line={row.type === 'line' ? row.line : null}
       note={null}
-      label={rowLabel(row, game.status, game[row.side].abbrev)}
+      label={rowLabel(row, game.status, game[row.side].abbrev, favorite)}
       onPress={() => router.push(`/player/${row.player.id}`)}
       divider={divider}
     />

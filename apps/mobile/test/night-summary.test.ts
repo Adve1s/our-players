@@ -1,0 +1,320 @@
+import type {
+  CountriesResponse,
+  CountryCode,
+  DayGameResponse,
+  PlayerRow,
+} from '@our-players/shared';
+import { describe, expect, it } from 'vitest';
+import { nightSummary } from '../src/lib/night-summary';
+import type { StoredPrefs } from '../src/state/prefs';
+
+const TODAY = '2026-03-24';
+const PAST = '2026-03-23';
+
+const player = (id: string, nationality: CountryCode | null) => ({
+  id,
+  firstName: 'A',
+  lastName: id,
+  nationality,
+});
+const line = (id: string, nationality: CountryCode | null): PlayerRow => ({
+  type: 'line',
+  side: 'home',
+  player: player(id, nationality),
+  line: {
+    kind: 'basketball_player',
+    stats: {
+      minutes: 30,
+      points: 10,
+      rebounds: 5,
+      assists: 2,
+      fgMade: 4,
+      fgAttempted: 9,
+      threeMade: 1,
+      threeAttempted: 3,
+      ftMade: 1,
+      ftAttempted: 2,
+      turnovers: 1,
+      steals: 1,
+      blocks: 0,
+      offRebounds: 1,
+      defRebounds: 4,
+      fouls: 2,
+      plusMinus: 3,
+    },
+  },
+});
+const dnp = (id: string, nationality: CountryCode | null): PlayerRow => ({
+  type: 'dnp',
+  side: 'home',
+  player: player(id, nationality),
+  reason: null,
+});
+const upcoming = (id: string, nationality: CountryCode | null): PlayerRow => ({
+  type: 'upcoming',
+  side: 'home',
+  player: player(id, nationality),
+});
+
+const game = (rows: PlayerRow[], over: Partial<DayGameResponse> = {}): DayGameResponse => ({
+  id: 'nba-401810001',
+  league: 'NBA',
+  seasonType: 'REG',
+  gameDate: PAST,
+  startTimeUtc: '2026-03-23T23:00:00.000Z',
+  status: 'FINAL',
+  endedIn: 'REG',
+  away: { abbrev: 'DAL', score: 100 },
+  home: { abbrev: 'GS', score: 110 },
+  rows,
+  ...over,
+});
+const nhlGame = (rows: PlayerRow[] = [], over: Partial<DayGameResponse> = {}) =>
+  game(rows, { id: 'nhl-2025021126', league: 'NHL', ...over });
+
+const prefs = (over: Partial<StoredPrefs> = {}): StoredPrefs => ({
+  leagues: ['NBA', 'NHL'],
+  countries: ['LVA'],
+  favorites: [],
+  hidden: [],
+  ...over,
+});
+
+const COUNTS: CountriesResponse['countries'] = [
+  { code: 'LVA', counts: { NHL: 6, NBA: 1 } },
+  { code: 'SWE', counts: { NHL: 6 } },
+  { code: 'FIN', counts: { NHL: 3 } },
+  { code: 'DEU', counts: { NBA: 2, NHL: 1 } },
+];
+
+const text = (s: ReturnType<typeof nightSummary>) => (s ? s.lead + s.rest : null);
+
+describe('nightSummary', () => {
+  it('counts who played out of the followed country, and names a league on with no games', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [game([line('nba-1', 'LVA')])] },
+      COUNTS,
+      prefs(),
+      TODAY,
+    );
+    expect(s).toEqual({ lead: '1 of 7', rest: ' players from Latvia played. No NHL games.' });
+  });
+
+  it('counts only the leagues that are on', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [game([line('nba-1', 'LVA')])] },
+      COUNTS,
+      prefs({ leagues: ['NBA'] }),
+      TODAY,
+    );
+    // One NBA Latvian, and he played; with NHL off there is no "No NHL games".
+    expect(text(s)).toBe('1 player from Latvia played.');
+  });
+
+  it('says all when every followed player played', () => {
+    const s = nightSummary(
+      {
+        gameDate: PAST,
+        games: [nhlGame([line('nhl-1', 'FIN'), line('nhl-2', 'FIN'), line('nhl-3', 'FIN')])],
+      },
+      COUNTS,
+      prefs({ countries: ['FIN'], leagues: ['NHL'] }),
+      TODAY,
+    );
+    expect(s).toEqual({ lead: 'All 3', rest: ' players from Finland played.' });
+  });
+
+  it('says none of them played on a day without their rows', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [game([])] },
+      COUNTS,
+      prefs({ countries: ['SWE'] }),
+      TODAY,
+    );
+    expect(s).toEqual({
+      lead: 'None',
+      rest: ' of the 6 players from Sweden played. No NHL games.',
+    });
+  });
+
+  it('without the country counts drops "of N"', () => {
+    const one = { gameDate: PAST, games: [game([line('nba-1', 'LVA')]), nhlGame()] };
+    expect(text(nightSummary(one, undefined, prefs(), TODAY))).toBe('1 player from Latvia played.');
+    const none = { gameDate: PAST, games: [game([]), nhlGame()] };
+    expect(text(nightSummary(none, undefined, prefs(), TODAY))).toBe(
+      'None of your players from Latvia played.',
+    );
+  });
+
+  it('drops "of N" when the counts are fewer than the players on screen', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [nhlGame([line('nhl-1', 'FIN'), line('nhl-2', 'FIN')])] },
+      [{ code: 'FIN', counts: { NHL: 1 } }],
+      prefs({ countries: ['FIN'] }),
+      TODAY,
+    );
+    expect(text(s)).toBe('2 players from Finland played. No NBA games.');
+  });
+
+  it.each<[string, string]>([
+    [TODAY, '2 of 7 players from Latvia play tonight.'],
+    ['2026-10-16', '2 of 7 players from Latvia play on Fri, Oct 16.'],
+  ])('a game day still to play (%s) says who plays', (gameDate, expected) => {
+    const rows = [upcoming('nhl-1', 'LVA'), upcoming('nhl-2', 'LVA')];
+    const s = nightSummary(
+      {
+        gameDate,
+        games: [
+          nhlGame(rows, { gameDate, status: 'SCHEDULED' }),
+          game([], { gameDate, status: 'SCHEDULED' }),
+        ],
+      },
+      COUNTS,
+      prefs(),
+      TODAY,
+    );
+    expect(text(s)).toBe(expected);
+  });
+
+  it('one player to come reads "plays"', () => {
+    const gameDate = '2026-10-16';
+    const s = nightSummary(
+      {
+        gameDate,
+        games: [
+          nhlGame([upcoming('nhl-1', 'LVA')], { gameDate, status: 'SCHEDULED' }),
+          game([], { gameDate, status: 'SCHEDULED' }),
+        ],
+      },
+      COUNTS,
+      prefs(),
+      TODAY,
+    );
+    expect(text(s)).toBe('1 of 7 players from Latvia plays on Fri, Oct 16.');
+  });
+
+  it('today with every game over reads as played, counting the rows still waiting for stats', () => {
+    const s = nightSummary(
+      {
+        gameDate: TODAY,
+        games: [
+          nhlGame([upcoming('nhl-1', 'LVA')], { gameDate: TODAY }),
+          game([], { gameDate: TODAY }),
+        ],
+      },
+      COUNTS,
+      prefs(),
+      TODAY,
+    );
+    expect(text(s)).toBe('1 of 7 players from Latvia played.');
+  });
+
+  it('a DNP is not counted as played', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [nhlGame([line('nhl-1', 'LVA'), dnp('nhl-2', 'LVA')]), game([])] },
+      COUNTS,
+      prefs(),
+      TODAY,
+    );
+    expect(text(s)).toBe('1 of 7 players from Latvia played.');
+  });
+
+  it("a postponed game's rows are not counted", () => {
+    const s = nightSummary(
+      {
+        gameDate: PAST,
+        games: [nhlGame([upcoming('nhl-1', 'LVA')], { status: 'POSTPONED' }), game([])],
+      },
+      COUNTS,
+      prefs(),
+      TODAY,
+    );
+    expect(text(s)).toBe('None of the 7 players from Latvia played.');
+  });
+
+  it('hidden players are left out', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [nhlGame([line('nhl-1', 'LVA'), line('nhl-2', 'LVA')]), game([])] },
+      COUNTS,
+      prefs({ hidden: ['nhl-2'] }),
+      TODAY,
+    );
+    expect(text(s)).toBe('1 of 7 players from Latvia played.');
+  });
+
+  it.each<[CountryCode[], string]>([
+    [['FIN', 'LVA'], '1 of 10 players from Finland and Latvia played.'],
+    [['DEU', 'FIN', 'LVA'], '1 of 13 players from 3 countries played.'],
+  ])('names two countries and counts three or more (%j)', (countries, expected) => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [nhlGame([line('nhl-1', 'LVA')]), game([])] },
+      COUNTS,
+      prefs({ countries }),
+      TODAY,
+    );
+    expect(text(s)).toBe(expected);
+  });
+
+  it('adds the favorites from outside the followed countries', () => {
+    const s = nightSummary(
+      {
+        gameDate: PAST,
+        games: [
+          nhlGame([line('nhl-1', 'LVA'), line('nhl-9', 'USA')]),
+          game([line('nba-9', 'USA')]),
+        ],
+      },
+      COUNTS,
+      prefs({ favorites: ['nba-9', 'nhl-1', 'nhl-9'] }),
+      TODAY,
+    );
+    // nhl-1 is a favorite from Latvia: counted once, with Latvia.
+    expect(text(s)).toBe('1 of 7 players from Latvia played. Plus 2 favorites.');
+  });
+
+  it('a favorite from outside who played when none of the country did', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [nhlGame([line('nhl-9', 'USA')]), game([])] },
+      COUNTS,
+      prefs({ favorites: ['nhl-9'] }),
+      TODAY,
+    );
+    expect(text(s)).toBe('None of the 7 players from Latvia played. 1 favorite did.');
+  });
+
+  it('a favorite with no nationality counts as from outside', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [nhlGame([line('nhl-1', 'LVA'), line('nhl-9', null)]), game([])] },
+      COUNTS,
+      prefs({ favorites: ['nhl-9'] }),
+      TODAY,
+    );
+    expect(text(s)).toBe('1 of 7 players from Latvia played. Plus 1 favorite.');
+  });
+
+  it('favorites alone say how many of them played', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [nhlGame([line('nhl-1', 'USA'), line('nhl-2', 'CAN')]), game([])] },
+      COUNTS,
+      prefs({ countries: [], favorites: ['nhl-1', 'nhl-2', 'nhl-3'] }),
+      TODAY,
+    );
+    expect(s).toEqual({ lead: '2', rest: ' of your favorites played.' });
+  });
+
+  it('favorites alone, none of them on the day', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [nhlGame(), game([])] },
+      COUNTS,
+      prefs({ countries: [], favorites: ['nhl-1'] }),
+      TODAY,
+    );
+    expect(text(s)).toBe('None of your favorites played.');
+  });
+
+  it('following nobody has no summary', () => {
+    expect(
+      nightSummary({ gameDate: PAST, games: [game([])] }, COUNTS, prefs({ countries: [] }), TODAY),
+    ).toBeNull();
+  });
+});

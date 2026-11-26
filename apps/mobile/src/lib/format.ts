@@ -250,8 +250,18 @@ export function pillLabel(
   return { text: `Back to ${eyebrow ? eyebrow.toLowerCase() : dayLabel(latest)}`, back: true };
 }
 
-export function rowLabel(row: PlayerRow, status: GameStatus, team: string): string {
-  return [`${row.player.firstName} ${row.player.lastName}`, team, ...rowParts(row, status)]
+export function rowLabel(
+  row: PlayerRow,
+  status: GameStatus,
+  team: string,
+  favorite = false,
+): string {
+  return [
+    `${row.player.firstName} ${row.player.lastName}`,
+    favorite ? 'favorite' : null,
+    team,
+    ...rowParts(row, status),
+  ]
     .filter((part) => part !== null)
     .join(', ');
 }
