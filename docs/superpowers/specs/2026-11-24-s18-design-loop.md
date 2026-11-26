@@ -991,3 +991,21 @@ Seen, not counted: settled, seed or clock items (incl. a player tapped from a "W
 **Elements changed:** `today.night-summary.future-tense`, `today.night-summary.nbsp`, `today.empty-day.layout`, `today.empty-day.copy`.
 
 **Tests:** `night-summary.test.ts`: the `text()` helper reads U+00A0 as a space; three `toEqual` cases expect the exact no-break spaces; the two "on Fri, Oct 16" expectations became "will play" (the clause was removed); new: one player tonight "plays", a later day with only a favorite, an exact no-break-space test (red first). **Selectors:** upcoming waits for '1 of 7 players from Latvia will play. Plus 1 favorite.'. Outcome: kept.
+
+### Round 33 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark today, light/dark night-mixed, dark-night-busy, light-dnp, light-upcoming, light-scheduled-night, light-waiting, light-empty-past, dark-empty-future, light-nothing-followed, light-api-down, light-today-step-failed, light-game-hockey, dark-game-basketball, light-player-skater, dark-player-basketball, light-search-results, dark-settings. Flows: Mar 23 cold load → Porzingis → star (★ on his Today row: a favorite inside a followed country, no shot covers it; summary stays "1 of 7") → hide (empty-day layout: "None of the 7 players from Latvia played. No NHL games." + "Previous game day", Other games 10) → unhide, unstar; CBJ@PIT → Merzlikins; Search "ber" 412, "ins" 320; Settings 412/320; Mar 28 dark + reduced motion (0 animations, 0 transitions) → Mar 27 (empty day, "Next game day", "Back to Mon, Mar 23"); Oct 16 at 320 dark; Mar 16 at 1280; one Mobbin query ([NBA](https://mobbin.com/screens/2a85cf45-0207-498a-afe1-65473c8d3bae), [Apple News](https://mobbin.com/screens/88c2db63-3d1c-4c6b-9346-3e1d18a0fdec), [FotMob](https://mobbin.com/screens/80755844-ec6f-4271-985f-3f5661274705): nothing better). Overflow: only accepted items. Browser reset; `prefs` key removed. No stray files. Round 32's changes work at 412 and 320 in both schemes.
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Summary with a hidden player who played (`today.night-summary`; new reason: at zero it flips into the empty-day state) | With Porzingis hidden, Mar 23 says "None of the 7 players from Latvia played" + "Previous game day" though he played; N still counts him (`shortcut:`). → Take hidden players out of N for their country ("None of the 6 …"), or leave it (hiding is deliberate and rare); cheap to skip. |
+
+**Keep:** round 31's summary and ★ with round 32's fixes; round 26's rows with rounds 27–28's fixes; round 22's grid with round 23's marks; round 11's per-side cards; the fixed-height header, the dark palette's roles, reduced motion.
+
+**Controller:** round 33 is clean, so round 34 is a full set; if clean, round 35 is the next breakthrough.
+
+**Implementer (opus):** commit `7308261` "style(s18): round 33 — hidden players leave N in the night summary". 82 files / 2159 tests green, token grep empty, no server/shared diff; 100 shots. `nightSummary(…, hiddenPlayers?)`: N drops by each hidden player who is active, from a followed country and in a league that is on (`/v1/countries` counts only active players); an entry counts only while its ID is still in `prefs.hidden`; if hidden details aren't loaded or failed, "of N" is dropped; the `shortcut:` removed. Today passes `usePlayers(hidden)` (key `['players', ids]`, shared with Settings; no fetch when nothing is hidden). With Porzingis hidden on Mar 23: "None of the 6 players from Latvia played." (no shot covers it; unit tests do). Left for later: right after hiding, N can be one too high until the details load; if loading fails "of N" stays dropped.
+
+**Elements changed:** `today.night-summary.hidden` (and so `today.empty-day.copy`). **Tests** (red first): "hidden players are left out, of the count and of N" (expects "1 of 6"), hiding the one who played → "None of the 6 …", "of N" dropped while hidden players load; a guard test (another country, a league off, inactive, stale, no nationality) green from the start. Outcome: kept.
