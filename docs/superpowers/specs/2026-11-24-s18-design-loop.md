@@ -1131,3 +1131,29 @@ Seen, not counted: day columns 59 → 51 dp with the Latest cell (re-centring mo
 - Left for later (implementer): a live look at Mar 31/Apr 1; a phone feel check of the 400 ms guard.
 
 **Elements changed:** `day-strip.month-label`, `latest-pill.tap-guard`, `tokens.motion.tap-guard`. **Tests:** new, red first: `stripTopLabel` (4). None changed. **Selectors:** none. Outcome: kept.
+
+### Round 39 — critique, full set (light + dark critics)
+
+**Light critic** (fresh). Looked at all 50 `light-*.png`. Flows in light: Mar 23 cold load; dock → Mon 30 (**round 38 live**: "Fri 27 … Tue 31 · Apr 1 · Thu 2 | Latest Mar 23"), Latest back to Mar 23; Porzingis star/hide ("None of the 6 …" + Previous game day); GS–DAL (hidden Porzingis not marked) → K. Porzingis → Unhide; Search "ber" letter by letter, Tab to Clear; Mar 28 reduced motion (0 animations, 0 transitions); a dark spot check on Jan 17; one Mobbin query (nothing better). Overflow: Today empty at 412 and 320; elsewhere only accepted items (tint bleed measured: scrollWidth 364 vs 356). Browser reset; `prefs` key removed. No stray files. Rounds 37–38 work live.
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| L1 | polish | Today notices (offline-banner, step-failed, step-offline) | ~29 dp under the chip but only ~12–16 dp above "Your players" (elsewhere ~32 dp between a card and the next heading): it reads as stuck to the heading. → The usual section gap below it (or split evenly); cheap to skip. |
+
+Seen, not counted: settled items, the web-only hover tint on a cell sliding under the pointer after a re-centre, a lone "Other games (1)" tile filling the left column.
+
+**Light Keep:** round 36's dock with rounds 37–38's fixes; round 31's summary with rounds 32–33's fixes; round 26's rows with rounds 27–28's fixes; round 22's grid with round 23's marks; round 11's cards and amber only for "yours".
+
+**Dark critic** (fresh, after the light one). Looked at all 50 `dark-*.png`. Flows in dark + reduced motion: Mar 23 → Sun 22 → Latest back; Mar 16 scrolled (header away, dock fixed) → PIT–COL → goalies → Silovs star/hide/unhide; Search "ber" 412, "ins" 320; Settings 412/320; Mar 31 at 320 ("Apr 1"); Mar 28 → Fri 27 (0 animations, 0 transitions); keyboard focus ring in the dock; Jan 17 and Mar 16 at 1280; one Mobbin query ([Apple Sports](https://mobbin.com/screens/b40515b0-b548-4c98-b6b4-f8fb35418f45), [theScore](https://mobbin.com/screens/42e77b66-6244-4202-984b-db9d5075364c), [DAZN](https://mobbin.com/screens/42e78ff9-03ea-4db6-be9e-bf4283b8bd4c), [FotMob](https://mobbin.com/screens/835c3811-7679-4db3-b5cd-1db7f1939d23): none handles dark better). Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files. Rounds 37–38 hold up in dark. Not reproducible: once a cold load of Mar 28 showed Sat 28 at the dock's left edge before centring (two later loads centred from the first frame).
+
+**No findings** in the dark half (L1 seen in dark too, counted once).
+
+**Dark Keep:** round 36's dock with rounds 37–38's fixes; round 31's summary and ★; round 26's player page; round 22's grid and round 11's cards; the dark palette's roles and reduced motion.
+
+**Merged:** 0 major, 0 medium, 1 polish (L1). **Round 39 is clean, and so was round 38 (round 39 a full set): polishing has converged for the sixth time.** Round 39's implementer does L1 if worth it; **round 40, the last round before the 40-round cap, is a breakthrough.**
+
+**Implementer (opus):** commit `01c0587` "style(s18): round 39 — the Today notice gets a section gap". 82 files / 2170 tests green, token grep empty, no server/shared diff; shots pass. The notice is wrapped with `marginBottom: space.xl − space.md` (with the column's 12 dp gap, the usual 24 dp): notice → "Your players" ~28 dp (was ~12–16), matching card → "Other games"; header, dock and the `Notice` component unchanged.
+
+**Elements changed:** `today.notice.spacing`. **Tests:** none (layout only). **Selectors:** none. Outcome: kept.
