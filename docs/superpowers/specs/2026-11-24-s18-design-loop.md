@@ -1109,3 +1109,25 @@ Seen, not counted: day columns 59 → 51 dp with the Latest cell (re-centring mo
 **Elements changed:** `latest-pill.dock-cell`, `latest-pill.label`, `latest-pill.chevron-line`, `day-strip.cell-width`, `day-strip.recentre-on-failed-step`, `day-strip.cell-padding`, `today.day-dock.height`.
 
 **Tests:** `pillLabel(shown, latest)` lost its `today` argument and always returns "Latest: <day>"; the "Back to last night"/"Back to Mon, Mar 23" cases now expect "Latest: Mon, Mar 23" (voice control); "points back to tonight" and "names the latest day when it is not last night" removed (that eyebrow wording no longer exists); red first (2 failures on the label). **Controller ruling: accepted** — the removed cases covered branches that no longer exist; the remaining 3 cover back from a later day, from months ahead, and forward. **Selectors:** unchanged. Outcome: kept.
+
+### Round 38 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark today, light-night-mixed, dark-night-busy, light-upcoming, light-waiting, light-empty-past, dark-empty-future, dark-api-down, light-today-step-failed, light-game-hockey, dark-game-basketball, light-player-skater, dark-player-basketball, light-search-results, dark-settings. Flows: Mar 23 cold load; dock → Sun 22; Mar 16 scrolled to the end, "Latest: Mon, Mar 23" opens Mar 23 at the top; GS header → GS–DAL → Porzingis, star/hide ("None of the 6 …")/unhide; Search "ber" 412, "ins" 320; Settings 412/320; keyboard on Mar 16 (radio at y=811, ArrowRight → Mar 17, focus ring); Mar 28 dark + reduced motion (0 animations, 0 transitions); Oct 16 and Mar 16 at 320 in dark (5 × 50 dp days, no clipping); Mar 16 at 1280; Mar 31 (dock crosses into April); read-only `/v1/meta`; one Mobbin query. Overflow: only accepted items. Browser reset; `prefs` key removed. No stray files. Rounds 36–37 work live (dock at y=811 everywhere; the Latest cell names its date; keyboard chip → day → Latest).
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Dock at a month boundary (new reason: since round 36 the dock is the only date on a scrolled page) | Mar 31: "Mon 30 · Tue 31 · Wed 1 · Thu 2 · Fri 3 | Latest Mar 23": nothing says April ([theScore](https://mobbin.com/screens/bc93136f-e9d5-4459-a725-012fe731ae69), [FotMob](https://mobbin.com/screens/7218059e-c194-4c92-a0a4-1294045af4a0) show the month). → On the 1st only, the top line shows the short month ("Apr") in the weekday's place; label unchanged; pure `stripTopLabel(date)`, test first; cheap to skip. |
+| 2 | polish | Latest cell after a tap (new reason: what lands under the finger) | The cell disappears and the strip re-centres; "Thu 26" now sits where it was, so a quick second tap opens a future day. → Ignore dock presses ~300 ms after using Latest (or until the day loads), or keep a muted non-interactive slot; cheap to skip. |
+
+**Keep:** round 36's dock with round 37's fixes; round 31's summary with rounds 32–33's fixes; round 26's rows with rounds 27–28's fixes; round 22's grid with round 23's marks; round 11's cards, the dark palette's roles, reduced motion.
+
+**Controller:** round 38 is clean, so round 39 is a full set; if it is clean too, round 40 (the last before the cap) is a breakthrough.
+
+**Implementer (opus):** commit `85ceccd` "style(s18): round 38 — the 1st names its month, a guard after Latest". 82 files / 2170 tests green, token grep empty, no server/shared diff; shots pass.
+- 1 done: pure `stripTopLabel(date)` (short month on the 1st, else the weekday) used for the strip's top line; radio/button labels unchanged (`dayLabel`). Seen only in unit tests (no shot has a 1st in view).
+- 2 done: the Latest tap records the time (`latestAt` ref); `dockGo` drops day presses, arrow keys and adjust steps for `motion.tapGuard` (400 ms, new token) after it (time-based, since a cached latest day appears at once); the fallback strip keeps `go`. No test for the guard (a timestamp check in a handler).
+- Left for later (implementer): a live look at Mar 31/Apr 1; a phone feel check of the 400 ms guard.
+
+**Elements changed:** `day-strip.month-label`, `latest-pill.tap-guard`, `tokens.motion.tap-guard`. **Tests:** new, red first: `stripTopLabel` (4). None changed. **Selectors:** none. Outcome: kept.
