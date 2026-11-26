@@ -5,9 +5,11 @@ import {
   type ColorRole,
   type Colors,
   dark,
+  darkTeamFields,
   darkTeams,
   layout,
   light,
+  lightTeamFields,
   lightTeams,
   type Teams,
 } from '../src/tokens';
@@ -182,6 +184,84 @@ describe('team colors', () => {
 
   it.each(['NHL', 'NBA'] as const)('both schemes color the same %s teams', (league) => {
     expect(Object.keys(darkTeams[league]).sort()).toEqual(Object.keys(lightTeams[league]).sort());
+  });
+});
+
+// A team's field: the game page's hero halves and the player page's band, white text on it. Its edge
+// bar is the bright (dark-scheme) stripe, since every field is dark; the active star sits on the band.
+const fieldSchemes: [string, Colors, Teams][] = [
+  ['light', light, lightTeamFields],
+  ['dark', dark, darkTeamFields],
+];
+const fields = fieldSchemes.flatMap(([scheme, colors, table]) =>
+  Object.entries(table).flatMap(([league, teams]) =>
+    Object.entries(teams).map(
+      ([abbrev, hex]) =>
+        [scheme, league, abbrev, hex, colors, darkTeams[league as 'NHL' | 'NBA'][abbrev]] as const,
+    ),
+  ),
+);
+
+// HSL hue (degrees) and saturation of a #RRGGBB color.
+function hueSat(hex: string): [number, number] {
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255) as [
+    number,
+    number,
+    number,
+  ];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  if (d === 0) return [0, 0];
+  const l = (max + min) / 2;
+  const sat = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, sat];
+}
+
+describe('team fields', () => {
+  it.each(fields)('%s: %s %s takes white text at 4.5:1', (_s, _l, _a, field, c) => {
+    expect(contrast(c.onField, field)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(fields)('%s: %s %s takes muted text at 4.5:1', (_s, _l, _a, field, c) => {
+    expect(contrast(c.onFieldMuted, field)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(fields)('%s: %s %s edge bar reaches 3:1 on its field', (_s, _l, _a, field, _c, edge) => {
+    expect(edge).toBeDefined();
+    expect(contrast(edge ?? field, field)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(fields)('%s: %s %s takes the active star at 3:1', (_s, _l, _a, field, c) => {
+    expect(contrast(c.accentFill, field)).toBeGreaterThanOrEqual(3);
+  });
+
+  // Amber means yours, so no field may read as one.
+  it.each(fields)('%s: %s %s is not amber', (_s, _l, _a, field) => {
+    const [hue, sat] = hueSat(field);
+    expect(sat < 0.2 || hue < 20 || hue > 65).toBe(true);
+  });
+
+  it.each(fields.filter(([scheme]) => scheme === 'dark'))(
+    '%s: %s %s stands apart from the page',
+    (_s, _l, _a, field, c) => {
+      expect(contrast(field, c.background)).toBeGreaterThanOrEqual(1.3);
+    },
+  );
+
+  it.each(['NHL', 'NBA'] as const)(
+    'every %s team with a stripe has a field in both schemes',
+    (league) => {
+      const teams = Object.keys(lightTeams[league]).sort();
+      expect(Object.keys(lightTeamFields[league]).sort()).toEqual(teams);
+      expect(Object.keys(darkTeamFields[league]).sort()).toEqual(teams);
+    },
+  );
+
+  it('reads a pure orange as amber and navy as not', () => {
+    expect(hueSat('#FF8000')[0]).toBeCloseTo(30, 0);
+    expect(hueSat('#002654')[0]).toBeGreaterThan(200);
   });
 });
 
