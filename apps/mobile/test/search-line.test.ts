@@ -6,6 +6,7 @@ import {
   lastGameState,
   lineAge,
   logDay,
+  logSeasons,
   type SearchLine,
   searchLine,
 } from '../src/lib/search-line';
@@ -365,6 +366,22 @@ describe('logDay', () => {
     ['last season', '2025-06-17', '2025-10-20', 'Tue, Jun 17, 2025'],
   ] as const)('%s', (_, gameDate, today, day) => {
     expect(logDay(gameDate, today)).toBe(day);
+  });
+});
+
+describe('logSeasons', () => {
+  it.each([
+    ['no row is dated', ['2026-03-23', '2026-01-17'], '2026-03-24', undefined],
+    ['one earlier season', ['2025-04-12', '2025-03-30'], '2025-10-20', '2024–25'],
+    ['this season, over half a year back', ['2025-10-08'], '2026-04-20', '2025–26'],
+    [
+      'across a season split, newest first',
+      ['2025-10-14', '2025-04-12'],
+      '2025-10-20',
+      '2025–26, 2024–25',
+    ],
+  ] as const)('%s', (_, dates, today, seasons) => {
+    expect(logSeasons(dates, today)).toBe(seasons);
   });
 });
 

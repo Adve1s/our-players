@@ -37,7 +37,7 @@ import {
   seasonCells,
   seasonHeading,
 } from '../../lib/player-page';
-import { logDay } from '../../lib/search-line';
+import { logDay, logSeasons } from '../../lib/search-line';
 import { columns, todayGroups, values } from '../../lib/stat-table';
 import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
@@ -186,7 +186,13 @@ function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntr
     };
   };
   return (
-    <Section title="Recent games">
+    <Section
+      title="Recent games"
+      aside={logSeasons(
+        log.map((e) => e.game.gameDate),
+        localDate(new Date()),
+      )}
+    >
       {/* One table per run of the same kind, as on Today; no gap between them. */}
       <View>
         {todayGroups(log).map((group) => (

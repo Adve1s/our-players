@@ -95,6 +95,13 @@ export function lineAge(gameDate: string, today: string): LineAge {
 export const logDay = (gameDate: string, today: string): string =>
   `${dayLabel(gameDate)}${lineAge(gameDate, today) === 'dated' ? `, ${gameDate.slice(0, 4)}` : ''}`;
 
+// The Recent games title's season suffix ("2024–25"): its rows say "Jan 17" without the year, so once any
+// is `dated` the title names the seasons they cover, newest first as the rows run.
+export function logSeasons(gameDates: readonly string[], today: string): string | undefined {
+  if (!gameDates.some((d) => lineAge(d, today) === 'dated')) return undefined;
+  return [...new Set(gameDates.map(seasonOf))].map((s) => s.replace('-', '–')).join(', ');
+}
+
 // today is the device's local date, as Today's eyebrow reads it.
 export function searchLine(p: PlayerResponse, today: string): SearchLine | null {
   const last = p.gameLog[0];
