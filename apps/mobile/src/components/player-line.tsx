@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { rowLabel, rowNote } from '../lib/format';
+import type { GameRanks } from '../lib/game-ranks';
+import { normalNote } from '../lib/player-page';
 import {
   columns,
   type LineKind,
@@ -15,6 +17,7 @@ import {
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
+import { NormalRows } from './normal-rows';
 
 // A number over its muted label; `small` is the season grid, one step under a game's tiles.
 export function StatTile({
@@ -199,5 +202,59 @@ export function GameRowLine({
       onPress={() => router.push(`/player/${row.player.id}`)}
       divider={divider}
     />
+  );
+}
+
+// A finished game's row for one of your players on the game page: the name opens his page, then his
+// place in the game, stat by stat (the player page's comparison rows, with the game high as the full
+// bar), the line they leave out, and the game highs others hold. Each row is a stop of its own, so the
+// name's button says only who he is.
+export function RankedRowLine({
+  row,
+  team,
+  ranks,
+  divider,
+}: {
+  row: PlayerRow & { type: 'line' };
+  team: string;
+  ranks: GameRanks;
+  divider: boolean;
+}) {
+  const t = useTheme();
+  const favorite = usePrefs((s) => s.favorites.includes(row.player.id));
+  const name = `${row.player.firstName} ${row.player.lastName}`;
+  const note = normalNote(row.line);
+  const muted = {
+    color: t.colors.textMuted,
+    fontVariant: ['tabular-nums'],
+    ...t.type.meta,
+  } as const;
+  return (
+    <>
+      <PlayerLine
+        title={name}
+        star={favorite}
+        line={null}
+        note={null}
+        label={[name, favorite ? 'favorite' : null, team].filter(Boolean).join(', ')}
+        onPress={() => router.push(`/player/${row.player.id}`)}
+        divider={divider}
+      />
+      <View style={{ gap: t.space.sm, paddingBottom: t.space.md }}>
+        <NormalRows
+          heading={ranks.heading}
+          rows={ranks.rows.map((r) => ({ ...r, delta: r.rank, multiple: null, better: r.top }))}
+          tick={false}
+        />
+        {[note, ranks.highs].map((line) =>
+          line ? (
+            // One stop, spelled out: the screen reader can't say "+/−", "3PT" or "SOG".
+            <View key={line.text} accessible accessibilityLabel={line.label}>
+              <DotLine text={line.text} style={muted} />
+            </View>
+          ) : null,
+        )}
+      </View>
+    </>
   );
 }

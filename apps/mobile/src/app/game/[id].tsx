@@ -11,7 +11,7 @@ import { ErrorPage } from '../../components/error-state';
 import { TeamStripe } from '../../components/matchup';
 import { PeriodTableView } from '../../components/period-table';
 import { Plate } from '../../components/plate';
-import { GameRowLine } from '../../components/player-line';
+import { GameRowLine, RankedRowLine } from '../../components/player-line';
 import { ResultTag } from '../../components/result-tag';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable, type StatTableRow } from '../../components/stat-table';
@@ -28,6 +28,7 @@ import {
   statusLabel,
 } from '../../lib/format';
 import { boxSections, periodTable } from '../../lib/game-page';
+import { gameRanks } from '../../lib/game-ranks';
 import { sideResult } from '../../lib/player-page';
 import { bySide } from '../../lib/side';
 import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
@@ -210,9 +211,21 @@ export default function GamePage() {
                   <View key={side} style={box}>
                     <SideLabel game={g} side={side} />
                     <View style={{ paddingHorizontal: t.space.lg }}>
-                      {rows.map((row, i) => (
-                        <GameRowLine key={row.player.id} row={row} game={g} divider={i > 0} />
-                      ))}
+                      {rows.map((row, i) => {
+                        // A final's line shows his place in the game; any other row, Today's form.
+                        const ranks = g.status === 'FINAL' ? gameRanks(row, g.rows) : null;
+                        return ranks && row.type === 'line' ? (
+                          <RankedRowLine
+                            key={row.player.id}
+                            row={row}
+                            team={g[row.side].abbrev}
+                            ranks={ranks}
+                            divider={i > 0}
+                          />
+                        ) : (
+                          <GameRowLine key={row.player.id} row={row} game={g} divider={i > 0} />
+                        );
+                      })}
                     </View>
                   </View>
                 ))}
