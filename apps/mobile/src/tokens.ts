@@ -56,16 +56,16 @@ export const light: Colors = {
 };
 
 export const dark: Colors = {
-  background: '#131517',
-  surface: '#1C1F22',
-  // Raised above the surface, so a game's plate stands apart from its box in the dark.
-  plate: '#353A41',
-  onPlate: '#F5F5F4',
+  background: '#000000',
+  surface: '#202327',
+  // Recessed below the surface, as in light, so a game's score band never outshines the players under it.
+  plate: '#0E1012',
+  onPlate: '#DADCE0',
   onPlateMuted: '#B4B9C0',
   text: '#ECEDEF',
   textMuted: '#A2A7AF',
   textDisabled: '#5E6268',
-  border: '#2C3034',
+  border: '#303439',
   accent: '#FFB547',
   accentFill: '#FFB547',
   onAccent: '#2A1700',
