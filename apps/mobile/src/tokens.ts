@@ -108,7 +108,8 @@ export const type = {
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { tag: 4, control: 8, sheet: 12, full: 999 } as const;
 // Milliseconds.
-export const motion = { press: 100, expand: 200, pulse: 900 } as const;
+// tapGuard: how long the dock ignores presses after Latest, while a day slides under the finger.
+export const motion = { press: 100, expand: 200, pulse: 900, tapGuard: 400 } as const;
 export const icon = { inline: 16, bar: 22 } as const;
 export const layout = {
   target: 48,

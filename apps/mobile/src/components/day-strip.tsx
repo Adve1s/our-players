@@ -9,7 +9,14 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { dayLabel, stripCell, stripDays, stripOffset, stripStep } from '../lib/format';
+import {
+  dayLabel,
+  stripCell,
+  stripDays,
+  stripOffset,
+  stripStep,
+  stripTopLabel,
+} from '../lib/format';
 import { pressTint, useTheme } from '../theme';
 
 type Props = {
@@ -161,7 +168,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
                       ...t.type.label,
                     }}
                   >
-                    {dayLabel(d).slice(0, 3)}
+                    {stripTopLabel(d)}
                   </Text>
                   <Text
                     style={{

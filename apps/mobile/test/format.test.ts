@@ -32,6 +32,7 @@ import {
   stripDays,
   stripOffset,
   stripStep,
+  stripTopLabel,
 } from '../src/lib/format';
 
 const player: PlayerRow['player'] = {
@@ -191,6 +192,18 @@ describe('stripCell', () => {
 
   it('gives a view narrower than one day a single day of its full width', () => {
     expect(stripCell(40, 48)).toBe(40);
+  });
+});
+
+describe('stripTopLabel', () => {
+  // The dock is the only date on a scrolled page, so the 1st names its month where the weekday goes.
+  it.each([
+    ['2026-03-30', 'Mon'],
+    ['2026-04-01', 'Apr'],
+    ['2026-04-02', 'Thu'],
+    ['2027-01-01', 'Jan'],
+  ])('%s reads %s', (date, text) => {
+    expect(stripTopLabel(date)).toBe(text);
   });
 });
 

@@ -71,6 +71,13 @@ export function stripDays(date: string, span = 14): string[] {
   );
 }
 
+// A strip day's top line: its weekday, or on the 1st its short month, so a strip crossing into a new
+// month says so (the dock is the only date left on a scrolled page).
+export function stripTopLabel(date: string): string {
+  const d = utc(date);
+  return d.getUTCDate() === 1 ? abbr(MONTHS, d.getUTCMonth()) : abbr(WEEKDAYS, d.getUTCDay());
+}
+
 const STEPS: Record<string, number> = { ArrowLeft: -1, decrement: -1, ArrowRight: 1, increment: 1 };
 
 // The calendar day an arrow key (web) or a screen reader's adjust gesture (native) moves the strip to.

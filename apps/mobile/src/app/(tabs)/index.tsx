@@ -100,6 +100,13 @@ export default function Today() {
   // The same date is no URL change, so a step back toward a day that failed would do nothing.
   const go = (d: string) =>
     d === date ? retry() : router.setParams({ date: dateParamFor(d, latest) });
+  // Latest leaves the dock on its tap and the strip re-centres, sliding a day under the finger: the
+  // dock ignores presses briefly after it, so a quick second tap doesn't open that day. Time, not
+  // loading, because a cached latest day shows at once.
+  const latestAt = useRef(0);
+  const dockGo = (d: string) => {
+    if (Date.now() - latestAt.current >= t.motion.tapGuard) go(d);
+  };
   // The tab hides the navigator's header, so the status bar inset is the screen's own.
   const screen = (child: ReactNode) => (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.colors.background }}>
@@ -311,14 +318,17 @@ export default function Today() {
       // While the next day loads, a tap would race the pending step; once the step has
       // failed (paused or error) the strip works again around the kept day on screen.
       disabled={loading}
-      onGo={go}
+      onGo={dockGo}
       trailing={
         offLatest ? (
           <LatestCell
             date={latest}
             shown={data.gameDate}
             // undefined drops the param, so the day follows the latest again.
-            onPress={() => router.setParams({ date: undefined })}
+            onPress={() => {
+              latestAt.current = Date.now();
+              router.setParams({ date: undefined });
+            }}
           />
         ) : undefined
       }
