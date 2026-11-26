@@ -1182,3 +1182,7 @@ Seen, not counted: settled items, the web-only hover tint on a cell sliding unde
 Summary of what changed, by breakthrough: "your side's night" per-side cards with W/L tags (11); Other games as a two-column scoreboard grid (22); the player page's last game against his season average (26); Today's "Your players" summary and ★ on favorites (31); the day dock above the tab bar (36); dark mode as a night scheme with the players lit (40).
 
 **After the loop (next):** the project `reviewer` on the whole branch; fixes for its Critical and Important findings; a full `pnpm screenshots`; `docs/superpowers/specs/s18-shots/after/` with the same screens as `before/`; the store screenshots and graphics regenerated.
+
+## Cap raised to 60 (owner, 2026-11-26)
+
+After the stop at round 40 the owner raised the loop cap from 40 to 60 ("continue working when limit resets"). The whole-branch review that had started was stopped (it would review code the loop is still changing; it re-runs after the loop). The loop continues with round 41: a polish round after round 40's won breakthrough; the same rules (polish until two clean rounds in a row with the second a full set, then a breakthrough; stop after three breakthroughs in a row not won, or at round 60). Full-set rounds: every fifth (45, 50, 55, 60) and after a clean round.
