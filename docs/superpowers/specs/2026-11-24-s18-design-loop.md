@@ -898,3 +898,13 @@ Seen, not counted: "Season" without stats (Embiid), teamless seed players, the 3
 **Tests:** new, red first: GA share (shutout → 1, 2 vs 2.46, 6 → 0) and the fewer/more labels; a `spokenToi` block (17 min 5 s, 1 min 1 s, 65 min); an OTL `normalNote` case. Changed (ruling/finding): "gives a multiple for goals against too…" → "gives no multiple for goals against or a save percentage" (SV% check unchanged); the two goalie `normalNote` cases expect "DEC W · …"/"No decision · …" and the spoken TOI without "0 seconds". **Selectors:** none. Outcome: kept.
 
 **Note:** the controller's usage limit was reached during this round (the loop paused; the implementer finished on its own); resumed after the reset.
+
+### Round 29 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark player-skater, dark-player-basketball, light/dark player-goalie, light-player-override, light/dark today, light-night-mixed, dark-night-busy, light-empty-past, light-game-hockey, dark-game-basketball, light-search-results, dark-settings. Flows: Merzlikins and Rust row labels (GA "fewer goals than his average", G "2.5 times his average", TOI without "0 seconds", the note "Decision win, shots against 33, time on ice 65 minutes"); Mar 16 → Silovs star/hide/unhide (prefs back); Silovs's Last game → PIT–COL → B. Rust box row → Rust; Rust and Mar 28 in dark + reduced motion (0 animations); Search "ber" 412, "ins" 320; Settings 412/320; Jan 17, Mar 28, CBJ@PIT, Merzlikins, Flagg, Rust at 320; the goalie log's DEC weight measured (400); one Mobbin query (nothing better to borrow). Overflow: only accepted items. Browser reset; `prefs` key removed. No stray files. Round 28's changes work in both schemes and at 320.
+
+**No findings** (no major, medium or polish). Seen, not counted: settled items (mixed precision in the difference column, A at exactly 2× vs G at 2.5×, +/− as a footnote vs a tile, SV/SA vs SV + "SA" note, "NHL · Final" over a lone OT game, seed gaps, the 320 log collapse, the live clock). Considered and dropped: SV's "better" ink for a volume stat (SV% and GA carry the quality; changing it would churn rounds 26–28 with no new failure); the goalie log's "OTL" looking bold (weight 400, caps).
+
+**Keep:** round 26's rows with rounds 27–28's fixes; round 22's grid with round 23's marks; round 11's per-side cards; the day header system; the dark palette's roles and the discipline.
+
+**Controller:** nothing to implement, so no round-29 commit. Round 28 had two medium findings, so round 29 is the first clean round of this stretch; round 30 (the fifth since 25) is a full set, and if it is clean, polishing has converged and round 31 is the next breakthrough.
