@@ -1186,3 +1186,21 @@ Summary of what changed, by breakthrough: "your side's night" per-side cards wit
 ## Cap raised to 60 (owner, 2026-11-26)
 
 After the stop at round 40 the owner raised the loop cap from 40 to 60 ("continue working when limit resets"). The whole-branch review that had started was stopped (it would review code the loop is still changing; it re-runs after the loop). The loop continues with round 41: a polish round after round 40's won breakthrough; the same rules (polish until two clean rounds in a row with the second a full set, then a breakthrough; stop after three breakthroughs in a row not won, or at round 60). Full-set rounds: every fifth (45, 50, 55, 60) and after a clean round.
+
+### Round 41 — critique (polish after the won breakthrough)
+
+**Critic** (fresh, critique). Looked at: dark/light today, dark-night-busy, dark-night-mixed, dark-upcoming, dark-empty-past, dark-api-down, dark-offline-banner, dark-nothing-followed, dark/light game-hockey, dark-game-basketball, dark-game-upcoming, dark/light player-skater, dark-player-basketball, dark-search-results, dark-settings, dark-settings-lists, dark-install. Flows in dark + reduced motion: Mar 16 PIT plate hover → PIT–COL → goalies → Silovs star/hide/unhide; CBJ–PIT to goalies and Did not play; Search "ber", "ins"; Settings 412/320; Mar 28 → Fri 27 (0 animations); Mar 16 at 1280; read `skeleton.tsx` (loading colours hold); one Mobbin query. Overflow: Today empty at 412/320; elsewhere only accepted items. Browser reset; `prefs` key removed. No stray files. Round 40's costs checked: the band vs black page ΔL* ≈ 4.9 (light's 3.6: not counted); the recessed scoreboard (same rule as light; not counted); the heavier dock/tab-bar slab: real, at taste level (finding 1).
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Dark dock and tab bar (`day-strip.chrome`; new reason: round 40's black page) | Both use `surface` #202327 like the cards: ΔL* ≈ 14 on black (light's chrome ≈ 5), the bottom ~105 dp is the heaviest block; a scrolled last card runs into the dock with only a 1.26:1 hairline ([theScore](https://mobbin.com/screens/d087370b-baac-45f1-8edf-27817fd44e89), [DAZN](https://mobbin.com/screens/c201be8a-81f9-4fea-a217-6d85da18e938), [FotMob](https://mobbin.com/screens/6c1b4111-3a96-4b03-9859-aebf5c45a4bf) keep the tab bar a step below the cards). → A `chrome` token (light = `surface`, byte-identical; dark = `plate` #0E1012) for the dock and the tab bar, top hairline in `border`; contrast pairs on dark `chrome`; cheap to skip. |
+
+**Keep:** round 40's night scheme; round 36's dock with rounds 37–38's fixes; round 31's summary and ★; round 26's player page; round 22's grid and round 11's cards; reduced motion.
+
+**Controller:** round 41 is clean, so round 42 is a full set; if clean, round 43 is the next breakthrough.
+
+**Implementer (opus):** commit `75ba895` "style(s18): round 41 — a chrome token sets the dark dock and tab bar below the cards". 82 files / 2188 tests green, token grep empty, no server/shared diff; shots pass; all 50 light shots byte-identical (`cmp`). New `chrome` role (light #FFFFFF = `surface`; dark #0E1012 = `plate`) for the day dock and the tab bar (the Latest cell and press tints pick it up; the hairline stays `border`). Dark contrasts on `chrome`: `text` 16.3, `textMuted` 7.9, `accent` 10.9, the hairline 1.52 (was 1.26). The navigation theme's `card` unchanged (the tab bar sets its own background).
+
+**Elements changed:** `color.chrome`, `day-strip.chrome`, `tab-bar.background`, `latest-cell.background`. **Tests:** `tokens.test.ts` gained `text`/`textMuted`/`accent` on `chrome` (plain and hover/press pairs, both schemes). Outcome: kept.
