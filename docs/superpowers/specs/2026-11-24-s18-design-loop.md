@@ -1009,3 +1009,36 @@ Seen, not counted: settled, seed or clock items (incl. a player tapped from a "W
 **Implementer (opus):** commit `7308261` "style(s18): round 33 — hidden players leave N in the night summary". 82 files / 2159 tests green, token grep empty, no server/shared diff; 100 shots. `nightSummary(…, hiddenPlayers?)`: N drops by each hidden player who is active, from a followed country and in a league that is on (`/v1/countries` counts only active players); an entry counts only while its ID is still in `prefs.hidden`; if hidden details aren't loaded or failed, "of N" is dropped; the `shortcut:` removed. Today passes `usePlayers(hidden)` (key `['players', ids]`, shared with Settings; no fetch when nothing is hidden). With Porzingis hidden on Mar 23: "None of the 6 players from Latvia played." (no shot covers it; unit tests do). Left for later: right after hiding, N can be one too high until the details load; if loading fails "of N" stays dropped.
 
 **Elements changed:** `today.night-summary.hidden` (and so `today.empty-day.copy`). **Tests** (red first): "hidden players are left out, of the count and of N" (expects "1 of 6"), hiding the one who played → "None of the 6 …", "of N" dropped while hidden players load; a guard test (another country, a league off, inactive, stale, no nationality) green from the start. Outcome: kept.
+
+### Round 34 — critique, full set (light + dark critics)
+
+**Light critic** (fresh; stopped once by the 5-hour limit, resumed). Looked at all 50 `light-*.png`. Flows in light: Porzingis star/hide; **round 33 live**: Today with him hidden reads "None of the 6 players from Latvia played. No NHL games." + Previous game day; unhid via Settings (Undo works); Jan 17 CBJ header → CBJ@PIT (title right); keyboard on Mar 16 (chip → radio, ArrowRight → Mar 17, focus kept); Search "ber" letter by letter; Settings 412/320; reduce motion (0 animations, 0 transitions); one Mobbin query. Overflow: only accepted items. Browser reset; `prefs` key removed. No stray files.
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| L1 | polish (harness) | light-flow-today-to-game | The pointer rests on Merzlikins's row on the game page (hover panel). → `page.mouse.move(0, 0)` after the wait. |
+| L2 | polish | Today, a day with no games at all (round 32's leftover) | Still a white card with an ink sentence and two buttons, like api-down's error card; stepping Mar 16 → 17 switches layouts. → "No games on Tue, Mar 17." as the same muted line with the buttons under it, no card (errors and nothing-followed keep cards); cheap to skip ([Apple Sports](https://mobbin.com/screens/6ff5ffdd-4056-4071-af2e-43b8855c5d5c) keeps a card, so it's defensible). |
+
+**Light Keep:** round 31's summary and ★ with rounds 32–33's fixes; round 26's rows with rounds 27–28's fixes; round 22's grid with round 23's marks; round 11's per-side cards; the fixed header, one keyboard stop, one gutter and heading rule, reduce motion, no real overflow.
+
+**Dark critic** (fresh, after the light one). Looked at all 50 `dark-*.png`. Flows in dark + reduce motion: Porzingis star/hide; **round 33 live in dark** ("None of the 6 players from Latvia played. No NHL games."); GS–DAL → both boxes → K. Porzingis → Unhide; Mar 16 (0 animations, 0 transitions); Mar 17 no-games card (same as L2); CBJ@PIT 412/320; Rust and Mar 28 at 320; Search "ber" 320; Settings 412/320; keyboard order chip → day → GS card → Porzingis → Other games; one Mobbin query ([Apple Sports](https://mobbin.com/screens/df62e2f0-6d75-4f29-8063-96de6bea5e5f), [theScore](https://mobbin.com/screens/d087370b-baac-45f1-8edf-27817fd44e89), [DAZN](https://mobbin.com/screens/c201be8a-81f9-4fea-a217-6d85da18e938), [NBA](https://mobbin.com/screens/d82cfc84-982d-4555-a0f9-d9c16c0ebaec), [NFL](https://mobbin.com/screens/e75c112e-e02e-48ce-b067-5f0312b06e80): none better in dark). Overflow: only accepted items. Browser reset; `prefs` key removed. No stray files. L1 seen in dark too (counted once). Rounds 31–33 look right in every dark shot that has them.
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| D1 | polish | Country names (Settings, "Born …") | "Russian Federation" (shared's formal ISO name) while others use everyday names. → Map RUS to "Russia" in the mobile display layer only, with a test; cheap to skip. |
+
+**Dark Keep:** round 31's summary with rounds 32–33's fixes; round 26's rows with rounds 27–28's fixes; round 22's grid with round 23's marks; round 11's per-side cards; the discipline.
+
+**Merged:** 0 major, 0 medium, 3 polish (L1, L2, D1). **Round 34 is clean, and so was round 33 (round 34 a full set): polishing has converged for the fifth time.** Round 34's implementer does the polish it judges worth doing; round 35 is the next breakthrough. Rounds left before the 40-round cap: 35–40.
+
+**Implementer (opus):** commit `e1158ee` "style(s18): round 34 — no-games day as a muted line, Russia by its everyday name". 82 files / 2163 tests green, token grep empty, no server/shared diff; shots pass.
+- L1 done (harness): flow-today-to-game moves the mouse away after its wait.
+- L2 done: "No games on Tue, Mar 17." is the same muted line with the Previous/Next buttons under it (`space.md`), no card (the button row shared with the empty-day branch); errors and nothing-followed keep their cards; checked with a temporary Mar 17 shot in light and dark (strip still y=112), then removed.
+- D1 done (test first): `countryLabel(code)` in `lib/countries.ts` ("Russia" for RUS, shared's `countryName` otherwise), used by Settings rows and search, "Born"/"Plays for" and the night summary.
+- Left for later (implementer): no permanent shot of the no-games day; no real large-font check on Android.
+
+**Elements changed:** `today.no-games.layout`, `text.country-names`, `harness.flow-today-to-game.pointer`. **Tests:** new, red first: `countryLabel` (RUS → Russia, pass-through), Settings search "russia", "Born uses the everyday country name", "names a country by its everyday name". None changed. **Selectors:** none. Outcome: kept.
