@@ -274,6 +274,20 @@ describe('factCells', () => {
       { ...player, birthDate: null, birthCity: null },
       [{ label: 'Born', value: 'Latvia' }],
     ],
+    [
+      'Born uses the everyday country name',
+      {
+        ...player,
+        birthCity: 'Moscow',
+        birthCountry: 'RUS',
+        nationality: 'RUS',
+        nationalitySource: 'birth',
+      },
+      [
+        { label: 'Age', value: '32' },
+        { label: 'Born', value: 'Moscow, Russia' },
+      ],
+    ],
   ])('%s', (_, p, cells) => {
     expect(factCells(p, today)).toEqual(cells);
   });

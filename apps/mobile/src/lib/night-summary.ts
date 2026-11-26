@@ -1,12 +1,12 @@
-import {
-  type CountriesResponse,
-  countryName,
-  type DayGameResponse,
-  type DayResponse,
-  type PlayerRow,
-  type PlayerSummary,
+import type {
+  CountriesResponse,
+  DayGameResponse,
+  DayResponse,
+  PlayerRow,
+  PlayerSummary,
 } from '@our-players/shared';
 import type { StoredPrefs } from '../state/prefs';
+import { countryLabel } from './countries';
 
 // The sentence under Today's "Your players": `lead` is the count the eye looks for ("1 of 7"), `rest` the words.
 export type NightSummary = { lead: string; rest: string };
@@ -64,7 +64,7 @@ export function nightSummary(
     r.player.nationality !== null && followed.has(r.player.nationality);
   const m = rows.filter(home).length;
   const f = rows.filter((r) => !home(r) && favorites.has(r.player.id)).length;
-  const names = prefs.countries.map(countryName);
+  const names = prefs.countries.map(countryLabel);
   const from =
     names.length === 1
       ? names[0]

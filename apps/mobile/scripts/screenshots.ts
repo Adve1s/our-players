@@ -754,6 +754,8 @@ const SHOTS: Shot[] = [
       await day(page, '2026-01-17');
       await page.getByRole('button', { name: /CBJ .* PIT, .*open game$/ }).click();
       await column(page, 'SO');
+      // The click leaves the pointer over Merzlikins's row on the game: move off it, or the shot shows its hover tint.
+      await page.mouse.move(0, 0);
     },
   },
   {

@@ -1,6 +1,6 @@
 import type { CountriesResponse, League } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { countryPreview, countryRows } from '../src/lib/countries';
+import { countryLabel, countryPreview, countryRows } from '../src/lib/countries';
 
 const countries: CountriesResponse['countries'] = [
   { code: 'CAN', counts: { NHL: 300 } },
@@ -54,6 +54,20 @@ describe('countryRows', () => {
     ['zzz', []],
   ])('search "%s" finds %j (code or name, case and diacritics ignored)', (query, codes) => {
     expect(countryRows(countries, [], query, BOTH).map((r) => r.code)).toEqual(codes);
+  });
+});
+
+describe('countryLabel', () => {
+  // shared's countryName gives iso-codes' formal "Russian Federation"; the app says what people say.
+  it('says Russia for RUS and passes every other code through to the shared name', () => {
+    expect(countryLabel('RUS')).toBe('Russia');
+    expect(countryLabel('LVA')).toBe('Latvia');
+    expect(countryLabel('COD')).toBe('DR Congo');
+  });
+
+  it('names Settings rows and their search with it', () => {
+    const rows = countryRows([{ code: 'RUS', counts: { NHL: 40 } }], [], 'russia', BOTH);
+    expect(rows.map((r) => r.name)).toEqual(['Russia']);
   });
 });
 

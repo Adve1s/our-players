@@ -202,22 +202,39 @@ export default function Today() {
   const banner = refreshBanner(meta, day, date ?? data.gameDate, data.gameDate);
 
   const offLatest = latest !== null && data.gameDate !== latest;
-  const yours = message ? (
-    <DayMessageCard
-      text={message.text}
-      actions={message.actions.map((a) => ({
-        label: ACTION_LABELS[a],
-        onPress: actions[a],
-      }))}
-    />
-  ) : (
-    // One box per side with your players, so a game with them on both sides reads as two nights.
-    shown.flatMap((g) =>
-      bySide(g.rows).map(({ side, rows }) => (
-        <GameCard key={`${g.id}-${side}`} game={g} side={side} rows={rows} tagSlot={tagSlot} />
-      )),
-    )
-  );
+  const muted = { paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.body };
+  const steps =
+    message && message.actions.length > 0 ? (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm }}>
+        {message.actions.map((a) => (
+          <TonalButton key={a} label={ACTION_LABELS[a]} onPress={actions[a]} />
+        ))}
+      </View>
+    ) : null;
+  // A day with no games reads like a day without your players: a muted line and its step buttons, no
+  // card, so stepping between days doesn't switch layouts (cards stay for errors and nothing followed).
+  const yours =
+    message && data.games.length === 0 ? (
+      <View style={{ gap: t.space.md }}>
+        <Text style={muted}>{message.text}</Text>
+        {steps}
+      </View>
+    ) : message ? (
+      <DayMessageCard
+        text={message.text}
+        actions={message.actions.map((a) => ({
+          label: ACTION_LABELS[a],
+          onPress: actions[a],
+        }))}
+      />
+    ) : (
+      // One box per side with your players, so a game with them on both sides reads as two nights.
+      shown.flatMap((g) =>
+        bySide(g.rows).map(({ side, rows }) => (
+          <GameCard key={`${g.id}-${side}`} game={g} side={side} rows={rows} tagSlot={tagSlot} />
+        )),
+      )
+    );
 
   return screen(
     <>
@@ -267,28 +284,12 @@ export default function Today() {
             <View style={{ gap: message ? t.space.md : t.space.sm }}>
               <View style={{ gap: t.space.xs }}>
                 <SectionHeading title="Your players" />
-                <Text
-                  style={{
-                    paddingHorizontal: t.space.xs,
-                    color: t.colors.textMuted,
-                    ...t.type.body,
-                  }}
-                >
+                <Text style={muted}>
                   <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{summary.lead}</Text>
                   {summary.rest}
                 </Text>
               </View>
-              {message ? (
-                message.actions.length > 0 ? (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm }}>
-                    {message.actions.map((a) => (
-                      <TonalButton key={a} label={ACTION_LABELS[a]} onPress={actions[a]} />
-                    ))}
-                  </View>
-                ) : null
-              ) : (
-                <View style={{ gap: t.space.md }}>{yours}</View>
-              )}
+              {message ? steps : <View style={{ gap: t.space.md }}>{yours}</View>}
             </View>
           ) : (
             yours

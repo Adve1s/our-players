@@ -129,6 +129,16 @@ describe('nightSummary', () => {
     expect(s).toEqual({ lead: 'All\u00a03', rest: ' players from Finland played.' });
   });
 
+  it('names a country by its everyday name', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [nhlGame([line('nhl-1', 'RUS')])] },
+      undefined,
+      prefs({ countries: ['RUS'], leagues: ['NHL'] }),
+      TODAY,
+    );
+    expect(s?.rest).toContain('from Russia played.');
+  });
+
   it('says none of them played on a day without their rows', () => {
     const s = nightSummary(
       { gameDate: PAST, games: [game([])] },

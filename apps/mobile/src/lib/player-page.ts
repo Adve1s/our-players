@@ -1,5 +1,4 @@
 import {
-  countryName,
   type GameLogEntry,
   type LineStats,
   type PlayerResponse,
@@ -8,6 +7,7 @@ import {
   toi,
 } from '@our-players/shared';
 import { layout, space } from '../tokens';
+import { countryLabel } from './countries';
 import { DECISIONS, monthDay, PLUS_MINUS, plusMinus, spokenToi, statusLabel } from './format';
 import { positionName } from './players';
 import { shootingLine } from './stat-table';
@@ -93,7 +93,7 @@ export type Fact = Cell;
 // Born names the country; Plays for (the sporting nationality) shows only when Born doesn't already
 // say it (an override, or no birth country), and the hero's flag chip carries the code.
 export function factCells(p: PlayerResponse, today: string): Fact[] {
-  const born = [p.birthCity, p.birthCountry && countryName(p.birthCountry)]
+  const born = [p.birthCity, p.birthCountry && countryLabel(p.birthCountry)]
     .filter((part) => part !== null)
     .join(', ');
   const nationality =
@@ -104,7 +104,7 @@ export function factCells(p: PlayerResponse, today: string): Fact[] {
   const cells: (Fact | null)[] = [
     p.birthDate === null ? null : { label: 'Age', value: String(age(p.birthDate, today)) },
     born === '' ? null : { label: 'Born', value: born },
-    nationality === null ? null : { label: 'Plays for', value: countryName(nationality) },
+    nationality === null ? null : { label: 'Plays for', value: countryLabel(nationality) },
   ];
   return cells.filter((c) => c !== null);
 }

@@ -5,6 +5,11 @@ import {
   type League,
 } from '@our-players/shared';
 
+// Display only: shared's name is iso-codes' formal "Russian Federation", where the app uses everyday names.
+const LABELS: Partial<Record<CountryCode, string>> = { RUS: 'Russia' };
+
+export const countryLabel = (code: CountryCode): string => LABELS[code] ?? countryName(code);
+
 export type CountryRow = {
   code: CountryCode;
   name: string;
@@ -35,7 +40,7 @@ export function countryRows(
   return all
     .map((c) => ({
       code: c.code,
-      name: countryName(c.code),
+      name: countryLabel(c.code),
       counts: Object.fromEntries(
         leagues.flatMap((l): [League, number][] => {
           const n = c.counts[l];
