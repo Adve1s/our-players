@@ -1177,7 +1177,7 @@ Seen, not counted: settled items, the web-only hover tint on a cell sliding unde
 
 ## Stop
 
-**The loop stopped at the 40-round cap** (rounds 1–40: 32 polish rounds and 8 breakthrough rounds; round 0 and the judge runs don't count). The three-in-a-row stop rule never triggered: of 8 breakthroughs, 7 won both blind judges (rounds 11, 22, 26, 31, 36, 40, and none lost except round 35, a split, reverted). Polishing converged 6 times (after rounds 10, 21, 25, 30, 34, 39).
+**The loop stopped at the 40-round cap** (rounds 1–40: 33 polish rounds and 7 breakthrough rounds; round 0 and the judge runs don't count). The three-in-a-row stop rule never triggered: of 7 breakthroughs, 6 won both blind judges (rounds 11, 22, 26, 31, 36, 40) and one didn't (round 35, a split, reverted). Polishing converged 6 times (after rounds 10, 21, 25, 30, 34, 39).
 
 Summary of what changed, by breakthrough: "your side's night" per-side cards with W/L tags (11); Other games as a two-column scoreboard grid (22); the player page's last game against his season average (26); Today's "Your players" summary and ★ on favorites (31); the day dock above the tab bar (36); dark mode as a night scheme with the players lit (40).
 
