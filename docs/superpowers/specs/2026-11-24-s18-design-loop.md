@@ -1204,3 +1204,19 @@ After the stop at round 40 the owner raised the loop cap from 40 to 60 ("continu
 **Implementer (opus):** commit `75ba895` "style(s18): round 41 — a chrome token sets the dark dock and tab bar below the cards". 82 files / 2188 tests green, token grep empty, no server/shared diff; shots pass; all 50 light shots byte-identical (`cmp`). New `chrome` role (light #FFFFFF = `surface`; dark #0E1012 = `plate`) for the day dock and the tab bar (the Latest cell and press tints pick it up; the hairline stays `border`). Dark contrasts on `chrome`: `text` 16.3, `textMuted` 7.9, `accent` 10.9, the hairline 1.52 (was 1.26). The navigation theme's `card` unchanged (the tab bar sets its own background).
 
 **Elements changed:** `color.chrome`, `day-strip.chrome`, `tab-bar.background`, `latest-cell.background`. **Tests:** `tokens.test.ts` gained `text`/`textMuted`/`accent` on `chrome` (plain and hover/press pairs, both schemes). Outcome: kept.
+
+### Round 42 — critique, full set (light + dark critics)
+
+**Light critic** (fresh). Looked at all 50 `light-*.png`. Flows in light: Mar 23 → dock to Sun 22 (no-games line with Previous/Next) → Latest back; GS header → GS–DAL through both boxes; Porzingis star/hide ("None of the 6 …" + Previous game day), unhid via Settings' Undo row; Search "ber"; Mar 28 reduced motion (0 animations); keyboard (chip → "Mon, Mar 23" radio at y=811, ArrowLeft → Sun 22, focus kept, centred); one Mobbin query (no-game-day states: none beats ours). Overflow: only accepted items. Browser reset; `prefs` key removed. No stray files. Light shots byte-identical to before rounds 40–41.
+
+**No findings** in the light half (seen, not counted: settled, seed, clock and harness items).
+
+**Light Keep:** round 36's dock with rounds 37–38's fixes; round 31's summary and ★ with rounds 32–33's fixes; round 26's player page; round 22's grid and round 11's cards; the discipline.
+
+**Dark critic** (fresh, after the light one). Looked at all 50 `dark-*.png`. Flows in dark + reduced motion: Mar 23 live backgrounds measured (page #000000; cards `surface` #202327; dock at y=810 and tab bar at 860 `chrome` #0E1012: round 41 working); row hover; Porzingis star/hide (star disabled, `aria-disabled`) → "None of the 6 …" → GS–DAL (hidden not marked) → Unhide; Search "ber"; Settings 412/320; Mar 16 at 320 (5 days + "Latest Mar 23"; last card ~12 dp above the dock); CBJ–PIT and Rust at 320; Mar 28 keyboard (focus at y=811, 0 animations, 0 transitions); BOS–NJD at 1280; one Mobbin query ([FotMob](https://mobbin.com/screens/6c1b4111-3a96-4b03-9859-aebf5c45a4bf), [DAZN](https://mobbin.com/screens/0e01c2b0-ae94-4fd1-a229-bd3dc690c1ac), [theScore](https://mobbin.com/screens/d81ed8cb-a7fe-4990-89af-4515bb04dfef), [Apple Sports](https://mobbin.com/screens/31114dc5-2276-4382-9724-5eec2c8b237b): the recessed game plate on black matches them). Overflow: only accepted items. Browser reset; `prefs` key removed. No stray files. Rounds 40–41 hold up in every dark shot.
+
+**No findings** in the dark half.
+
+**Dark Keep:** round 40's night scheme with round 41's `chrome`; round 36's dock with rounds 37–38's fixes; round 31's summary and ★; round 26's player page, round 22's grid, round 11's cards; the discipline.
+
+**Merged:** no findings at all. **Round 42 is clean, and so was round 41 (round 42 a full set): polishing has converged for the seventh time.** Nothing to implement, so no round-42 commit. Round 43 is the next breakthrough; its before set is round 42's capture (HEAD code `75ba895`, unchanged since).
