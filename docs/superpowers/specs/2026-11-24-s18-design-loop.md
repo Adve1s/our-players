@@ -1318,3 +1318,21 @@ Seen, not counted: Settings' lists have no column (logged in round 45); no shot 
 - Harness: new shot `search-fallback` ("merzlikens" → the fallback line and Merzlikins's row).
 
 **Elements changed:** `search.row.tag-muted`, `player.dates.line-age`, `player.hero.last-team`, `harness.search-fallback`. **Tests:** new, red first: `logDay` (3), a `playerRole` no-current-team case; `tokens.test.ts` two cases renamed. Outcome: kept.
+
+### Round 48 — critique
+
+**Critic** (fresh, critique). Looked at: light-today, dark-night-mixed, light-game-hockey, dark-game-basketball, light-player-skater, light-player-goalie, dark-player-basketball, light/dark search-results, light-search-favorites, dark-search-fallback, light-search-no-match, light-settings, dark-empty-past. Flows on the live clock: Porzingis star → Favorites ("PTS · Mar 23, 2026"); Search "ins", "berg" → Holmberg → Back, "merzlikens" (fallback); Mar 16 → PIT–COL → Silovs hide/unhide; CBJ@PIT at 320; Settings at 412; dark + reduced motion: Settings, Mar 16 → Sun 15 (0 animations); one Mobbin query (none better than our column). Overflow: only accepted items. Browser reset; prefs restored, localStorage `{}`. No stray files. Round 47 holds up live (quiet tags, dated player-page days, "last played for").
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Player Recent games (round 47's leftover; live clock only) | The Last game title has the year, the log row "Jan 17 vs CBJ" doesn't. → When any log row is `dated`, a muted season suffix on the section title ("Recent games · 2025–26"); rows unchanged; cheap to skip. |
+
+**Keep:** round 45's Search column with rounds 46–47's fixes; round 40's night scheme with round 41's `chrome`; round 36's dock; round 26's player page and round 31's summary; round 22's grid and round 11's cards.
+
+**Controller:** round 48 is clean, so round 49 is a full set; if clean, round 50 is the next breakthrough.
+
+**Implementer (opus):** commit `9d65c5b` "style(s18): round 48 — season beside Recent games when its rows are dated". 83 files / 2233 tests green, token grep empty, no server/shared diff; shots pass. `logSeasons(gameDates, today)` (nothing unless a row is `dated`; else the seasons covered, newest first, "2025–26, 2024–25" across a split) shown in `Section`'s existing muted `aside` beside "Recent games" (like Settings' "3 selected"), so the h2 stays "Recent games"; rows unchanged. Never visible in the seed-clock shots (no dated rows); live clock only.
+
+**Elements changed:** `player.log.heading-season`. **Tests:** new, red first: `logSeasons` (4). Outcome: kept.
