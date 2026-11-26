@@ -908,3 +908,45 @@ Seen, not counted: "Season" without stats (Embiid), teamless seed players, the 3
 **Keep:** round 26's rows with rounds 27–28's fixes; round 22's grid with round 23's marks; round 11's per-side cards; the day header system; the dark palette's roles and the discipline.
 
 **Controller:** nothing to implement, so no round-29 commit. Round 28 had two medium findings, so round 29 is the first clean round of this stretch; round 30 (the fifth since 25) is a full set, and if it is clean, polishing has converged and round 31 is the next breakthrough.
+
+### Round 30 — critique, full set (light + dark critics)
+
+Shots and build reused from round 29's capture (no code changed since).
+
+**Light critic** (fresh). Looked at all 50 `light-*.png`. Flows in light: GS side header → GS–DAL to the end → C. Flagg box row → Flagg star/hide/unhide; CBJ@PIT deep link (title right); Search "ber" typed slowly, keyboard Tab order and Enter → Robertson, Back keeps the query; Settings NBA off/on, Show all ⇄ Show fewer; Mar 28 keyboard (radio at y=112, ArrowLeft → Mar 27, focus kept); reduced motion (0 animations); Jan 17, CBJ@PIT, Rust, Search "ins", Settings at 320; a dark switch on Mar 24; one Mobbin query (settings/country pickers: nothing better). Overflow: only accepted items. Browser reset; `prefs` key removed. No stray files. Rounds 26–28's player page works live in light and at 320.
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| L1 | polish (harness) | light-flow-game-to-player | The pointer rests on the Last game header, its hover tint showing. → `page.mouse.move(0, 0)` after the wait. |
+| L2 | polish | Today notices | 47 dp with Try again, 41 without: content sits 6 dp differently. → One `minHeight`; cheap to skip. |
+| L3 | polish | Settings Countries with a league off | With NBA off rows still say "NHL 6, NBA 1" and an NBA-only country is still offered. → Count only the leagues that are on, sink or mute countries at 0; cheap to skip. |
+| L4 | polish | Search rows, keyboard focus (web) | The focus outline sits on the inner button, flush to the name, while the tint is 8 dp wider. → Focus ring on the tint's geometry or offset by `space.sm`; cheap to skip. |
+
+Seen, not counted: settled, seed or clock items (incl. "None of your players play on Fri, Mar 27" over finals: the seed's data runs past its own latest results day).
+
+**Light Keep:** round 26's rows with rounds 27–28's fixes; round 22's grid with round 23's marks; round 11's per-side cards; the day header system; the discipline.
+
+**Dark critic** (fresh, after the light one). Looked at all 50 `dark-*.png`. Flows in dark + reduced motion: Mar 28 live (0 animations); FLA–NYI header → game ("No box score yet.") → Vilmanis star/hide/unhide → Back twice, day kept; strip → Mar 27; CBJ@PIT box through Goalies and Did not play; Search "ber" 412, "ins" 320; Settings 412/320; tile hover tint; a light switch on Mar 23; one Mobbin query ([NBA](https://mobbin.com/screens/6406c4cb-4349-45c8-82f3-65a9bc0da55b), [theScore](https://mobbin.com/screens/87e55e08-fe57-4d67-bce5-415ed2912fe0), [DAZN](https://mobbin.com/screens/e6732c4c-b709-474b-895f-2551c66cc0a1), [FotMob](https://mobbin.com/screens/6c1b4111-3a96-4b03-9859-aebf5c45a4bf): none better in dark). Overflow: only accepted items (measured). Browser reset; `prefs` key removed. No stray files. Round 28's changes read correctly in dark. L1 seen in dark too (counted once).
+
+**No major or medium findings** ("dark mode looks as finished as light").
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| D1 | polish | Settings Favorites during Undo (`settings.list-counts`) | "1 player" while two rows show (one pending undo). → Count the pending row until its Undo closes; cheap to skip. |
+
+Seen, not counted: settled, seed or clock items (incl. a player tapped from a "Waiting for stats" card has no Last game: no box score yet, and fixing it needs an API change).
+
+**Dark Keep:** round 26's rows with rounds 27–28's fixes; round 22's grid with round 23's marks; round 11's per-side cards; the day header system; the dark palette's roles and the discipline.
+
+**Merged:** 0 major, 0 medium, 5 polish (L1–L4, D1). **Round 30 is clean, and so was round 29 (round 30 a full set): polishing has converged for the fourth time.** Round 30's implementer does the polish it judges worth doing; round 31 is the next breakthrough.
+
+**Implementer (opus):** commit `bd03c48` "style(s18): round 30 — league-aware country counts, one notice height, undo-aware list count". 81 files / 2131 tests green, token grep empty, no server/shared diff; shots pass.
+- L1 done (harness): `flow-game-to-player` moves the mouse away after its wait. L2 done: `Notice` `minHeight: layout.target` + `alignContent: 'center'` (48 dp with or without Try again).
+- L3 done: `countryRows(countries, selected, query, leagues)` keeps counts only for leagues that are on; unselected countries at 0 sink to the end (one-line rows); selected stay first; `countryPreview` follows. settings-one-league reads "NHL 6", "NHL 19", … with no NBA part.
+- D1 done: `PlayerList` counts the row waiting for Undo ("2 players" in settings-undo). L4 done: `PlayerItem`'s name Pressable spans the row padding with `radius.control`, so the web focus ring follows the tint shape (no shot shows it; a manual Tab check on web).
+
+**Elements changed:** `notice.min-height`, `settings.countries.league-counts`, `settings.countries.zero-sink`, `settings.list-counts.undo`, `search.row.focus-ring`, `harness.flow-game-to-player.pointer`.
+
+**Tests:** `countries.test.ts`: existing `countryRows` calls pass both leagues (expectations unchanged); new: "counts only the leagues that are on, and sinks countries with none of their players" (red first, on the order), "keeps a selected country first even with none of its players in the leagues on" (a regression guard, green before). **Selectors:** none (one added `mouse.move`). Outcome: kept.
