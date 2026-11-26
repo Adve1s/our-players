@@ -247,7 +247,7 @@ const SHOTS: Shot[] = [
         '2 of 7 players from Latvia played. Plus 1 favorite.',
       );
     },
-    // The pill answers to the words it shows, for voice control.
+    // The Latest cell answers to the words it shows, for voice control.
     after: async (page) => {
       await page.getByRole('button', { name: 'Latest: Mon, Mar 23' }).click({ timeout: 5000 });
       await page.getByRole('heading', { name: 'Monday, March 23' }).waitFor();
@@ -376,6 +376,8 @@ const SHOTS: Shot[] = [
       await page.getByRole('heading', { name: 'Monday, March 23' }).waitFor();
       // Not `aria-disabled="false"`: react-native-web leaves the attribute out when it's false.
       await page.getByRole('radio', { name: 'Mon, Mar 16', disabled: false }).waitFor();
+      // The pointer's hover tint on Mon 16 would read as a half-selection.
+      await page.mouse.move(0, 0);
     },
     // Tapping the day that failed again tries it again.
     after: async (page) => {
@@ -404,6 +406,7 @@ const SHOTS: Shot[] = [
       await page.context().setOffline(true);
       await page.getByRole('radio', { name: 'Mon, Mar 16' }).click();
       await seen(page, 'You’re offline — couldn’t open Mon, Mar 16.');
+      await page.mouse.move(0, 0);
     },
   },
   {

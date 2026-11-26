@@ -478,37 +478,24 @@ describe('sharedSurnames', () => {
 });
 
 describe('pillLabel', () => {
-  // The device's today is Tue, Mar 24 in every case but one.
-  it('points back to last night from a later day', () => {
-    expect(pillLabel('2026-03-24', '2026-03-23', '2026-03-24')).toEqual({
-      text: 'Back to last night',
-      back: true,
-    });
-  });
-
-  it('points back to tonight when the latest results are today', () => {
-    expect(pillLabel('2026-03-25', '2026-03-24', '2026-03-24')).toEqual({
-      text: 'Back to tonight',
+  // Round 37: the Latest cell shows "Latest" over the date, so its name starts with those words in
+  // both directions (voice control); the old "Back to last night" lacked the visible "Latest".
+  it('names the latest day when pointing back from a later day', () => {
+    expect(pillLabel('2026-03-24', '2026-03-23')).toEqual({
+      text: 'Latest: Mon, Mar 23',
       back: true,
     });
   });
 
   it('points back from a day months ahead', () => {
-    expect(pillLabel('2026-10-16', '2026-03-23', '2026-03-24')).toEqual({
-      text: 'Back to last night',
-      back: true,
-    });
-  });
-
-  it('names the latest day when it is not last night', () => {
-    expect(pillLabel('2026-03-25', '2026-03-23', '2026-03-30')).toEqual({
-      text: 'Back to Mon, Mar 23',
+    expect(pillLabel('2026-10-16', '2026-03-23')).toEqual({
+      text: 'Latest: Mon, Mar 23',
       back: true,
     });
   });
 
   it('points forward to the latest from an earlier day', () => {
-    expect(pillLabel('2026-03-16', '2026-03-23', '2026-03-24')).toEqual({
+    expect(pillLabel('2026-03-16', '2026-03-23')).toEqual({
       text: 'Latest: Mon, Mar 23',
       back: false,
     });

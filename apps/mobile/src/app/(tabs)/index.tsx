@@ -307,6 +307,7 @@ export default function Today() {
     data.gameDate,
     <DayStrip
       date={data.gameDate}
+      asked={date}
       // While the next day loads, a tap would race the pending step; once the step has
       // failed (paused or error) the strip works again around the kept day on screen.
       disabled={loading}

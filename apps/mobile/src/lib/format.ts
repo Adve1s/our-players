@@ -245,16 +245,10 @@ export function sharedSurnames(players: readonly { lastName: string }[]): Set<st
   return shared;
 }
 
-// The floating pill that goes to the latest results: back from a later day (in the eyebrow's words
-// when it has them), forward from an earlier one.
-export function pillLabel(
-  shown: string,
-  latest: string,
-  today: string,
-): { text: string; back: boolean } {
-  if (shown < latest) return { text: `Latest: ${dayLabel(latest)}`, back: false };
-  const eyebrow = dayEyebrow(latest, today);
-  return { text: `Back to ${eyebrow ? eyebrow.toLowerCase() : dayLabel(latest)}`, back: true };
+// The Latest cell's name: the words it shows ("Latest" over the date) in both directions, so voice
+// control finds it; back points from a later day, forward from an earlier one.
+export function pillLabel(shown: string, latest: string): { text: string; back: boolean } {
+  return { text: `Latest: ${dayLabel(latest)}`, back: shown > latest };
 }
 
 export function rowLabel(

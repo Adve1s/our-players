@@ -16,7 +16,10 @@ type Props = {
   date: string;
   disabled: boolean;
   onGo: (date: string) => void;
-  // A cell after the days, outside their radio group (Today's Latest cell), `target + sm` wide.
+  // The day asked for, when it isn't the shown one yet: a step that settles without it (failed or
+  // offline) brings the strip back to the shown day.
+  asked?: string | null;
+  // A cell after the days, outside their radio group (Today's Latest cell), as wide as its text.
   trailing?: ReactNode;
 };
 
@@ -25,7 +28,7 @@ const ADJUST = [{ name: 'increment' }, { name: 'decrement' }];
 
 // Calendar days around the shown one; the window and its centre move with `date`. Today docks it
 // above the tab bar, so its chrome is the bar's: the surface colour and a hairline on top.
-export function DayStrip({ date, disabled, onGo, trailing }: Props) {
+export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
   const t = useTheme();
   const days = stripDays(date);
   const scroller = useRef<ScrollViewInstance>(null);
@@ -37,8 +40,9 @@ export function DayStrip({ date, disabled, onGo, trailing }: Props) {
   const { width: screenWidth } = useWindowDimensions();
   // The days share the strip's width (measured, or estimated from the window) in whole days, so
   // none is cut in half at either edge when it's at rest.
-  const item = t.layout.target + t.space.sm;
-  const view = width || Math.min(screenWidth, t.layout.maxWidth) - (trailing ? item : 0);
+  // shortcut: the Latest cell's width is guessed as 1.5 targets before layout, measure it if the first paint ever shows the wrong week.
+  const view =
+    width || Math.min(screenWidth, t.layout.maxWidth) - (trailing ? t.layout.target * 1.5 : 0);
   const cell = stripCell(view, t.layout.target);
   const start = stripOffset(view, cell, days.length);
   // biome-ignore lint/correctness/useExhaustiveDependencies: on mount only; later moves are measured.
@@ -49,9 +53,12 @@ export function DayStrip({ date, disabled, onGo, trailing }: Props) {
     if (width > 0 && mid)
       scroller.current?.scrollTo({ x: mid.x + mid.width / 2 - width / 2, animated: false });
   };
-  // Also on a new date with the same layout: a strip the user scrolled re-centres on the new day.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: date is the trigger, not an input.
-  useEffect(centre, [date, width, mid]);
+  // Also on a new date with the same layout: a strip the user scrolled re-centres on the new day, and
+  // on a step that settled without its day (asked, or loading ending), so the shown day is back in view.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: date, asked and disabled are triggers, not inputs.
+  useEffect(() => {
+    if (!disabled) centre();
+  }, [date, asked, disabled, width, mid]);
   // True when the key or action is a step, so the caller can swallow it even while disabled.
   const step = (key: string) => {
     const to = stripStep(date, key);
@@ -150,7 +157,7 @@ export function DayStrip({ date, disabled, onGo, trailing }: Props) {
                   <Text
                     style={{
                       color: selected ? color : t.colors.textMuted,
-                      paddingTop: t.space.sm,
+                      paddingTop: t.space.xs,
                       ...t.type.label,
                     }}
                   >
@@ -160,7 +167,7 @@ export function DayStrip({ date, disabled, onGo, trailing }: Props) {
                     style={{
                       color,
                       fontVariant: ['tabular-nums'],
-                      paddingBottom: t.space.sm,
+                      paddingBottom: t.space.xs,
                       ...t.type.heading,
                     }}
                   >
