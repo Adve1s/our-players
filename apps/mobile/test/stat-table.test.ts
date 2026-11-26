@@ -8,6 +8,7 @@ import {
   columnWidth,
   cutMask,
   fitGap,
+  heroSize,
   leadWidth,
   shootingLine,
   tileColumns,
@@ -80,6 +81,11 @@ describe('columns', () => {
     ['hockey_skater', 'today', ['G', 'A', '+/\u2212', 'SOG', 'TOI'], ['TOI'], ['G', 'A']],
     ['hockey_goalie', 'today', ['SV/SA', 'SV%', 'GA', 'DEC'], ['SV/SA', 'SV%'], ['DEC']],
     ['basketball_player', 'today', ['PTS', 'REB', 'AST', 'MIN'], [], ['PTS']],
+    // A line's tiles: four for every kind, a skater's +/− in the muted line under them.
+    // A tile's "17:05" fits an equal column at stat size, so only a goalie's tiles are wide.
+    ['hockey_skater', 'tiles', ['G', 'A', 'SOG', 'TOI'], [], ['G', 'A']],
+    ['hockey_goalie', 'tiles', ['SV/SA', 'SV%', 'GA', 'DEC'], ['SV/SA', 'SV%'], ['DEC']],
+    ['basketball_player', 'tiles', ['PTS', 'REB', 'AST', 'MIN'], [], ['PTS']],
     [
       'hockey_skater',
       'box',
@@ -120,6 +126,10 @@ describe('columns', () => {
 describe('values', () => {
   it('a skater today shows goals, assists, signed plus-minus, shots and time on ice', () => {
     expect(values(skater, 'today')).toEqual(['1', '1', '+1', '3', '17:05']);
+  });
+
+  it("a skater's tiles show goals, assists, shots and time on ice", () => {
+    expect(values(skater, 'tiles')).toEqual(['1', '1', '3', '17:05']);
   });
 
   it('a goalie today shows saves of shots, save percentage, goals against and decision', () => {
@@ -313,55 +323,90 @@ describe('leadWidth', () => {
 });
 
 describe('tileColumns', () => {
-  // Goalies get a skater's five columns, so a goalie's tiles line up under a skater's.
+  // Round 44: every game line on four equal columns (a skater's +/− went under the tiles, a goalie's
+  // SV/SA and SV% no longer take a column and a half), so the old 5-column line cases became 'line' ones;
+  // the season grid keeps a hockey player's five.
   it.each([
-    ['hockey_skater', 5],
-    ['hockey_goalie', 5],
-    ['basketball_player', 4],
-  ] as const)('%s takes %i columns where they fit', (kind, n) => {
-    expect(tileColumns(kind, 356, 64)).toBe(n);
+    ['hockey_skater', 'line', 4],
+    ['hockey_goalie', 'line', 4],
+    ['basketball_player', 'line', 4],
+    ['hockey_skater', 'season', 5],
+    ['hockey_goalie', 'season', 5],
+    ['basketball_player', 'season', 4],
+  ] as const)('a %s %s takes %i columns where they fit', (kind, set, n) => {
+    expect(tileColumns(kind, set, 356, 64)).toBe(n);
   });
 
-  it('takes the sport count before the width is measured', () => {
-    expect(tileColumns('hockey_goalie', null, 64)).toBe(5);
+  it('takes the full count before the width is measured', () => {
+    expect(tileColumns('hockey_goalie', 'line', null, 64)).toBe(4);
+    expect(tileColumns('hockey_goalie', 'season', null, 64)).toBe(5);
   });
 
   it('drops columns that would be narrower than the minimum', () => {
-    expect(tileColumns('hockey_skater', 256, 64)).toBe(4);
+    expect(tileColumns('hockey_skater', 'season', 256, 64)).toBe(4);
+    expect(tileColumns('hockey_skater', 'line', 200, 64)).toBe(3);
   });
 
   it('drops to two columns at a large font scale', () => {
-    expect(tileColumns('basketball_player', 256, 128)).toBe(2);
+    expect(tileColumns('basketball_player', 'line', 256, 128)).toBe(2);
   });
 
   it('keeps one column however narrow', () => {
-    expect(tileColumns('hockey_skater', 40, 64)).toBe(1);
+    expect(tileColumns('hockey_skater', 'line', 40, 64)).toBe(1);
   });
 });
 
 describe('tileSpans', () => {
-  // A goalie's SV/SA and SV% take a column and a half, so GA and DEC sit under a skater's SOG and TOI.
-  it('gives wide tiles a column and a half when the row still fits', () => {
-    expect(tileSpans('hockey_goalie', [true, true, false, false], 5)).toEqual([1.5, 1.5, 1, 1]);
+  // Round 44: equal columns replace round 3's 1.5/1.5/1/1 goalie spans at every width a column holds
+  // "30/33" (at 412 dp: 89 dp at statHero); the old cases pinned those spans by sport column count.
+  it('keeps one column each where a column holds a wide value', () => {
+    expect(tileSpans([true, true, false, false], 4, 89, 1)).toEqual([1, 1, 1, 1]);
   });
 
-  it("keeps a skater's tiles one column each: a wide TOI would overflow the row", () => {
-    expect(tileSpans('hockey_skater', [false, false, false, false, true], 5)).toEqual([
-      1, 1, 1, 1, 1,
-    ]);
+  it('keeps one column each before the width is measured', () => {
+    expect(tileSpans([true, true, false, false], 4, null, 1)).toEqual([1, 1, 1, 1]);
   });
 
-  // Past the sport's columns nothing lines up with a skater anyway, and "30/33" needs the room.
-  it('shares fewer columns by weight when a narrow row still holds every tile', () => {
-    expect(tileSpans('hockey_goalie', [true, true, false, false], 4)).toEqual([1.2, 1.2, 0.8, 0.8]);
+  // 320 dp: a 66 dp column can't hold "30/33" at stat (63 dp) with a gap, so it would wrap at the slash.
+  it('shares a narrow row by weight when it still holds every tile', () => {
+    expect(tileSpans([true, true, false, false], 4, 66, 1)).toEqual([1.2, 1.2, 0.8, 0.8]);
+  });
+
+  it('measures the narrow threshold against the font scale', () => {
+    expect(tileSpans([true, true, false, false], 4, 89, 1.3)).toEqual([1.2, 1.2, 0.8, 0.8]);
   });
 
   it('keeps one column each when the tiles wrap anyway', () => {
-    expect(tileSpans('hockey_goalie', [true, true, false, false], 3)).toEqual([1, 1, 1, 1]);
+    expect(tileSpans([true, true, false, false], 3, 66, 1)).toEqual([1, 1, 1, 1]);
   });
 
   it('keeps one column each without wide tiles', () => {
-    expect(tileSpans('basketball_player', [false, false, false, false], 4)).toEqual([1, 1, 1, 1]);
+    expect(tileSpans([false, false, false, false], 4, 66, 1)).toEqual([1, 1, 1, 1]);
+  });
+});
+
+describe('heroSize', () => {
+  // A 412 dp phone's 89 dp columns hold "30/33" at 28 px (80 dp) with 8 dp before the next tile.
+  it('sets the tiles at statHero where a column holds them', () => {
+    expect(heroSize(89, 1)).toBe('statHero');
+  });
+
+  it.each([
+    ['a 320 dp phone', 66, 1],
+    ['a 412 dp phone at font scale 1.3', 89, 1.3],
+    ['a column not measured yet', null, 1],
+  ] as const)('falls back to stat on %s', (_, width, scale) => {
+    expect(heroSize(width, scale)).toBe('stat');
+  });
+
+  it('steps down just under the threshold', () => {
+    expect(heroSize(88, 1)).toBe('statHero');
+    expect(heroSize(87.9, 1)).toBe('stat');
+  });
+
+  // As with the columns' minimum: a small system font doesn't narrow the threshold.
+  it('keeps the font scale 1 threshold under a smaller font', () => {
+    expect(heroSize(80, 0.85)).toBe('stat');
   });
 });
 

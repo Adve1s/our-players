@@ -10,7 +10,7 @@ import { layout } from '../tokens';
 import { PLUS_MINUS, plusMinus } from './format';
 
 export type LineKind = LineStats['kind'];
-export type ColumnSet = 'today' | 'box';
+export type ColumnSet = 'today' | 'tiles' | 'box';
 export type Column = { label: string; wide: boolean; strong: boolean };
 export type RowGroup<R> = { kind: LineKind | null; rows: R[] };
 
@@ -73,6 +73,9 @@ const ball = {
 const SETS = {
   hockey_skater: {
     today: [strong(skater.G), strong(skater.A), skater.PM, skater.SOG, skater.TOI],
+    // A line's four tiles; its +/− goes in the muted line under them.
+    // "17:05" fits an equal tile column at stat size, so the tile isn't wide.
+    tiles: [strong(skater.G), strong(skater.A), skater.SOG, { ...skater.TOI, wide: false }],
     box: [
       skater.G,
       skater.A,
@@ -88,10 +91,12 @@ const SETS = {
   },
   hockey_goalie: {
     today: [goalie.SVSA, goalie.SVP, goalie.GA, strong(goalie.DEC)],
+    tiles: [goalie.SVSA, goalie.SVP, goalie.GA, strong(goalie.DEC)],
     box: [goalie.SVSA, goalie.SVP, goalie.GA, goalie.TOI, goalie.DEC],
   },
   basketball_player: {
     today: [strong(ball.PTS), ball.REB, ball.AST, ball.MIN],
+    tiles: [strong(ball.PTS), ball.REB, ball.AST, ball.MIN],
     box: [
       ball.MIN,
       strong(ball.PTS),
@@ -165,29 +170,45 @@ export function leadWidth(edge: number | null, fontScale: number): number {
   return Math.round(Math.min(layout.statLead * scale, share, box * 0.45));
 }
 
-// Stat tiles sit in equal columns, as many per row for every row of a sport, so stacked rows line up
-// (goalies leave a skater's fifth empty); a column narrower than `min` drops out, so values never clip.
-const TILE_COLUMNS: Record<LineKind, number> = {
+// Stat tiles sit in equal columns, as many per row for every row, so stacked rows line up: four for a
+// game's line, a hockey player's seven season numbers five; a column narrower than `min` drops out, so
+// values never clip.
+export type TileSet = 'line' | 'season';
+const SEASON_COLUMNS: Record<LineKind, number> = {
   hockey_skater: 5,
   hockey_goalie: 5,
   basketball_player: 4,
 };
 
-export const tileColumns = (kind: LineKind, width: number | null, min: number): number =>
-  width === null
-    ? TILE_COLUMNS[kind]
-    : Math.max(1, Math.min(TILE_COLUMNS[kind], Math.floor(width / min)));
-
-// How many columns each tile takes: a wide one ("30/33") a column and a half when the row still fits
-// in `n` columns (a goalie's line). Narrower than the sport's columns, a row that still holds every
-// tile shares them by those weights; otherwise every tile takes one and the row wraps.
-export function tileSpans(kind: LineKind, wide: boolean[], n: number): number[] {
-  const spans = wide.map((w) => (w ? 1.5 : 1));
-  const sum = spans.reduce((total, s) => total + s, 0);
-  if (sum <= n) return spans;
-  if (n < TILE_COLUMNS[kind] && wide.length <= n) return spans.map((s) => (s * n) / sum);
-  return wide.map(() => 1);
+export function tileColumns(
+  kind: LineKind,
+  set: TileSet,
+  width: number | null,
+  min: number,
+): number {
+  const most = set === 'line' ? 4 : SEASON_COLUMNS[kind];
+  return width === null ? most : Math.max(1, Math.min(most, Math.floor(width / min)));
 }
+
+// Every tile one column, unless a column (`width`) is too narrow for a wide value ("30/33") at stat:
+// then a row that still holds every tile shares it by weight, a wide tile a column and a half.
+export function tileSpans(
+  wide: boolean[],
+  n: number,
+  width: number | null,
+  fontScale: number,
+): number[] {
+  const even = wide.map(() => 1);
+  if (width === null || width >= layout.statTileWide * Math.max(1, fontScale) || wide.length > n)
+    return even;
+  const weights = wide.map((w) => (w ? 1.5 : 1));
+  const sum = weights.reduce((total, w) => total + w, 0);
+  return weights.map((w) => (w * n) / sum);
+}
+
+// A line's tile values at statHero when one column (`width`) holds the widest of them, else at stat.
+export const heroSize = (width: number | null, fontScale: number): 'statHero' | 'stat' =>
+  width !== null && width >= layout.statHeroTile * Math.max(1, fontScale) ? 'statHero' : 'stat';
 
 // A table that overflows its stats pane (less its right padding `pad`) by less than its gaps narrows
 // them (to `min`) and needs no scroll. Past that it scrolls, and its gaps end the most whole columns at

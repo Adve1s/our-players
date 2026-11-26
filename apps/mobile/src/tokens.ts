@@ -104,6 +104,8 @@ export const type = {
   headingBold: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 22 },
   // A player's headline numbers, the largest thing in his row.
   stat: { fontFamily: FONTS.bold, fontSize: 22, lineHeight: 26 },
+  // A game line's tiles where their column holds it (lib/stat-table heroSize): readable at arm's length.
+  statHero: { fontFamily: FONTS.bold, fontSize: 28, lineHeight: 32 },
   body: { fontFamily: FONTS.regular, fontSize: 15, lineHeight: 20 },
   bodyStrong: { fontFamily: FONTS.semiBold, fontSize: 15, lineHeight: 20 },
   meta: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 18 },
@@ -137,6 +139,11 @@ export const layout = {
   rowTwoLine: 60,
   // A stat tile column's narrowest width at font scale 1: a goalie's "30/33" and its gap fit it.
   statTile: 60,
+  // The narrowest column for statHero at font scale 1: "30/33" (80 dp at 28 px) and 8 dp before the next tile.
+  statHeroTile: 88,
+  // The narrowest column for a goalie's "30/33" at stat (63 dp) and 8 dp before the next tile; under it his
+  // wide tiles take a bigger share of the row, so it never wraps at the slash.
+  statTileWide: 71,
   // A league switch, drawn by hand so Android and web look alike; the whole row is its target.
   switchWidth: 44,
   switchHeight: 24,
