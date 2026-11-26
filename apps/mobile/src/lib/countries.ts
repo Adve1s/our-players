@@ -15,31 +15,43 @@ export type CountryRow = {
 // "Côte" → "cote": search ignores case and diacritics.
 const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
+const total = (r: CountryRow) => Object.values(r.counts).reduce((sum, n) => sum + n, 0);
+
 export function countryRows(
   countries: CountriesResponse['countries'],
   selected: readonly CountryCode[],
   query: string,
+  leagues: readonly League[],
 ): CountryRow[] {
   const listed = new Set(countries.map((c) => c.code));
   // A selected country with no players still gets a row, so it can be unticked.
-  const all = [
+  const all: CountriesResponse['countries'] = [
     ...countries,
     ...selected.filter((code) => !listed.has(code)).map((code) => ({ code, counts: {} })),
   ];
   const q = fold(query);
-  // Selected first, then by the code each row leads with, so the column the eye scans is in order.
+  // Selected first, then by the code each row leads with, so the column the eye scans is in order;
+  // a country with no players in the leagues on sinks to the end (none of them would show on Today).
   return all
     .map((c) => ({
       code: c.code,
       name: countryName(c.code),
-      counts: c.counts,
+      counts: Object.fromEntries(
+        leagues.flatMap((l): [League, number][] => {
+          const n = c.counts[l];
+          return n ? [[l, n]] : [];
+        }),
+      ),
       selected: selected.includes(c.code),
     }))
     .filter((r) => fold(r.code).includes(q) || fold(r.name).includes(q))
-    .sort((a, b) => Number(b.selected) - Number(a.selected) || a.code.localeCompare(b.code));
+    .sort(
+      (a, b) =>
+        Number(b.selected) - Number(a.selected) ||
+        Number(total(b) > 0) - Number(total(a) > 0) ||
+        a.code.localeCompare(b.code),
+    );
 }
-
-const total = (r: CountryRow) => Object.values(r.counts).reduce((sum, n) => sum + n, 0);
 
 // Settings' short list: the selected countries and the n others with the most players, in list order.
 export function countryPreview(rows: CountryRow[], n: number): CountryRow[] {

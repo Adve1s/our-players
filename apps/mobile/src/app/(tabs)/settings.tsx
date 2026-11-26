@@ -222,7 +222,8 @@ function PlayerList({
   // No count until the list is in: "0" beside a spinner reads as "your favorites are gone". None
   // shows no count either: the box already says the list is empty.
   const counted = view === 'empty' || view === 'none-shown' || view === 'rows';
-  const n = rows.filter((row) => !row.removed).length;
+  // A row pending Undo still counts: the number matches the rows shown until leaving Settings.
+  const n = rows.length;
   return (
     <Section
       title={title}
@@ -262,7 +263,7 @@ export default function Settings() {
     });
   };
   // Without data (loading, error) this still lists the selected countries, so they can be unticked.
-  const rows = countryRows(data?.countries ?? [], countries, query);
+  const rows = countryRows(data?.countries ?? [], countries, query, leagues);
   // In the page's own scroll, not a box of its own: the selected and the biggest few, then Show all,
   // which turns into Show fewer (production has 20–40 countries). A search looks through every country.
   const searching = query.trim() !== '';

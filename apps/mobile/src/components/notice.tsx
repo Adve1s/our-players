@@ -25,13 +25,15 @@ export function Notice({
         flexDirection: 'row',
         flexWrap: 'wrap',
         alignItems: 'center',
+        // One height with or without an action, so the line sits at the same place either way.
+        minHeight: t.layout.target,
+        alignContent: 'center',
         columnGap: t.space.sm,
         backgroundColor: t.colors.surface,
         borderWidth: t.layout.hairline,
         borderColor: t.colors.border,
         borderRadius: t.radius.control,
         paddingHorizontal: t.space.md,
-        // The hairline counts, so a notice with an action stays 48 px tall.
         paddingVertical: t.space.md - t.layout.hairline,
       }}
     >

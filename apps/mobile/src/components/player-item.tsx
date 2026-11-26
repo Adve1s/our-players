@@ -60,6 +60,12 @@ export function PlayerItem({
           style={{
             flex: 1,
             alignSelf: 'stretch',
+            // Over the row's padding to the tint's edge (and its far edge when nothing follows), so the
+            // web focus ring draws the tint's shape instead of hugging the name.
+            marginLeft: -t.space.sm,
+            paddingLeft: t.space.sm,
+            ...(children || action ? null : { marginRight: -t.space.sm, paddingRight: t.space.sm }),
+            borderRadius: t.radius.control,
             flexDirection: 'row',
             alignItems: 'center',
             gap: t.space.sm,

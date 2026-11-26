@@ -751,6 +751,8 @@ const SHOTS: Shot[] = [
         .first()
         .click();
       await seen(page, '3.40');
+      // The pointer lands on the player page's Last game header: move off it, or the shot shows its hover tint.
+      await page.mouse.move(0, 0);
     },
     // Back on the game, the box score is still there: no skeleton while it refetches.
     after: async (page) => {

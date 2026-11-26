@@ -1,4 +1,4 @@
-import type { CountriesResponse } from '@our-players/shared';
+import type { CountriesResponse, League } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import { countryPreview, countryRows } from '../src/lib/countries';
 
@@ -9,16 +9,17 @@ const countries: CountriesResponse['countries'] = [
   { code: 'CHE', counts: { NHL: 80 } },
   { code: 'CIV', counts: { NBA: 1 } },
 ];
+const BOTH: League[] = ['NHL', 'NBA'];
 
 describe('countryRows', () => {
   it('lists selected countries first, then the rest by code', () => {
     // By the code each row leads with, not the name or player count: CHE (Switzerland) before CIV.
-    const codes = countryRows(countries, ['SWE', 'LVA'], '').map((r) => r.code);
+    const codes = countryRows(countries, ['SWE', 'LVA'], '', BOTH).map((r) => r.code);
     expect(codes).toEqual(['LVA', 'SWE', 'CAN', 'CHE', 'CIV']);
   });
 
   it('builds a row with code, display name, counts and the selected flag', () => {
-    const lva = countryRows(countries, ['LVA'], '').find((r) => r.code === 'LVA');
+    const lva = countryRows(countries, ['LVA'], '', BOTH).find((r) => r.code === 'LVA');
     expect(lva).toEqual({
       code: 'LVA',
       name: 'Latvia',
@@ -28,8 +29,21 @@ describe('countryRows', () => {
   });
 
   it('still lists a selected country missing from the response, with no counts', () => {
-    const rows = countryRows(countries, ['LVA', 'NOR'], '');
+    const rows = countryRows(countries, ['LVA', 'NOR'], '', BOTH);
     expect(rows[1]).toEqual({ code: 'NOR', name: 'Norway', counts: {}, selected: true });
+  });
+
+  // With NBA off, "NBA 1" would count players Today never shows.
+  it('counts only the leagues that are on, and sinks countries with none of their players', () => {
+    const rows = countryRows(countries, ['LVA'], '', ['NHL']);
+    expect(rows.map((r) => r.code)).toEqual(['LVA', 'CAN', 'CHE', 'SWE', 'CIV']);
+    expect(rows[0]?.counts).toEqual({ NHL: 6 });
+    expect(rows[4]?.counts).toEqual({});
+  });
+
+  it('keeps a selected country first even with none of its players in the leagues on', () => {
+    const rows = countryRows(countries, ['CIV'], '', ['NHL']);
+    expect(rows.map((r) => r.code)).toEqual(['CIV', 'CAN', 'CHE', 'LVA', 'SWE']);
   });
 
   it.each([
@@ -39,7 +53,7 @@ describe('countryRows', () => {
     ['cote', ['CIV']],
     ['zzz', []],
   ])('search "%s" finds %j (code or name, case and diacritics ignored)', (query, codes) => {
-    expect(countryRows(countries, [], query).map((r) => r.code)).toEqual(codes);
+    expect(countryRows(countries, [], query, BOTH).map((r) => r.code)).toEqual(codes);
   });
 });
 
@@ -55,6 +69,7 @@ describe('countryPreview', () => {
     ],
     ['LVA'],
     '',
+    BOTH,
   );
 
   // In list order, so Show all only adds rows between them and none moves.
@@ -75,6 +90,7 @@ describe('countryPreview', () => {
       ],
       [],
       '',
+      BOTH,
     );
     // By name it would be Finland, Sweden.
     expect(countryPreview(tied, 2).map((r) => r.code)).toEqual(['CHE', 'FIN']);
