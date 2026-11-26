@@ -1296,3 +1296,25 @@ Both judges named the costs: the bold number competes with the name; a muted sea
 - 4 skipped: findings 2–3 already lower the value's weight; Settings' `PlayerItem` rows would diverge; 17 px names risk wrapping at the 140 dp minimum. 5 done: a hidden player's value muted beside "Hidden".
 
 **Elements changed:** `search.no-match.fallback`, `search.row.season-caption`, `search.row.line-age`, `search.row.hidden-muted`. **Tests:** new `fallbackTerm` and `lineAge` cases; `searchLine` expectations changed on purpose (gain `kind`; Jan 17 games `muted: true`; season captions "PTS/PPG/SV% this season" instead of "PTS · 2025–26"); new cases for the year on a game, a DNP, an earlier season. **Selectors:** none. `SearchLine` gained `kind: 'game' | 'dnp' | 'season'`. Outcome: kept.
+
+### Round 47 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark search-results, light-search-favorites, light-search-empty, light-search-no-match, light-today, light-night-mixed, dark-night-busy, dark-empty-past, light-game-hockey, dark-game-basketball, light-player-skater, dark-player-basketball, light-settings. Flows: Search "merzlikens" (round 46's fallback works) and "berg"; Today → Porzingis → star → Favorites "W 22 PTS · Mar 23, 2026" (live clock); Mar 16 → PIT–COL → Silovs → Hide; dark + reduced motion: Search "silovs" (hidden row), Settings lists and About, "ins" at 320 (the fold holds), Search at 1280, Today Mar 16 → Sun 15 (0 animations); Merzlikins at 320; one Mobbin query. Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files.
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | medium | Search column when muted (`search.row.line-age`/`hidden-muted`; new reason: measured, the tag outweighs the value) | With every value muted, Merzlikins's solid black W (the oldest game) is the heaviest mark in the list; in dark the #ECEDEF W block on the hidden Silovs row is the brightest thing in a row meant to be quiet; W outweighs L of the same age ([FotMob](https://mobbin.com/screens/7218059e-c194-4c92-a0a4-1294045af4a0), [Fixtured](https://mobbin.com/screens/4830c00b-60df-4c8a-be19-878827e5daf6) keep the badge quiet). → When the column is muted (older, dated or hidden), W and L both as the outline chip in `textMuted`; recent rows unchanged; no new tokens; the pair passes 4.5:1. |
+| 2 | polish | Player page dates vs `lineAge` | Search says "Jan 17, 2026"; the player page "Sat, Jan 17" with no year. → Run the Last game date and log dates through `lineAge` (`dated` adds the year); cheap to skip. |
+| 3 | polish | Player hero with `team: null` | Search "CBJ, Goalie"; the page "#90 Goalie". → A muted "· last played for CBJ" in the hero (or drop the fill from Search); cheap to skip. |
+
+Seen, not counted: Settings' lists have no column (logged in round 45); no shot covers the no-match fallback (`search-no-match` types 4 letters) — a harness shot with "merzlikens" is worth adding; web hover leftovers.
+
+**Keep:** round 45's column with round 46's fixes; round 40's night scheme with round 41's `chrome`; round 36's dock; round 26's player page and round 31's summary; round 22's grid and round 11's cards.
+
+**Implementer (opus):** commit `cf63b4c` "style(s18): round 47 — quiet W/L tag on muted Search rows, dated player-page days, last team in the hero". 83 files / 2229 tests green, token grep empty, no server/shared diff; shots pass.
+- 1 done: `ResultTag` `quiet` (a W drawn like an L: outline in `textMuted`), set from `line.muted` in the column and the folded line (older, dated, hidden); recent rows unchanged. In the shots: Merzlikins (Jan 17) and Rust (Mar 16) outlined W; Porzingis (last night) filled W. The quiet W uses L's colours, so the existing L pairs cover it (two test cases renamed, same values).
+- 2 done: `logDay(gameDate, today)` ("Sat, Jan 17", plus ", 2026" when `lineAge` is `dated`) for the player page's Last game title and every log row's label; the Recent games rows' visible "Jan 17 vs CBJ" left without the year (it would wrap; noted for later).
+- 3 done: `playerRole` ends ", last played for CBJ" when there's no current team but a logged game ("#90 Goalie, last played for CBJ").
+- Harness: new shot `search-fallback` ("merzlikens" → the fallback line and Merzlikins's row).
+
+**Elements changed:** `search.row.tag-muted`, `player.dates.line-age`, `player.hero.last-team`, `harness.search-fallback`. **Tests:** new, red first: `logDay` (3), a `playerRole` no-current-team case; `tokens.test.ts` two cases renamed. Outcome: kept.
