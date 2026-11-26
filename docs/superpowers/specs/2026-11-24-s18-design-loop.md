@@ -35,6 +35,7 @@ Element — rounds that changed it (frozen = set back to an earlier state). Each
 - Round 36: one-handed use (the day dock) — won (both judges).
 - Round 40: dark mode at night (a night scheme, players lit) — won (both judges).
 - Round 43: the game page after a big night (rank rows) — not won (both judges preferred the old), reverted.
+- Round 44: a glance in bright daylight (28 px tiles, 4 columns) — not won (both preferred the old: goalie values collide), reverted.
 
 ## Rounds
 
@@ -1249,3 +1250,7 @@ After the stop at round 40 the owner raised the loop cap from 40 to 60 ("continu
 **Elements changed:** `type.statHero`, `tokens.layout.statHeroTile`, `tokens.layout.statTileWide`, `player-line.tile-size`, `player-line.tile-columns`, `player-line.goalie-spans`, `player-line.plus-minus-note`, `player.last-game.tiles` (fallback). **Tests:** `tileColumns` cases take a `'line'`/`'season'` set (lines 4, season 5/5/4; the old 5-column line cases pinned the removed layout); `tileSpans` rewritten for equal columns and the narrow fallback; new, red first: `heroSize` (5) and the `'tiles'` cases.
 
 **Note:** both round-44 judges stopped at the 5-hour limit; resumed after the reset.
+
+**Blind judging (round 44).** After set: fresh `pnpm screenshots` at `c1a6c1c`. Judge 1 (pair 1): **B** — at 28 px the goalie values collide ("25/27 .926", "30/33 .909" read as one string), the tile numerals nearly match the game plate's score (two focal points), the skater line complete in one row (the "+1 +/−" footnote adds a row and pushes Other games down), right density; the loser had a strict shared grid, a faster "22 PTS", and +/− consistent with the player page; "if A's goalie columns had more room, A would probably win". Judge 2 (pair 2): **A** (narrowly) — the goalie collision, no layout faults, more compact (Other games ~90 px higher on night-mixed), a cryptic "+1 +/−" footnote; the loser read faster on the NBA cards, aligned columns across cards, matched the player page; "if B gave the goalie row enough width it would probably win". **Coin flip (read after both verdicts): `before-is-B`** → pair 1 B = before, pair 2 A = before. **Both judges picked the old version: not won — reverted**; the code is back exactly at `75ba895`.
+
+**Breakthroughs not won in a row: 2.** One more not won stops the loop. Next: round 45, another breakthrough.
