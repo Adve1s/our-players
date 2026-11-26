@@ -2,7 +2,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type DayResponse, localDate } from '@our-players/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import {
+  Animated,
+  Platform,
+  Pressable,
+  RefreshControl,
+  type ScrollViewInstance,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCountries, useDay, useMeta, usePlayers } from '../../api/queries';
 import { SectionHeading } from '../../components/card';
@@ -11,7 +19,7 @@ import { DayStrip } from '../../components/day-strip';
 import { ErrorPage } from '../../components/error-state';
 import { Chip, FlagChip } from '../../components/flag-chip';
 import { GameCard } from '../../components/game-card';
-import { LatestPill } from '../../components/latest-pill';
+import { LatestCell } from '../../components/latest-cell';
 import { Notice } from '../../components/notice';
 import { OtherGames } from '../../components/other-games';
 import { Skeleton } from '../../components/skeleton';
@@ -53,6 +61,18 @@ export default function Today() {
   const [chipsHeight, setChipsHeight] = useState(0);
   const chipSlack = Math.max(0, (t.layout.target - chipsHeight) / 2);
   const favoriteCount = `${favorites.length} ${favorites.length === 1 ? 'player' : 'players'}`;
+  // The header scrolls away with the list yet comes before the day dock in reading order (header →
+  // days → content), so it can't sit inside the list: it lies over the list's top padding and moves
+  // with its offset (on the native thread on Android, like a sticky header).
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const lift = useRef(Animated.multiply(scrollY, -1)).current;
+  const onScroll = useRef(
+    Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+      useNativeDriver: Platform.OS !== 'web',
+    }),
+  ).current;
+  const list = useRef<ScrollViewInstance>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
   // TanStack drops the placeholder when a new key errors, so the screen keeps the last day itself.
   const last = useRef<DayResponse | undefined>(undefined);
   useEffect(() => {
@@ -70,7 +90,8 @@ export default function Today() {
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([meta.refetch(), day.refetch()]);
+      // Without a date (meta failed) the pull is Try again for meta alone.
+      await Promise.all([meta.refetch(), date === null ? null : day.refetch()]);
     } finally {
       setRefreshing(false);
     }
@@ -92,6 +113,8 @@ export default function Today() {
       accessibilityRole="link"
       accessibilityLabel={`${label}, change countries`}
       onPress={() => router.navigate('/settings')}
+      // Reached from the dock with Shift+Tab after a scroll, the header comes back into view with it.
+      onFocus={() => list.current?.scrollTo({ y: 0, animated: false })}
       style={(state) => ({
         alignSelf: 'flex-start',
         flexDirection: 'row',
@@ -122,12 +145,18 @@ export default function Today() {
       <View
         style={[
           t.column,
-          { padding: t.space.lg, paddingHorizontal: t.layout.gutter + t.space.xs, gap: t.space.sm },
+          {
+            padding: t.space.lg,
+            paddingHorizontal: t.layout.gutter + t.space.xs,
+            gap: t.space.sm,
+            // Lying over the list, only the chips take touches; a drag anywhere else scrolls it.
+            pointerEvents: 'box-none',
+          },
         ]}
       >
-        {/* The eyebrow line and the chip row are always there, so the sticky strip under the header
-            sits at one height on every day and never moves under the finger between taps. */}
-        <View>
+        {/* The eyebrow line and the chip row are always there, so the header holds one height and
+            the list under it starts at one y on every day. */}
+        <View style={{ pointerEvents: 'none' }}>
           <Text
             aria-hidden={eyebrow ? undefined : true}
             style={{ color: t.colors.textMuted, ...t.type.bodyStrong }}
@@ -150,20 +179,58 @@ export default function Today() {
       </View>
     );
   };
-  // An error sits where the first box would, under the strip when there is a day to step from.
+  // An error sits where the first box would, with the dock under it when there is a day to step from.
   const failed = (error: unknown) => <ErrorPage message={errorMessage(error)} onRetry={retry} />;
+
+  // One tree for every state, so the header and the dock keep their place (and the strip its scroll)
+  // between loading, error and the day. The dock sits on the tab bar: this view ends at the bar's top.
+  const page = (d: string | null, dock: ReactNode, body: ReactNode) =>
+    screen(
+      // Reversed, so the dock (second in reading order, after the header) sits under the list.
+      <View style={{ flex: 1, flexDirection: 'column-reverse', overflow: 'hidden' }}>
+        <Animated.View
+          onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            zIndex: 1,
+            pointerEvents: 'box-none',
+            backgroundColor: t.colors.background,
+            transform: [{ translateY: lift }],
+          }}
+        >
+          {header(d)}
+        </Animated.View>
+        {dock}
+        <Animated.ScrollView
+          ref={list}
+          onScroll={onScroll}
+          // react-native-web sends no scroll events at 0 (the default); 1 ms sends every one.
+          scrollEventThrottle={1}
+          contentContainerStyle={{ paddingTop: headerHeight }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void onRefresh()}
+              progressViewOffset={headerHeight}
+              colors={[t.colors.textMuted]}
+              tintColor={t.colors.textMuted}
+              progressBackgroundColor={t.colors.surface}
+            />
+          }
+        >
+          {body}
+        </Animated.ScrollView>
+      </View>,
+    );
 
   if (!data) {
     // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
     const offline = meta.fetchStatus === 'paused' || day.fetchStatus === 'paused';
     const bare = (child: ReactNode) =>
-      screen(
-        <>
-          {header(date)}
-          {date === null ? null : <DayStrip date={date} disabled={false} onGo={go} />}
-          {child}
-        </>,
-      );
+      page(date, date === null ? null : <DayStrip date={date} disabled={false} onGo={go} />, child);
     if (date === null) {
       // Meta is in but no selected league has a game day.
       if (meta.data) return bare(<PageMessage text="No games yet." />);
@@ -236,83 +303,63 @@ export default function Today() {
       )
     );
 
-  return screen(
-    <>
-      <ScrollView
-        // The header scrolls away; the strip (child 1) stays reachable at the top.
-        stickyHeaderIndices={[1]}
-        contentContainerStyle={{
-          // Room to scroll the last box out from under the pill: its height, its offset and a gap.
-          paddingBottom: offLatest ? t.layout.target + 2 * t.space.lg : 0,
-        }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void onRefresh()}
-            colors={[t.colors.textMuted]}
-            tintColor={t.colors.textMuted}
-            progressBackgroundColor={t.colors.surface}
+  return page(
+    data.gameDate,
+    <DayStrip
+      date={data.gameDate}
+      // While the next day loads, a tap would race the pending step; once the step has
+      // failed (paused or error) the strip works again around the kept day on screen.
+      disabled={loading}
+      onGo={go}
+      trailing={
+        offLatest ? (
+          <LatestCell
+            date={latest}
+            shown={data.gameDate}
+            // undefined drops the param, so the day follows the latest again.
+            onPress={() => router.setParams({ date: undefined })}
           />
-        }
-      >
-        {header(data.gameDate)}
-        <DayStrip
-          date={data.gameDate}
-          // While the next day loads, a tap would race the pending step; once the step has
-          // failed (paused or error) the strip works again around the kept day on screen.
-          disabled={loading}
-          onGo={go}
-        />
-        <View style={[t.column, { padding: t.layout.gutter, gap: t.space.md }]}>
-          {banner ? (
-            <Notice
-              alert
-              text={banner.text}
-              // refreshBanner's offline lines are the paused ones.
-              icon={
-                meta.fetchStatus === 'paused' || day.fetchStatus === 'paused'
-                  ? 'cloud-offline-outline'
-                  : 'alert-circle-outline'
-              }
-              action={banner.retry ? { label: 'Try again', onPress: retry } : undefined}
-            />
-          ) : null}
-          {/* Your players get a heading like Other games, and a line saying whose night it is ("1 of 7
-              players from Latvia played."). A day with none of them keeps the same line, with its step
-              button right under it instead of a card, so one sentence never shows two ways. */}
-          {summary && data.games.length > 0 ? (
-            <View style={{ gap: message ? t.space.md : t.space.sm }}>
-              <View style={{ gap: t.space.xs }}>
-                <SectionHeading title="Your players" />
-                <Text style={muted}>
-                  <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{summary.lead}</Text>
-                  {summary.rest}
-                </Text>
-              </View>
-              {message ? steps : <View style={{ gap: t.space.md }}>{yours}</View>}
-            </View>
-          ) : (
-            yours
-          )}
-          {/* A night stays on its US game day, so a start can fall on the next local day ("Sat 04:00"). */}
-          {data.games.some((g) => g.status === 'SCHEDULED') ? (
-            <Text
-              style={{ paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.meta }}
-            >
-              Start times are in your time zone.
-            </Text>
-          ) : null}
-          {others.length > 0 ? <OtherGames key={data.gameDate} games={others} /> : null}
-        </View>
-      </ScrollView>
-      {offLatest ? (
-        <LatestPill
-          date={latest}
-          shown={data.gameDate}
-          // undefined drops the param, so the day follows the latest again.
-          onPress={() => router.setParams({ date: undefined })}
+        ) : undefined
+      }
+    />,
+    <View style={[t.column, { padding: t.layout.gutter, gap: t.space.md }]}>
+      {banner ? (
+        <Notice
+          alert
+          text={banner.text}
+          // refreshBanner's offline lines are the paused ones.
+          icon={
+            meta.fetchStatus === 'paused' || day.fetchStatus === 'paused'
+              ? 'cloud-offline-outline'
+              : 'alert-circle-outline'
+          }
+          action={banner.retry ? { label: 'Try again', onPress: retry } : undefined}
         />
       ) : null}
-    </>,
+      {/* Your players get a heading like Other games, and a line saying whose night it is ("1 of 7
+              players from Latvia played."). A day with none of them keeps the same line, with its step
+              button right under it instead of a card, so one sentence never shows two ways. */}
+      {summary && data.games.length > 0 ? (
+        <View style={{ gap: message ? t.space.md : t.space.sm }}>
+          <View style={{ gap: t.space.xs }}>
+            <SectionHeading title="Your players" />
+            <Text style={muted}>
+              <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{summary.lead}</Text>
+              {summary.rest}
+            </Text>
+          </View>
+          {message ? steps : <View style={{ gap: t.space.md }}>{yours}</View>}
+        </View>
+      ) : (
+        yours
+      )}
+      {/* A night stays on its US game day, so a start can fall on the next local day ("Sat 04:00"). */}
+      {data.games.some((g) => g.status === 'SCHEDULED') ? (
+        <Text style={{ paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.meta }}>
+          Start times are in your time zone.
+        </Text>
+      ) : null}
+      {others.length > 0 ? <OtherGames key={data.gameDate} games={others} /> : null}
+    </View>,
   );
 }

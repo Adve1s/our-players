@@ -80,6 +80,13 @@ export function stripStep(date: string, key: string): string | null {
   return new Date(utc(date).getTime() + step * 86_400_000).toISOString().slice(0, 10);
 }
 
+// A day's width in the strip: the view split into the most whole days of at least `min`, an odd
+// number so the centred day leaves whole days on both sides and no half-cut day at either edge.
+export function stripCell(view: number, min: number): number {
+  const fit = Math.floor(view / min);
+  return view / Math.max(1, fit % 2 === 0 ? fit - 1 : fit);
+}
+
 // Where the day strip starts scrolled before anything is measured: the middle of `count` equal items
 // centred in the view, so the first paint already shows the right week.
 export function stripOffset(view: number, item: number, count: number): number {

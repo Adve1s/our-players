@@ -12,8 +12,11 @@ describe('tab screens', () => {
         new URL(`../src/app/(tabs)/${screen}.tsx`, import.meta.url),
         'utf8',
       );
+      // Today's list is an Animated.ScrollView, so its header can follow the scroll.
+      const list = source.search(/<(Animated\.)?ScrollView\b/);
       expect(source.indexOf('paddingTop: insets.top')).toBeGreaterThan(-1);
-      expect(source.indexOf('paddingTop: insets.top')).toBeLessThan(source.indexOf('<ScrollView'));
+      expect(list).toBeGreaterThan(-1);
+      expect(source.indexOf('paddingTop: insets.top')).toBeLessThan(list);
     },
   );
 });

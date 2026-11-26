@@ -28,6 +28,7 @@ import {
   spokenToi,
   startTime,
   statusLabel,
+  stripCell,
   stripDays,
   stripOffset,
   stripStep,
@@ -174,6 +175,22 @@ describe('stripOffset', () => {
 
   it('never scrolls before the start', () => {
     expect(stripOffset(2000, 56, 29)).toBe(0);
+  });
+});
+
+describe('stripCell', () => {
+  // The selected day sits in the middle, so whole days fill the view only in odd numbers.
+  it.each([
+    [412, 48, 412 / 7],
+    [356, 48, 356 / 7],
+    [320, 48, 64],
+    [264, 48, 264 / 5],
+  ])('splits a %i dp view into an odd number of days at least %i dp wide', (view, min, cell) => {
+    expect(stripCell(view, min)).toBeCloseTo(cell);
+  });
+
+  it('gives a view narrower than one day a single day of its full width', () => {
+    expect(stripCell(40, 48)).toBe(40);
   });
 });
 
