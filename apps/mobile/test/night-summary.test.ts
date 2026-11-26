@@ -87,7 +87,9 @@ const COUNTS: CountriesResponse['countries'] = [
   { code: 'DEU', counts: { NBA: 2, NHL: 1 } },
 ];
 
-const text = (s: ReturnType<typeof nightSummary>) => (s ? s.lead + s.rest : null);
+// The wording, read with plain spaces; the no-break spaces are pinned by their own test below.
+const text = (s: ReturnType<typeof nightSummary>) =>
+  s ? (s.lead + s.rest).replaceAll('\u00a0', ' ') : null;
 
 describe('nightSummary', () => {
   it('counts who played out of the followed country, and names a league on with no games', () => {
@@ -97,7 +99,10 @@ describe('nightSummary', () => {
       prefs(),
       TODAY,
     );
-    expect(s).toEqual({ lead: '1 of 7', rest: ' players from Latvia played. No NHL games.' });
+    expect(s).toEqual({
+      lead: '1\u00a0of\u00a07',
+      rest: ' players from Latvia played. No\u00a0NHL\u00a0games.',
+    });
   });
 
   it('counts only the leagues that are on', () => {
@@ -121,7 +126,7 @@ describe('nightSummary', () => {
       prefs({ countries: ['FIN'], leagues: ['NHL'] }),
       TODAY,
     );
-    expect(s).toEqual({ lead: 'All 3', rest: ' players from Finland played.' });
+    expect(s).toEqual({ lead: 'All\u00a03', rest: ' players from Finland played.' });
   });
 
   it('says none of them played on a day without their rows', () => {
@@ -133,7 +138,7 @@ describe('nightSummary', () => {
     );
     expect(s).toEqual({
       lead: 'None',
-      rest: ' of the 6 players from Sweden played. No NHL games.',
+      rest: ' of the 6 players from Sweden played. No\u00a0NHL\u00a0games.',
     });
   });
 
@@ -158,8 +163,9 @@ describe('nightSummary', () => {
 
   it.each<[string, string]>([
     [TODAY, '2 of 7 players from Latvia play tonight.'],
-    ['2026-10-16', '2 of 7 players from Latvia play on Fri, Oct 16.'],
-  ])('a game day still to play (%s) says who plays', (gameDate, expected) => {
+    // No "on Fri, Oct 16": the title names the day, and its starts can fall on the next local day.
+    ['2026-10-16', '2 of 7 players from Latvia will play.'],
+  ])('a game day still to play (%s) says who plays, naming only tonight', (gameDate, expected) => {
     const rows = [upcoming('nhl-1', 'LVA'), upcoming('nhl-2', 'LVA')];
     const s = nightSummary(
       {
@@ -176,7 +182,23 @@ describe('nightSummary', () => {
     expect(text(s)).toBe(expected);
   });
 
-  it('one player to come reads "plays"', () => {
+  it('one player to come tonight reads "plays"', () => {
+    const s = nightSummary(
+      {
+        gameDate: TODAY,
+        games: [
+          nhlGame([upcoming('nhl-1', 'LVA')], { gameDate: TODAY, status: 'SCHEDULED' }),
+          game([], { gameDate: TODAY, status: 'SCHEDULED' }),
+        ],
+      },
+      COUNTS,
+      prefs(),
+      TODAY,
+    );
+    expect(text(s)).toBe('1 of 7 players from Latvia plays tonight.');
+  });
+
+  it('a later day reads "will play", for one player too', () => {
     const gameDate = '2026-10-16';
     const s = nightSummary(
       {
@@ -190,7 +212,7 @@ describe('nightSummary', () => {
       prefs(),
       TODAY,
     );
-    expect(text(s)).toBe('1 of 7 players from Latvia plays on Fri, Oct 16.');
+    expect(text(s)).toBe('1 of 7 players from Latvia will play.');
   });
 
   it('today with every game over reads as played, counting the rows still waiting for stats', () => {
@@ -310,6 +332,39 @@ describe('nightSummary', () => {
       TODAY,
     );
     expect(text(s)).toBe('None of your favorites played.');
+  });
+
+  it('keeps the count, "Plus 1 favorite" and "No NHL games." each on one line', () => {
+    const s = nightSummary(
+      {
+        gameDate: PAST,
+        games: [game([line('nba-1', 'LVA'), line('nba-9', 'USA')])],
+      },
+      COUNTS,
+      prefs({ favorites: ['nba-9'] }),
+      TODAY,
+    );
+    expect(s).toEqual({
+      lead: '1\u00a0of\u00a07',
+      rest: ' players from Latvia played. Plus\u00a01\u00a0favorite. No\u00a0NHL\u00a0games.',
+    });
+  });
+
+  it('a later day without any of the country says no one will, and the favorites will', () => {
+    const gameDate = '2026-10-16';
+    const s = nightSummary(
+      {
+        gameDate,
+        games: [
+          nhlGame([upcoming('nhl-9', 'USA')], { gameDate, status: 'SCHEDULED' }),
+          game([], { gameDate, status: 'SCHEDULED' }),
+        ],
+      },
+      COUNTS,
+      prefs({ favorites: ['nhl-9'] }),
+      TODAY,
+    );
+    expect(text(s)).toBe('None of the 7 players from Latvia will play. 1 favorite will.');
   });
 
   it('following nobody has no summary', () => {

@@ -9,7 +9,7 @@ export type DayMessage = { text: string; actions: ('prev' | 'next' | 'settings')
 const LOADED_DAYS = 5;
 
 // The design's states 4–7, in its priority; null means the day has rows to show. `summary` is the night's
-// sentence (lib/night-summary), null when nothing is followed; a day without your rows shows it as its text.
+// sentence (lib/night-summary), null when nothing is followed; a day without your rows takes it as its text.
 export function dayMessage(
   day: Pick<DayResponse, 'gameDate' | 'games' | 'prevGameDate' | 'nextGameDate'>,
   latest: string | null,

@@ -6,13 +6,14 @@ import {
   type PlayerRow,
 } from '@our-players/shared';
 import type { StoredPrefs } from '../state/prefs';
-import { dayLabel } from './format';
 
 // The sentence under Today's "Your players": `lead` is the count the eye looks for ("1 of 7"), `rest` the words.
 export type NightSummary = { lead: string; rest: string };
 
 const OVER = new Set<DayGameResponse['status']>(['FINAL', 'POSTPONED', 'CANCELLED']);
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+// No-break spaces keep a phrase on one line, so a wrap never strands "Plus 1" or "games.".
+const NB = '\u00a0';
+const plural = (n: number, word: string) => `${n}${NB}${word}${n === 1 ? '' : 's'}`;
 
 // Whose night it is: how many of the followed countries' players played (or play), out of how many there
 // are in the leagues on, plus the favorites from elsewhere. A row waiting for stats counts (the game is
@@ -29,8 +30,10 @@ export function nightSummary(
   const favorites = new Set(prefs.favorites);
   if (followed.size === 0 && favorites.size === 0) return null;
   const past = day.gameDate < today || day.games.every((g) => OVER.has(g.status));
-  const when = past ? '' : day.gameDate === today ? ' tonight' : ` on ${dayLabel(day.gameDate)}`;
-  const verb = (n: number) => (past ? 'played' : n === 1 ? 'plays' : 'play');
+  // A later day names no date: the title has it, and its starts can fall on the next local day.
+  const later = !past && day.gameDate !== today;
+  const when = past || later ? '' : ' tonight';
+  const verb = (n: number) => (past ? 'played' : later ? 'will play' : n === 1 ? 'plays' : 'play');
   const rows: PlayerRow[] = day.games.flatMap((g) =>
     g.status === 'POSTPONED' || g.status === 'CANCELLED'
       ? []
@@ -45,7 +48,7 @@ export function nightSummary(
       ? ''
       : prefs.leagues
           .filter((l) => !day.games.some((g) => g.league === l))
-          .map((l) => ` No ${l} games.`)
+          .map((l) => ` No${NB}${l}${NB}games.`)
           .join('');
 
   if (followed.size === 0) {
@@ -78,9 +81,9 @@ export function nightSummary(
           rest: ` of ${n === null ? 'your players' : `the ${n} players`} from ${from} ${verb(2)}${when}.`,
         }
       : n === m
-        ? { lead: `All ${n}`, rest: ` players from ${from} ${verb(2)}${when}.` }
+        ? { lead: `All${NB}${n}`, rest: ` players from ${from} ${verb(2)}${when}.` }
         : n !== null
-          ? { lead: `${m} of ${n}`, rest: ` players from ${from} ${verb(m)}${when}.` }
+          ? { lead: `${m}${NB}of${NB}${n}`, rest: ` players from ${from} ${verb(m)}${when}.` }
           : {
               lead: `${m}`,
               rest: ` ${m === 1 ? 'player' : 'players'} from ${from} ${verb(m)}${when}.`,
@@ -89,7 +92,7 @@ export function nightSummary(
     f === 0
       ? ''
       : m === 0
-        ? ` ${plural(f, 'favorite')} ${past ? 'did' : f === 1 ? 'does' : 'do'}.`
-        : ` Plus ${plural(f, 'favorite')}.`;
+        ? ` ${plural(f, 'favorite')} ${past ? 'did' : later ? 'will' : f === 1 ? 'does' : 'do'}.`
+        : ` Plus${NB}${plural(f, 'favorite')}.`;
   return { lead: main.lead, rest: `${main.rest}${extra}${missing}` };
 }

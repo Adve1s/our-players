@@ -291,7 +291,7 @@ const SHOTS: Shot[] = [
         'Rust',
         'Sat 04:00',
         'Start times are in your time zone.',
-        '1 of 7 players from Latvia plays on Fri, Oct 16. Plus 1',
+        '1 of 7 players from Latvia will play. Plus 1 favorite.',
       );
     },
   },
@@ -332,7 +332,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-03-25');
       // The seed has finals on this day after its latest, so the sentence reads "played" (every game is
-      // over) while the card still offers Next game day (after the latest, once meta is in).
+      // over) while the line under Your players still offers Next game day (after the latest, once meta is in).
       await seen(page, 'None of the 7 players from Latvia played. No NBA games.', 'Next game day');
     },
   },

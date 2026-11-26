@@ -15,6 +15,7 @@ import { LatestPill } from '../../components/latest-pill';
 import { Notice } from '../../components/notice';
 import { OtherGames } from '../../components/other-games';
 import { Skeleton } from '../../components/skeleton';
+import { TonalButton } from '../../components/tonal-button';
 import { type DayMessage, dayMessage, refreshBanner } from '../../lib/day-message';
 import { errorMessage } from '../../lib/errors';
 import { dateParam, dateParamFor, dayEyebrow, dayTitle, latestDate } from '../../lib/format';
@@ -257,27 +258,34 @@ export default function Today() {
             />
           ) : null}
           {/* Your players get a heading like Other games, and a line saying whose night it is ("1 of 7
-              players from Latvia played."); a day with none of them says it in its card instead. */}
+              players from Latvia played."). A day with none of them keeps the same line, with its step
+              button right under it instead of a card, so one sentence never shows two ways. */}
           {summary && data.games.length > 0 ? (
-            <View style={{ gap: t.space.sm }}>
+            <View style={{ gap: message ? t.space.md : t.space.sm }}>
               <View style={{ gap: t.space.xs }}>
                 <SectionHeading title="Your players" />
-                {message ? null : (
-                  <Text
-                    style={{
-                      paddingHorizontal: t.space.xs,
-                      color: t.colors.textMuted,
-                      ...t.type.body,
-                    }}
-                  >
-                    <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
-                      {summary.lead}
-                    </Text>
-                    {summary.rest}
-                  </Text>
-                )}
+                <Text
+                  style={{
+                    paddingHorizontal: t.space.xs,
+                    color: t.colors.textMuted,
+                    ...t.type.body,
+                  }}
+                >
+                  <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{summary.lead}</Text>
+                  {summary.rest}
+                </Text>
               </View>
-              <View style={{ gap: t.space.md }}>{yours}</View>
+              {message ? (
+                message.actions.length > 0 ? (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm }}>
+                    {message.actions.map((a) => (
+                      <TonalButton key={a} label={ACTION_LABELS[a]} onPress={actions[a]} />
+                    ))}
+                  </View>
+                ) : null
+              ) : (
+                <View style={{ gap: t.space.md }}>{yours}</View>
+              )}
             </View>
           ) : (
             yours
