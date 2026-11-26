@@ -886,3 +886,15 @@ Seen, not counted: "Season" without stats (Embiid), teamless seed players, the 3
 **Keep:** round 26's rows with round 27's fixes; round 22's grid with round 23's marks; round 11's cards; the dark palette's roles; the discipline.
 
 **Controller ruling:** finding 2 returns the note line's decision to its round-26 state ("DEC W" first): after this round the decision part of `player.last-game.note-line` is **frozen**.
+
+**Implementer (opus):** commit `409ccf0` "style(s18): round 28 — mirrored GA bar, decision back in the goalie note". 81 files / 2129 tests green, token grep empty, no server/shared diff; shots pass; player-goalie in both schemes: Merzlikins's GA 3 vs 3.40 an ink bar just past the middle, note "DEC W · SA 33 · TOI 65:00".
+- 1 done: GA share `1 − min(GA ÷ (2 × GAA), 1)` (shutout fills, average at the middle, ≥ 2× empty); no multiple for GA; labels "fewer/more goals than his average", "at average" when equal (folds C3).
+- 2 done: the decision leads the note every time ("DEC W · …", "Decision win, shots against 33, time on ice 65 minutes"; "No decision · …"; OTL spoken "overtime loss" via the now-exported `DECISIONS`). Frozen per the ruling.
+- 3 done: `spokenToi` drops "0 seconds" on whole minutes (shared, so Today's and the game page's labels follow).
+- Left for later (implementer): under a minute `spokenToi` says "0 minutes 45 seconds"; no real large-font check on Android.
+
+**Elements changed:** `player.last-game.normal-rows.ga-share`, `player.last-game.normal-rows.off-scale` (no GA multiple), `player.last-game.label`, `player.last-game.note-line` (decision frozen), `text.spoken-toi`.
+
+**Tests:** new, red first: GA share (shutout → 1, 2 vs 2.46, 6 → 0) and the fewer/more labels; a `spokenToi` block (17 min 5 s, 1 min 1 s, 65 min); an OTL `normalNote` case. Changed (ruling/finding): "gives a multiple for goals against too…" → "gives no multiple for goals against or a save percentage" (SV% check unchanged); the two goalie `normalNote` cases expect "DEC W · …"/"No decision · …" and the spoken TOI without "0 seconds". **Selectors:** none. Outcome: kept.
+
+**Note:** the controller's usage limit was reached during this round (the loop paused; the implementer finished on its own); resumed after the reset.
