@@ -1,6 +1,7 @@
 import type { PlayerSummary } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  fallbackTerm,
   listIds,
   listRows,
   listView,
@@ -27,6 +28,24 @@ const player = (
   firstName: string,
   lastName: string,
 ): PlayerSummary => ({ ...porzingis, id, league, firstName, lastName });
+
+describe('fallbackTerm', () => {
+  // A misspelt name ("merzlikens") matches nothing as a substring; its first letters usually still do.
+  it.each([
+    ['a long term: its first four letters', 'merzlikens', 'merz'],
+    ['five letters: the first four', 'merzl', 'merz'],
+    ['letters, not UTF-16 units', 'Porziņģis', 'Porz'],
+    ['no trailing space in the shorter term', 'abc defg', 'abc'],
+    ['four letters: none, it already was that short', 'merz', null],
+    ['no term: none', null, null],
+  ] as const)('%s', (_, term, fallback) => {
+    expect(fallbackTerm(term)).toBe(fallback);
+  });
+
+  it('none when the cut leaves fewer letters than a search needs', () => {
+    expect(fallbackTerm('a    bc')).toBeNull();
+  });
+});
 
 describe('searchTerm', () => {
   it.each([

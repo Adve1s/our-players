@@ -10,6 +10,16 @@ export function searchTerm(raw: string): string | null {
   return term.length < SEARCH_MIN ? null : term;
 }
 
+// A term with no match is often a misspelt name ("merzlikens"): its first letters usually still find him.
+// Null for a term already that short, or one the cut leaves under SEARCH_MIN.
+export const FALLBACK_LENGTH = 4;
+export function fallbackTerm(term: string | null): string | null {
+  const letters = [...(term ?? '')];
+  if (letters.length <= FALLBACK_LENGTH) return null;
+  const short = letters.slice(0, FALLBACK_LENGTH).join('').trimEnd();
+  return short.length < SEARCH_MIN ? null : short;
+}
+
 export type SearchView = 'hint' | 'offline' | 'error' | 'loading' | 'empty' | 'results';
 type SearchState = Pick<
   QueryObserverResult<{ players: PlayerSummary[] }>,

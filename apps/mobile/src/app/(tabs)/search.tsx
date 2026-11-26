@@ -11,6 +11,7 @@ import { MarkToggles } from '../../components/mark-button';
 import { PlayerItem } from '../../components/player-item';
 import { SearchField } from '../../components/search-field';
 import {
+  fallbackTerm,
   listRows,
   listView,
   SEARCH_MAX,
@@ -54,14 +55,16 @@ function ResultItem({
   last: LastGame | undefined;
 }) {
   const mark = usePrefs((s) => markOf(s, player.id));
+  const hidden = mark === 'hidden';
   return (
     // The card's top edge already bounds the first row. A hidden player gets a readable tag rather than
-    // a dimmed row; the star is the one inline action, Hide lives on the player page.
+    // a dimmed row, and his number goes muted beside it; the star is the one inline action, Hide lives
+    // on the player page.
     <PlayerItem
       player={player}
       divider={!first}
-      tag={mark === 'hidden' ? 'Hidden' : undefined}
-      last={last}
+      tag={hidden ? 'Hidden' : undefined}
+      last={hidden && last && last !== 'loading' ? { ...last, muted: true } : last}
     >
       <MarkToggles player={player} hide={false} />
     </PlayerItem>
@@ -130,8 +133,21 @@ export default function Search() {
   const term = searchTerm(useDebounced(query, 300));
   const result = useSearch(term, leagues);
   const view = searchView(term, result);
-  const players = view === 'results' ? searchOrder(result.data?.players ?? [], countries) : [];
-  const lastOf = useLastLines(players, !result.isPlaceholderData);
+  // No match: once more with the term's first letters (the same search query, so its cache is shared).
+  const fallback = view === 'empty' ? fallbackTerm(term) : null;
+  const retry = useSearch(fallback, leagues);
+  const retryView = fallback === null ? null : searchView(fallback, retry);
+  const shown = view === 'results' ? result : retryView === 'results' ? retry : null;
+  const players = shown ? searchOrder(shown.data?.players ?? [], countries) : [];
+  const lastOf = useLastLines(players, shown !== null && !shown.isPlaceholderData);
+  const rows = (
+    // No gap between rows: each PlayerItem draws its own divider.
+    <View>
+      {players.map((p, i) => (
+        <ResultItem key={p.id} player={p} first={i === 0} last={lastOf(p.id)} />
+      ))}
+    </View>
+  );
 
   let body: ReactNode;
   if (view === 'hint') {
@@ -143,17 +159,22 @@ export default function Search() {
     body = <ErrorState error={result.error} onRetry={() => void result.refetch()} />;
   } else if (view === 'loading') {
     body = <ActivityIndicator color={t.colors.textMuted} />;
-  } else if (view === 'empty') {
-    body = <Caption>No player matches “{term}”.</Caption>;
-  } else {
-    // No gap between rows: each PlayerItem draws its own divider.
+  } else if (view === 'results') {
+    body = rows;
+  } else if (retryView === 'results') {
     body = (
-      <View>
-        {players.map((p, i) => (
-          <ResultItem key={p.id} player={p} first={i === 0} last={lastOf(p.id)} />
-        ))}
+      <View style={{ gap: t.space.sm }}>
+        <Caption>
+          No exact match for “{term}”. Players matching “{fallback}”:
+        </Caption>
+        {rows}
       </View>
     );
+  } else if (retryView === 'loading') {
+    body = <ActivityIndicator color={t.colors.textMuted} />;
+  } else {
+    // Also when the shorter term fails or finds nothing too: the plain answer to what was typed.
+    body = <Caption>No player matches “{term}”.</Caption>;
   }
 
   // The tab hides the navigator's header, so the status bar inset is the screen's own; outside the

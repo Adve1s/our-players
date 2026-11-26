@@ -13,7 +13,8 @@ import { usePulse } from './skeleton';
 type Action = { text: string; label: string; strong: boolean; onPress: () => void };
 
 // The last game at the row's end, right-aligned so every row's number shares one edge: his side's result
-// tag and the headline value, "SV · Jan 17" under it. Its words are in the row's label.
+// tag and the headline value, "SV · Jan 17" under it. A season figure isn't a game, so it gets no big
+// number: one muted line on the captions' edge. Its words are in the row's label.
 function LastColumn({
   last,
   onWidth,
@@ -44,6 +45,10 @@ function LastColumn({
           {bar(t.layout.statColumn)}
           {bar(t.layout.statTile)}
         </Animated.View>
+      ) : last.kind === 'season' ? (
+        <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
+          {`${last.value} ${last.caption}`}
+        </Text>
       ) : (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
@@ -165,7 +170,7 @@ export function PlayerItem({
               <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: t.space.sm }}>
                 {line.mark ? <ResultTag mark={line.mark} small /> : null}
                 <Text style={{ flexShrink: 1, color: t.colors.textMuted, ...t.type.meta }}>
-                  {line.value === 'DNP' ? `DNP · ${line.caption}` : `${line.value} ${line.caption}`}
+                  {line.kind === 'dnp' ? `DNP · ${line.caption}` : `${line.value} ${line.caption}`}
                 </Text>
               </View>
             ) : null}

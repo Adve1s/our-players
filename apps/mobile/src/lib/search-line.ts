@@ -8,10 +8,12 @@ import {
 import { dayEyebrow, monthDay } from './format';
 import { sideResult } from './player-page';
 
-// A search row's last-game column: the headline value (`muted` for a DNP or a season figure), the result
-// tag of his side, "SV · Jan 17" under it, its spoken form, and the side he played for, which the row's meta
-// uses when the player has no current team.
+// A search row's last-game column: the headline value (`muted` for a DNP or a game over a week old), the
+// result tag of his side, "SV · Jan 17" under it, its spoken form, and the side he played for, which the
+// row's meta uses when the player has no current team. A `season` figure (no logged game) isn't a game: the
+// row shows it as one caption line ("15 PTS this season"), not in the game's big number.
 export type SearchLine = {
+  kind: 'game' | 'dnp' | 'season';
   mark: 'W' | 'L' | null;
   value: string;
   caption: string;
@@ -54,7 +56,7 @@ function seasonFigure(
       const s = entry.stats;
       // D-043: ESPN's season rows are totals; per game is what ESPN's own avg* fields show.
       const avg = (entry.basis === 'totals' ? s.points / s.gamesPlayed : s.points).toFixed(1);
-      return { value: avg, stat: 'PTS', spoken: `${avg} points per game` };
+      return { value: avg, stat: 'PPG', spoken: `${avg} points per game` };
     }
     case 'hockey_skater': {
       const n = entry.stats.points;
@@ -69,18 +71,41 @@ function seasonFigure(
   }
 }
 
+const DAY_MS = 86_400_000;
+const days = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+
+// "2025-26", the API's season form, for a date: both leagues start in the autumn and end by June.
+function seasonOf(date: string): string {
+  const year = Number(date.slice(0, 4));
+  const start = Number(date.slice(5, 7)) >= 7 ? year : year - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+}
+
+// How a last game reads against today: within a week it is news; older, its value is muted; from an
+// earlier season or over half a year back, its date also says the year.
+export type LineAge = 'recent' | 'older' | 'dated';
+export function lineAge(gameDate: string, today: string): LineAge {
+  const ago = days(gameDate, today);
+  if (ago > 180 || seasonOf(gameDate) !== seasonOf(today)) return 'dated';
+  return ago > 7 ? 'older' : 'recent';
+}
+
 // today is the device's local date, as Today's eyebrow reads it.
 export function searchLine(p: PlayerResponse, today: string): SearchLine | null {
   const last = p.gameLog[0];
   if (last) {
+    const date = last.game.gameDate;
+    const age = lineAge(date, today);
     const when =
-      dayEyebrow(last.game.gameDate, today) === 'Last night'
+      dayEyebrow(date, today) === 'Last night'
         ? 'Last night'
-        : monthDay(last.game.gameDate);
+        : `${monthDay(date)}${age === 'dated' ? `, ${date.slice(0, 4)}` : ''}`;
     const team = last.game[last.side].abbrev;
     const spokenWhen = when === 'Last night' ? 'last night' : when;
     if (last.type === 'dnp') {
       return {
+        kind: 'dnp',
         mark: null,
         value: 'DNP',
         caption: when,
@@ -92,10 +117,11 @@ export function searchLine(p: PlayerResponse, today: string): SearchLine | null 
     const { mark } = sideResult(last);
     const h = headline(last);
     return {
+      kind: 'game',
       mark,
       value: String(h.value),
       caption: `${h.stat} · ${when}`,
-      muted: false,
+      muted: age !== 'recent',
       label: `last game: ${mark ? `${RESULT_WORDS[mark]}, ` : ''}${h.spoken}, ${spokenWhen}`,
       team,
     };
@@ -107,9 +133,10 @@ export function searchLine(p: PlayerResponse, today: string): SearchLine | null 
   if (!season || !figure) return null;
   const range = season.season.replace('-', '–');
   return {
+    kind: 'season',
     mark: null,
     value: figure.value,
-    caption: `${figure.stat} · ${range}`,
+    caption: `${figure.stat} ${season.season === seasonOf(today) ? 'this season' : `in ${range}`}`,
     muted: true,
     label: `${range} season: ${figure.spoken}`,
     team: null,
