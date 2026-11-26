@@ -422,8 +422,9 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [PORZINGIS, RUST] },
     take: async (page) => {
       await tab(page, 'Search');
-      await page.getByRole('button', { name: 'Open Kristaps Porzingis' }).waitFor();
-      await page.getByRole('button', { name: 'Open Bryan Rust' }).waitFor();
+      // With their last games loaded (in each row's label).
+      await page.getByRole('button', { name: 'Open Kristaps Porzingis, last game' }).waitFor();
+      await page.getByRole('button', { name: 'Open Bryan Rust, last game' }).waitFor();
     },
     after: async (page) => {
       await search(page, 'ins');
@@ -444,6 +445,15 @@ const SHOTS: Shot[] = [
         .waitFor();
       // Hide lives on the player page; a hidden player's row shows the tag.
       await seen(page, 'Hidden');
+      // Each row's last-game column loads after the results (one player request each); its words are in
+      // the row's label (the column itself is aria-hidden), so the shot waits for all four to be in.
+      for (const name of [
+        'Uvis Balinskis, 2025–26 season',
+        'Elvis Merzlikins, last game',
+        'S. Malinski, last game',
+        'Jamir Watkins, last game',
+      ])
+        await page.getByRole('button', { name: `Open ${name}` }).waitFor();
     },
   },
   {

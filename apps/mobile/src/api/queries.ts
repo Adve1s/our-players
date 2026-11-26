@@ -1,5 +1,5 @@
 import { ApiError, type League, type PublicId } from '@our-players/shared';
-import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { type StoredPrefs, toPrefs } from '../state/prefs';
 import { api } from './client';
 
@@ -52,14 +52,25 @@ export const usePlayers = (ids: PublicId[]) =>
     placeholderData: keepPreviousData,
   });
 
-// The endpoint takes no prefs: the page shows the player whatever is followed.
-export const usePlayer = (id: PublicId | null) =>
-  useQuery({
+// The endpoint takes no prefs: the page shows the player whatever is followed. Search rows read the same
+// query, so a tap on a row opens his page from cache.
+export const playerQuery = (id: PublicId | null) =>
+  queryOptions({
     queryKey: ['player', id],
     // biome-ignore lint/style/noNonNullAssertion: `enabled` keeps this from running without an ID.
     queryFn: () => api.player(id!),
     enabled: id !== null,
   });
+
+export const usePlayer = (id: PublicId | null) => useQuery(playerQuery(id));
+
+// Search rows' last games: callers pass at most LAST_GAMES_MAX IDs (lib/search-line). `fetch` false (an
+// earlier term's rows, still on screen) reads only what's cached.
+export const lastGameQueries = (ids: PublicId[], fetch: boolean) =>
+  ids.map((id) => ({ ...playerQuery(id), enabled: fetch }));
+
+export const useLastGames = (ids: PublicId[], fetch: boolean) =>
+  useQueries({ queries: lastGameQueries(ids, fetch) });
 
 export const useGame = (id: PublicId | null, prefs: StoredPrefs) =>
   useQuery({

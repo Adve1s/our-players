@@ -67,6 +67,12 @@ describe('playerMeta', () => {
     expect(playerMeta({ ...porzingis, team: null, position: null })).toBe('NBA');
   });
 
+  // A search row that loaded his last game knows the side he played for; his current team still wins.
+  it('shows the last game’s team in place of a missing team', () => {
+    expect(playerMeta({ ...porzingis, team: null }, 'DAL')).toBe('DAL, Center');
+    expect(playerMeta(porzingis, 'DAL')).toBe('BOS, Center');
+  });
+
   it('leaves the position out for a player without one (ESPN "NA")', () => {
     expect(playerMeta({ ...porzingis, position: null })).toBe('BOS');
   });

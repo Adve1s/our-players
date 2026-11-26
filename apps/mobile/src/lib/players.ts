@@ -46,9 +46,10 @@ const POSITIONS: Record<League, Record<string, string>> = {
 export const positionName = (league: League, code: string): string =>
   Object.hasOwn(POSITIONS[league], code) ? (POSITIONS[league][code] ?? code) : code;
 
-// The flag chip beside it carries the nationality; without a team the league says where he plays.
-export function playerMeta(p: PlayerSummary): string {
-  return [p.team?.abbrev ?? p.league, p.position && positionName(p.league, p.position)]
+// The flag chip beside it carries the nationality; without a team the side of his last game (when a
+// search row has it), else the league, says where he plays.
+export function playerMeta(p: PlayerSummary, lastTeam: string | null = null): string {
+  return [p.team?.abbrev ?? lastTeam ?? p.league, p.position && positionName(p.league, p.position)]
     .filter((part) => part !== null)
     .join(', ');
 }

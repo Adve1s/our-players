@@ -2,9 +2,8 @@ import { useEffect, useRef } from 'react';
 import { Animated, Platform, Text, View } from 'react-native';
 import { useReducedMotion, useTheme } from '../theme';
 
-// Today and the game page load as two game-box shapes, a plate over three rows; the player page as its
-// own: the hero's chip, name, role and facts line on the page, then a box of rows.
-export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' }) {
+// A placeholder's opacity: a slow pulse, held still under reduce motion.
+export function usePulse(): Animated.Value {
   const t = useTheme();
   const reduced = useReducedMotion();
   const pulse = useRef(new Animated.Value(1)).current;
@@ -27,6 +26,14 @@ export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' }) {
     anim.start();
     return () => anim.stop();
   }, [reduced, pulse, t.motion.pulse, t.opacity.dimmed]);
+  return pulse;
+}
+
+// Today and the game page load as two game-box shapes, a plate over three rows; the player page as its
+// own: the hero's chip, name, role and facts line on the page, then a box of rows.
+export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' }) {
+  const t = useTheme();
+  const pulse = usePulse();
   const line = (width: `${number}%`, height: number = t.space.md) => (
     <View
       style={{

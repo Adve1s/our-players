@@ -1,9 +1,9 @@
-import type { PlayerSummary } from '@our-players/shared';
+import { localDate, type PlayerSummary, type PublicId } from '@our-players/shared';
 import { useSegments } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { usePlayers, useSearch } from '../../api/queries';
+import { useLastGames, usePlayers, useSearch } from '../../api/queries';
 import { Caption } from '../../components/caption';
 import { Card, Section } from '../../components/card';
 import { ErrorState } from '../../components/error-state';
@@ -18,6 +18,7 @@ import {
   searchTerm,
   searchView,
 } from '../../lib/players';
+import { type LastGame, lastGameIds, lastGameState } from '../../lib/search-line';
 import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
@@ -31,12 +32,37 @@ function useDebounced<T>(value: T, ms: number): T {
   return debounced;
 }
 
-function ResultItem({ player, first }: { player: PlayerSummary; first: boolean }) {
+// Each row's last game, by player: only for a list of at most LAST_GAMES_MAX, fetched once the list is
+// settled (`fetch`); an earlier term's rows still on screen show what's cached. Undefined: no column.
+function useLastLines(players: readonly PlayerSummary[], fetch: boolean) {
+  const ids = lastGameIds(players);
+  const queries = useLastGames(ids, fetch);
+  const today = localDate(new Date());
+  return (id: PublicId) => {
+    const q = queries[ids.indexOf(id)];
+    return q ? lastGameState(q, today) : undefined;
+  };
+}
+
+function ResultItem({
+  player,
+  first,
+  last,
+}: {
+  player: PlayerSummary;
+  first: boolean;
+  last: LastGame | undefined;
+}) {
   const mark = usePrefs((s) => markOf(s, player.id));
   return (
     // The card's top edge already bounds the first row. A hidden player gets a readable tag rather than
     // a dimmed row; the star is the one inline action, Hide lives on the player page.
-    <PlayerItem player={player} divider={!first} tag={mark === 'hidden' ? 'Hidden' : undefined}>
+    <PlayerItem
+      player={player}
+      divider={!first}
+      tag={mark === 'hidden' ? 'Hidden' : undefined}
+      last={last}
+    >
       <MarkToggles player={player} hide={false} />
     </PlayerItem>
   );
@@ -51,6 +77,10 @@ function Favorites() {
   const r = usePlayers(ids);
   const rows = listRows(r.data?.players ?? [], ids, leagues, new Set());
   const view = listView(ids, r, rows);
+  const lastOf = useLastLines(
+    rows.map((row) => row.player),
+    view === 'rows' && !r.isPlaceholderData,
+  );
   if (view === 'empty' || view === 'none-shown') return null;
 
   let body: ReactNode;
@@ -65,7 +95,13 @@ function Favorites() {
     body = (
       <View>
         {rows.map(({ player }, i) => (
-          <PlayerItem key={player.id} player={player} divider={i > 0} chevron />
+          <PlayerItem
+            key={player.id}
+            player={player}
+            divider={i > 0}
+            chevron
+            last={lastOf(player.id)}
+          />
         ))}
       </View>
     );
@@ -94,6 +130,8 @@ export default function Search() {
   const term = searchTerm(useDebounced(query, 300));
   const result = useSearch(term, leagues);
   const view = searchView(term, result);
+  const players = view === 'results' ? searchOrder(result.data?.players ?? [], countries) : [];
+  const lastOf = useLastLines(players, !result.isPlaceholderData);
 
   let body: ReactNode;
   if (view === 'hint') {
@@ -111,8 +149,8 @@ export default function Search() {
     // No gap between rows: each PlayerItem draws its own divider.
     body = (
       <View>
-        {searchOrder(result.data?.players ?? [], countries).map((p, i) => (
-          <ResultItem key={p.id} player={p} first={i === 0} />
+        {players.map((p, i) => (
+          <ResultItem key={p.id} player={p} first={i === 0} last={lastOf(p.id)} />
         ))}
       </View>
     );

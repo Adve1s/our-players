@@ -1,7 +1,7 @@
 import type { PlayerSummary } from '@our-players/shared';
 import { onlineManager, QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, describe, expect, it } from 'vitest';
-import { searchQuery } from '../src/api/queries';
+import { lastGameQueries, playerQuery, searchQuery } from '../src/api/queries';
 import { searchView } from '../src/lib/players';
 
 // Real observers over a fake fetch, so the flags the screen reads are TanStack's own.
@@ -103,5 +103,40 @@ describe('searchView', () => {
     });
     await observer.refetch();
     expect(searchView('zzzz', observer.getCurrentResult())).toBe('empty');
+  });
+});
+
+describe('playerQuery', () => {
+  it('a player fetched for a search row opens his page from cache, with no second request', async () => {
+    // The app's defaults (src/app/_layout.tsx): a fetched player stays fresh for 5 minutes.
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 5 * 60_000 } },
+    });
+    let requests = 0;
+    const queryFn = async () => {
+      requests += 1;
+      return {
+        ...porzingis,
+        positionGroup: null,
+        jersey: null,
+        birthDate: null,
+        birthCity: null,
+        birthCountry: null,
+        nationalitySource: null,
+        seasonStats: [],
+        gameLog: [],
+      };
+    };
+    const [rowQuery] = lastGameQueries([porzingis.id], true);
+    if (!rowQuery) throw new Error('no query for the row');
+    const row = new QueryObserver(qc, { ...rowQuery, queryFn });
+    const offRow = row.subscribe(() => {});
+    await row.refetch();
+    const page = new QueryObserver(qc, { ...playerQuery(porzingis.id), queryFn });
+    const offPage = page.subscribe(() => {});
+    expect(page.getCurrentResult().data?.lastName).toBe('Porziņģis');
+    offRow();
+    offPage();
+    expect(requests).toBe(1);
   });
 });
