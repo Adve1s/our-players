@@ -4,11 +4,10 @@ import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { rowLabel, rowNote } from '../lib/format';
-import { normalNote } from '../lib/player-page';
 import {
   columns,
-  heroSize,
   type LineKind,
+  shootingLine,
   tileColumns,
   tileSpans,
   values,
@@ -17,20 +16,26 @@ import { usePrefs } from '../state/prefs-store';
 import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
 
-// A number over its muted label, at the grid's size: a line's statHero or stat, the season grid's headingBold.
+// A number over its muted label; `small` is the season grid, one step under a game's tiles.
 export function StatTile({
   value,
   label,
-  size,
+  small = false,
 }: {
   value: string;
   label: string | undefined;
-  size: 'statHero' | 'stat' | 'headingBold';
+  small?: boolean;
 }) {
   const t = useTheme();
   return (
     <>
-      <Text style={{ color: t.colors.text, fontVariant: ['tabular-nums'], ...t.type[size] }}>
+      <Text
+        style={{
+          color: t.colors.text,
+          fontVariant: ['tabular-nums'],
+          ...(small ? t.type.headingBold : t.type.stat),
+        }}
+      >
         {value}
       </Text>
       <Text style={{ color: t.colors.textMuted, ...t.type.label }}>{label}</Text>
@@ -38,11 +43,10 @@ export function StatTile({
   );
 }
 
-// Tiles in equal columns (lib/stat-table): four for every game line, so a goalie's numbers sit under a
-// skater's and a basketball player's; the season grid (`small`, one step under) keeps a hockey player's
-// five. Fewer columns when the width or a large font needs it; a line's values step down from statHero
-// to stat when a column can't hold them, and a goalie's wide tiles take a bigger share when even stat
-// would wrap. `accessible` makes each tile one stop (the season grid).
+// Tiles in fixed columns, as many per row as the sport takes (lib/stat-table), so a goalie's numbers
+// sit under another goalie's and the season grid under the last game; a goalie's wide SV/SA and SV%
+// take a column and a half, which puts GA and DEC under a skater's SOG and TOI. Fewer columns when the width or
+// a large font needs it; `accessible` makes each tile one stop for the screen reader (the season grid).
 export function TileGrid({
   kind,
   tiles,
@@ -57,19 +61,11 @@ export function TileGrid({
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState<number | null>(null);
-  const n = tileColumns(
-    kind,
-    small ? 'season' : 'line',
-    width,
-    t.layout.statTile * Math.max(1, fontScale),
-  );
-  const column = width === null ? null : width / n;
-  const size = small ? 'headingBold' : heroSize(column, fontScale);
+  const n = tileColumns(kind, width, t.layout.statTile * Math.max(1, fontScale));
   const spans = tileSpans(
+    kind,
     tiles.map((tile) => tile.wide ?? false),
     n,
-    column,
-    fontScale,
   );
   return (
     <View
@@ -83,7 +79,7 @@ export function TileGrid({
           accessible={accessible}
           style={{ width: `${(100 * (spans[i] ?? 1)) / n}%`, paddingRight: t.space.xs }}
         >
-          <StatTile value={tile.value} label={tile.label} size={size} />
+          <StatTile value={tile.value} label={tile.label} small={small} />
         </View>
       ))}
     </View>
@@ -115,10 +111,9 @@ export function PlayerLine({
   divider?: boolean;
 }) {
   const t = useTheme();
-  const cols = line ? columns(line.kind, 'tiles') : null;
-  // What the tiles leave out, worded as the player page's note: a skater's "+1 +/−", basketball's
-  // shooting; a goalie's tiles hold his whole line. The row's label already reads both.
-  const under = line && line.kind !== 'hockey_goalie' ? (normalNote(line)?.text ?? null) : null;
+  const cols = line ? columns(line.kind, 'today') : null;
+  // Basketball's shooting, the one line the tiles leave out (the box score has it in columns).
+  const shooting = line ? shootingLine(line) : null;
   return (
     <>
       {divider ? (
@@ -160,7 +155,7 @@ export function PlayerLine({
         {line && cols ? (
           <TileGrid
             kind={line.kind}
-            tiles={values(line, 'tiles').map((value, i) => ({
+            tiles={values(line, 'today').map((value, i) => ({
               value,
               label: cols[i]?.label,
               wide: cols[i]?.wide,
@@ -169,9 +164,9 @@ export function PlayerLine({
         ) : note ? (
           <Text style={{ color: t.colors.textMuted, ...t.type.body }}>{note}</Text>
         ) : null}
-        {under ? (
+        {shooting ? (
           <DotLine
-            text={under}
+            text={shooting}
             style={{ color: t.colors.textMuted, fontVariant: ['tabular-nums'], ...t.type.meta }}
           />
         ) : null}
