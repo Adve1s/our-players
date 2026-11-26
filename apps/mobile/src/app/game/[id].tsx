@@ -196,6 +196,7 @@ export default function GamePage() {
             accessible
             accessibilityRole="header"
             accessibilityLabel={[g.league, scoreText(g), status, when].filter(Boolean).join(', ')}
+            style={box}
           >
             <Plate away={g.away} home={g.home} status={status} league={g.league} when={when} />
           </View>

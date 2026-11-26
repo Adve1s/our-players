@@ -85,15 +85,7 @@ export function playerRole(p: PlayerResponse): string {
   ]
     .filter((part) => part !== null)
     .join(' ');
-  // Without a current team (the roster job hasn't seen him), the team of his latest game, by abbreviation.
-  const team = p.team?.name ?? playerTeam(p) ?? '';
-  return [head, team].filter((part) => part !== '').join(', ');
-}
-
-// The team whose colours the player page wears: his current team, else his side of his latest game.
-export function playerTeam(p: PlayerResponse): string | null {
-  const [latest] = p.gameLog;
-  return p.team?.abbrev ?? (latest ? latest.game[latest.side].abbrev : null);
+  return [head, p.team?.name ?? ''].filter((part) => part !== '').join(', ');
 }
 
 export type Fact = Cell;

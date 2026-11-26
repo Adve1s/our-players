@@ -84,8 +84,6 @@ export default function RootLayout() {
             headerStyle: { backgroundColor: t.colors.background },
             headerShadowVisible: false,
             headerTintColor: t.colors.text,
-            // Android's status bar icons, per screen: the player page sets light ones over a team band.
-            statusBarStyle: t.dark ? 'light' : 'dark',
             headerTitleStyle: t.type.heading,
             contentStyle: { backgroundColor: t.colors.background },
             // The screen below is the tab group, titled "(tabs)"; "Back" makes the label "Go back".

@@ -34,35 +34,30 @@ import {
   normalNote,
   normalRows,
   playerRole,
-  playerTeam,
   seasonCells,
   seasonHeading,
 } from '../../lib/player-page';
 import { columns, todayGroups, values } from '../../lib/stat-table';
-import { type TeamField, teamField } from '../../lib/team-field';
 import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
 
-// The hero, not in a box: flag chip, name, "#17 Right wing, Penguins", then the facts in one muted
-// line ("Age 33 · Born Pontiac, United States"), so the Last game comes up a card sooner. With a team
-// field it sits on that colour, in light ink.
-function Bio({ player, field }: { player: PlayerResponse; field: TeamField | null }) {
+// The hero sits on the page, not in a box: flag chip, name, "#17 Right wing, Penguins", then the facts
+// in one muted line ("Age 33 · Born Pontiac, United States"), so the Last game comes up a card sooner.
+function Bio({ player }: { player: PlayerResponse }) {
   const t = useTheme();
   const facts = factCells(player, localDate(new Date())).map((f) => `${f.label} ${f.value}`);
-  const ink = field?.ink ?? t.colors.text;
-  const muted = field?.muted ?? t.colors.textMuted;
   return (
     <View style={{ paddingHorizontal: t.space.xs, gap: t.space.xs }}>
       {player.nationality ? <FlagChip code={player.nationality} /> : null}
-      <Text accessibilityRole="header" style={{ color: ink, ...t.type.title }}>
+      <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
         {`${player.firstName} ${player.lastName}`}
       </Text>
-      <Text style={{ color: muted, ...t.type.body }}>{playerRole(player)}</Text>
+      <Text style={{ color: t.colors.textMuted, ...t.type.body }}>{playerRole(player)}</Text>
       {facts.length > 0 ? (
         // One stop, a comma where the line has a dot.
         <View accessible accessibilityLabel={facts.join(', ')}>
-          <DotLine text={facts.join(' · ')} style={{ color: muted, ...t.type.meta }} />
+          <DotLine text={facts.join(' · ')} style={{ color: t.colors.textMuted, ...t.type.meta }} />
         </View>
       ) : null}
     </View>
@@ -216,55 +211,17 @@ export default function PlayerPage() {
   // Set on each hide: whether that hide also cleared his star.
   const [unfavorited, setUnfavorited] = useState(false);
 
-  // His team's colours on the band and the bar above it; a player without a known team keeps the page's.
-  const field = p ? teamField(p.league, playerTeam(p), t.dark ? 'dark' : 'light') : null;
-
   let body: ReactNode;
   if (p) {
     const [last, ...older] = p.gameLog;
-    const note = hidden ? <HiddenNote player={p} unfavorited={unfavorited} /> : null;
     body = (
       <ScrollView>
-        {/* Full-bleed under the header, which wears the same field, so the two read as one band; its
-            lower edge in the team's stripe, as the game hero's outer edges. */}
-        {field ? (
-          <View
-            style={{
-              backgroundColor: field.field,
-              borderBottomWidth: t.layout.stripe,
-              borderBottomColor: field.edge,
-            }}
-          >
-            <View
-              style={[
-                t.column,
-                {
-                  paddingHorizontal: t.layout.gutter,
-                  paddingTop: t.space.sm,
-                  paddingBottom: t.space.xl,
-                },
-              ]}
-            >
-              <Bio player={p} field={field} />
-            </View>
-          </View>
-        ) : null}
         {/* space.xl between sections, as on Settings; the hidden note belongs to the hero above it. */}
-        <View
-          style={[
-            t.column,
-            { padding: t.layout.gutter, gap: t.space.xl },
-            field ? { paddingTop: t.space.xl } : null,
-          ]}
-        >
-          {field ? (
-            note
-          ) : (
-            <View style={{ gap: t.space.md }}>
-              <Bio player={p} field={null} />
-              {note}
-            </View>
-          )}
+        <View style={[t.column, { padding: t.layout.gutter, gap: t.space.xl }]}>
+          <View style={{ gap: t.space.md }}>
+            <Bio player={p} />
+            {hidden ? <HiddenNote player={p} unfavorited={unfavorited} /> : null}
+          </View>
           {last ? <LastGame entry={last} player={p} seasons={p.seasonStats} /> : null}
           {p.seasonStats.length > 0 ? (
             p.seasonStats.map((e) => <Season key={`${e.seasonType}-${e.season}`} entry={e} />)
@@ -308,17 +265,10 @@ export default function PlayerPage() {
           // only the toggles.
           title: p ? `${p.firstName} ${p.lastName}` : 'Player',
           headerTitle: () => null,
-          ...(field
-            ? {
-                headerStyle: { backgroundColor: field.field },
-                headerTintColor: field.ink,
-                statusBarStyle: 'light' as const,
-              }
-            : null),
           headerRight: p
             ? () => (
                 <View style={{ flexDirection: 'row' }}>
-                  <MarkToggles player={p} onHide={setUnfavorited} onField={field !== null} />
+                  <MarkToggles player={p} onHide={setUnfavorited} />
                 </View>
               )
             : undefined,

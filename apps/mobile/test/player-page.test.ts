@@ -17,7 +17,6 @@ import {
   normalRows,
   normalTrack,
   playerRole,
-  playerTeam,
   seasonCells,
   seasonHeading,
 } from '../src/lib/player-page';
@@ -294,26 +293,6 @@ describe('factCells', () => {
   });
 });
 
-const game: GameLogEntry['game'] = {
-  id: 'nba-401810000',
-  league: 'NBA',
-  seasonType: 'REG',
-  gameDate: '2026-03-23',
-  startTimeUtc: '2026-03-23T23:30:00.000Z',
-  status: 'FINAL',
-  endedIn: 'OT',
-  away: { abbrev: 'GS', score: 137 },
-  home: { abbrev: 'DAL', score: 131 },
-};
-
-// A log entry of the GS @ DAL game, from one side.
-const logEntry = (side: 'away' | 'home'): GameLogEntry => ({
-  type: 'dnp',
-  game,
-  side,
-  reason: null,
-});
-
 describe('playerRole', () => {
   it.each<[string, PlayerResponse, string]>([
     ['number, spelled-out position, team', player, '#90 Goalie, Columbus Blue Jackets'],
@@ -332,29 +311,22 @@ describe('playerRole', () => {
       { ...player, position: null, positionGroup: null },
       '#90, Columbus Blue Jackets',
     ],
-    [
-      'no current team names the team of his latest game',
-      { ...player, team: null, gameLog: [logEntry('home'), logEntry('away')] },
-      '#90 Goalie, DAL',
-    ],
   ])('%s', (_, p, role) => {
     expect(playerRole(p)).toBe(role);
   });
 });
 
-describe('playerTeam', () => {
-  it.each<[string, PlayerResponse, string | null]>([
-    ['his current team', { ...player, gameLog: [logEntry('away')] }, 'CBJ'],
-    [
-      'without one, his side of the latest game',
-      { ...player, team: null, gameLog: [logEntry('away'), logEntry('home')] },
-      'GS',
-    ],
-    ['no team and no games', { ...player, team: null }, null],
-  ])('%s', (_, p, team) => {
-    expect(playerTeam(p)).toBe(team);
-  });
-});
+const game: GameLogEntry['game'] = {
+  id: 'nba-401810000',
+  league: 'NBA',
+  seasonType: 'REG',
+  gameDate: '2026-03-23',
+  startTimeUtc: '2026-03-23T23:30:00.000Z',
+  status: 'FINAL',
+  endedIn: 'OT',
+  away: { abbrev: 'GS', score: 137 },
+  home: { abbrev: 'DAL', score: 131 },
+};
 
 describe('logResult', () => {
   const entry = (patch: Partial<GameLogEntry['game']>, side: 'away' | 'home'): GameLogEntry => ({

@@ -6,8 +6,6 @@ export type ColorRole =
   | 'plate'
   | 'onPlate'
   | 'onPlateMuted'
-  | 'onField'
-  | 'onFieldMuted'
   | 'text'
   | 'textMuted'
   | 'textDisabled'
@@ -35,9 +33,6 @@ export const light: Colors = {
   plate: '#E6E7E3',
   onPlate: '#17191C',
   onPlateMuted: '#5B6068',
-  // Text on a team's field (tokens below), which is dark in both schemes.
-  onField: '#FFFFFF',
-  onFieldMuted: '#BFC5CC',
   text: '#17191C',
   textMuted: '#5B6068',
   textDisabled: '#A3A6AB',
@@ -67,8 +62,6 @@ export const dark: Colors = {
   plate: '#353A41',
   onPlate: '#F5F5F4',
   onPlateMuted: '#B4B9C0',
-  onField: '#F5F5F4',
-  onFieldMuted: '#BFC5CC',
   text: '#ECEDEF',
   textMuted: '#A2A7AF',
   textDisabled: '#5E6268',
@@ -99,8 +92,7 @@ export const FONTS = {
 
 export const type = {
   score: { fontFamily: FONTS.bold, fontSize: 30, lineHeight: 34 },
-  // The game page's hero: each side's score on its team's field.
-  scoreDisplay: { fontFamily: FONTS.bold, fontSize: 56, lineHeight: 60 },
+  scoreLarge: { fontFamily: FONTS.bold, fontSize: 34, lineHeight: 38 },
   title: { fontFamily: FONTS.bold, fontSize: 26, lineHeight: 32 },
   heading: { fontFamily: FONTS.semiBold, fontSize: 17, lineHeight: 22 },
   // A winning side on a slim plate; the losing side keeps heading's weight, muted.
@@ -145,8 +137,6 @@ export const layout = {
   switchThumb: 18,
   // A team color stripe beside its abbreviation.
   stripe: 4,
-  // The page-coloured gap between the game hero's two team fields.
-  seam: 2,
   // The Last game's rows against his season at font scale 1: the stat's label, its value and his
   // average (wide enough for "17:05" and "19:57"); the track between them takes what's left.
   normalLabel: 40,
@@ -167,7 +157,7 @@ export const layout = {
   // tile without scores ("Postponed"); a tile too narrow for its status puts it on a third line.
   markSlot: 30,
   statusSlot: 66,
-  // The game hero's scores stop growing here; past it a 3-digit score shrinks to its half on Android.
+  // Plate scores stop growing here, so two 3-digit scores and the status fit a 360 dp phone at font scale 2.
   scoreMaxScale: 1.3,
   // expo-router's private tab item geometry; test/tokens.test.ts fails when an upgrade changes it.
   tabItemPadding: 5,
@@ -313,149 +303,6 @@ export const darkTeams: Teams = {
     TOR: '#F0446F',
     UTAH: '#9D72D3',
     WSH: '#EC4A63',
-  },
-};
-
-// A team's field: the game page's hero halves and the player page's band, under onField text.
-// Each is the team's darkest primary colour (black only where black leads; never amber or gold),
-// darkened only as far as test/tokens.test.ts needs: muted text at 4.5:1, its bright stripe as an
-// edge bar and the active star at 3:1. In dark, near-black fields are lifted to a charcoal that
-// stands apart from the page.
-export const lightTeamFields: Teams = {
-  NHL: {
-    ANA: '#000000',
-    BOS: '#000000',
-    BUF: '#003087',
-    CGY: '#7A0A1C',
-    CAR: '#7F0000',
-    CHI: '#7C061A',
-    COL: '#69243A',
-    CBJ: '#002654',
-    DAL: '#00442F',
-    DET: '#790A16',
-    EDM: '#041E42',
-    FLA: '#041E42',
-    LAK: '#111111',
-    MIN: '#144331',
-    MTL: '#192168',
-    NSH: '#041E42',
-    NJD: '#790A16',
-    NYI: '#005096',
-    NYR: '#003296',
-    OTT: '#000000',
-    PHI: '#000000',
-    PIT: '#000000',
-    SJS: '#004247',
-    SEA: '#001628',
-    STL: '#002F87',
-    TBL: '#002868',
-    TOR: '#00205B',
-    UTA: '#010101',
-    VAN: '#00205B',
-    VGK: '#333F42',
-    WSH: '#041E42',
-    WPG: '#041E42',
-  },
-  NBA: {
-    ATL: '#7A0A1C',
-    BOS: '#00471E',
-    BKN: '#000000',
-    CHA: '#1D1160',
-    CHI: '#790A26',
-    CLE: '#7C0034',
-    DAL: '#002B5E',
-    DEN: '#0E2240',
-    DET: '#16328E',
-    GS: '#1D428A',
-    HOU: '#790A26',
-    IND: '#002D62',
-    LAC: '#7A0A1C',
-    LAL: '#552583',
-    MEM: '#12173F',
-    MIA: '#98002E',
-    MIL: '#00471B',
-    MIN: '#0C2340',
-    NO: '#0C2340',
-    NY: '#00538D',
-    OKC: '#002D62',
-    ORL: '#003E64',
-    PHI: '#002B5C',
-    PHX: '#1D1160',
-    POR: '#781315',
-    SAC: '#512874',
-    SA: '#000000',
-    TOR: '#790A26',
-    UTAH: '#3E2680',
-    WSH: '#002B5C',
-  },
-};
-
-export const darkTeamFields: Teams = {
-  NHL: {
-    ANA: '#2D2D2D',
-    BOS: '#2D2D2D',
-    BUF: '#003087',
-    CGY: '#7A0A1C',
-    CAR: '#7F0000',
-    CHI: '#7C061A',
-    COL: '#69243A',
-    CBJ: '#002B5E',
-    DAL: '#00442F',
-    DET: '#790A16',
-    EDM: '#062A5C',
-    FLA: '#062A5C',
-    LAK: '#2C2C2C',
-    MIN: '#144331',
-    MTL: '#1A236E',
-    NSH: '#062A5C',
-    NJD: '#790A16',
-    NYI: '#005096',
-    NYR: '#003296',
-    OTT: '#2D2D2D',
-    PHI: '#2D2D2D',
-    PIT: '#2D2D2D',
-    SJS: '#004247',
-    SEA: '#002E53',
-    STL: '#002F87',
-    TBL: '#002868',
-    TOR: '#00266D',
-    UTA: '#2C2C2C',
-    VAN: '#00266D',
-    VGK: '#333F42',
-    WSH: '#062A5C',
-    WPG: '#062A5C',
-  },
-  NBA: {
-    ATL: '#7A0A1C',
-    BOS: '#00471E',
-    BKN: '#2D2D2D',
-    CHA: '#26167E',
-    CHI: '#790A26',
-    CLE: '#7C0034',
-    DAL: '#002B5E',
-    DEN: '#122C53',
-    DET: '#16328E',
-    GS: '#1D428A',
-    HOU: '#790A26',
-    IND: '#002D62',
-    LAC: '#7A0A1C',
-    LAL: '#552583',
-    MEM: '#1D2565',
-    MIA: '#98002E',
-    MIL: '#00471B',
-    MIN: '#0F2C51',
-    NO: '#0F2C51',
-    NY: '#00538D',
-    OKC: '#002D62',
-    ORL: '#003E64',
-    PHI: '#002B5C',
-    PHX: '#26167E',
-    POR: '#781315',
-    SAC: '#512874',
-    SA: '#2D2D2D',
-    TOR: '#790A26',
-    UTAH: '#3E2680',
-    WSH: '#002B5C',
   },
 };
 
