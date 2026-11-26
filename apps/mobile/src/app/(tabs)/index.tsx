@@ -335,17 +335,20 @@ export default function Today() {
     />,
     <View style={[t.column, { padding: t.layout.gutter, gap: t.space.md }]}>
       {banner ? (
-        <Notice
-          alert
-          text={banner.text}
-          // refreshBanner's offline lines are the paused ones.
-          icon={
-            meta.fetchStatus === 'paused' || day.fetchStatus === 'paused'
-              ? 'cloud-offline-outline'
-              : 'alert-circle-outline'
-          }
-          action={banner.retry ? { label: 'Try again', onPress: retry } : undefined}
-        />
+        // A section's space.xl under it, as over Other games, so it doesn't read as part of the heading below.
+        <View style={{ marginBottom: t.space.xl - t.space.md }}>
+          <Notice
+            alert
+            text={banner.text}
+            // refreshBanner's offline lines are the paused ones.
+            icon={
+              meta.fetchStatus === 'paused' || day.fetchStatus === 'paused'
+                ? 'cloud-offline-outline'
+                : 'alert-circle-outline'
+            }
+            action={banner.retry ? { label: 'Try again', onPress: retry } : undefined}
+          />
+        </View>
       ) : null}
       {/* Your players get a heading like Other games, and a line saying whose night it is ("1 of 7
               players from Latvia played."). A day with none of them keeps the same line, with its step
