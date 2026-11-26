@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useCountries, useDay, useMeta } from '../../api/queries';
+import { useCountries, useDay, useMeta, usePlayers } from '../../api/queries';
 import { SectionHeading } from '../../components/card';
 import { DayMessageCard, PageMessage } from '../../components/day-message';
 import { DayStrip } from '../../components/day-strip';
@@ -46,6 +46,8 @@ export default function Today() {
   // How many players each country has, for "1 of 7" (summed over the leagues on); the line drops
   // "of 7" while it loads or if it fails.
   const counts = useCountries();
+  // The hidden players' countries and leagues, to take them out of that count too (same key as Settings').
+  const hiddenPlayers = usePlayers(hidden);
   const [refreshing, setRefreshing] = useState(false);
   // A 48 dp target around chips that are less than half as tall.
   const [chipsHeight, setChipsHeight] = useState(0);
@@ -178,6 +180,7 @@ export default function Today() {
     counts.data?.countries,
     { leagues, countries, favorites, hidden },
     today,
+    hiddenPlayers.data?.players,
   );
   const message: DayMessage | null = dayMessage(
     data,

@@ -4,6 +4,7 @@ import {
   type DayGameResponse,
   type DayResponse,
   type PlayerRow,
+  type PlayerSummary,
 } from '@our-players/shared';
 import type { StoredPrefs } from '../state/prefs';
 
@@ -17,14 +18,15 @@ const plural = (n: number, word: string) => `${n}${NB}${word}${n === 1 ? '' : 's
 
 // Whose night it is: how many of the followed countries' players played (or play), out of how many there
 // are in the leagues on, plus the favorites from elsewhere. A row waiting for stats counts (the game is
-// played, the box score not in yet); a DNP, a scratch or a postponed game's row doesn't. `countries`
-// undefined (not loaded, or failed) drops "of N".
-// shortcut: N counts hidden players too (prefs keep only their IDs), upgrade if a hidden-heavy user notices.
+// played, the box score not in yet); a DNP, a scratch or a postponed game's row doesn't. Hidden players
+// leave N as well, so hiding the one who played reads "None of the 6", not "None of the 7". `countries`
+// or, with someone hidden, `hiddenPlayers` undefined (not loaded, or failed) drops "of N".
 export function nightSummary(
   day: Pick<DayResponse, 'gameDate' | 'games'>,
   countries: CountriesResponse['countries'] | undefined,
   prefs: StoredPrefs,
   today: string,
+  hiddenPlayers?: readonly Pick<PlayerSummary, 'id' | 'league' | 'nationality' | 'active'>[],
 ): NightSummary | null {
   const followed = new Set<string>(prefs.countries);
   const favorites = new Set(prefs.favorites);
@@ -69,9 +71,28 @@ export function nightSummary(
       : names.length === 2
         ? `${names[0]} and ${names[1]}`
         : `${names.length} countries`;
-  const total = countries
-    ?.filter((c) => followed.has(c.code))
-    .reduce((sum, c) => sum + prefs.leagues.reduce((s, l) => s + (c.counts[l] ?? 0), 0), 0);
+  // The counts are of active players, so only a hidden active one from a followed country in a league on
+  // comes off; the ID check skips a list still showing someone just unhidden.
+  const gone =
+    prefs.hidden.length === 0
+      ? 0
+      : hiddenPlayers?.filter(
+          (p) =>
+            p.active &&
+            prefs.hidden.includes(p.id) &&
+            p.nationality !== null &&
+            followed.has(p.nationality) &&
+            prefs.leagues.includes(p.league),
+        ).length;
+  const total =
+    gone === undefined
+      ? undefined
+      : countries
+          ?.filter((c) => followed.has(c.code))
+          .reduce(
+            (sum, c) => sum + prefs.leagues.reduce((s, l) => s + (c.counts[l] ?? 0), 0),
+            -gone,
+          );
   // One player, or counts behind what's on screen: "1 of 1" and "2 of 1" say nothing true.
   const n = total !== undefined && total >= 2 && total >= m ? total : null;
   const main: NightSummary =

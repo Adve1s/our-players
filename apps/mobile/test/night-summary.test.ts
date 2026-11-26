@@ -254,14 +254,62 @@ describe('nightSummary', () => {
     expect(text(s)).toBe('None of the 7 players from Latvia played.');
   });
 
-  it('hidden players are left out', () => {
+  const hiddenPlayer = (
+    id: string,
+    league: 'NBA' | 'NHL',
+    nationality: CountryCode | null,
+    active = true,
+  ) => ({ id, league, nationality, active });
+
+  it('hidden players are left out, of the count and of N', () => {
     const s = nightSummary(
       { gameDate: PAST, games: [nhlGame([line('nhl-1', 'LVA'), line('nhl-2', 'LVA')]), game([])] },
       COUNTS,
       prefs({ hidden: ['nhl-2'] }),
       TODAY,
+      [hiddenPlayer('nhl-2', 'NHL', 'LVA')],
     );
-    expect(text(s)).toBe('1 of 7 players from Latvia played.');
+    expect(text(s)).toBe('1 of 6 players from Latvia played.');
+  });
+
+  it('hiding the one who played says none of the rest did', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [nhlGame(), game([line('nba-1', 'LVA')])] },
+      COUNTS,
+      prefs({ hidden: ['nba-1'] }),
+      TODAY,
+      [hiddenPlayer('nba-1', 'NBA', 'LVA')],
+    );
+    expect(text(s)).toBe('None of the 6 players from Latvia played.');
+  });
+
+  it('a hidden player from elsewhere, in a league off, retired or no longer hidden keeps N', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [nhlGame([line('nhl-1', 'LVA')])] },
+      COUNTS,
+      prefs({ leagues: ['NHL'], hidden: ['nba-5', 'nhl-3', 'nhl-4'] }),
+      TODAY,
+      [
+        hiddenPlayer('nba-5', 'NBA', 'LVA'),
+        hiddenPlayer('nhl-3', 'NHL', 'SWE'),
+        hiddenPlayer('nhl-4', 'NHL', 'LVA', false),
+        hiddenPlayer('nhl-5', 'NHL', 'LVA'),
+        hiddenPlayer('nhl-6', 'NHL', null),
+      ],
+    );
+    // nhl-5 is a stale entry from before he was unhidden.
+    expect(text(s)).toBe('1 of 6 players from Latvia played.');
+  });
+
+  it('drops "of N" while the hidden players are not loaded', () => {
+    const s = nightSummary(
+      { gameDate: PAST, games: [nhlGame([line('nhl-1', 'LVA')]), game([])] },
+      COUNTS,
+      prefs({ hidden: ['nhl-2'] }),
+      TODAY,
+      undefined,
+    );
+    expect(text(s)).toBe('1 player from Latvia played.');
   });
 
   it.each<[CountryCode[], string]>([
