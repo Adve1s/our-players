@@ -307,6 +307,32 @@ describe('playerRole', () => {
       'Goalie',
     ],
     [
+      'no current team names the side of his last game',
+      {
+        ...player,
+        team: null,
+        gameLog: [
+          {
+            type: 'dnp',
+            game: {
+              id: 'nhl-2025020700',
+              league: 'NHL',
+              seasonType: 'REG',
+              gameDate: '2026-01-17',
+              startTimeUtc: '2026-01-18T00:00:00.000Z',
+              status: 'FINAL',
+              endedIn: 'SO',
+              away: { abbrev: 'PIT', score: 3 },
+              home: { abbrev: 'CBJ', score: 4 },
+            },
+            side: 'home',
+            reason: null,
+          },
+        ],
+      },
+      '#90 Goalie, last played for CBJ',
+    ],
+    [
       'no position (ESPN "NA") keeps the number',
       { ...player, position: null, positionGroup: null },
       '#90, Columbus Blue Jackets',

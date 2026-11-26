@@ -24,7 +24,7 @@ import { ResultTag } from '../../components/result-tag';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable } from '../../components/stat-table';
 import { errorMessage } from '../../lib/errors';
-import { dayLabel, pageId, rowLabel, rowNote, rowText } from '../../lib/format';
+import { pageId, rowLabel, rowNote, rowText } from '../../lib/format';
 import {
   factCells,
   type LogResult,
@@ -37,6 +37,7 @@ import {
   seasonCells,
   seasonHeading,
 } from '../../lib/player-page';
+import { logDay } from '../../lib/search-line';
 import { columns, todayGroups, values } from '../../lib/stat-table';
 import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
@@ -97,7 +98,7 @@ function HiddenNote({ player, unfavorited }: { player: PlayerResponse; unfavorit
 // The log entry is a day row without the player, so the day row's label words it the same way; over
 // the normal rows, which say the line themselves, it stops at the game.
 function logLabel(entry: GameLogEntry, player: PlayerResponse, brief = false): string {
-  const head = `${dayLabel(entry.game.gameDate)}, ${logResultLabel(logResult(entry))}`;
+  const head = `${logDay(entry.game.gameDate, localDate(new Date()))}, ${logResultLabel(logResult(entry))}`;
   if (brief) return `${head}, open game`;
   const label = rowLabel({ ...entry, player }, entry.game.status, entry.game[entry.side].abbrev);
   return `${head}, ${label}, open game`;
@@ -136,7 +137,7 @@ function LastGame({
       {/* The card's padding already spaces the row from its edges, and its gap from the rows below. */}
       <View style={{ marginVertical: -t.space.md }}>
         <PlayerLine
-          title={dayLabel(entry.game.gameDate)}
+          title={logDay(entry.game.gameDate, localDate(new Date()))}
           caption={<ResultCaption {...logResult(entry)} />}
           line={!normal && entry.type === 'line' ? entry.line : null}
           note={rowNote({ ...entry, player }, entry.game.status)}

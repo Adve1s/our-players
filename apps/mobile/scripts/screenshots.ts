@@ -465,6 +465,16 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    // A misspelt name: no exact match, so the rows for its first four letters.
+    name: 'search-fallback',
+    take: async (page) => {
+      await tab(page, 'Search');
+      await search(page, 'merzlikens');
+      await seen(page, 'No exact match for “merzlikens”. Players matching “merz”:');
+      await page.getByRole('button', { name: 'Open Elvis Merzlikins, last game' }).waitFor();
+    },
+  },
+  {
     name: 'search-api-down',
     take: async (page) => {
       await tab(page, 'Search');

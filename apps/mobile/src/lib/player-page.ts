@@ -77,7 +77,7 @@ export function age(birthDate: string, today: string): number {
   return today.slice(5) < birthDate.slice(5) ? years - 1 : years;
 }
 
-// "#17 Right wing, Penguins"; a free agent is just "#90 Goalie".
+// "#17 Right wing, Penguins"; a free agent with no game logged is just "#90 Goalie".
 export function playerRole(p: PlayerResponse): string {
   const head = [
     p.jersey === null ? null : `#${p.jersey}`,
@@ -85,7 +85,10 @@ export function playerRole(p: PlayerResponse): string {
   ]
     .filter((part) => part !== null)
     .join(' ');
-  return [head, p.team?.name ?? ''].filter((part) => part !== '').join(', ');
+  // Without a current team, the side of his last game, as Search's row shows it.
+  const side = p.gameLog[0];
+  const team = p.team?.name ?? (side ? `last played for ${side.game[side.side].abbrev}` : '');
+  return [head, team].filter((part) => part !== '').join(', ');
 }
 
 export type Fact = Cell;

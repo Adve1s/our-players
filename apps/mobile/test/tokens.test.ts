@@ -129,7 +129,8 @@ describe('color tokens', () => {
 });
 
 // The W/L tag (components/result-tag): W is the ground's color on an ink fill, L muted text in a muted
-// outline, on a card's plate band and on a box's surface.
+// outline, on a card's plate band and on a box's surface. A muted tag (Search's older or hidden rows)
+// draws W in L's outline, so L's surface pairs cover it.
 const tagCases = schemes.flatMap(
   ([scheme, c]) =>
     [
@@ -137,8 +138,8 @@ const tagCases = schemes.flatMap(
       [scheme, 'L on the plate', 4.5, c.onPlateMuted, c.plate],
       [scheme, "L's outline on the plate", 3, c.onPlateMuted, c.plate],
       [scheme, 'W on a surface', 4.5, c.surface, c.text],
-      [scheme, 'L on a surface', 4.5, c.textMuted, c.surface],
-      [scheme, "L's outline on a surface", 3, c.textMuted, c.surface],
+      [scheme, 'L, or a muted W, on a surface', 4.5, c.textMuted, c.surface],
+      [scheme, "L's outline, or a muted W's, on a surface", 3, c.textMuted, c.surface],
     ] as const,
 );
 

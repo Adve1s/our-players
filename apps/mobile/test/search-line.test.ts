@@ -5,6 +5,7 @@ import {
   lastGameIds,
   lastGameState,
   lineAge,
+  logDay,
   type SearchLine,
   searchLine,
 } from '../src/lib/search-line';
@@ -352,6 +353,18 @@ describe('lineAge', () => {
     ['a June game seen in June: the same season', '2026-06-10', '2026-06-20', 'older'],
   ] as const)('%s', (_, gameDate, today, age) => {
     expect(lineAge(gameDate, today)).toBe(age);
+  });
+});
+
+// The player page's dates: a game from an earlier season or over half a year back also says its year,
+// as Search's column does.
+describe('logDay', () => {
+  it.each([
+    ['last night', '2026-03-23', '2026-03-24', 'Mon, Mar 23'],
+    ['two months ago, this season', '2026-01-17', '2026-03-24', 'Sat, Jan 17'],
+    ['last season', '2025-06-17', '2025-10-20', 'Tue, Jun 17, 2025'],
+  ] as const)('%s', (_, gameDate, today, day) => {
+    expect(logDay(gameDate, today)).toBe(day);
   });
 });
 

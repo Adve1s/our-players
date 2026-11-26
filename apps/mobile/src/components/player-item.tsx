@@ -52,7 +52,7 @@ function LastColumn({
       ) : (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-            {last.mark ? <ResultTag mark={last.mark} /> : null}
+            {last.mark ? <ResultTag mark={last.mark} quiet={last.muted} /> : null}
             <Text
               style={{ color: last.muted ? t.colors.textMuted : t.colors.text, ...t.type.stat }}
             >
@@ -168,7 +168,7 @@ export function PlayerItem({
             </View>
             {line && !inline ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: t.space.sm }}>
-                {line.mark ? <ResultTag mark={line.mark} small /> : null}
+                {line.mark ? <ResultTag mark={line.mark} small quiet={line.muted} /> : null}
                 <Text style={{ flexShrink: 1, color: t.colors.textMuted, ...t.type.meta }}>
                   {line.kind === 'dnp' ? `DNP · ${line.caption}` : `${line.value} ${line.caption}`}
                 </Text>

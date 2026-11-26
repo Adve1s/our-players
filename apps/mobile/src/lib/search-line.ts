@@ -5,7 +5,7 @@ import {
   type SeasonStatsEntry,
   savePct,
 } from '@our-players/shared';
-import { dayEyebrow, monthDay } from './format';
+import { dayEyebrow, dayLabel, monthDay } from './format';
 import { sideResult } from './player-page';
 
 // A search row's last-game column: the headline value (`muted` for a DNP or a game over a week old), the
@@ -90,6 +90,10 @@ export function lineAge(gameDate: string, today: string): LineAge {
   if (ago > 180 || seasonOf(gameDate) !== seasonOf(today)) return 'dated';
   return ago > 7 ? 'older' : 'recent';
 }
+
+// The player page's "Sat, Jan 17", with the year when the game is `dated`, as Search's column says it.
+export const logDay = (gameDate: string, today: string): string =>
+  `${dayLabel(gameDate)}${lineAge(gameDate, today) === 'dated' ? `, ${gameDate.slice(0, 4)}` : ''}`;
 
 // today is the device's local date, as Today's eyebrow reads it.
 export function searchLine(p: PlayerResponse, today: string): SearchLine | null {
