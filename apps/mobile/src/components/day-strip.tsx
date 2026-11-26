@@ -34,7 +34,7 @@ const web = Platform.OS === 'web';
 const ADJUST = [{ name: 'increment' }, { name: 'decrement' }];
 
 // Calendar days around the shown one; the window and its centre move with `date`. Today docks it
-// above the tab bar, so its chrome is the bar's: the surface colour and a hairline on top.
+// above the tab bar, so its chrome is the bar's: the chrome colour and a hairline on top.
 export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
   const t = useTheme();
   const days = stripDays(date);
@@ -75,7 +75,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
   return (
     <View
       style={{
-        backgroundColor: t.colors.surface,
+        backgroundColor: t.colors.chrome,
         borderTopWidth: t.layout.hairline,
         borderTopColor: t.colors.border,
       }}

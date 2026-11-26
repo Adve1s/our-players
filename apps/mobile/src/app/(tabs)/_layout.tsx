@@ -61,7 +61,7 @@ export default function TabsLayout() {
               t.type.label.lineHeight * fontScale +
               t.layout.hairline +
               insets.bottom,
-            backgroundColor: t.colors.surface,
+            backgroundColor: t.colors.chrome,
             borderTopWidth: t.layout.hairline,
             borderTopColor: t.colors.border,
             // The bar spans the window; on wide ones its items sit in the content's centered column.

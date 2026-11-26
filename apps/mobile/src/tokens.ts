@@ -3,6 +3,7 @@
 export type ColorRole =
   | 'background'
   | 'surface'
+  | 'chrome'
   | 'plate'
   | 'onPlate'
   | 'onPlateMuted'
@@ -29,6 +30,8 @@ export type Colors = Record<ColorRole, string>;
 export const light: Colors = {
   background: '#F1F1EF',
   surface: '#FFFFFF',
+  // The day dock and the tab bar: the cards' white here; dark sets it a step below them.
+  chrome: '#FFFFFF',
   // A light raised tint with ink on it, so the score strip never outweighs the players under it.
   plate: '#E6E7E3',
   onPlate: '#17191C',
@@ -58,6 +61,8 @@ export const light: Colors = {
 export const dark: Colors = {
   background: '#000000',
   surface: '#202327',
+  // The day dock and the tab bar, recessed like the plate so the bottom of a night screen isn't its heaviest block.
+  chrome: '#0E1012',
   // Recessed below the surface, as in light, so a game's score band never outshines the players under it.
   plate: '#0E1012',
   onPlate: '#DADCE0',

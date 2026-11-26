@@ -35,6 +35,11 @@ const pairs: [ColorRole, ColorRole][] = [
   ['textMuted', 'surface'],
   ['accent', 'surface'],
   ['danger', 'surface'],
+  // The day dock and the tab bar: day numbers, weekdays, Latest and its chevron, the selected day,
+  // idle tab icons and labels, the active tab's label (and the selected day's bar, so 3:1 holds too).
+  ['text', 'chrome'],
+  ['textMuted', 'chrome'],
+  ['accent', 'chrome'],
   ['onPlate', 'plate'],
   ['onPlateMuted', 'plate'],
   ['onAccent', 'accentFill'],
@@ -62,6 +67,10 @@ const tinted: [ColorRole, ColorRole][] = [
   ['text', 'surface'],
   ['textMuted', 'surface'],
   ['accent', 'surface'],
+  // A pressed or hovered dock day, and the Latest cell.
+  ['text', 'chrome'],
+  ['textMuted', 'chrome'],
+  ['accent', 'chrome'],
   ['text', 'background'],
   ['textMuted', 'background'],
   ['text', 'accentWash'],
