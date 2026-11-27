@@ -1507,3 +1507,23 @@ Seen, not counted: your-player box rows wrapping at 320 (intended); the NHL-stan
 **Implementer (opus):** commit `1c29d09` "style(s18): round 56 — By period periods that fit but for T's hairline show whole, no ›". 85 files / 2269 tests green, token grep empty, no server/shared diff; all 103 shots byte-identical to round 55. `cutMask` (`lib/stat-table.ts`) returns 0 when the last column ends within `layout.hairline` of the pane edge (chosen over moving T's hairline out of the flex share, which would shift the 412 cells by sub-pixels; the box score shares the tolerance, no shot changed). Test first (`it.each`, both cases failing before): 5 periods in inner 264 (plain 320) and 304 (360 at 1.15) → no mask; 263 and 303 still mask. Measured: plain 320 CBJ@PIT and GS–DAL (pane 179.17 / 180) show every period and T, no ›; at 360/320 zoom 1.3 T stays on screen (x 213–249/277, 182–218/246) and › shows only on real overflow (PIT–COL at 320 zoom 1.3 overflows 2.25 px, still masks). The scroller can still move < 1 px at exact fit (invisible).
 
 **Elements changed:** `stat-table.cut-mask.tolerance`. **Tests:** one new `it.each`. Left: font scale 1.15 can't be emulated on web (pure test only); Android at large font. Outcome: kept.
+
+### Round 57 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark today, light-night-mixed, dark-night-busy, light-game-hockey, light-game-ot, dark-game-basketball, light-player-skater, dark-player-basketball, light-search-results, dark-settings, light-empty-past, dark-api-down. Flows (live clock): Mar 23 → GS–DAL (whole box) → Porzingis star/Hide/Unhide; CBJ@PIT at 320 (round 56's fix holds: SO and T, no ›) and at 360 zoom 1.3 ("1 2 3 › T" as designed); Today Mar 16, Search "ins", Settings, Merzlikins at 320; dark + reduced motion Jan 17 → Sun 18 and the Other games toggle (0 animations); 412 zoom 1.3 dark on GS–DAL and Today; one Mobbin query. Overflow: only accepted items. Browser reset, zoom cleared, localStorage `{}`. No stray files.
+
+**No major or medium findings.** Rounds 50–56 hold up live.
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Game page scrolled into the box score (`game.header`; round 20 left it empty, never judged against scrolling) | Deep in the box nothing on screen says the score; the bar beside ← is an empty 64 dp strip ([NBA](https://mobbin.com/screens/cebf4f9b-db58-46a7-840f-cff431fb1cfc), [Apple Sports](https://mobbin.com/screens/31114dc5-2276-4382-9724-5eec2c8b237b), [FotMob](https://mobbin.com/screens/6b4079e1-8bdc-4bb1-b2ee-763cf985b190), [theScore](https://mobbin.com/screens/87e55e08-fe57-4d67-bce5-415ed2912fe0)). → Once the plate's bottom passes under the header, a compact "GS 137–131 DAL" (winner in ink, loser muted), no fade under reduced motion, `aria-hidden`; empty before, so seed shots stay byte-identical; cheap to skip. |
+
+Seen, not counted: seed and clock items; web hover leftovers; the font first paint; the "Did not play" divider; box names wrapping at zoom 1.3 (intended); round 26's comparison rows; round 2's star on Hide.
+
+**Keep:** round 50's numerals with rounds 51–53's fixes; round 55's By period with round 56's tolerance; round 45's Search column with rounds 46–47's fixes; round 40's night scheme, round 41's `chrome`, round 36's dock; round 26's player page, round 31's summary, round 22's grid and round 11's cards; amber only for "yours".
+
+**Controller:** round 57 is clean, so round 58 is a full set; if clean, round 59 is a breakthrough.
+
+**Implementer (opus):** commit `e8f6568` "style(s18): round 57 — game header shows a compact score once the plate scrolls under it". 85 files / 2276 tests green, token grep empty, no server/shared diff; all 102 shots byte-identical. Once the plate's bottom (its `onLayout`) passes under the header (`onScroll`, state flips only on change), `headerTitle` shows "GS 137–131 DAL": winner `type.headingBold` in `text`, loser and dash `type.heading` in `textMuted` (a tie both bright; no scores → nothing); fades over `motion.expand`, instant under reduced motion; `aria-hidden`, `pointerEvents: 'none'`; the web tab title unchanged. Pure `compactScore` (4) and `pastPlate` (3), red first. A foreground check on GS–DAL, light/dark × 412/320 × reduced motion on/off: all 8 pass (empty at the top and after 20 px, score past the plate, back to empty at the top). Left: Android (native-stack title fade, `aria-hidden`); a cut-off end at large font (`numberOfLines`); the store shot of game-basketball (scrolled to Draymond Green) will show the compact score.
+
+**Elements changed:** `game.header.compact-score`. **Tests:** new `compactScore`, `pastPlate`. Outcome: kept.
