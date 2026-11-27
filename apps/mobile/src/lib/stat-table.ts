@@ -178,6 +178,11 @@ export const tileColumns = (kind: LineKind, width: number | null, min: number): 
     ? TILE_COLUMNS[kind]
     : Math.max(1, Math.min(TILE_COLUMNS[kind], Math.floor(width / min)));
 
+// Narrowed below the sport's columns, rows as even as the count allows (4 tiles in 3 columns go 2 × 2,
+// 5 go 3 + 2) so no tile sits alone; at full width the sport's columns stay, so a season grid lines up.
+export const balancedColumns = (kind: LineKind, tiles: number, n: number): number =>
+  n >= TILE_COLUMNS[kind] || n >= tiles ? n : Math.ceil(tiles / Math.ceil(tiles / n));
+
 // How many columns each tile takes: a wide one ("30/33") a column and a half when the row still fits
 // in `n` columns (a goalie's line). Narrower than the sport's columns, a row that still holds every
 // tile shares them by those weights; otherwise every tile takes one and the row wraps.

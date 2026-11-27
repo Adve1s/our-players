@@ -1,6 +1,7 @@
 import type { BoxScoreRow, HockeyGoalieStats, LineStats, PlayerRow } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  balancedColumns,
   boxGroups,
   type ColumnSet,
   columnStarts,
@@ -337,6 +338,39 @@ describe('tileColumns', () => {
 
   it('keeps one column however narrow', () => {
     expect(tileColumns('hockey_skater', 40, 64)).toBe(1);
+  });
+});
+
+describe('balancedColumns', () => {
+  // Fewer columns than tiles: rows as even as the count allows, so no tile sits alone on the last.
+  it.each([
+    ['basketball_player', 4, 3, 2],
+    ['hockey_goalie', 4, 3, 2],
+    ['hockey_skater', 5, 4, 3],
+    ['hockey_skater', 5, 3, 3],
+    ['hockey_skater', 5, 2, 2],
+    ['basketball_player', 4, 1, 1],
+  ] as const)('%s: %i tiles in %i columns take %i', (kind, tiles, n, expected) => {
+    expect(balancedColumns(kind, tiles, n)).toBe(expected);
+  });
+
+  it('keeps the columns when every tile fits on one row', () => {
+    expect(balancedColumns('basketball_player', 4, 4)).toBe(4);
+    expect(balancedColumns('hockey_goalie', 4, 4)).toBe(4);
+  });
+
+  // The season grid wraps at the sport's columns so it lines up under the last game's tiles.
+  it("keeps the sport's columns at full width however many tiles wrap", () => {
+    expect(balancedColumns('hockey_skater', 7, 5)).toBe(5);
+    expect(balancedColumns('hockey_goalie', 4, 5)).toBe(5);
+  });
+
+  it('balances a narrowed season grid too', () => {
+    expect(balancedColumns('hockey_skater', 7, 4)).toBe(4);
+    expect(balancedColumns('basketball_player', 9, 3)).toBe(3);
+    expect(balancedColumns('basketball_player', 7, 3)).toBe(3);
+    expect(balancedColumns('hockey_goalie', 7, 4)).toBe(4);
+    expect(balancedColumns('hockey_goalie', 6, 4)).toBe(3);
   });
 });
 

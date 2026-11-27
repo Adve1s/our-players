@@ -25,7 +25,7 @@ export function Plate({
   const t = useTheme();
   const scoreType = t.type.scoreLarge;
   // What each part needs, measured unwrapped, and the row's width: when the scores, the status and
-  // their gaps don't fit, the status takes the line under the scores beside the date (scores stay large).
+  // their gaps don't fit, the status takes the line under the scores, over the date (scores stay large).
   const [w, setW] = useState<Record<string, number>>({});
   const on = (key: string) => (e: LayoutChangeEvent) => {
     const v = e.nativeEvent.layout.width;
@@ -97,7 +97,7 @@ export function Plate({
   );
   const a = parts(away, home, false);
   const h = parts(home, away, true);
-  const under = inline ? when : [status, league, when].filter(Boolean).join(' · ');
+  const meta = { color: t.colors.onPlateMuted, ...t.type.meta };
   const content = (
     <>
       <View
@@ -108,14 +108,22 @@ export function Plate({
         {inline ? center : null}
         {side(h, true)}
       </View>
-      {under ? (
-        <DotLine
-          text={under}
-          center
-          lead={inline || !status ? undefined : { color: t.colors.onPlate, ...t.type.bodyStrong }}
-          style={{ color: t.colors.onPlateMuted, ...t.type.meta }}
-        />
-      ) : null}
+      {inline ? (
+        when ? (
+          <DotLine text={when} center style={meta} />
+        ) : null
+      ) : (
+        // The date on its own line: a wrapped "Final/OT · NBA" would sit off-centre by its hidden dot.
+        <View>
+          <DotLine
+            text={[status, league].filter(Boolean).join(' · ')}
+            center
+            lead={status ? { color: t.colors.onPlate, ...t.type.bodyStrong } : undefined}
+            style={meta}
+          />
+          {when ? <DotLine text={when} center style={meta} /> : null}
+        </View>
+      )}
       <Measure>
         <View onLayout={on('awayAbbrev')}>{a.abbrev}</View>
         <View onLayout={on('awayScore')}>{a.score}</View>

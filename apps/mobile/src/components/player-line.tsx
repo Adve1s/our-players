@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { rowLabel, rowNote } from '../lib/format';
 import {
+  balancedColumns,
   columns,
   type LineKind,
   shootingLine,
@@ -51,7 +52,7 @@ export function StatTile({
 // Tiles in fixed columns, as many per row as the sport takes (lib/stat-table), so a goalie's numbers
 // sit under another goalie's and the season grid under the last game; a goalie's wide SV/SA and SV%
 // take a column and a half, which puts GA and DEC under a skater's SOG and TOI. Fewer columns when the width or
-// a large font needs it; `accessible` makes each tile one stop for the screen reader (the season grid).
+// a large font needs it, in even rows; `accessible` makes each tile one stop for the screen reader (the season grid).
 // A game's line whose figure is wider than its column (a narrow window at a large zoom) sets the whole
 // line a step smaller, so a "30/33" never breaks over two lines.
 export function TileGrid({
@@ -69,7 +70,11 @@ export function TileGrid({
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState<number | null>(null);
   const [needs, setNeeds] = useState<number[]>([]);
-  const n = tileColumns(kind, width, t.layout.statTile * Math.max(1, fontScale));
+  const n = balancedColumns(
+    kind,
+    tiles.length,
+    tileColumns(kind, width, t.layout.statTile * Math.max(1, fontScale)),
+  );
   const spans = tileSpans(
     kind,
     tiles.map((tile) => tile.wide ?? false),
