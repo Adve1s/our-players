@@ -9,6 +9,7 @@ import { Section, SectionHeading } from '../../components/card';
 import { PageMessage } from '../../components/day-message';
 import { ErrorPage } from '../../components/error-state';
 import { TeamStripe } from '../../components/matchup';
+import { Measure } from '../../components/measure';
 import { PeriodTableView } from '../../components/period-table';
 import { Plate } from '../../components/plate';
 import { GameRowLine } from '../../components/player-line';
@@ -63,7 +64,6 @@ function BoxName({
   const t = useTheme();
   const [room, setRoom] = useState<number | null>(null);
   const [need, setNeed] = useState<number | null>(null);
-  const { width: screen } = useWindowDimensions();
   // Regular, so the numbers lead the table; your players' names semibold, with the row's wash and bar.
   const style = { color: t.colors.text, ...(strong ? t.type.bodyStrong : t.type.body) };
   // Two lines hold any name, so only a one-line row may need the surname alone.
@@ -74,24 +74,11 @@ function BoxName({
         {lines === 1 ? boxName(first, last, need, room, shared) : shortName(first, last)}
       </Text>
       {measure ? (
-        // As wide as the screen, so the name lays out unwrapped (no box name is wider), anchored right so
-        // it never widens the page; the zero height hides it.
-        <View
-          aria-hidden
-          importantForAccessibility="no-hide-descendants"
-          style={{
-            position: 'absolute',
-            right: 0,
-            width: screen,
-            flexDirection: 'row',
-            height: 0,
-            overflow: 'hidden',
-          }}
-        >
+        <Measure>
           <Text style={style} onLayout={(e) => setNeed(e.nativeEvent.layout.width)}>
             {shortName(first, last)}
           </Text>
-        </View>
+        </Measure>
       ) : null}
     </View>
   );

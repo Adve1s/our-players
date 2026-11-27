@@ -12,6 +12,7 @@ import {
   shootingLine,
   tileColumns,
   tileSpans,
+  tilesFit,
   todayGroups,
   values,
 } from '../src/lib/stat-table';
@@ -443,5 +444,30 @@ describe('fitGap and cutMask in one pane', () => {
 describe('columnStarts', () => {
   it('gives each column its left edge, the scroll offsets a column snaps to', () => {
     expect(columnStarts(GOALIE, 8)).toEqual([0, 60, 120, 162, 222]);
+  });
+});
+
+describe('tilesFit', () => {
+  // A goalie's four tiles on three columns of a 198 dp grid (66 dp each, less 4 dp padding).
+  const spans = [1, 1, 1, 1];
+
+  it('fits before the grid is measured', () => {
+    expect(tilesFit(null, spans, 3, 4, [64.6, 48.8, 14, 22])).toBe(true);
+  });
+
+  it('fits when every value is narrower than its column', () => {
+    expect(tilesFit(198, spans, 3, 4, [61.9, 48.8, 14, 22])).toBe(true);
+  });
+
+  it("doesn't fit when one value is wider than its column", () => {
+    expect(tilesFit(198, spans, 3, 4, [64.6, 48.8, 14, 22])).toBe(false);
+  });
+
+  it('gives a wide tile its span of the row', () => {
+    expect(tilesFit(356, [1.5, 1.5, 1, 1], 5, 4, [64.6, 48.8, 14, 37])).toBe(true);
+  });
+
+  it('counts a value not yet measured as fitting', () => {
+    expect(tilesFit(198, spans, 3, 4, [48.8])).toBe(true);
   });
 });

@@ -1,6 +1,12 @@
 import type { BoxScoreRow, GameResponse } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { boxSections, type PeriodTable, periodTable, periodTableLabel } from '../src/lib/game-page';
+import {
+  boxSections,
+  type PeriodTable,
+  periodTable,
+  periodTableLabel,
+  plateFits,
+} from '../src/lib/game-page';
 
 const hockey: GameResponse = {
   id: 'nhl-2025021126',
@@ -195,5 +201,30 @@ describe('boxSections', () => {
     expect(boxSections({ ...hockey, status: 'SCHEDULED', rows })).toEqual([
       { side: 'home', abbrev: 'COL', rows },
     ]);
+  });
+});
+
+describe('plateFits', () => {
+  // GS–DAL: abbreviations 36 and 46 dp, the scores "137" and "131" 66 dp, "Final/OT" over "NBA" 61 dp.
+  const sides = [36, 66, 46, 66];
+
+  it('keeps the status between the scores where both sides and the gaps fit', () => {
+    expect(plateFits(264, 61, sides, 8)).toBe(true);
+  });
+
+  it('moves the status off the row when the widest side twice, the status and two gaps overflow it', () => {
+    expect(plateFits(190, 61, sides, 8)).toBe(false);
+  });
+
+  it('fits a row exactly as wide as it needs', () => {
+    expect(plateFits(209, 61, sides, 8)).toBe(true);
+  });
+
+  it("sizes both sides by the wider one, as the plate's sides share the row equally", () => {
+    expect(plateFits(190, 61, [36, 22, 46, 66], 8)).toBe(false);
+  });
+
+  it('fits before the row is measured', () => {
+    expect(plateFits(null, 61, sides, 8)).toBe(true);
   });
 });

@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { DayGameResponse, LineStats, PlayerRow } from '@our-players/shared';
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { type LayoutChangeEvent, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { rowLabel, rowNote } from '../lib/format';
 import {
   columns,
@@ -10,13 +10,24 @@ import {
   shootingLine,
   tileColumns,
   tileSpans,
+  tilesFit,
   values,
 } from '../lib/stat-table';
 import { usePrefs } from '../state/prefs-store';
-import { pressTint, useTheme } from '../theme';
+import { pressTint, type Theme, useTheme } from '../theme';
+import { FONTS } from '../tokens';
 import { DotLine } from './dot-line';
+import { Measure } from './measure';
 
-// A number over its muted label; `small` is the season grid, one step under a game's tiles.
+// A tile's figure; a goalie's decision ("W", "OTL") is a word, so it takes the text face at the same size.
+const valueStyle = (t: Theme, value: string, small: boolean) => ({
+  color: t.colors.text,
+  fontVariant: ['tabular-nums' as const],
+  ...(small ? t.type.statSmall : t.type.stat),
+  ...(/^[A-Z]+$/.test(value) ? { fontFamily: FONTS.bold } : null),
+});
+
+// A number over its muted label, on one line; `small` is the season grid, one step under a game's tiles.
 export function StatTile({
   value,
   label,
@@ -29,13 +40,7 @@ export function StatTile({
   const t = useTheme();
   return (
     <>
-      <Text
-        style={{
-          color: t.colors.text,
-          fontVariant: ['tabular-nums'],
-          ...(small ? t.type.statSmall : t.type.stat),
-        }}
-      >
+      <Text numberOfLines={1} style={valueStyle(t, value, small)}>
         {value}
       </Text>
       <Text style={{ color: t.colors.textMuted, ...t.type.label }}>{label}</Text>
@@ -47,6 +52,8 @@ export function StatTile({
 // sit under another goalie's and the season grid under the last game; a goalie's wide SV/SA and SV%
 // take a column and a half, which puts GA and DEC under a skater's SOG and TOI. Fewer columns when the width or
 // a large font needs it; `accessible` makes each tile one stop for the screen reader (the season grid).
+// A game's line whose figure is wider than its column (a narrow window at a large zoom) sets the whole
+// line a step smaller, so a "30/33" never breaks over two lines.
 export function TileGrid({
   kind,
   tiles,
@@ -61,12 +68,18 @@ export function TileGrid({
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState<number | null>(null);
+  const [needs, setNeeds] = useState<number[]>([]);
   const n = tileColumns(kind, width, t.layout.statTile * Math.max(1, fontScale));
   const spans = tileSpans(
     kind,
     tiles.map((tile) => tile.wide ?? false),
     n,
   );
+  const step = small || !tilesFit(width, spans, n, t.space.xs, needs);
+  const need = (i: number) => (e: LayoutChangeEvent) => {
+    const v = e.nativeEvent.layout.width;
+    setNeeds((p) => (p[i] === v ? p : Object.assign([...p], { [i]: v })));
+  };
   return (
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
@@ -79,9 +92,19 @@ export function TileGrid({
           accessible={accessible}
           style={{ width: `${(100 * (spans[i] ?? 1)) / n}%`, paddingRight: t.space.xs }}
         >
-          <StatTile value={tile.value} label={tile.label} small={small} />
+          <StatTile value={tile.value} label={tile.label} small={step} />
         </View>
       ))}
+      {small ? null : (
+        <Measure>
+          {tiles.map((tile, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a column's place is its identity.
+            <Text key={i} onLayout={need(i)} style={valueStyle(t, tile.value, false)}>
+              {tile.value}
+            </Text>
+          ))}
+        </Measure>
+      )}
     </View>
   );
 }

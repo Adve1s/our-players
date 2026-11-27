@@ -189,6 +189,18 @@ export function tileSpans(kind: LineKind, wide: boolean[], n: number): number[] 
   return wide.map(() => 1);
 }
 
+// Whether every tile's value (its measured width at type.stat) fits its column, less the tile's right
+// padding `pad`; a line that doesn't steps down to type.statSmall rather than wrap a figure.
+export const tilesFit = (
+  width: number | null,
+  spans: number[],
+  n: number,
+  pad: number,
+  needs: (number | undefined)[],
+): boolean =>
+  width === null ||
+  needs.every((need, i) => need === undefined || need <= (width * (spans[i] ?? 1)) / n - pad);
+
 // A table that overflows its stats pane (less its right padding `pad`) by less than its gaps narrows
 // them (to `min`) and needs no scroll. Past that it scrolls, and its gaps end the most whole columns at
 // the pane less the scroll hint, narrowed to `min` or spread up to twice `gap`, so no blank band sits

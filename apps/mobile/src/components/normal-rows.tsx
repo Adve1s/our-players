@@ -58,9 +58,9 @@ function Bar({ share, better, multiple }: Pick<NormalRow, 'share' | 'better' | '
   );
 }
 
-// The last game against his season, one row a stat: label, value (and "2.5×" once off the scale), a bar
-// whose middle tick is his average (ink when better, muted when worse; GA's runs mirrored), then the
-// difference from it, ink when better. The Season card below has the averages themselves. Fixed columns put every tick on one
+// The last game against his season, one row a stat: label, value, a bar whose middle tick is his average
+// (ink when better, muted when worse; GA's runs mirrored), then the difference from it, ink when better,
+// over "2.5× avg" once off the scale. The Season card below has the averages themselves. Fixed columns put every tick on one
 // x; when a large font leaves the track too narrow, it takes a line of its own under its numbers.
 export function NormalRows({ heading, rows }: { heading: string; rows: NormalRow[] }) {
   const t = useTheme();
@@ -68,7 +68,8 @@ export function NormalRows({ heading, rows }: { heading: string; rows: NormalRow
   const [width, setWidth] = useState<number | null>(null);
   const scale = Math.max(1, fontScale);
   const own = width !== null && normalTrack(width, fontScale) < t.layout.normalTrackMin;
-  const delta = { width: t.layout.normalAverage * scale, textAlign: 'right' as const };
+  // A minimum, not a width: "2.5× avg" all but fills it, and a dp of track is cheaper than a wrapped line.
+  const delta = { minWidth: t.layout.normalAverage * scale, alignItems: 'flex-end' as const };
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ gap: t.space.sm }}>
       {/* A column header over the differences, like the box score's: each row's label says "season average". */}
@@ -91,41 +92,41 @@ export function NormalRows({ heading, rows }: { heading: string; rows: NormalRow
             >
               {row.stat}
             </Text>
-            <View
+            <Text
               style={{
                 width: t.layout.normalValue * scale,
-                flexDirection: 'row',
-                alignItems: 'baseline',
-                gap: t.space.xs,
+                color: t.colors.text,
+                fontVariant: ['tabular-nums'],
+                ...t.type.stat,
               }}
             >
-              <Text style={{ color: t.colors.text, fontVariant: ['tabular-nums'], ...t.type.stat }}>
-                {row.value}
+              {row.value}
+            </Text>
+            {own ? <View style={{ flex: 1 }} /> : <Bar {...row} />}
+            <View style={delta}>
+              <Text
+                style={{
+                  textAlign: 'right',
+                  color: row.better ? t.colors.text : t.colors.textMuted,
+                  fontVariant: ['tabular-nums'],
+                  ...t.type.meta,
+                }}
+              >
+                {row.delta}
               </Text>
               {row.multiple ? (
                 <Text
                   style={{
-                    flexShrink: 1,
+                    textAlign: 'right',
                     color: t.colors.textMuted,
                     fontVariant: ['tabular-nums'],
-                    ...t.type.meta,
+                    ...t.type.label,
                   }}
                 >
-                  {row.multiple}
+                  {`${row.multiple} avg`}
                 </Text>
               ) : null}
             </View>
-            {own ? <View style={{ flex: 1 }} /> : <Bar {...row} />}
-            <Text
-              style={{
-                ...delta,
-                color: row.better ? t.colors.text : t.colors.textMuted,
-                fontVariant: ['tabular-nums'],
-                ...t.type.meta,
-              }}
-            >
-              {row.delta}
-            </Text>
           </View>
           {own ? (
             <View style={{ flexDirection: 'row' }}>

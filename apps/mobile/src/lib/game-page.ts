@@ -37,3 +37,13 @@ export const boxSections = (game: GameResponse): BoxSection[] =>
     abbrev: game[side].abbrev,
     rows: game.rows.filter((r) => r.side === side),
   })).filter((s) => s.rows.length > 0);
+
+// Whether the plate's status fits between its scores: its two sides share the row equally, so each
+// needs room for the widest abbreviation or score (a side wraps its score under the abbreviation),
+// plus the status column and a gap either side of it. Unmeasured, it stays where it was.
+export const plateFits = (
+  row: number | null,
+  center: number,
+  sides: number[],
+  gap: number,
+): boolean => row === null || 2 * Math.max(0, ...sides) + center + 2 * gap <= row;

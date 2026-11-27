@@ -1,7 +1,10 @@
 import type { DayGameResponse } from '@our-players/shared';
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { type LayoutChangeEvent, Text, View } from 'react-native';
+import { plateFits } from '../lib/game-page';
 import { useTheme } from '../theme';
 import { DotLine } from './dot-line';
+import { Measure } from './measure';
 
 type TeamScore = DayGameResponse['away'];
 
@@ -21,10 +24,23 @@ export function Plate({
 }) {
   const t = useTheme();
   const scoreType = t.type.scoreLarge;
+  // What each part needs, measured unwrapped, and the row's width: when the scores, the status and
+  // their gaps don't fit, the status takes the line under the scores beside the date (scores stay large).
+  const [w, setW] = useState<Record<string, number>>({});
+  const on = (key: string) => (e: LayoutChangeEvent) => {
+    const v = e.nativeEvent.layout.width;
+    setW((p) => (p[key] === v ? p : { ...p, [key]: v }));
+  };
+  const inline = plateFits(
+    w.row ?? null,
+    w.center ?? 0,
+    ['awayAbbrev', 'awayScore', 'homeAbbrev', 'homeScore'].map((k) => w[k] ?? 0),
+    t.space.sm,
+  );
   // A tie or a game without scores leaves both bright.
   const muted = (own: number | null, other: number | null) =>
     own !== null && other !== null && own < other;
-  const side = (team: TeamScore, other: TeamScore, end: boolean) => {
+  const parts = (team: TeamScore, other: TeamScore, end: boolean) => {
     const abbrev = (
       <View style={{ flexDirection: end ? 'row-reverse' : 'row', gap: t.space.sm }}>
         <View
@@ -50,6 +66,9 @@ export function Plate({
           {team.score}
         </Text>
       );
+    return { abbrev, score };
+  };
+  const side = ({ abbrev, score }: ReturnType<typeof parts>, end: boolean) => {
     // At large font scales the score wraps under the abbreviation instead of running into the status;
     // row-reverse keeps the home abbreviation first, so it stays on the top line, right-aligned.
     return (
@@ -68,21 +87,42 @@ export function Plate({
       </View>
     );
   };
+  const center = (
+    <View style={{ alignItems: 'center' }}>
+      {status ? (
+        <Text style={{ color: t.colors.onPlate, ...t.type.bodyStrong }}>{status}</Text>
+      ) : null}
+      <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>{league}</Text>
+    </View>
+  );
+  const a = parts(away, home, false);
+  const h = parts(home, away, true);
+  const under = inline ? when : [status, league, when].filter(Boolean).join(' · ');
   const content = (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-        {side(away, home, false)}
-        <View style={{ alignItems: 'center' }}>
-          {status ? (
-            <Text style={{ color: t.colors.onPlate, ...t.type.bodyStrong }}>{status}</Text>
-          ) : null}
-          <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>{league}</Text>
-        </View>
-        {side(home, away, true)}
+      <View
+        onLayout={on('row')}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}
+      >
+        {side(a, false)}
+        {inline ? center : null}
+        {side(h, true)}
       </View>
-      {when ? (
-        <DotLine text={when} center style={{ color: t.colors.onPlateMuted, ...t.type.meta }} />
+      {under ? (
+        <DotLine
+          text={under}
+          center
+          lead={inline || !status ? undefined : { color: t.colors.onPlate, ...t.type.bodyStrong }}
+          style={{ color: t.colors.onPlateMuted, ...t.type.meta }}
+        />
       ) : null}
+      <Measure>
+        <View onLayout={on('awayAbbrev')}>{a.abbrev}</View>
+        <View onLayout={on('awayScore')}>{a.score}</View>
+        <View onLayout={on('homeAbbrev')}>{h.abbrev}</View>
+        <View onLayout={on('homeScore')}>{h.score}</View>
+        <View onLayout={on('center')}>{center}</View>
+      </Measure>
     </>
   );
   return (
