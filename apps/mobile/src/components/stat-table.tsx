@@ -166,7 +166,9 @@ export function StatTable({
   );
   let content: ReactNode;
   if (scroll || crowded) {
-    const lines = rows.filter((row) => row.values !== null);
+    // Among stat rows (a log's DNP) a text row keeps its place in the columns, its text over the stat
+    // columns as one merged cell; text rows alone (a box score's group) take the full-width rows below.
+    const lines = rows.some((row) => row.values !== null) ? rows : [];
     // Between two washed rows the border hairline would vanish into the wash; a surface line keeps them apart.
     const rule = (marked?: boolean) => ({
       borderTopWidth: t.layout.hairline,
@@ -307,18 +309,32 @@ export function StatTable({
                         style={[
                           rule(row.marked),
                           statRow,
+                          row.values ? null : { justifyContent: 'flex-start', paddingLeft: pad },
                           wash(row.marked),
                           { height: heights[row.key], minHeight: t.layout.target },
                           rowTint(row.key),
                         ]}
                       >
-                        {row.values?.map((v, i) =>
-                          cell(
-                            i,
-                            v,
-                            t.colors.text,
-                            columns?.[i]?.strong ? t.type.bodyStrong : t.type.body,
-                          ),
+                        {row.values ? (
+                          row.values.map((v, i) =>
+                            cell(
+                              i,
+                              v,
+                              t.colors.text,
+                              columns?.[i]?.strong ? t.type.bodyStrong : t.type.body,
+                            ),
+                          )
+                        ) : (
+                          <Text
+                            numberOfLines={2}
+                            style={{
+                              maxWidth: pane - 2 * pad,
+                              color: t.colors.textMuted,
+                              ...t.type.body,
+                            }}
+                          >
+                            {row.text}
+                          </Text>
                         )}
                       </Pressable>
                     ))}
@@ -347,10 +363,13 @@ export function StatTable({
                         {
                           height: heights[row.key],
                           minHeight: t.layout.target,
+                          // A text row has no columns to cut: its text shows through.
                           backgroundColor:
-                            row.marked && !shared.tint(row.key)
-                              ? t.colors.accentWash
-                              : t.colors.surface,
+                            row.values === null
+                              ? undefined
+                              : row.marked && !shared.tint(row.key)
+                                ? t.colors.accentWash
+                                : t.colors.surface,
                         },
                       ]}
                     >
@@ -406,50 +425,48 @@ export function StatTable({
           </View>
         ) : null}
         {/* A text row has no stat cells: its name sits in the same fixed column, its text spans the rest. */}
-        {rows
-          .filter((row) => row.values === null)
-          .map((row) => (
-            <Pressable
-              key={row.key}
-              accessibilityRole="button"
-              accessibilityLabel={row.label}
-              onPress={row.onPress}
-              style={(state) => [
-                rule(row.marked),
-                wash(row.marked),
-                { flexDirection: 'row', minHeight: t.layout.target },
-                tint(state),
+        {(lines.length > 0 ? [] : rows).map((row) => (
+          <Pressable
+            key={row.key}
+            accessibilityRole="button"
+            accessibilityLabel={row.label}
+            onPress={row.onPress}
+            style={(state) => [
+              rule(row.marked),
+              wash(row.marked),
+              { flexDirection: 'row', minHeight: t.layout.target },
+              tint(state),
+            ]}
+          >
+            <View
+              style={[
+                inset(row.marked),
+                {
+                  width: lead,
+                  justifyContent: 'center',
+                  paddingVertical: t.space.xs,
+                  paddingRight: t.space.sm,
+                  borderRightWidth: t.layout.hairline,
+                  borderRightColor: t.colors.border,
+                },
               ]}
             >
-              <View
-                style={[
-                  inset(row.marked),
-                  {
-                    width: lead,
-                    justifyContent: 'center',
-                    paddingVertical: t.space.xs,
-                    paddingRight: t.space.sm,
-                    borderRightWidth: t.layout.hairline,
-                    borderRightColor: t.colors.border,
-                  },
-                ]}
-              >
-                {row.lead}
-              </View>
-              <Text
-                style={{
-                  flex: 1,
-                  alignSelf: 'center',
-                  paddingHorizontal: t.space.md,
-                  color: t.colors.textMuted,
-                  ...t.type.body,
-                }}
-              >
-                {row.text}
-              </Text>
-              {end > 0 ? <View style={{ alignSelf: 'center' }}>{endChevron}</View> : null}
-            </Pressable>
-          ))}
+              {row.lead}
+            </View>
+            <Text
+              style={{
+                flex: 1,
+                alignSelf: 'center',
+                paddingHorizontal: t.space.md,
+                color: t.colors.textMuted,
+                ...t.type.body,
+              }}
+            >
+              {row.text}
+            </Text>
+            {end > 0 ? <View style={{ alignSelf: 'center' }}>{endChevron}</View> : null}
+          </Pressable>
+        ))}
       </View>
     );
   } else {

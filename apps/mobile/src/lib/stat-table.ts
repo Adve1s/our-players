@@ -129,13 +129,17 @@ export function values(line: LineStats, set: ColumnSet): string[] {
 type Row = { type: string; line?: LineStats };
 const kindOf = (row: Row): LineKind | null => row.line?.kind ?? null;
 
+// A text row (DNP) has no columns of its own, so it stays in the run it sits in: a player's log is one
+// table under one header, however many DNPs it has. Only a change of stat kind starts a new table.
 export function todayGroups<R extends Row>(rows: R[]): RowGroup<R>[] {
   const groups: RowGroup<R>[] = [];
   for (const row of rows) {
     const kind = kindOf(row);
     const last = groups.at(-1);
-    if (last && last.kind === kind) last.rows.push(row);
-    else groups.push({ kind, rows: [row] });
+    if (last && (kind === null || last.kind === null || last.kind === kind)) {
+      last.rows.push(row);
+      last.kind ??= kind;
+    } else groups.push({ kind, rows: [row] });
   }
   return groups;
 }

@@ -194,7 +194,7 @@ function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntr
         localDate(new Date()),
       )}
     >
-      {/* One table per run of the same kind, as on Today; no gap between them. */}
+      {/* One table per run of the same kind (a DNP joins its run), so one header; no gap between them. */}
       <View>
         {todayGroups(log).map((group) => (
           <StatTable

@@ -26,7 +26,7 @@ const PICKS: Record<LineKind, string[]> = {
   basketball_player: ['PTS', 'REB', 'AST', 'MIN'],
 };
 
-// The newest regular season with games; none (a rookie's first night, playoffs only) leaves the name alone.
+// The newest regular season with games, or null (a rookie's first night, playoffs only).
 export function seasonPreview(seasons: readonly SeasonStatsEntry[]): SeasonPreview | null {
   const entry = seasons
     .filter((s) => s.seasonType === 'REG' && s.stats.gamesPlayed > 0)
@@ -57,7 +57,7 @@ export function cardPreviews(gameDate: string, previews: readonly Preview[]): Pr
   const last = seasonOf(`${Number(gameDate.slice(0, 4)) - 1}${gameDate.slice(4)}`);
   const headed = new Set<string>();
   return previews.map((p) => {
-    if (p === null || p === 'loading') return p;
+    if (typeof p !== 'object' || p === null) return p;
     const heading = p.season === last ? 'Last season' : p.heading;
     const caption = headed.has(p.season) ? p.gp : `${heading} · ${p.gp}`;
     headed.add(p.season);
@@ -80,13 +80,14 @@ export function previewIds(
   return ids.length > LAST_GAMES_MAX ? [] : ids;
 }
 
-export type Preview = SeasonPreview | 'loading' | null;
+// 'none': his page loaded without a season to show (no games yet), which the row says in words.
+export type Preview = SeasonPreview | 'loading' | 'none' | null;
 
 // Placeholders while the page loads; nothing on an error or offline (paused): the row keeps its name.
 export function previewState(q: {
   data?: Pick<PlayerResponse, 'seasonStats'> | undefined;
   fetchStatus: 'fetching' | 'paused' | 'idle';
 }): Preview {
-  if (q.data) return seasonPreview(q.data.seasonStats);
+  if (q.data) return seasonPreview(q.data.seasonStats) ?? 'none';
   return q.fetchStatus === 'fetching' ? 'loading' : null;
 }

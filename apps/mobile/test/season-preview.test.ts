@@ -181,6 +181,13 @@ describe('previewState', () => {
     expect(previewState({ data: undefined, fetchStatus })).toBe(state);
   });
 
+  it.each(['idle', 'fetching'] as const)(
+    "loaded without a season (%s): 'none', so the row says so instead of showing nothing",
+    (fetchStatus) => {
+      expect(previewState({ data: { seasonStats: [] }, fetchStatus })).toBe('none');
+    },
+  );
+
   it('the season once loaded, also while a refetch runs', () => {
     expect(previewState({ data: player, fetchStatus: 'fetching' })).toMatchObject({
       caption: 'Regular season 2025–26 · 40 GP',
@@ -191,7 +198,7 @@ describe('previewState', () => {
 describe('cardPreviews', () => {
   const rust = seasonPreview([skater]);
   const silovs = seasonPreview([goalie]);
-  const captions = (ps: Preview[]) => ps.map((p) => (p && p !== 'loading' ? p.caption : p));
+  const captions = (ps: Preview[]) => ps.map((p) => (typeof p === 'object' && p ? p.caption : p));
 
   it("in October, last season's numbers say so, and a second row of that season only its games", () => {
     const ps = cardPreviews('2026-10-16', [rust, silovs]);
@@ -200,7 +207,7 @@ describe('cardPreviews', () => {
 
   it("each row's label still names the season, as the screen reader reads one row at a time", () => {
     const ps = cardPreviews('2026-10-16', [rust, silovs]);
-    expect(ps.map((p) => (p && p !== 'loading' ? p.label : p))).toEqual([
+    expect(ps.map((p) => (typeof p === 'object' && p ? p.label : p))).toEqual([
       'Last season, 72 GP, 29 G, 36 A, 65 PTS, −3 +/−',
       'Last season, 40 GP, 19 W, 3.07 GAA, .888 SV%, 2 SO',
     ]);
@@ -223,9 +230,10 @@ describe('cardPreviews', () => {
     ]);
   });
 
-  it("loading and missing previews stay as they are and don't take the heading", () => {
-    expect(captions(cardPreviews('2026-10-16', ['loading', null, silovs]))).toEqual([
+  it("loading, seasonless and missing previews stay as they are and don't take the heading", () => {
+    expect(captions(cardPreviews('2026-10-16', ['loading', 'none', null, silovs]))).toEqual([
       'loading',
+      'none',
       null,
       'Last season · 40 GP',
     ]);

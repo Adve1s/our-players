@@ -238,27 +238,45 @@ const dnpRow = (id: string): PlayerRow => ({
 });
 
 describe('todayGroups', () => {
-  it('starts a new group at every kind change and keeps server order', () => {
+  it('starts a new group at every stat kind change and keeps server order', () => {
     const rows = [
       lineRow('nhl-1', skater),
       lineRow('nhl-2', skater),
       lineRow('nhl-3', goalie),
-      dnpRow('nhl-4'),
       lineRow('nhl-5', skater),
     ];
     const groups = todayGroups(rows);
-    expect(groups.map((g) => g.kind)).toEqual([
-      'hockey_skater',
-      'hockey_goalie',
-      null,
-      'hockey_skater',
+    expect(groups.map((g) => g.kind)).toEqual(['hockey_skater', 'hockey_goalie', 'hockey_skater']);
+    expect(groups.map((g) => g.rows)).toEqual([[rows[0], rows[1]], [rows[2]], [rows[3]]]);
+  });
+
+  // A player's log with a DNP in it: one table, so its column labels show once, over the whole log.
+  it('a text row stays in the run it sits in, so a DNP never starts a second header', () => {
+    const rows = [
+      lineRow('nhl-1', skater),
+      dnpRow('nhl-2'),
+      lineRow('nhl-3', skater),
+      lineRow('nhl-4', skater),
+    ];
+    expect(todayGroups(rows)).toEqual([{ kind: 'hockey_skater', rows }]);
+  });
+
+  it('a text row between two kinds closes the run before it', () => {
+    const rows = [lineRow('nhl-1', skater), dnpRow('nhl-2'), lineRow('nhl-3', goalie)];
+    expect(todayGroups(rows)).toEqual([
+      { kind: 'hockey_skater', rows: [rows[0], rows[1]] },
+      { kind: 'hockey_goalie', rows: [rows[2]] },
     ]);
-    expect(groups.map((g) => g.rows)).toEqual([
-      [rows[0], rows[1]],
-      [rows[2]],
-      [rows[3]],
-      [rows[4]],
-    ]);
+  });
+
+  it('leading text rows take the kind of the stat rows after them', () => {
+    const rows = [dnpRow('nhl-1'), dnpRow('nhl-2'), lineRow('nhl-3', skater)];
+    expect(todayGroups(rows)).toEqual([{ kind: 'hockey_skater', rows }]);
+  });
+
+  it('text rows alone are one group without a kind', () => {
+    const rows = [dnpRow('nhl-1'), dnpRow('nhl-2')];
+    expect(todayGroups(rows)).toEqual([{ kind: null, rows }]);
   });
 
   it('no rows make no groups', () => {
