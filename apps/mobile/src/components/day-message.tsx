@@ -40,7 +40,7 @@ export function DayMessageCard({ text, actions }: { text: string; actions?: Acti
 
 // A screen with nothing else to show (an error, a game or player that doesn't exist): the card where
 // the first box would sit, so every such state has one geometry.
-// `bottom`: a stack screen's navigation bar inset (the tab bar already clears it on the tabs).
+// `bottom`: a stack screen's navigation bar inset (Today's dock or list already clears it there).
 export function PageMessage({
   text,
   actions,

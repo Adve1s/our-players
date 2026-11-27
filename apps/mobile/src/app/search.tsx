@@ -1,15 +1,16 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { PlayerSummary, PublicId } from '@our-players/shared';
-import { useSegments } from 'expo-router';
+import { router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLastGames, usePlayers, useSearch } from '../../api/queries';
-import { Caption } from '../../components/caption';
-import { Card, Section } from '../../components/card';
-import { ErrorState } from '../../components/error-state';
-import { MarkToggles } from '../../components/mark-button';
-import { PlayerItem } from '../../components/player-item';
-import { SearchField } from '../../components/search-field';
+import { useLastGames, usePlayers, useSearch } from '../api/queries';
+import { Caption } from '../components/caption';
+import { Card, Section } from '../components/card';
+import { ErrorState } from '../components/error-state';
+import { MarkToggles } from '../components/mark-button';
+import { PlayerItem } from '../components/player-item';
+import { SearchField } from '../components/search-field';
 import {
   fallbackTerm,
   listRows,
@@ -18,11 +19,11 @@ import {
   searchOrder,
   searchTerm,
   searchView,
-} from '../../lib/players';
-import { lastGameIds, lastTeam } from '../../lib/search-line';
-import { markOf } from '../../state/prefs';
-import { usePrefs } from '../../state/prefs-store';
-import { useTheme } from '../../theme';
+} from '../lib/players';
+import { lastGameIds, lastTeam } from '../lib/search-line';
+import { markOf } from '../state/prefs';
+import { usePrefs } from '../state/prefs-store';
+import { pressTint, useTheme } from '../theme';
 
 function useDebounced<T>(value: T, ms: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -121,14 +122,8 @@ export default function Search() {
   const insets = useSafeAreaInsets();
   const leagues = usePrefs((s) => s.leagues);
   const countries = usePrefs((s) => s.countries);
+  // Back pops Search, so the term goes with it; opening a player over it keeps it for Back.
   const [query, setQuery] = useState('');
-  // Switching to another tab clears the search; opening a player over it keeps it for Back.
-  // Widened: without Expo's generated route types (CI) the tuple has one element.
-  const segments: string[] = useSegments();
-  const otherTab = segments[0] === '(tabs)' && segments[1] !== 'search';
-  useEffect(() => {
-    if (otherTab) setQuery('');
-  }, [otherTab]);
   const term = searchTerm(useDebounced(query, 300));
   const result = useSearch(term, leagues);
   const view = searchView(term, result);
@@ -176,26 +171,68 @@ export default function Search() {
     body = <Caption>No player matches “{term}”.</Caption>;
   }
 
-  // The tab hides the navigator's header, so the status bar inset is the screen's own; outside the
+  // Search hides the stack's header, so the status bar inset is the screen's own; outside the
   // scrolling part, or the content slides under the status bar.
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.colors.background }}>
       <ScrollView keyboardShouldPersistTaps="handled">
         <View
-          style={[t.column, { padding: t.layout.gutter, paddingTop: t.space.lg, gap: t.space.lg }]}
+          style={[
+            t.column,
+            {
+              padding: t.layout.gutter,
+              paddingTop: t.space.lg,
+              // Android draws edge to edge: the last row scrolls clear of the navigation bar.
+              paddingBottom: t.layout.gutter + insets.bottom,
+              gap: t.space.lg,
+            },
+          ]}
         >
+          {/* The field is the page's visible title; the heading stays for screen readers' outline,
+              drawn in a hairline box in the page's own colour. */}
           <Text
             accessibilityRole="header"
-            style={{ paddingHorizontal: t.space.xs, color: t.colors.text, ...t.type.title }}
+            style={{
+              position: 'absolute',
+              width: t.layout.hairline,
+              height: t.layout.hairline,
+              overflow: 'hidden',
+              color: t.colors.background,
+              ...t.type.title,
+            }}
           >
             Search
           </Text>
-          <SearchField
-            value={query}
-            onChangeText={setQuery}
-            label="Search players"
-            maxLength={SEARCH_MAX}
-          />
+          {/* Back and the field share the top row, as the game and player pages' back bar sits atop
+              them; the glyph lines up with the text below. */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              // A deep link has Today beneath it (the root layout's anchor), so Back lands on /.
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+              style={(state) => ({
+                width: t.layout.target,
+                height: t.layout.target,
+                marginLeft: t.space.xs - (t.layout.target - t.icon.bar) / 2,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: t.radius.full,
+                backgroundColor: pressTint(t, state),
+              })}
+            >
+              <Ionicons name="arrow-back" size={t.icon.bar} color={t.colors.text} />
+            </Pressable>
+            <View style={{ flex: 1 }}>
+              <SearchField
+                value={query}
+                onChangeText={setQuery}
+                label="Search players"
+                maxLength={SEARCH_MAX}
+                autoFocus
+              />
+            </View>
+          </View>
           {view === 'hint' ? (
             <>
               {/* One quiet line close under the field, not a box of its own. */}

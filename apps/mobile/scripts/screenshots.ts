@@ -96,8 +96,8 @@ const CBJ_PIT = 'nhl-2025020760';
 // The stack header's back arrow (headerBackTitle 'Back' in the root layout); a link on web.
 const BACK = 'Go back';
 
-// Tabs stay mounted on web: a tab left behind sits under the current one, aria-hidden but
-// "visible" to Playwright, so text only counts outside an aria-hidden subtree.
+// Stack screens stay mounted on web: Today sits under Search or Settings, aria-hidden, so text
+// only counts outside an aria-hidden subtree.
 const shown = (page: Page, text: string, exact = false) =>
   page
     .getByText(text, { exact })
@@ -159,18 +159,28 @@ async function checkManifest(): Promise<void> {
   await get('/apple-touch-icon.png', 'image/png');
 }
 
-async function tab(page: Page, label: string): Promise<void> {
+// Today's header buttons push Search and Settings; Back returns to Today under them.
+const OPENS = { Search: 'Search players', Settings: 'Settings' } as const;
+
+async function tab(page: Page, label: keyof typeof OPENS): Promise<void> {
   await page.goto(WEB);
-  await page.getByRole('tab', { name: label }).click();
+  await switchTo(page, label);
 }
 
-// The tab bar, not a reload: the init script would write the shot's prefs over what the flow stored.
-async function switchTo(page: Page, label: string): Promise<void> {
-  await page.getByRole('tab', { name: label }).click();
+// The header and Back, not a reload: the init script would write the shot's prefs over what the flow stored.
+async function switchTo(page: Page, label: keyof typeof OPENS | 'Today'): Promise<void> {
+  if (label === 'Today') await back(page);
+  else await page.getByRole('button', { name: OPENS[label], exact: true }).click();
 }
 
+// The top screen's Back: the ones under it are still in the page.
+async function back(page: Page): Promise<void> {
+  await page.getByLabel(BACK, { exact: true }).last().click();
+}
+
+// The field, not Today's "Search players" button under the page.
 async function search(page: Page, term: string): Promise<void> {
-  await page.getByLabel('Search players').fill(term);
+  await page.getByRole('textbox', { name: 'Search players' }).fill(term);
 }
 
 async function lists(page: Page): Promise<void> {
@@ -598,18 +608,20 @@ const SHOTS: Shot[] = [
       await page.getByRole('button', { name: 'Open Arturs Silovs' }).click();
       await page.getByRole('checkbox', { name: 'Hide Arturs Silovs' }).click();
       await page.getByRole('checkbox', { name: 'Hide Arturs Silovs', checked: true }).waitFor();
-      await page.getByLabel(BACK, { exact: true }).click();
+      await back(page);
       await switchTo(page, 'Today');
       // The date first: while Today is still aria-hidden, "gone" would pass on no match at all.
       // Once it's on screen, keepPreviousData holds the old day until the refetch lands.
       await seen(page, 'Monday, March 16');
       await gone(page, 'Silovs');
       await seen(page, 'Porzingis');
+      // Leaving Search cleared the term.
       await switchTo(page, 'Search');
+      await search(page, 'silovs');
       await page.getByRole('button', { name: 'Open Arturs Silovs' }).click();
       await page.getByRole('checkbox', { name: 'Hide Arturs Silovs' }).click();
       await page.getByRole('checkbox', { name: 'Hide Arturs Silovs', checked: false }).waitFor();
-      await page.getByLabel(BACK, { exact: true }).click();
+      await back(page);
       await switchTo(page, 'Today');
       await seen(page, 'Monday, March 16', 'Silovs', 'Porzingis');
     },
@@ -673,7 +685,7 @@ const SHOTS: Shot[] = [
       await page.getByRole('button', { name: 'Open Kristaps Porzingis' }).click();
       await seen(page, 'Liepaja, Latvia', 'Mon, Mar 23', '137–131 OT @ DAL');
     },
-    // Back keeps the search; another tab clears it.
+    // Back from the player keeps the search; leaving Search clears it.
     after: async (page) => {
       const query = (value: string) =>
         page.waitForFunction(
@@ -682,7 +694,7 @@ const SHOTS: Shot[] = [
               ?.value === v,
           value,
         );
-      await page.getByLabel(BACK, { exact: true }).click();
+      await back(page);
       await query('porzingis');
       await switchTo(page, 'Today');
       await switchTo(page, 'Search');
@@ -836,7 +848,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await page.context().route(`${API}/**`, (r) => r.abort());
       await tab(page, 'Settings');
-      // shown(): Today stays mounted (aria-hidden) under the tab and shows the same error first, so only
+      // shown(): Today stays mounted (aria-hidden) under Settings and shows the same error first, so only
       // Settings' own copy counts: Countries' error with its Try again, the spinner gone.
       await seen(page, 'Can’t reach the server', 'Try again');
     },

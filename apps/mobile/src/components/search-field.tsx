@@ -9,12 +9,14 @@ export function SearchField({
   label,
   maxLength,
   disabled = false,
+  autoFocus = false,
 }: {
   value: string;
   onChangeText: (s: string) => void;
   label: string;
   maxLength?: number;
   disabled?: boolean;
+  autoFocus?: boolean;
 }) {
   const t = useTheme();
   // Disabled greys the icon and text; Clear stays live, so a query typed before can still go.
@@ -44,6 +46,7 @@ export function SearchField({
         placeholder={label}
         accessibilityLabel={label}
         maxLength={maxLength}
+        autoFocus={autoFocus}
         editable={!disabled}
         aria-disabled={disabled}
         autoCorrect={false}

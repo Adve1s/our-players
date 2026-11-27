@@ -14,20 +14,20 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useCountries, usePlayers } from '../../api/queries';
-import { Caption } from '../../components/caption';
-import { Section } from '../../components/card';
-import { ErrorState } from '../../components/error-state';
-import { LinkRow } from '../../components/link-row';
-import { PlayerItem } from '../../components/player-item';
-import { SearchField } from '../../components/search-field';
-import { type CountryRow, countryPreview, countryRows } from '../../lib/countries';
-import { flag } from '../../lib/flags';
-import { PRIVACY_URL } from '../../lib/links';
-import { listIds, listRows, listView } from '../../lib/players';
-import { type Mark, markOf } from '../../state/prefs';
-import { usePrefs } from '../../state/prefs-store';
-import { pressTint, useTheme } from '../../theme';
+import { useCountries, usePlayers } from '../api/queries';
+import { Caption } from '../components/caption';
+import { Section } from '../components/card';
+import { ErrorState } from '../components/error-state';
+import { LinkRow } from '../components/link-row';
+import { PlayerItem } from '../components/player-item';
+import { SearchField } from '../components/search-field';
+import { type CountryRow, countryPreview, countryRows } from '../lib/countries';
+import { flag } from '../lib/flags';
+import { PRIVACY_URL } from '../lib/links';
+import { listIds, listRows, listView } from '../lib/players';
+import { type Mark, markOf } from '../state/prefs';
+import { usePrefs } from '../state/prefs-store';
+import { pressTint, useTheme } from '../theme';
 
 const LEAGUES: League[] = ['NHL', 'NBA'];
 // Settings' short country list: besides the selected ones, this many with the most players.
@@ -282,13 +282,21 @@ export default function Settings() {
     status = <ErrorState error={error} onRetry={() => void refetch()} />;
   }
 
-  // The tab hides the navigator's header, so the status bar inset is the screen's own; outside the
-  // scrolling part, or the content slides under the status bar.
+  // The stack's back bar takes the status bar inset; the title is the page's own, under it.
   return (
-    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.colors.background }}>
+    <View style={{ flex: 1, backgroundColor: t.colors.background }}>
       <ScrollView keyboardShouldPersistTaps="handled">
         <View
-          style={[t.column, { padding: t.layout.gutter, paddingTop: t.space.lg, gap: t.space.xl }]}
+          style={[
+            t.column,
+            {
+              padding: t.layout.gutter,
+              paddingTop: t.space.lg,
+              // Android draws edge to edge: the last row scrolls clear of the navigation bar.
+              paddingBottom: t.layout.gutter + insets.bottom,
+              gap: t.space.xl,
+            },
+          ]}
         >
           <Text
             accessibilityRole="header"

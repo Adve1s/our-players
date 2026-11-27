@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type DayResponse, localDate } from '@our-players/shared';
-import { router, useLocalSearchParams } from 'expo-router';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
+import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -12,26 +13,26 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useCountries, useDay, useMeta, usePlayers, useSeasonPreviews } from '../../api/queries';
-import { SectionHeading } from '../../components/card';
-import { DayMessageCard, PageMessage } from '../../components/day-message';
-import { DayStrip } from '../../components/day-strip';
-import { ErrorPage } from '../../components/error-state';
-import { Chip, FlagChip } from '../../components/flag-chip';
-import { GameCard } from '../../components/game-card';
-import { LatestCell } from '../../components/latest-cell';
-import { Notice } from '../../components/notice';
-import { OtherGames } from '../../components/other-games';
-import { Skeleton } from '../../components/skeleton';
-import { TonalButton } from '../../components/tonal-button';
-import { type DayMessage, dayMessage, refreshBanner } from '../../lib/day-message';
-import { errorMessage } from '../../lib/errors';
-import { dateParam, dateParamFor, dayEyebrow, dayTitle, latestDate } from '../../lib/format';
-import { nightSummary } from '../../lib/night-summary';
-import { previewIds } from '../../lib/season-preview';
-import { bySide, sideHeader } from '../../lib/side';
-import { usePrefs } from '../../state/prefs-store';
-import { pressTint, useTheme } from '../../theme';
+import { useCountries, useDay, useMeta, usePlayers, useSeasonPreviews } from '../api/queries';
+import { SectionHeading } from '../components/card';
+import { DayMessageCard, PageMessage } from '../components/day-message';
+import { DayStrip } from '../components/day-strip';
+import { ErrorPage } from '../components/error-state';
+import { Chip, FlagChip } from '../components/flag-chip';
+import { GameCard } from '../components/game-card';
+import { LatestCell } from '../components/latest-cell';
+import { Notice } from '../components/notice';
+import { OtherGames } from '../components/other-games';
+import { Skeleton } from '../components/skeleton';
+import { TonalButton } from '../components/tonal-button';
+import { type DayMessage, dayMessage, refreshBanner } from '../lib/day-message';
+import { errorMessage } from '../lib/errors';
+import { dateParam, dateParamFor, dayEyebrow, dayTitle, latestDate } from '../lib/format';
+import { nightSummary } from '../lib/night-summary';
+import { previewIds } from '../lib/season-preview';
+import { bySide, sideHeader } from '../lib/side';
+import { usePrefs } from '../state/prefs-store';
+import { pressTint, useTheme } from '../theme';
 
 const ACTION_LABELS = {
   prev: 'Previous game day',
@@ -110,11 +111,38 @@ export default function Today() {
   const dockGo = (d: string) => {
     if (Date.now() - latestAt.current >= t.motion.tapGuard) go(d);
   };
-  // The tab hides the navigator's header, so the status bar inset is the screen's own.
+  // Today hides the stack's header, so the status bar inset is the screen's own.
   const screen = (child: ReactNode) => (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.colors.background }}>
+      {/* Back from a game or player page, the web tab gets the app's name again (Head keeps the last title). */}
+      <Head>
+        <title>Our Players</title>
+      </Head>
       {child}
     </View>
+  );
+  // Reached from the dock with Shift+Tab after a scroll, the header comes back into view with it.
+  const toTop = () => list.current?.scrollTo({ y: 0, animated: false });
+  // The rare pages, pushed over Today so its day and scroll wait underneath. Last in the header's
+  // tree, so reading order is title → chips → Search → Settings, but drawn at the eyebrow line's end.
+  const inset = (t.layout.target - t.icon.bar) / 2;
+  const pageButton = (label: string, icon: 'search-outline' | 'options-outline', to: Href) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => router.navigate(to)}
+      onFocus={toTop}
+      style={(state) => ({
+        width: t.layout.target,
+        height: t.layout.target,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: t.radius.full,
+        backgroundColor: pressTint(t, state),
+      })}
+    >
+      <Ionicons name={icon} size={t.icon.bar} color={t.colors.textMuted} />
+    </Pressable>
   );
   // What Today follows is changed in Settings, so the chips lead there. The target reaches over the
   // header's gaps by as much as it adds, so the chips sit where they would unlinked.
@@ -123,8 +151,7 @@ export default function Today() {
       accessibilityRole="link"
       accessibilityLabel={`${label}, change countries`}
       onPress={() => router.navigate('/settings')}
-      // Reached from the dock with Shift+Tab after a scroll, the header comes back into view with it.
-      onFocus={() => list.current?.scrollTo({ y: 0, animated: false })}
+      onFocus={toTop}
       style={(state) => ({
         alignSelf: 'flex-start',
         flexDirection: 'row',
@@ -169,7 +196,14 @@ export default function Today() {
         <View style={{ pointerEvents: 'none' }}>
           <Text
             aria-hidden={eyebrow ? undefined : true}
-            style={{ color: t.colors.textMuted, ...t.type.bodyStrong }}
+            style={{
+              // The buttons' targets reach up into the header's padding; the line grows to their
+              // bottom, so the title starts under them, and its text stops short of the glyphs.
+              minHeight: t.layout.target - t.space.lg,
+              marginRight: 2 * t.layout.target - inset,
+              color: t.colors.textMuted,
+              ...t.type.bodyStrong,
+            }}
           >
             {eyebrow ?? '\u00a0'}
           </Text>
@@ -186,6 +220,18 @@ export default function Today() {
             ? // Favorites alone: the chip says whose night it is all the same.
               follows(`Following ${favoriteCount}`, <Chip star text={favoriteCount} />)
             : follows('Not following anyone', <Chip text="Not following anyone" />)}
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
+            // Each glyph's right edge on the content's edge.
+            right: t.layout.gutter + t.space.xs - inset,
+            flexDirection: 'row',
+          }}
+        >
+          {pageButton('Search players', 'search-outline', '/search')}
+          {pageButton('Settings', 'options-outline', '/settings')}
+        </View>
       </View>
     );
   };
@@ -193,7 +239,7 @@ export default function Today() {
   const failed = (error: unknown) => <ErrorPage message={errorMessage(error)} onRetry={retry} />;
 
   // One tree for every state, so the header and the dock keep their place (and the strip its scroll)
-  // between loading, error and the day. The dock sits on the tab bar: this view ends at the bar's top.
+  // between loading, error and the day. The dock is the only bottom bar and clears the navigation bar.
   const page = (d: string | null, dock: ReactNode, body: ReactNode) =>
     screen(
       // Reversed, so the dock (second in reading order, after the header) sits under the list.
@@ -219,7 +265,11 @@ export default function Today() {
           onScroll={onScroll}
           // react-native-web sends no scroll events at 0 (the default); 1 ms sends every one.
           scrollEventThrottle={1}
-          contentContainerStyle={{ paddingTop: headerHeight }}
+          // Without the dock (no day to step from), the list itself clears the navigation bar.
+          contentContainerStyle={{
+            paddingTop: headerHeight,
+            paddingBottom: dock ? 0 : insets.bottom,
+          }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

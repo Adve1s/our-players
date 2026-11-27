@@ -18,7 +18,7 @@ import { AppState, Platform, View } from 'react-native';
 import { retryQuery } from '../api/queries';
 import { ErrorPage } from '../components/error-state';
 import { usePrefs } from '../state/prefs-store';
-import { useTheme } from '../theme';
+import { useReducedMotion, useTheme } from '../theme';
 import { FONTS } from '../tokens';
 
 // shortcut: the cache lives in memory only, so a cold start offline shows the error; persist it
@@ -36,8 +36,8 @@ if (Platform.OS !== 'web') {
   });
 }
 
-// A deep-linked page (/player/…) gets Today beneath it, so its back arrow has somewhere to go.
-export const unstable_settings = { anchor: '(tabs)' };
+// A deep-linked page (/player/…, /search, /settings) gets Today beneath it, so Back lands on /.
+export const unstable_settings = { anchor: 'index' };
 
 // Until the stored prefs are in, queries would go out with the defaults and then again.
 function useHydrated(): boolean {
@@ -53,6 +53,7 @@ function useHydrated(): boolean {
 export default function RootLayout() {
   const t = useTheme();
   const hydrated = useHydrated();
+  const reduced = useReducedMotion();
   const [fontsLoaded, fontError] = useFonts({
     [FONTS.regular]: InstrumentSans_400Regular,
     [FONTS.medium]: InstrumentSans_500Medium,
@@ -87,16 +88,22 @@ export default function RootLayout() {
             headerTintColor: t.colors.text,
             headerTitleStyle: t.type.heading,
             contentStyle: { backgroundColor: t.colors.background },
-            // The screen below is the tab group, titled "(tabs)"; "Back" makes the label "Go back".
+            // The screen below is Today, titled "index"; "Back" makes the label "Go back".
             headerBackTitle: 'Back',
+            // Web never animates a push; Android's slide is dropped under reduced motion.
+            animation: reduced ? 'none' : 'default',
           }}
         >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          {/* Today and Search draw their own top row (Search: Back and the field). */}
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="search" options={{ title: 'Search', headerShown: false }} />
+          {/* Settings has the game and player pages' back bar and draws its own title. */}
+          <Stack.Screen name="settings" options={{ title: 'Settings', headerTitle: '' }} />
           {/* The bar shows no title in any state: the page's hero or plate is its heading. Each page
               names the web tab with expo-router/head. */}
           <Stack.Screen name="player/[id]" options={{ title: 'Player', headerTitle: '' }} />
           <Stack.Screen name="game/[id]" options={{ title: 'Game', headerTitle: '' }} />
-          {/* The page draws its own title, as the tabs do. */}
+          {/* The page draws its own title, as Settings does. */}
           <Stack.Screen name="install" options={{ title: 'Add to Home Screen', headerTitle: '' }} />
         </Stack>
       </ThemeProvider>

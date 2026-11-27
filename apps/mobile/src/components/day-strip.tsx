@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   dayLabel,
   stripCell,
@@ -34,9 +35,11 @@ const web = Platform.OS === 'web';
 const ADJUST = [{ name: 'increment' }, { name: 'decrement' }];
 
 // Calendar days around the shown one; the window and its centre move with `date`. Today docks it
-// above the tab bar, so its chrome is the bar's: the chrome colour and a hairline on top.
+// at the bottom as its only bar: the chrome colour, a hairline on top, and the navigation bar's
+// inset under the days (Android draws edge to edge).
 export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const days = stripDays(date);
   const scroller = useRef<ScrollViewInstance>(null);
   const [width, setWidth] = useState(0);
@@ -78,6 +81,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
         backgroundColor: t.colors.chrome,
         borderTopWidth: t.layout.hairline,
         borderTopColor: t.colors.border,
+        paddingBottom: insets.bottom,
       }}
     >
       <View style={[t.column, { flexDirection: 'row' }]}>
