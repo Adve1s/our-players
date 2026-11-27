@@ -1,8 +1,8 @@
 import { ApiError, type BoxScoreRow, type GameResponse, localDate } from '@our-players/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
-import { type ReactNode, useState } from 'react';
-import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Animated, Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGame } from '../../api/queries';
 import { Caption } from '../../components/caption';
@@ -28,13 +28,13 @@ import {
   shortName,
   statusLabel,
 } from '../../lib/format';
-import { boxSections, periodTable } from '../../lib/game-page';
+import { boxSections, compactScore, pastPlate, periodTable } from '../../lib/game-page';
 import { sideResult } from '../../lib/player-page';
 import { logDay } from '../../lib/search-line';
 import { bySide } from '../../lib/side';
 import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
 import { usePrefs } from '../../state/prefs-store';
-import { useTheme } from '../../theme';
+import { useReducedMotion, useTheme } from '../../theme';
 
 // A box's tables name themselves in the header's name cell, so basketball's stat table is named as
 // its "Did not play" table under it is.
@@ -120,6 +120,44 @@ function SideLabel({ game, side }: { game: GameResponse; side: 'away' | 'home' }
   );
 }
 
+// The bar's score once the plate has scrolled under it, so deep in the box the score is still on screen.
+// Hidden from screen readers: the page title and the plate already say it.
+function CompactScore({ game, shown }: { game: GameResponse; shown: boolean }) {
+  const t = useTheme();
+  const reduced = useReducedMotion();
+  const fade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduced) {
+      fade.setValue(shown ? 1 : 0);
+      return;
+    }
+    // Web has no native animated module.
+    const anim = Animated.timing(fade, {
+      toValue: shown ? 1 : 0,
+      duration: t.motion.expand,
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [shown, reduced, fade, t.motion.expand]);
+  const sides = compactScore(game);
+  if (!sides) return null;
+  // The winner bold in ink, the loser muted, as on Today's slim plate.
+  const side = ({ muted }: { muted: boolean }) => ({
+    color: muted ? t.colors.textMuted : t.colors.text,
+    ...(muted ? t.type.heading : t.type.headingBold),
+  });
+  return (
+    <Animated.View aria-hidden style={{ opacity: fade, pointerEvents: 'none' }}>
+      <Text numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>
+        <Text style={side(sides[0])}>{sides[0].text}</Text>
+        <Text style={{ color: t.colors.textMuted, ...t.type.heading }}>–</Text>
+        <Text style={side(sides[1])}>{sides[1].text}</Text>
+      </Text>
+    </Animated.View>
+  );
+}
+
 export default function GamePage() {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -132,6 +170,9 @@ export default function GamePage() {
   const hidden = usePrefs((s) => s.hidden);
   const q = useGame(id, { leagues, countries, favorites, hidden });
   const g = q.data;
+  // The plate's bottom in the scroll content, and whether it has scrolled under the header.
+  const [plateBottom, setPlateBottom] = useState<number | null>(null);
+  const [past, setPast] = useState(false);
 
   const box = {
     backgroundColor: t.colors.surface,
@@ -178,7 +219,10 @@ export default function GamePage() {
       </Section>
     );
     body = (
-      <ScrollView>
+      <ScrollView
+        scrollEventThrottle={16}
+        onScroll={(e) => setPast(pastPlate(e.nativeEvent.contentOffset.y, plateBottom))}
+      >
         {/* space.xl between sections, as on Settings; boxes within a section stay space.md apart. */}
         <View
           style={[
@@ -196,6 +240,7 @@ export default function GamePage() {
             accessible
             accessibilityRole="header"
             accessibilityLabel={[g.league, scoreText(g), status, when].filter(Boolean).join(', ')}
+            onLayout={(e) => setPlateBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
             style={box}
           >
             <Plate away={g.away} home={g.home} status={status} league={g.league} when={when} />
@@ -272,8 +317,13 @@ export default function GamePage() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
-      {/* The bar shows only Back, since the plate under it says the score. */}
-      <Stack.Screen options={{ title: g ? scoreText(g) : 'Game', headerTitle: () => null }} />
+      {/* The bar shows only Back while the plate under it says the score, then the score in one line. */}
+      <Stack.Screen
+        options={{
+          title: g ? scoreText(g) : 'Game',
+          headerTitle: () => (g ? <CompactScore game={g} shown={past} /> : null),
+        }}
+      />
       {/* The web tab's name; Expo Router leaves document.title alone, so Head sets it. */}
       <Head>
         <title>{g ? `${scoreText(g)} · Our Players` : 'Our Players'}</title>

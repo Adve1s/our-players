@@ -2,7 +2,9 @@ import type { BoxScoreRow, GameResponse } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import {
   boxSections,
+  compactScore,
   type PeriodTable,
+  pastPlate,
   periodTable,
   periodTableLabel,
   plateFits,
@@ -226,5 +228,60 @@ describe('plateFits', () => {
 
   it('fits before the row is measured', () => {
     expect(plateFits(null, 61, sides, 8)).toBe(true);
+  });
+});
+
+describe('compactScore', () => {
+  it('gives each side its abbreviation by its score, the loser muted', () => {
+    expect(
+      compactScore({ away: { abbrev: 'GS', score: 137 }, home: { abbrev: 'DAL', score: 131 } }),
+    ).toEqual([
+      { text: 'GS 137', muted: false },
+      { text: '131 DAL', muted: true },
+    ]);
+  });
+
+  it('mutes the away side when it lost', () => {
+    expect(compactScore(hockey)).toEqual([
+      { text: 'PIT 7', muted: false },
+      { text: '2 COL', muted: true },
+    ]);
+    expect(
+      compactScore({ away: { abbrev: 'CBJ', score: 3 }, home: { abbrev: 'PIT', score: 4 } }),
+    ).toEqual([
+      { text: 'CBJ 3', muted: true },
+      { text: '4 PIT', muted: false },
+    ]);
+  });
+
+  it('leaves both sides bright on a tie', () => {
+    expect(
+      compactScore({ away: { abbrev: 'CBJ', score: 2 }, home: { abbrev: 'PIT', score: 2 } }),
+    ).toEqual([
+      { text: 'CBJ 2', muted: false },
+      { text: '2 PIT', muted: false },
+    ]);
+  });
+
+  it('has nothing to show for a game without scores', () => {
+    expect(
+      compactScore({ away: { abbrev: 'CBJ', score: null }, home: { abbrev: 'PIT', score: null } }),
+    ).toBeNull();
+  });
+});
+
+describe('pastPlate', () => {
+  it('is false until the plate is measured', () => {
+    expect(pastPlate(500, null)).toBe(false);
+  });
+
+  it('is false while any of the plate is still below the header', () => {
+    expect(pastPlate(0, 120)).toBe(false);
+    expect(pastPlate(119, 120)).toBe(false);
+  });
+
+  it('is true once the plate bottom has scrolled under the header', () => {
+    expect(pastPlate(120, 120)).toBe(true);
+    expect(pastPlate(900, 120)).toBe(true);
   });
 });

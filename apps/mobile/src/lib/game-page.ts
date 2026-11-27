@@ -47,3 +47,22 @@ export const plateFits = (
   sides: number[],
   gap: number,
 ): boolean => row === null || 2 * Math.max(0, ...sides) + center + 2 * gap <= row;
+
+// The header's one-line score once the plate has scrolled away: "GS 137", "131 DAL" with the loser
+// muted, as the plate has it (a tie leaves both bright); nothing for a game without scores.
+export type CompactSide = { text: string; muted: boolean };
+
+export function compactScore({
+  away,
+  home,
+}: Pick<GameResponse, 'away' | 'home'>): [CompactSide, CompactSide] | null {
+  if (away.score === null || home.score === null) return null;
+  return [
+    { text: `${away.abbrev} ${away.score}`, muted: away.score < home.score },
+    { text: `${home.score} ${home.abbrev}`, muted: home.score < away.score },
+  ];
+}
+
+// The scroll view starts under the header, so the plate is gone once the offset reaches its bottom.
+export const pastPlate = (offset: number, plateBottom: number | null): boolean =>
+  plateBottom !== null && offset >= plateBottom;
