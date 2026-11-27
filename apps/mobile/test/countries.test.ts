@@ -12,10 +12,10 @@ const countries: CountriesResponse['countries'] = [
 const BOTH: League[] = ['NHL', 'NBA'];
 
 describe('countryRows', () => {
-  it('lists selected countries first, then the rest by code', () => {
-    // By the code each row leads with, not the name or player count: CHE (Switzerland) before CIV.
+  it('lists selected countries first, then the rest by display name', () => {
+    // By name, not code or player count: Côte d'Ivoire (CIV) before Switzerland (CHE).
     const codes = countryRows(countries, ['SWE', 'LVA'], '', BOTH).map((r) => r.code);
-    expect(codes).toEqual(['LVA', 'SWE', 'CAN', 'CHE', 'CIV']);
+    expect(codes).toEqual(['LVA', 'SWE', 'CAN', 'CIV', 'CHE']);
   });
 
   it('builds a row with code, display name, counts and the selected flag', () => {
@@ -36,18 +36,18 @@ describe('countryRows', () => {
   // With NBA off, "NBA 1" would count players Today never shows.
   it('counts only the leagues that are on, and sinks countries with none of their players', () => {
     const rows = countryRows(countries, ['LVA'], '', ['NHL']);
-    expect(rows.map((r) => r.code)).toEqual(['LVA', 'CAN', 'CHE', 'SWE', 'CIV']);
+    expect(rows.map((r) => r.code)).toEqual(['LVA', 'CAN', 'SWE', 'CHE', 'CIV']);
     expect(rows[0]?.counts).toEqual({ NHL: 6 });
     expect(rows[4]?.counts).toEqual({});
   });
 
   it('keeps a selected country first even with none of its players in the leagues on', () => {
     const rows = countryRows(countries, ['CIV'], '', ['NHL']);
-    expect(rows.map((r) => r.code)).toEqual(['CIV', 'CAN', 'CHE', 'LVA', 'SWE']);
+    expect(rows.map((r) => r.code)).toEqual(['CIV', 'CAN', 'LVA', 'SWE', 'CHE']);
   });
 
   it.each([
-    ['sw', ['CHE', 'SWE']],
+    ['sw', ['SWE', 'CHE']],
     ['  LAT ', ['LVA']],
     ['can', ['CAN']],
     ['cote', ['CIV']],
@@ -95,7 +95,7 @@ describe('countryPreview', () => {
     expect(countryPreview(rows, 5)).toEqual(rows);
   });
 
-  it('breaks a tie in player count by the list order (code)', () => {
+  it('breaks a tie in player count by the list order (display name)', () => {
     const tied = countryRows(
       [
         { code: 'SWE', counts: { NHL: 5 } },
@@ -106,7 +106,7 @@ describe('countryPreview', () => {
       '',
       BOTH,
     );
-    // By name it would be Finland, Sweden.
-    expect(countryPreview(tied, 2).map((r) => r.code)).toEqual(['CHE', 'FIN']);
+    // By code it would be CHE, FIN.
+    expect(countryPreview(tied, 2).map((r) => r.code)).toEqual(['FIN', 'SWE']);
   });
 });
