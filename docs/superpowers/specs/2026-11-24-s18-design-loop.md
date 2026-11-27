@@ -1636,3 +1636,23 @@ Everything checked on the phone except TalkBack (still to do). Two problems and 
 **Keep:** rounds 59–60's previews with the owner's no-season line; round 50's numerals with rounds 51–53's fixes; round 55's By period with round 56's tolerance and round 57's compact header; round 40's night scheme, round 41's `chrome`, round 36's dock; round 26's player page, round 22's grid, round 11's cards; amber only for "yours"; reduced motion.
 
 **Implementer:** none (no findings, nothing to build; no commit). **Controller:** round 61 is clean, so round 62 is a full set; if clean too, round 63 is a breakthrough.
+
+### Round 62 — critique, full set (light and dark halves)
+
+**Critic, light half** (fresh). Looked at all 51 `light-*.png`. Flows (live clock): Mar 16 → Silovs star/Hide/Unhide; CBJ@PIT to the goalies (compact header); Search "ber"; Settings at 412/320; Today Mar 16, Merzlikins, Mar 23 → GS–DAL at 320; zoom 1.3 on Oct 16 (360), CBJ@PIT and Flagg (320); dark + reduced motion Other games toggle (0 animations), Mon 16 → Tue 17; one Mobbin query (none beats the Other games grid). Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files.
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Player hero role line at large font (never logged) | At 320 zoom 1.3 "#32 Forward, last played for" / "DAL" leaves the code alone. → A no-break space between "for" and the team code in `playerRole` (as rounds 54–55); 412 byte-identical; cheap to skip. |
+
+**Critic, dark half** (fresh). Looked at all 51 `dark-*.png`. Flows in dark + reduced motion (live clock): Mar 23, Mar 16 → PIT @ COL to the goalies (compact header) → Silovs star/Hide/Unhide; Other games toggle (0 animations); Mar 16 → Tue 17; Search "ber" at 412/320; Settings at 320; zoom 1.3 on Oct 16 (360), Flagg (360), CBJ@PIT (320, "1 2 › T"); one Mobbin query (none better). Overflow: only accepted items; scrollers measured separately. Browser reset, localStorage `{}`. No stray files.
+
+**Findings: none.** Dark-specific: nothing new.
+
+**Keep (both):** rounds 59–60's previews with the owner's no-season line; round 50's numerals with rounds 51–53 and 60's fixes; round 55's By period with round 56's tolerance and round 57's compact header; round 40's night scheme with round 41's `chrome` and round 36's dock; round 26's player page, round 22's grid, round 11's cards; amber only for "yours".
+
+**Controller: converged** (round 61 clean, round 62 clean as a full set). Round 62's implementer takes the polish item; round 63 is a breakthrough (breakthroughs not won in a row: 0).
+
+**Implementer (opus):** commit `a847fc8` "style(s18): round 62 — keep the team code with 'last played for'". 86 files / 2297 tests green, token grep empty, no server/shared diff; 102 of 103 shots byte-identical to HEAD before (the one difference, light-game-regulation, was the HEAD run's box-score timing flake: blank scrolling stat columns). `playerRole` joins "for" and the code with a no-break space. **Elements changed:** `player.hero.role-nobreak`. **Tests:** the `playerRole` no-current-team case pins the no-break space (stricter, same coverage). Outcome: kept. **Controller note:** the box-score pane flake (also round 55) can bias blind judging, so breakthrough before/after sets are captured twice and the game shots compared.
