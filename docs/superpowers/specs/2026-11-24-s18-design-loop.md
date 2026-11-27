@@ -1527,3 +1527,25 @@ Seen, not counted: seed and clock items; web hover leftovers; the font first pai
 **Implementer (opus):** commit `e8f6568` "style(s18): round 57 — game header shows a compact score once the plate scrolls under it". 85 files / 2276 tests green, token grep empty, no server/shared diff; all 102 shots byte-identical. Once the plate's bottom (its `onLayout`) passes under the header (`onScroll`, state flips only on change), `headerTitle` shows "GS 137–131 DAL": winner `type.headingBold` in `text`, loser and dash `type.heading` in `textMuted` (a tie both bright; no scores → nothing); fades over `motion.expand`, instant under reduced motion; `aria-hidden`, `pointerEvents: 'none'`; the web tab title unchanged. Pure `compactScore` (4) and `pastPlate` (3), red first. A foreground check on GS–DAL, light/dark × 412/320 × reduced motion on/off: all 8 pass (empty at the top and after 20 px, score past the plate, back to empty at the top). Left: Android (native-stack title fade, `aria-hidden`); a cut-off end at large font (`numberOfLines`); the store shot of game-basketball (scrolled to Draymond Green) will show the compact score.
 
 **Elements changed:** `game.header.compact-score`. **Tests:** new `compactScore`, `pastPlate`. Outcome: kept.
+
+### Round 58 — critique, full set (light and dark halves)
+
+**Critic, light half** (fresh). Looked at all 51 `light-*.png`. Flows (live clock): Mar 23 → GS–DAL (round 57's compact header shows past the plate) → Flagg star/Hide/Unhide; Search "ins" at 412/320; Settings at 412/320; Jan 17 at 320 zoom 1.3; GS–DAL at 360 zoom 1.3; CBJ@PIT and Merzlikins at 320; dark + reduced motion Mar 16 Other games toggle (0 animations, 0 transitions) and Mon 16 → Sun 15; one Mobbin query. Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files.
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Search/Favorites captions, the folded Search line, the Other games league caption (`text.dot-joins`; new reason: rounds 22 and 45 added plain-string joins) | Round 8 ruled every " · " join goes through `DotLine` (Instrument Sans's space makes " · " hyphen-narrow); `player-item.tsx` (from `search-line.ts`) and `other-games.tsx` (from `score-grid.ts`) still use plain strings: " · " measured 6.5 px at 13 px. → Render these three captions with `DotLine` (helpers keep returning strings; the league caption keeps its label; the Search caption stays aria-hidden); right edges still at x=324; cheap to skip. |
+
+**Critic, dark half** (fresh). Looked at all 51 `dark-*.png`. Flows in dark + reduced motion (live clock): Mar 23 → GS–DAL box (compact header, no fade) → Flagg star → Today ("Plus 1 favorite") → Hide/Unhide; Mar 16 → Tue 17 (0 animations); Search "ins" at 412, "ber" at 320; Settings at 412/320; Jan 17, CBJ@PIT, Merzlikins at 320; zoom 1.3 GS–DAL at 320 and Today at 360; one Mobbin query (none better). Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files.
+
+**Findings: none.** Seen, not counted: the compact header without "OT" (round 57, no new reason); settled, seed and clock items.
+
+**Keep (both):** round 50's numerals with rounds 51–53's fixes; round 55's By period with round 56's tolerance and round 57's compact header; round 45's Search column with rounds 46–47's fixes; round 40's night scheme with round 41's `chrome`; round 36's dock, round 31's summary, round 26's player page, round 22's grid, round 11's cards; amber only for "yours"; reduced motion.
+
+**Controller: converged** (round 57 clean, round 58 clean as a full set). Round 58's implementer takes the polish item; round 59 is a breakthrough (breakthroughs not won in a row: 0).
+
+**Implementer (opus):** commit `85c7159` "style(s18): round 58 — last-game, folded Search and league captions join through DotLine". 85 files / 2278 tests green, token grep empty, no server/shared diff; 14 shots changed (light/dark search-results, search-favorites, search-fallback, flow-favorite, flow-hidden, night-busy, night-mixed), 88 byte-identical. The Search/Favorites caption (`LastColumn`, still aria-hidden), the folded Search line (beside the tag, `flexShrink: 1`) and the Other games league caption (now a `View` with a `DotLine`; keeps `accessibilityRole="header"`, `aria-level` 3, label "NBA, Final", `accessible` for one Android stop; a lone "Final" hidden with `no-hide-descendants`) all go through `DotLine`. Needed fix: web's whole-px `onLayout` rounding dropped the dot on hugging captions ("PTS · Mar 16"), so `lineRows` now lets a part overrun by (parts on the row + 1) × 0.5 px (the round 53 `shortcut:` comment replaced by the why); 2 tests red first. Right edges at x=324 at 412; dots in all rows; at 320 "W 30 SV · Jan 17, 2026".
+
+**Elements changed:** `text.dot-joins`, `search.last-caption`, `search.folded-line`, `today.other-games.league-caption`, `dot-line.wrap-dot` (rounding tolerance). **Tests:** 2 new `lineRows`. **Selectors:** none. Left: Android one-stop check of the header View; the tolerance also loosens the Today header fit by ≤ 1.5 px. Outcome: kept.
