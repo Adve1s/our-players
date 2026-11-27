@@ -9,6 +9,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePlayer } from '../../api/queries';
 import { Caption } from '../../components/caption';
 import { Section } from '../../components/card';
@@ -211,6 +212,7 @@ function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntr
 export default function PlayerPage() {
   const t = useTheme();
   const { id: raw } = useLocalSearchParams<{ id?: string | string[] }>();
+  const insets = useSafeAreaInsets();
   const id = pageId(raw);
   const q = usePlayer(id);
   const p = q.data;
@@ -224,7 +226,17 @@ export default function PlayerPage() {
     body = (
       <ScrollView>
         {/* space.xl between sections, as on Settings; the hidden note belongs to the hero above it. */}
-        <View style={[t.column, { padding: t.layout.gutter, gap: t.space.xl }]}>
+        <View
+          style={[
+            t.column,
+            // Android draws edge to edge: the last row scrolls clear of the navigation bar.
+            {
+              padding: t.layout.gutter,
+              paddingBottom: t.layout.gutter + insets.bottom,
+              gap: t.space.xl,
+            },
+          ]}
+        >
           <View style={{ gap: t.space.md }}>
             <Bio player={p} />
             {hidden ? <HiddenNote player={p} unfavorited={unfavorited} /> : null}
@@ -253,13 +265,20 @@ export default function PlayerPage() {
     // Trying again can't make the player exist.
     body = (
       <PageMessage
+        bottom={insets.bottom}
         text="No such player."
         actions={[{ label: 'Go to Today', onPress: () => router.navigate('/') }]}
       />
     );
   } else if (q.isError || q.fetchStatus === 'paused') {
     // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
-    body = <ErrorPage message={errorMessage(q.error)} onRetry={() => void q.refetch()} />;
+    body = (
+      <ErrorPage
+        message={errorMessage(q.error)}
+        onRetry={() => void q.refetch()}
+        bottom={insets.bottom}
+      />
+    );
   } else {
     body = <Skeleton shape="player" />;
   }

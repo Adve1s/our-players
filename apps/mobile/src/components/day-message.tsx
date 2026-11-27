@@ -40,10 +40,19 @@ export function DayMessageCard({ text, actions }: { text: string; actions?: Acti
 
 // A screen with nothing else to show (an error, a game or player that doesn't exist): the card where
 // the first box would sit, so every such state has one geometry.
-export function PageMessage({ text, actions }: { text: string; actions?: Action[] }) {
+// `bottom`: a stack screen's navigation bar inset (the tab bar already clears it on the tabs).
+export function PageMessage({
+  text,
+  actions,
+  bottom = 0,
+}: {
+  text: string;
+  actions?: Action[];
+  bottom?: number;
+}) {
   const t = useTheme();
   return (
-    <View style={[t.column, { padding: t.layout.gutter }]}>
+    <View style={[t.column, { padding: t.layout.gutter, paddingBottom: t.layout.gutter + bottom }]}>
       <DayMessageCard text={text} actions={actions} />
     </View>
   );

@@ -9,6 +9,20 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => 
 }
 
 // A screen the error leaves empty (Today, a player, a game, the root ErrorBoundary): the same in a card.
-export function ErrorPage({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return <PageMessage text={message} actions={[{ label: 'Try again', onPress: onRetry }]} />;
+export function ErrorPage({
+  message,
+  onRetry,
+  bottom,
+}: {
+  message: string;
+  onRetry: () => void;
+  bottom?: number;
+}) {
+  return (
+    <PageMessage
+      text={message}
+      actions={[{ label: 'Try again', onPress: onRetry }]}
+      bottom={bottom}
+    />
+  );
 }

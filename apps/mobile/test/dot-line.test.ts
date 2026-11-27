@@ -1,46 +1,62 @@
 import { describe, expect, it } from 'vitest';
-import { keepsDot } from '../src/lib/dot-line';
+import { keepsDot, lineRows } from '../src/lib/dot-line';
 
-// A meta line's part: 18 dp tall, on row one (y 0) or row two (y 18).
-const top = { y: 0, height: 18 };
-const below = { y: 18, height: 18 };
+// A meta line of three parts (each with its dot's room) and the line's 21 dp between them.
+const parts = [59, 68, 70];
 
-describe('keepsDot', () => {
-  it('keeps the dot between two parts on one row', () => {
-    expect(keepsDot([top, top], 0)).toBe(true);
+describe('lineRows', () => {
+  it('puts every part on one row when the line holds them all', () => {
+    expect(lineRows(parts, 21, 300)).toEqual([0, 0, 0]);
   });
 
-  // The plate's bold status sits on the date's baseline, a few dp above it.
-  it('keeps the dot beside a taller lead part on the same row', () => {
-    expect(
-      keepsDot(
-        [
-          { y: 0, height: 22 },
-          { y: 4, height: 18 },
-        ],
-        0,
-      ),
-    ).toBe(true);
+  it('starts a row with the part that would run past the line', () => {
+    expect(lineRows(parts, 21, 200)).toEqual([0, 0, 1]);
+  });
+
+  it('keeps a part that ends exactly at the line on its row', () => {
+    expect(lineRows(parts, 21, 239)).toEqual([0, 0, 0]);
+  });
+
+  // A part as wide as the line (it wraps inside itself) holds its row alone.
+  it('keeps a first part wider than the line on row one and moves the next down', () => {
+    expect(lineRows([250, 40, 40], 21, 200)).toEqual([0, 1, 1]);
+  });
+
+  // Today's card header: the matchup and the status stack, md apart.
+  it('tells when a header row holds its status', () => {
+    expect(lineRows([230, 46], 12, 288)).toEqual([0, 0]);
+    expect(lineRows([230, 46], 12, 280)).toEqual([0, 1]);
+  });
+
+  it('is null until the line and every part are measured', () => {
+    expect(lineRows(parts, 21, null)).toBeNull();
+    expect(lineRows([59, undefined, 70], 21, 300)).toBeNull();
+  });
+});
+
+describe('keepsDot', () => {
+  it('keeps the dots between parts on one row', () => {
+    const rows = lineRows(parts, 21, 300);
+    expect(keepsDot(rows, 0)).toBe(true);
+    expect(keepsDot(rows, 1)).toBe(true);
   });
 
   it('drops the dot when the next part starts a row lower', () => {
-    expect(keepsDot([top, below], 0)).toBe(false);
+    const rows = lineRows(parts, 21, 200);
+    expect(keepsDot(rows, 0)).toBe(true);
+    expect(keepsDot(rows, 1)).toBe(false);
   });
 
   it('drops the dot after a part that wraps inside itself', () => {
-    expect(
-      keepsDot(
-        [
-          { y: 0, height: 36 },
-          { y: 36, height: 18 },
-        ],
-        0,
-      ),
-    ).toBe(false);
+    expect(keepsDot(lineRows([250, 40], 21, 200), 0)).toBe(false);
   });
 
-  it('keeps the dot until both parts are measured', () => {
-    expect(keepsDot([top], 0)).toBe(true);
-    expect(keepsDot([undefined, below], 0)).toBe(true);
+  it('shows the dot again once the line is wide enough', () => {
+    expect(keepsDot(lineRows(parts, 21, 200), 1)).toBe(false);
+    expect(keepsDot(lineRows(parts, 21, 260), 1)).toBe(true);
+  });
+
+  it('keeps the dot until everything is measured', () => {
+    expect(keepsDot(null, 0)).toBe(true);
   });
 });

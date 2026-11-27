@@ -1,9 +1,13 @@
 import type { DayGameResponse, PlayerRow } from '@our-players/shared';
 import { router } from 'expo-router';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { type LayoutChangeEvent, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { lineRows } from '../lib/dot-line';
 import { sideHeader } from '../lib/side';
 import { pressTint, useTheme } from '../theme';
+import { DotLine } from './dot-line';
 import { TeamStripe } from './matchup';
+import { Measure } from './measure';
 import { GameRowLine } from './player-line';
 import { ResultTag } from './result-tag';
 
@@ -25,6 +29,55 @@ export function GameCard({
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
   const header = sideHeader(game, side);
+  // What the matchup and the status stack need, measured unwrapped, and the header's width: when they
+  // don't share a row, the status goes under the matchup as one line.
+  const [w, setW] = useState<Record<string, number>>({});
+  const on = (key: string) => (e: LayoutChangeEvent) => {
+    const v = e.nativeEvent.layout.width;
+    setW((p) => (p[key] === v ? p : { ...p, [key]: v }));
+  };
+  const fill = lineRows(
+    [w.lead, w.status],
+    t.space.md,
+    w.row === undefined ? null : w.row - 2 * t.space.lg,
+  );
+  const inline = fill === null || fill[1] === 0;
+  const lead = {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: t.space.sm,
+  } as const;
+  const tag = header.mark ? (
+    <ResultTag mark={header.mark} onPlate />
+  ) : tagSlot ? (
+    <View style={{ width: t.layout.tag * Math.max(1, fontScale) }} />
+  ) : null;
+  // "GS 137–131 OT" and "@ DAL" each stay whole, so a narrow card breaks the matchup only before "@".
+  const line = header.line.replace(/ /g, '\u00A0').replace(/\u00A0(?=(@|vs)\u00A0)/, ' ');
+  const matchup = (
+    <Text style={{ flexShrink: 1, color: t.colors.onPlate, ...t.type.heading }}>
+      <Text style={t.type.headingBold}>{header.team}</Text>
+      {`\u00A0${line}`}
+    </Text>
+  );
+  // Status over league, as on the game page's plate, so the longest side line ("GS 137–131 OT @ DAL")
+  // keeps them on its line at 320 dp.
+  const status = (
+    <View style={{ alignItems: 'flex-end' }}>
+      {/* A tagged final's "Final" only repeats the tag, so it steps back like Other games' status. */}
+      <Text
+        style={
+          header.mark
+            ? { color: t.colors.onPlateMuted, ...t.type.body }
+            : { color: t.colors.onPlate, ...t.type.bodyStrong }
+        }
+      >
+        {header.status}
+      </Text>
+      <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>{game.league}</Text>
+    </View>
+  );
   return (
     <View
       style={{
@@ -46,6 +99,7 @@ export function GameCard({
           accessibilityRole="button"
           accessibilityLabel={`${header.label}, open game`}
           onPress={() => router.push(`/game/${game.id}`)}
+          onLayout={on('row')}
           style={(state) => ({
             flexDirection: 'row',
             flexWrap: 'wrap',
@@ -58,40 +112,32 @@ export function GameCard({
             backgroundColor: pressTint(t, state),
           })}
         >
-          <View
-            style={{
-              flexShrink: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: t.space.sm,
-            }}
-          >
-            {header.mark ? (
-              <ResultTag mark={header.mark} onPlate />
-            ) : tagSlot ? (
-              <View style={{ width: t.layout.tag * Math.max(1, fontScale) }} />
-            ) : null}
+          <View style={lead}>
+            {tag}
             <TeamStripe league={game.league} abbrev={header.team} />
-            <Text style={{ flexShrink: 1, color: t.colors.onPlate, ...t.type.heading }}>
-              <Text style={t.type.headingBold}>{header.team}</Text>
-              {` ${header.line}`}
-            </Text>
+            {inline ? (
+              matchup
+            ) : (
+              // The status under the matchup at its left edge, where a wrapped stack would sit alone.
+              <View style={{ flexShrink: 1 }}>
+                {matchup}
+                <DotLine
+                  text={`${header.status} · ${game.league}`}
+                  lead={header.mark ? undefined : { color: t.colors.onPlate, ...t.type.bodyStrong }}
+                  style={{ color: t.colors.onPlateMuted, ...t.type.meta }}
+                />
+              </View>
+            )}
           </View>
-          {/* Status over league, as on the game page's plate, so the longest side line ("GS 137–131 OT @ DAL")
-              keeps them on its line at 320 dp. */}
-          <View style={{ alignItems: 'flex-end' }}>
-            {/* A tagged final's "Final" only repeats the tag, so it steps back like Other games' status. */}
-            <Text
-              style={
-                header.mark
-                  ? { color: t.colors.onPlateMuted, ...t.type.body }
-                  : { color: t.colors.onPlate, ...t.type.bodyStrong }
-              }
-            >
-              {header.status}
-            </Text>
-            <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>{game.league}</Text>
-          </View>
+          {inline ? status : null}
+          <Measure>
+            <View onLayout={on('lead')} style={lead}>
+              {tag}
+              <TeamStripe league={game.league} abbrev={header.team} />
+              {matchup}
+            </View>
+            <View onLayout={on('status')}>{status}</View>
+          </Measure>
         </Pressable>
       </View>
       <View style={{ paddingHorizontal: t.space.lg }}>

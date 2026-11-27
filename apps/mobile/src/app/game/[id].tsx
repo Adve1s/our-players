@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGame } from '../../api/queries';
 import { Caption } from '../../components/caption';
 import { Section, SectionHeading } from '../../components/card';
@@ -122,6 +123,7 @@ function SideLabel({ game, side }: { game: GameResponse; side: 'away' | 'home' }
 export default function GamePage() {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { id: raw } = useLocalSearchParams<{ id?: string | string[] }>();
   const id = pageId(raw);
   const leagues = usePrefs((s) => s.leagues);
@@ -178,7 +180,17 @@ export default function GamePage() {
     body = (
       <ScrollView>
         {/* space.xl between sections, as on Settings; boxes within a section stay space.md apart. */}
-        <View style={[t.column, { padding: t.layout.gutter, gap: t.space.xl }]}>
+        <View
+          style={[
+            t.column,
+            // Android draws edge to edge: the last row scrolls clear of the navigation bar.
+            {
+              padding: t.layout.gutter,
+              paddingBottom: t.layout.gutter + insets.bottom,
+              gap: t.space.xl,
+            },
+          ]}
+        >
           {/* The plate is the page's h1 (the header draws none), read as one line, as it shows. */}
           <View
             accessible
@@ -240,13 +252,20 @@ export default function GamePage() {
     // Trying again can't make the game exist.
     body = (
       <PageMessage
+        bottom={insets.bottom}
         text="No such game."
         actions={[{ label: 'Go to Today', onPress: () => router.navigate('/') }]}
       />
     );
   } else if (q.isError || q.fetchStatus === 'paused') {
     // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
-    body = <ErrorPage message={errorMessage(q.error)} onRetry={() => void q.refetch()} />;
+    body = (
+      <ErrorPage
+        message={errorMessage(q.error)}
+        onRetry={() => void q.refetch()}
+        bottom={insets.bottom}
+      />
+    );
   } else {
     body = <Skeleton />;
   }
