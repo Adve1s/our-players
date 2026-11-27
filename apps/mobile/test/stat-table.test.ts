@@ -461,6 +461,11 @@ describe('cutMask', () => {
   it('covers nothing once scrolled to the last column', () => {
     expect(cutMask(SKATER, 8, 200, 248, 20)).toBe(0);
   });
+
+  // By period's cells abut: an SO game's five 46.8 dp periods (font scale 1.3) in a 186 dp pane.
+  it('covers abutting period cells past the last whole one', () => {
+    expect(cutMask(Array(5).fill(46.8), 0, 0, 186, 16)).toBeCloseTo(45.6);
+  });
 });
 
 // The box's stats pane at 412 dp: 248 dp, 16 dp right padding, a 16 dp scroll hint. Both functions

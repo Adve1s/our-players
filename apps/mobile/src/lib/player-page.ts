@@ -53,10 +53,10 @@ export function seasonCells(entry: SeasonStatsEntry): Cell[] {
       const share = (p: number) => (s.gamesPlayed === 0 ? DASH : pct(p));
       return cells([
         ['GP', s.gamesPlayed],
-        ['MIN', avg(s.minutes)],
         ['PTS', avg(s.points)],
         ['REB', avg(s.rebounds)],
         ['AST', avg(s.assists)],
+        ['MIN', avg(s.minutes)],
         ['FG%', share(s.fgPct)],
         ['3P%', share(s.threePct)],
         ['FT%', share(s.ftPct)],

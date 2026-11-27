@@ -37,7 +37,8 @@ function CountryItem({ row, onPress }: { row: CountryRow; onPress: () => void })
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
   const counts = LEAGUES.filter((l) => row.counts[l])
-    .map((l) => `${l} ${row.counts[l]}`)
+    // A no-break space: a wrapped meta line never leaves a count without its league.
+    .map((l) => `${l}\u00a0${row.counts[l]}`)
     .join(', ');
   return (
     <>

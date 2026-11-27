@@ -29,6 +29,31 @@ function LabelStrut() {
   );
 }
 
+// The scroll hint's header cell, over the cut columns' mask: a › at the pane's right edge (or …),
+// in one line of header type so it sits in the header row.
+export function MoreHint({ minHeight, dots = false }: { minHeight?: number; dots?: boolean }) {
+  const t = useTheme();
+  return (
+    <View
+      style={{
+        minHeight,
+        justifyContent: 'center',
+        alignItems: 'flex-end',
+        paddingVertical: t.space.xs,
+        backgroundColor: t.colors.surface,
+      }}
+    >
+      <LabelStrut />
+      <Ionicons
+        name={dots ? 'ellipsis-horizontal' : 'chevron-forward'}
+        size={t.icon.inline}
+        color={t.colors.textMuted}
+        style={{ position: 'absolute' }}
+      />
+    </View>
+  );
+}
+
 export type StatTableRow = {
   key: string;
   lead: ReactNode;
@@ -311,24 +336,8 @@ export function StatTable({
                     width: mask + t.layout.hairline,
                   }}
                 >
-                  <View
-                    style={{
-                      minHeight: heights[''],
-                      justifyContent: 'center',
-                      alignItems: 'flex-end',
-                      paddingVertical: t.space.xs,
-                      backgroundColor: t.colors.surface,
-                    }}
-                  >
-                    <LabelStrut />
-                    {/* Beside a column of the rows' own ›, "more columns" takes another shape. */}
-                    <Ionicons
-                      name={end > 0 ? 'ellipsis-horizontal' : 'chevron-forward'}
-                      size={t.icon.inline}
-                      color={t.colors.textMuted}
-                      style={{ position: 'absolute' }}
-                    />
-                  </View>
+                  {/* Beside a column of the rows' own ›, "more columns" takes another shape. */}
+                  <MoreHint minHeight={heights['']} dots={end > 0} />
                   {lines.map((row) => (
                     // Opaque, with the row's tint laid over it as the row has it, so the two never stack.
                     <View
