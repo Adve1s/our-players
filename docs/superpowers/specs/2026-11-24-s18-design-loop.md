@@ -1447,3 +1447,21 @@ Seen, not counted: the back arrow at 1280 (round 6, skipped); the 14 dp goalie g
 - 3 done: `DotLine` stores part widths and the line width; `keepsDot(rows, i)` reads `lineRows`; Rust's facts at 320 zoom 1.3 → no dot after "Age 33"; widened to 380 → the dot shows again.
 
 **Elements changed:** `today.card.status-wrap`, `today.card.matchup-nobreak`, `stack.bottom-inset`, `dot-line.wrap-dot` (width-based). **Tests:** `dot-line.test.ts` rewritten for the new signature (6 `lineRows` incl. the spec case, 5 `keepsDot`); new `stack-insets.test.ts` (3); all seen failing first. **Ruling:** round 52's "taller lead part on the baseline" case removed with the height logic it tested (added on this branch, now gone); coverage of the dot rule moves to `lineRows`/`keepsDot`. Left: Android checks of the bottom inset and the stacked header at font scale 1.3; the loading skeleton has no bottom inset; web whole-pixel rounding (`shortcut:` comment in `lib/dot-line.ts`). Outcome: kept.
+
+### Round 54 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark today, light-night-mixed, dark-night-busy, light-game-hockey, dark-game-basketball, light-player-skater, light-player-goalie, dark-player-basketball, light-search-results, dark-settings, light-empty-past, light-upcoming, dark-api-down. Flows (live clock): Mar 16 → PIT–COL → Silovs star/Hide/Unhide; Search "ins" at 412/320; Settings at 412/320; Mar 16 → Tue 17; dark + reduced motion Jan 17 → Sun 18 (0 animations, 0 transitions); 360 zoom 1.3 on CBJ@PIT and Flagg; 320 zoom 1.3 Today Mar 16 dark (round 53's stacking works); Mar 16 at 1280; one Mobbin query (none better). Overflow: only accepted items. The usage limit stopped it partway; resumed in a fresh browser context. Browser reset, zoom cleared, localStorage `{}`. No stray files.
+
+**No major or medium findings.** Rounds 51–53's large-font fixes hold up live.
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Today day title (never logged) | The title can wrap between month and day, leaving the number alone ("Monday, March / 16" at 320 zoom 1.3; by width also "Wednesday, September 30" at plain 320). → A non-breaking space between month and day; 412 shots byte-identical; cheap to skip. |
+
+Seen, not counted: the font first paint (round 50's cost); "played." wrapping at 320 zoom 1.3 (natural); box header rows scroll away (round 19 L4, skipped); accepted ellipses; seed data; the no-games line (round 42); web hover leftovers; dock game-day marks need an API change (`/v1` has only `prevGameDate`/`nextGameDate`).
+
+**Keep:** round 50's numerals with rounds 51–53's large-font fixes; round 45's Search column with rounds 46–47's fixes; round 40's night scheme with round 41's `chrome` and round 36's dock; round 31's summary and ★; round 26's player page, round 22's grid and round 11's cards; reduced motion.
+
+**Controller:** round 54 is clean, so round 55 is a full set; if clean too, round 56 is a breakthrough.
+
+**Implementer (opus):** commit `d818c1d`. 85 files / 2266 tests green, token grep empty, no server/shared diff; all shots byte-identical. `dayTitle()` in `lib/format.ts` puts a no-break space between month and day (reads as a space). **Elements changed:** `today.header.title-nobreak`. **Tests:** the `dayTitle` test expects the no-break space (stricter, same coverage). **Selectors:** none (Playwright treats it as whitespace). Outcome: kept.
