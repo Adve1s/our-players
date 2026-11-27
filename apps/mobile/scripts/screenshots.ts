@@ -809,9 +809,10 @@ const SHOTS: Shot[] = [
     name: 'flow-log-to-game',
     take: async (page) => {
       await player(page, PORZINGIS);
-      await page.getByRole('button', { name: /137–131 OT at DAL.*open game$/ }).click();
-      await shown(page, 'Final/OT', true).first().waitFor();
-      await column(page, 'OT');
+      // A Recent games row, not the Last game card above it.
+      await page.getByRole('button', { name: /^Mon, Mar 16, .* at WSH, .*open game$/ }).click();
+      await seen(page, 'Mon, Mar 16');
+      await titled(page, /WSH · Our Players$/);
       // The click leaves the pointer over a "Your players" row: move off it, or the shot shows its hover tint.
       await page.mouse.move(0, 0);
     },

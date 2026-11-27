@@ -1,4 +1,4 @@
-import { ApiError, type BoxScoreRow, type GameResponse } from '@our-players/shared';
+import { ApiError, type BoxScoreRow, type GameResponse, localDate } from '@our-players/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useState } from 'react';
@@ -19,7 +19,6 @@ import { errorMessage } from '../../lib/errors';
 import {
   boxName,
   boxNote,
-  dayLabel,
   pageId,
   rowLabel,
   scoreText,
@@ -29,6 +28,7 @@ import {
 } from '../../lib/format';
 import { boxSections, periodTable } from '../../lib/game-page';
 import { sideResult } from '../../lib/player-page';
+import { logDay } from '../../lib/search-line';
 import { bySide } from '../../lib/side';
 import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
 import { usePrefs } from '../../state/prefs-store';
@@ -154,9 +154,10 @@ export default function GamePage() {
   if (g) {
     const table = periodTable(g);
     // A scheduled game's status is its local start, bold in the status slot as on Today's plate; the
-    // line under the plate is the US game day alone, so one game has one date everywhere.
+    // line under the plate is the US game day alone (with the year once `dated`, as the player page says
+    // it), so one game has one date everywhere.
     const status = statusLabel(g);
-    const when = dayLabel(g.gameDate);
+    const when = logDay(g.gameDate, localDate(new Date()));
     // A game without box-score rows (only upcoming ones, or none) has only your players to show.
     const upcoming = g.rows.every((r) => r.type === 'upcoming');
     const sections = upcoming ? [] : boxSections(g);
