@@ -1612,3 +1612,17 @@ Next: the final review by the `reviewer` agent over the whole branch, then the a
 ## Owner check: Search's last-game column removed
 
 The owner's desktop check (2026-11-27): "basically everything is great", except Search's last-game column — "it shows the last game W or L + some random number … It seems really weird and i was really confused … so i would say that the W/L whole thing shouldnt be there." Removed in `0cc0927`: the tag, value, caption, loading bars and narrow fold on Search results and Favorites, and ", last game: …" from the row label (back to "Open <name>"). Kept: the no-match fallback (round 46), the team fill from the last game ("CBJ, Goalie", via `useLastTeams` on the shared `['player', id]` cache, ≤ 8), "last played for" (47), the dated days (47–48), the season preview (59–60). Dead code deleted with its tests (`searchLine`, `lastGameState` and their helpers; `ResultTag`'s `quiet`); a new `lastTeam(p)` with a 5-case table. 86 files / 2291 tests. The `after/` search-results shots are refreshed.
+
+## Owner phone check (2026-11-27)
+
+Everything checked on the phone except TalkBack (still to do). Two problems and one choice:
+- **Upcoming rows with no season** (Porzingis): `19ac169`. `previewState` returns `'none'` once the player has loaded with no usable season; the row shows a muted "No season stats yet" (the player page's wording) and its label gains ", no season stats yet"; loading and error/offline unchanged. 2 `previewState` cases added red first; a `cardPreviews` test includes `'none'`. light/dark scheduled-night changed.
+- **Column labels repeated in Recent games after a DNP**: `19ac169`. Root cause: `todayGroups` (`lib/stat-table.ts`) started a new group (and so a new header) at every change of kind, and a text row's kind is `null`; text rows now stay in their run (leading ones take the next stat kind), so a log is one table under one header. `StatTable` keeps a text row in place inside a stat table in the narrow layout (date and result in the name column, text across the stat columns, the cut-mask clear on that row); text-only tables (box-score groups) unchanged. The `todayGroups` test that pinned the split at a DNP rewritten with stat rows only, on purpose; 4 cases added, red first. No seeded log has a DNP between stat rows (checked with an uncommitted mock).
+- **Settings country order**: the owner asked for what apps usually do; country pickers sort by name, so the rest of the list sorts by display name again (`fix(s18): Settings countries sort by name again`), the owner's S17 choice; round 25's by-code order reverted. Four order tests follow on purpose. **`settings.country-order` is frozen** (set back to an earlier state).
+- `.claude/settings.local.json`: the owner deletes it later.
+
+86 files / 2297 tests.
+
+## Cap raised to 80 (owner, 2026-11-27)
+
+"raise the cap to 80 and continue the loop after that." The loop continues under the same rules from round 61 (a critique round; full sets every fifth round, at 65, 70, 75, 80, and after a clean round). Frozen since: `settings.country-order`. Owner decisions to respect: Search has no last-game column (owner removed it; don't propose it back).
