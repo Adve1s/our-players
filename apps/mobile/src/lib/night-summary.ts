@@ -1,9 +1,10 @@
-import type {
-  CountriesResponse,
-  DayGameResponse,
-  DayResponse,
-  PlayerRow,
-  PlayerSummary,
+import {
+  type CountriesResponse,
+  type DayGameResponse,
+  type DayResponse,
+  isShown,
+  type PlayerRow,
+  type PlayerSummary,
 } from '@our-players/shared';
 import type { StoredPrefs } from '../state/prefs';
 import { countryLabel } from './countries';
@@ -40,6 +41,7 @@ export function nightSummary(
     g.status === 'POSTPONED' || g.status === 'CANCELLED'
       ? []
       : g.rows.filter(
+          // The server already leaves hidden players out; this covers a placeholder day shown while it reloads.
           (r) =>
             (r.type === 'line' || r.type === 'upcoming') && !prefs.hidden.includes(r.player.id),
         ),
@@ -71,8 +73,15 @@ export function nightSummary(
       : names.length === 2
         ? `${names[0]} and ${names[1]}`
         : `${names.length} countries`;
-  // The counts are of active players, so only a hidden active one from a followed country in a league on
-  // comes off; the ID check skips a list still showing someone just unhidden.
+  // The counts are of active players, so only a hidden active one the country rule would show comes off
+  // (the shared rule with no favorites and nothing hidden); the ID check skips a list still showing someone
+  // just unhidden.
+  const byCountry = {
+    leagues: new Set(prefs.leagues),
+    countries: new Set(prefs.countries),
+    favorites: new Set<PlayerSummary['id']>(),
+    hidden: new Set<PlayerSummary['id']>(),
+  };
   const gone =
     prefs.hidden.length === 0
       ? 0
@@ -80,9 +89,7 @@ export function nightSummary(
           (p) =>
             p.active &&
             prefs.hidden.includes(p.id) &&
-            p.nationality !== null &&
-            followed.has(p.nationality) &&
-            prefs.leagues.includes(p.league),
+            isShown({ publicId: p.id, league: p.league, nationality: p.nationality }, byCountry),
         ).length;
   const total =
     gone === undefined

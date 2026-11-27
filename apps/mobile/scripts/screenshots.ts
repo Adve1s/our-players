@@ -863,7 +863,7 @@ const STORE_SHOTS: { name: string; scroll?: (page: Page) => Promise<void> }[] = 
         .evaluate((el) => el.scrollIntoView({ block: 'end' })),
   },
   { name: 'player-skater' },
-  // No search-results: the seed lacks most rosters, so its "No team" would misrepresent real players.
+  // No search-results: the seed lacks most rosters, so its teamless rows would misrepresent real players.
   // Unscrolled, so Latvia shows ticked.
   { name: 'settings' },
 ];

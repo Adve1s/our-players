@@ -15,11 +15,11 @@ This log is the loop's state: a fresh context continues from it. Each round reco
 
 ## Libraries added
 
-(none yet)
+None. Round 50 added one font file, Instrument Sans Condensed Bold (`apps/mobile/assets/fonts/`, OFL, loaded with the existing `expo-font`), and no package; `package.json` and the lockfile are unchanged.
 
 ## Tests changed
 
-(none yet)
+Recorded per round in each implementer's **Tests:** line, with the rulings for every deliberate change: helpers deleted with their tests (`gameWhen` round 9, `rowCaption` round 11, two `pillLabel` cases round 37, round 52's height-based dot case round 53), expectations changed on purpose where a round changed the UI they pin (e.g. `normalTrack` round 50, `seasonCells` round 55, the country order round 25), and new tests for every new pure helper. Totals: 78 files / 1616 tests before the loop, 86 files / 2303 after round 60.
 
 ## Element ledger (no-churn)
 
