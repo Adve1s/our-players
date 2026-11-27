@@ -85,9 +85,10 @@ export function playerRole(p: PlayerResponse): string {
   ]
     .filter((part) => part !== null)
     .join(' ');
-  // Without a current team, the side of his last game, as Search's row shows it.
+  // Without a current team, the side of his last game, as Search's row shows it; the no-break
+  // space keeps the code with "for" when the line wraps (screen readers read it as a space).
   const side = p.gameLog[0];
-  const team = p.team?.name ?? (side ? `last played for ${side.game[side.side].abbrev}` : '');
+  const team = p.team?.name ?? (side ? `last played for\u00a0${side.game[side.side].abbrev}` : '');
   return [head, team].filter((part) => part !== '').join(', ');
 }
 

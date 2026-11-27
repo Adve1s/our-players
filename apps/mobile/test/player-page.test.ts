@@ -330,7 +330,7 @@ describe('playerRole', () => {
           },
         ],
       },
-      '#90 Goalie, last played for CBJ',
+      '#90 Goalie, last played for\u00a0CBJ',
     ],
     [
       'no position (ESPN "NA") keeps the number',
