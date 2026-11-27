@@ -58,9 +58,10 @@ export function monthDay(date: string): string {
   return `${abbr(MONTHS, d.getUTCMonth())} ${d.getUTCDate()}`;
 }
 
+// A no-break space ties the day number to its month, so a wrapped title never strands the number.
 export function dayTitle(date: string): string {
   const d = utc(date);
-  return `${full(WEEKDAYS, d.getUTCDay())}, ${full(MONTHS, d.getUTCMonth())} ${d.getUTCDate()}`;
+  return `${full(WEEKDAYS, d.getUTCDay())}, ${full(MONTHS, d.getUTCMonth())}\u00a0${d.getUTCDate()}`;
 }
 
 // UTC days are all 24 h, so stepping by a day's milliseconds never skips or repeats one at DST.

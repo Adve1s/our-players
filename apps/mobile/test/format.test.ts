@@ -149,8 +149,8 @@ describe('dayLabel', () => {
 });
 
 describe('dayTitle', () => {
-  it('spells out the weekday and month', () => {
-    expect(dayTitle('2026-03-16')).toBe('Monday, March 16');
+  it('spells out the weekday and month, the day number tied to its month by a no-break space', () => {
+    expect(dayTitle('2026-03-16')).toBe('Monday, March\u00a016');
   });
 });
 
