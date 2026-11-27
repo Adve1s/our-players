@@ -466,6 +466,18 @@ describe('cutMask', () => {
   it('covers abutting period cells past the last whole one', () => {
     expect(cutMask(Array(5).fill(46.8), 0, 0, 186, 16)).toBeCloseTo(45.6);
   });
+
+  // By period's row: a 48 dp team column, then the periods pane (flex 5) and T (flex 1) share the rest
+  // less T's 1 dp hairline, which counts in its flex basis; cells are 36 dp. All grow with the font.
+  const periodsPane = (inner: number, scale: number) => (5 / 6) * (inner - 48 * scale - 1);
+  it.each([
+    ['plain 320', 264, 1],
+    ['360 at font scale 1.15', 304, 1.15],
+  ])('lets periods that fit but for the hairline show whole (%s)', (_, inner, scale) => {
+    const cells = Array(5).fill(36 * scale);
+    expect(cutMask(cells, 0, 0, periodsPane(inner, scale), 16)).toBe(0);
+    expect(cutMask(cells, 0, 0, periodsPane(inner - 1, scale), 16)).toBeGreaterThan(0);
+  });
 });
 
 // The box's stats pane at 412 dp: 248 dp, 16 dp right padding, a 16 dp scroll hint. Both functions
