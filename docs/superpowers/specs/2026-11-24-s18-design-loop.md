@@ -1336,3 +1336,27 @@ Seen, not counted: Settings' lists have no column (logged in round 45); no shot 
 **Implementer (opus):** commit `9d65c5b` "style(s18): round 48 — season beside Recent games when its rows are dated". 83 files / 2233 tests green, token grep empty, no server/shared diff; shots pass. `logSeasons(gameDates, today)` (nothing unless a row is `dated`; else the seasons covered, newest first, "2025–26, 2024–25" across a split) shown in `Section`'s existing muted `aside` beside "Recent games" (like Settings' "3 selected"), so the h2 stays "Recent games"; rows unchanged. Never visible in the seed-clock shots (no dated rows); live clock only.
 
 **Elements changed:** `player.log.heading-season`. **Tests:** new, red first: `logSeasons` (4). Outcome: kept.
+
+### Round 49 — critique, full set (light and dark halves)
+
+**Critic, light half** (fresh). Looked at all 51 `light-*.png`. Flows on the live clock: Today Mar 23 → Porzingis (round 48's "2025–26" aside, "Mon, Mar 23, 2026"), star, Hide, back to Today ("None of the 6 …"), unhide via Settings' Undo; Search "ins" (column, "15 PTS in 2025–26", dated captions), Watkins → Back keeps the term; CBJ@PIT → Silovs; Mar 16 → Tue 17 on the dock → Previous game day; Other games toggle in dark + reduced motion (0 animations); one Mobbin query. Overflow: only accepted items. The usage limit stopped it partway; resumed after the reset in a fresh browser context. Browser reset, localStorage `{}`. No stray files.
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Game plate date (`game.plate.date`; live clock only) | The player page says "Sat, Jan 17, 2026"; one tap opens CBJ@PIT whose plate says "Sat, Jan 17" ([Premier League](https://mobbin.com/screens/23dce6cf-7ec9-4bd5-b8a2-6adc573f8eb4), [NBA](https://mobbin.com/screens/32ab765d-2ea9-439e-bb65-eb2200c51820)). → Run the plate's date through `logDay`; seed shots unchanged; cheap to skip. |
+
+Harness note (not a UI finding): `flow-log-to-game` clicks the Last game card, so since round 26 it no longer exercises a Recent games row; retarget it to the "Mar 16 @ WSH" log row.
+
+**Critic, dark half** (fresh). Looked at all 51 `dark-*.png`. Flows in dark + reduced motion on the live clock: Mar 16 → Silovs star/Hide/Unhide → PIT–COL; Search "ins" at 412 and 320 (fold); Mar 23 → Sun 22 via the dock (0 animations, 0 transitions); the "2025–26" aside and "last played for" on Silovs, Merzlikins, Flagg; one Mobbin query (none beats the column). Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files.
+
+**Findings: none.** Seen, not counted: settled, seed and clock items; the quiet W on Search vs the filled W on the Last game card judged consistent with their roles (no new reason).
+
+**Keep (both):** round 45's Search column with rounds 46–47's fixes; round 40's night scheme with round 41's `chrome`; round 36's dock; round 26's player page with rounds 47–48's dates and aside; round 31's summary and ★; round 22's grid and round 11's cards; amber only for "yours".
+
+**Controller: converged** (round 48 clean, round 49 clean as a full set). Round 49's implementer takes the polish item and the harness retarget; round 50 is a breakthrough (breakthroughs not won in a row: 0).
+
+**Implementer (opus):** commit `d05961e` "style(s18): round 49 — year on a dated game's plate, log-to-game shot opens a Recent games row". 83 files / 2233 tests green, token grep empty, no server/shared diff; shots pass. The plate's date is `logDay(g.gameDate, localDate(new Date()))` instead of `dayLabel` (same format plus the year when `dated`; the plate's label uses the same string). `flow-log-to-game` now opens Porzingis's page and clicks the "Mon, Mar 16 … at WSH … open game" Recent games row (waits for "Mon, Mar 16" and a title ending "WSH · Our Players"); the shot shows GS 125–117 WSH with Porzingis 30 PTS.
+
+**Elements changed:** `game.plate.date`, `harness.flow-log-to-game`. **Tests:** none new (no new logic). Outcome: kept.
