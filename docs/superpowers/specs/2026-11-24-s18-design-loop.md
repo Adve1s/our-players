@@ -1626,3 +1626,13 @@ Everything checked on the phone except TalkBack (still to do). Two problems and 
 ## Cap raised to 80 (owner, 2026-11-27)
 
 "raise the cap to 80 and continue the loop after that." The loop continues under the same rules from round 61 (a critique round; full sets every fifth round, at 65, 70, 75, 80, and after a clean round). Frozen since: `settings.country-order`. Owner decisions to respect: Search has no last-game column (owner removed it; don't propose it back).
+
+### Round 61 — critique (first round after the cap was raised to 80)
+
+**Critic** (fresh, critique). Looked at: light/dark today, light-night-mixed, dark-night-busy, light-game-hockey, dark-game-basketball, light-player-skater, light-player-goalie, dark-player-basketball, light-search-results, light-search-favorites, dark-search-fallback, dark-settings, light-scheduled-night, dark-upcoming, light-dnp, light-empty-past. Flows (live clock): Mar 16 → PIT @ COL → Rust star/Hide/Unhide; Search "ins" at 412/320; Settings at 412/320 with "Show all"; CBJ@PIT, Merzlikins at 320; Rust at 360 zoom 1.3 (Recent games); Leons's page (DNP last game, "No season stats yet", one header); dark + reduced motion Oct 16 (Other games toggle, 0 animations), the scheduled PIT @ COL, Mar 16 → Tue 17; one read-only search GET; one Mobbin query (none beats the current Search row). Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files. The owner's changes read as designed (Search rows clean; "No season stats yet"; one Recent games header at 412 and 360 zoom 1.3).
+
+**Findings: none.** Seen, not counted: the font first paint; live-clock and seed items; web hover leftovers; `MoreHint`'s "…" beside a log row's chevron (deliberate); Favorites' › vs results' star (each fits its list).
+
+**Keep:** rounds 59–60's previews with the owner's no-season line; round 50's numerals with rounds 51–53's fixes; round 55's By period with round 56's tolerance and round 57's compact header; round 40's night scheme, round 41's `chrome`, round 36's dock; round 26's player page, round 22's grid, round 11's cards; amber only for "yours"; reduced motion.
+
+**Implementer:** none (no findings, nothing to build; no commit). **Controller:** round 61 is clean, so round 62 is a full set; if clean too, round 63 is a breakthrough.
