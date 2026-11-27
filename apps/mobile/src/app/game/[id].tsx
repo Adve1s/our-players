@@ -31,7 +31,7 @@ import {
 import { boxSections, compactScore, pastPlate, periodTable } from '../../lib/game-page';
 import { sideResult } from '../../lib/player-page';
 import { logDay } from '../../lib/search-line';
-import { previewIds } from '../../lib/season-preview';
+import { cardPreviews, previewIds } from '../../lib/season-preview';
 import { bySide } from '../../lib/side';
 import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
 import { usePrefs } from '../../state/prefs-store';
@@ -254,22 +254,28 @@ export default function GamePage() {
             <View style={{ gap: t.space.sm }}>
               <SectionHeading title="Your players" />
               <View style={{ gap: t.space.md }}>
-                {bySide(yours).map(({ side, rows }) => (
-                  <View key={side} style={box}>
-                    <SideLabel game={g} side={side} />
-                    <View style={{ paddingHorizontal: t.space.lg }}>
-                      {rows.map((row, i) => (
-                        <GameRowLine
-                          key={row.player.id}
-                          row={row}
-                          game={g}
-                          divider={i > 0}
-                          season={seasons[row.player.id]}
-                        />
-                      ))}
+                {bySide(yours).map(({ side, rows }) => {
+                  const previews = cardPreviews(
+                    g.gameDate,
+                    rows.map((r) => seasons[r.player.id] ?? null),
+                  );
+                  return (
+                    <View key={side} style={box}>
+                      <SideLabel game={g} side={side} />
+                      <View style={{ paddingHorizontal: t.space.lg }}>
+                        {rows.map((row, i) => (
+                          <GameRowLine
+                            key={row.player.id}
+                            row={row}
+                            game={g}
+                            divider={i > 0}
+                            season={previews[i]}
+                          />
+                        ))}
+                      </View>
                     </View>
-                  </View>
-                ))}
+                  );
+                })}
               </View>
             </View>
           ) : null}

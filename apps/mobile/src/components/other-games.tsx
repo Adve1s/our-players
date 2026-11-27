@@ -59,9 +59,8 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
   // Away over home; the status sits between the names and the scores ("OT", "Live"), or in the scores'
   // place for a game without them (a start time, "Postponed"), so every tile is two lines tall. A start
   // time wraps at its weekday, and its clock always fits beside the names; any other status too wide for
-  // the tile goes on a third line under the names.
-  // shortcut: a 12-hour clock ("12:30 AM", ~58 dp) can crowd a two-column tile near the one-column
-  // threshold, upgrade to a measured fit if a 12-hour phone shows it.
+  // the tile goes on a third line under the names. The names take their abbreviations' width (never
+  // "B."), so a wide status beside them (a 12-hour "Sat 5:00 AM" at a large font) shrinks and wraps.
   const tile = ({ game: g, status }: GridTile<DayGameResponse>) => {
     const scored = g.away.score !== null && g.home.score !== null;
     const inline =
@@ -78,7 +77,7 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
           fontVariant: ['tabular-nums'],
           ...t.type.meta,
           ...(inline
-            ? { textAlign: 'right' as const, maxWidth: room }
+            ? { flexShrink: 1, textAlign: 'right' as const, maxWidth: room }
             : // Under the abbreviations, past the stripe.
               { marginLeft: lead }),
         }}
@@ -101,7 +100,7 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
         })}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
-          <View style={{ flex: 1, gap: t.space.xs / 2 }}>
+          <View style={{ flexGrow: 1, gap: t.space.xs / 2 }}>
             <TeamLine league={g.league} team={g.away} other={g.home} />
             <TeamLine league={g.league} team={g.home} other={g.away} />
           </View>

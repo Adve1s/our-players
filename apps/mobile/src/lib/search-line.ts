@@ -76,7 +76,7 @@ const days = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 
 // "2025-26", the API's season form, for a date: both leagues start in the autumn and end by June.
-function seasonOf(date: string): string {
+export function seasonOf(date: string): string {
   const year = Number(date.slice(0, 4));
   const start = Number(date.slice(5, 7)) >= 7 ? year : year - 1;
   return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;

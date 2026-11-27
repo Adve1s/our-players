@@ -18,6 +18,7 @@ import {
   type LineKind,
   shootingLine,
   tileColumns,
+  tileMin,
   tileSpans,
   tilesFit,
   values,
@@ -63,7 +64,8 @@ export function StatTile({
 // take a column and a half, which puts GA and DEC under a skater's SOG and TOI. Fewer columns when the width or
 // a large font needs it, in even rows; `accessible` makes each tile one stop for the screen reader (the season grid).
 // A game's line whose figure is wider than its column (a narrow window at a large zoom) sets the whole
-// line a step smaller, so a "30/33" never breaks over two lines.
+// line a step smaller, so a "30/33" never breaks over two lines; the small grid has no smaller step, so
+// it keeps the wider columns instead.
 export function TileGrid({
   kind,
   tiles,
@@ -79,17 +81,23 @@ export function TileGrid({
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState<number | null>(null);
   const [needs, setNeeds] = useState<number[]>([]);
-  const n = balancedColumns(
-    kind,
-    tiles.length,
-    tileColumns(kind, width, t.layout.statTile * Math.max(1, fontScale)),
-  );
-  const spans = tileSpans(
-    kind,
-    tiles.map((tile) => tile.wide ?? false),
-    n,
-  );
-  const step = small || !tilesFit(width, spans, n, t.space.xs, needs);
+  const grid = (ratio: number) => {
+    const n = balancedColumns(
+      kind,
+      tiles.length,
+      tileColumns(kind, width, tileMin(t.layout.statTile, fontScale, ratio)),
+    );
+    const spans = tileSpans(
+      kind,
+      tiles.map((tile) => tile.wide ?? false),
+      n,
+    );
+    return { n, spans, fits: tilesFit(width, spans, n, t.space.xs, needs) };
+  };
+  // A small grid's columns are as much narrower as its figures, unless one then doesn't fit.
+  const scaled = small ? grid(t.type.statSmall.fontSize / t.type.stat.fontSize) : null;
+  const { n, spans, fits } = scaled?.fits ? scaled : grid(1);
+  const step = small || !fits;
   const need = (i: number) => (e: LayoutChangeEvent) => {
     const v = e.nativeEvent.layout.width;
     setNeeds((p) => (p[i] === v ? p : Object.assign([...p], { [i]: v })));
@@ -109,16 +117,14 @@ export function TileGrid({
           <StatTile value={tile.value} label={tile.label} small={step} />
         </View>
       ))}
-      {small ? null : (
-        <Measure>
-          {tiles.map((tile, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a column's place is its identity.
-            <Text key={i} onLayout={need(i)} style={valueStyle(t, tile.value, false)}>
-              {tile.value}
-            </Text>
-          ))}
-        </Measure>
-      )}
+      <Measure>
+        {tiles.map((tile, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a column's place is its identity.
+          <Text key={i} onLayout={need(i)} style={valueStyle(t, tile.value, small)}>
+            {tile.value}
+          </Text>
+        ))}
+      </Measure>
     </View>
   );
 }
@@ -137,8 +143,8 @@ function PreviewPlaceholder() {
 
 // One of your players in a game: the name, then his numbers as tiles (value large, label under), or
 // one muted line (a caption, a note). `season` (an upcoming row) shows his season going in: a muted
-// "Regular season 2025–26 · 72 GP" under the name over the season grid's small tiles. The whole row is
-// one button for the screen reader.
+// "Last season · 72 GP" (lib/season-preview's cardPreviews) under the name over the season grid's small
+// tiles. The whole row is one button for the screen reader.
 export function PlayerLine({
   title,
   star = false,

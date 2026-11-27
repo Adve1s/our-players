@@ -1,7 +1,13 @@
 import type { PlayerResponse, SeasonStatsEntry } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import { LAST_GAMES_MAX } from '../src/lib/search-line';
-import { previewIds, previewState, seasonPreview } from '../src/lib/season-preview';
+import {
+  cardPreviews,
+  type Preview,
+  previewIds,
+  previewState,
+  seasonPreview,
+} from '../src/lib/season-preview';
 
 const skater: SeasonStatsEntry = {
   kind: 'hockey_skater',
@@ -129,15 +135,23 @@ describe('previewIds', () => {
   const row = (id: number, type = 'upcoming') => ({ type, player: { id: `nhl-${id}` as const } });
   const rows = (n: number) => Array.from({ length: n }, (_, i) => row(i));
 
-  it("asks for the upcoming rows of scheduled and live games, not other rows or a postponed game's", () => {
+  it("asks for the upcoming rows of scheduled games, not other rows or a postponed game's", () => {
     expect(
       previewIds([
         { status: 'SCHEDULED', rows: [row(1), row(2, 'dnp')] },
-        { status: 'LIVE', rows: [row(3), row(4, 'line')] },
         { status: 'POSTPONED', rows: [row(5)] },
         { status: 'FINAL', rows: [row(6, 'line')] },
       ]),
-    ).toEqual(['nhl-1', 'nhl-3']);
+    ).toEqual(['nhl-1']);
+  });
+
+  it("not a live game's: under its score a season's numbers would read as tonight's", () => {
+    expect(
+      previewIds([
+        { status: 'SCHEDULED', rows: [row(1)] },
+        { status: 'LIVE', rows: [row(3), row(4, 'line')] },
+      ]),
+    ).toEqual(['nhl-1']);
   });
 
   it(`asks for up to ${LAST_GAMES_MAX} players`, () => {
@@ -150,7 +164,7 @@ describe('previewIds', () => {
     expect(
       previewIds([
         { status: 'SCHEDULED', rows: rows(LAST_GAMES_MAX) },
-        { status: 'LIVE', rows: [row(99)] },
+        { status: 'SCHEDULED', rows: [row(99)] },
       ]),
     ).toEqual([]);
   });
@@ -171,5 +185,49 @@ describe('previewState', () => {
     expect(previewState({ data: player, fetchStatus: 'fetching' })).toMatchObject({
       caption: 'Regular season 2025–26 · 40 GP',
     });
+  });
+});
+
+describe('cardPreviews', () => {
+  const rust = seasonPreview([skater]);
+  const silovs = seasonPreview([goalie]);
+  const captions = (ps: Preview[]) => ps.map((p) => (p && p !== 'loading' ? p.caption : p));
+
+  it("in October, last season's numbers say so, and a second row of that season only its games", () => {
+    const ps = cardPreviews('2026-10-16', [rust, silovs]);
+    expect(captions(ps)).toEqual(['Last season · 72 GP', '40 GP']);
+  });
+
+  it("each row's label still names the season, as the screen reader reads one row at a time", () => {
+    const ps = cardPreviews('2026-10-16', [rust, silovs]);
+    expect(ps.map((p) => (p && p !== 'loading' ? p.label : p))).toEqual([
+      'Last season, 72 GP, 29 G, 36 A, 65 PTS, −3 +/−',
+      'Last season, 40 GP, 19 W, 3.07 GAA, .888 SV%, 2 SO',
+    ]);
+  });
+
+  it.each([
+    ['the season the game is in', '2026-03-16'],
+    ['a game in June, still that season', '2026-06-10'],
+    ['a season two back, not last season', '2027-10-10'],
+  ])('%s: the heading in full', (_, gameDate) => {
+    expect(captions(cardPreviews(gameDate, [rust]))).toEqual(['Regular season 2025–26 · 72 GP']);
+  });
+
+  it('a row of another season gets its own heading', () => {
+    const current = seasonPreview([{ ...skater, season: '2026-27' }]);
+    expect(captions(cardPreviews('2026-10-16', [rust, current, silovs]))).toEqual([
+      'Last season · 72 GP',
+      'Regular season 2026–27 · 72 GP',
+      '40 GP',
+    ]);
+  });
+
+  it("loading and missing previews stay as they are and don't take the heading", () => {
+    expect(captions(cardPreviews('2026-10-16', ['loading', null, silovs]))).toEqual([
+      'loading',
+      null,
+      'Last season · 40 GP',
+    ]);
   });
 });

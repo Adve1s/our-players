@@ -45,7 +45,8 @@ export function TeamLine({ league, team, other }: Side) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
       <TeamStripe league={league} abbrev={team.abbrev} />
-      <Text numberOfLines={1} style={{ flex: 1, ...sideStyle(t, team, other) }}>
+      {/* Never squeezed: a status beside the names shrinks or wraps instead (Other games). */}
+      <Text numberOfLines={1} style={{ flexShrink: 0, ...sideStyle(t, team, other) }}>
         {team.abbrev}
       </Text>
     </View>

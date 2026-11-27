@@ -12,11 +12,13 @@ import {
   leadWidth,
   shootingLine,
   tileColumns,
+  tileMin,
   tileSpans,
   tilesFit,
   todayGroups,
   values,
 } from '../src/lib/stat-table';
+import { layout, type } from '../src/tokens';
 
 const skater: LineStats = {
   kind: 'hockey_skater',
@@ -338,6 +340,26 @@ describe('tileColumns', () => {
 
   it('keeps one column however narrow', () => {
     expect(tileColumns('hockey_skater', 40, 64)).toBe(1);
+  });
+});
+
+describe('tileMin', () => {
+  const small = type.statSmall.fontSize / type.stat.fontSize;
+  const columnsAt = (width: number, scale: number, ratio: number) =>
+    balancedColumns(
+      'hockey_skater',
+      4,
+      tileColumns('hockey_skater', width, tileMin(layout.statTile, scale, ratio)),
+    );
+
+  it("a small grid's columns are as much narrower as its figures, so four tiles stay one row at 304 and 1.3", () => {
+    expect(columnsAt(304, 1.3, small)).toBe(4);
+    expect(columnsAt(304, 1.3, 1)).toBe(2);
+  });
+
+  it('grows with the font scale, never shrinks under it', () => {
+    expect(tileMin(60, 1.5, 1)).toBe(90);
+    expect(tileMin(60, 0.85, 1)).toBe(60);
   });
 });
 

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { type LayoutChangeEvent, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { lineRows } from '../lib/dot-line';
-import type { Preview } from '../lib/season-preview';
+import { cardPreviews, type Preview } from '../lib/season-preview';
 import { sideHeader } from '../lib/side';
 import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
@@ -16,7 +16,7 @@ import { ResultTag } from './result-tag';
 // ("W ▌PIT 7–2 @ COL") over their rows, so a glance says whether your team won, and the players'
 // numbers stay the largest thing on the screen. A game with your players on both sides gets two.
 // `tagSlot`: another card that day has a tag, so an untagged one keeps its width and the stripes line up.
-// `seasons`: upcoming rows' season previews by player.
+// `seasons`: upcoming rows' season previews by player, worded for this card (cardPreviews).
 export function GameCard({
   game,
   side,
@@ -33,6 +33,10 @@ export function GameCard({
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
   const header = sideHeader(game, side);
+  const previews = cardPreviews(
+    game.gameDate,
+    rows.map((r) => seasons?.[r.player.id] ?? null),
+  );
   // What the matchup and the status stack need, measured unwrapped, and the header's width: when they
   // don't share a row, the status goes under the matchup as one line.
   const [w, setW] = useState<Record<string, number>>({});
@@ -151,7 +155,7 @@ export function GameCard({
             row={row}
             game={game}
             divider={i > 0}
-            season={seasons?.[row.player.id]}
+            season={previews[i]}
           />
         ))}
       </View>

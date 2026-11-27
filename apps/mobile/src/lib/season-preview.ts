@@ -1,12 +1,24 @@
 import type { GameStatus, PlayerResponse, PublicId, SeasonStatsEntry } from '@our-players/shared';
 import { PLUS_MINUS } from './format';
 import { type Cell, seasonCells, seasonHeading } from './player-page';
-import { LAST_GAMES_MAX } from './search-line';
+import { LAST_GAMES_MAX, seasonOf } from './search-line';
 import type { LineKind } from './stat-table';
 
 // An upcoming row's form going in: "Regular season 2025–26 · 72 GP" over four of the player page's season
 // tiles, the ones a fan asks before a game, and the season grid's spoken form for the row's label.
-export type SeasonPreview = { caption: string; kind: LineKind; cells: Cell[]; label: string };
+// `season`, `heading` and `gp` let a card reword the caption (cardPreviews).
+export type SeasonPreview = {
+  season: string;
+  heading: string;
+  gp: string;
+  caption: string;
+  kind: LineKind;
+  cells: Cell[];
+  label: string;
+};
+
+const spoken = (heading: string, gp: string, cells: Cell[]) =>
+  [heading, gp, ...cells.map((c) => `${c.value} ${c.label}`)].join(', ');
 
 const PICKS: Record<LineKind, string[]> = {
   hockey_skater: ['G', 'A', 'PTS', PLUS_MINUS],
@@ -27,15 +39,35 @@ export function seasonPreview(seasons: readonly SeasonStatsEntry[]): SeasonPrevi
   const heading = seasonHeading(entry);
   const gp = `${entry.stats.gamesPlayed} GP`;
   return {
+    season: entry.season,
+    heading,
+    gp,
     caption: `${heading} · ${gp}`,
     kind: entry.kind,
     cells,
-    label: [heading, gp, ...cells.map((c) => `${c.value} ${c.label}`)].join(', '),
+    label: spoken(heading, gp, cells),
   };
 }
 
+// One card's previews in row order, for its game's date: the season before the game's says "Last
+// season" (in October that's what the numbers are), and a later row of a season already headed shows
+// only its games. Labels keep the heading: the screen reader reads one row at a time.
+export function cardPreviews(gameDate: string, previews: readonly Preview[]): Preview[] {
+  // The season of the same date a year back.
+  const last = seasonOf(`${Number(gameDate.slice(0, 4)) - 1}${gameDate.slice(4)}`);
+  const headed = new Set<string>();
+  return previews.map((p) => {
+    if (p === null || p === 'loading') return p;
+    const heading = p.season === last ? 'Last season' : p.heading;
+    const caption = headed.has(p.season) ? p.gp : `${heading} · ${p.gp}`;
+    headed.add(p.season);
+    return { ...p, caption, label: spoken(heading, p.gp, p.cells) };
+  });
+}
+
 // Each preview asks for the player's page, as Search's rows do, so a day with more upcoming rows than
-// LAST_GAMES_MAX asks for none and keeps its rows as they were.
+// LAST_GAMES_MAX asks for none and keeps its rows as they were. Scheduled games only: under a live
+// score a season's numbers would read as tonight's.
 export function previewIds(
   games: readonly {
     status: GameStatus;
@@ -43,7 +75,7 @@ export function previewIds(
   }[],
 ): PublicId[] {
   const ids = games
-    .filter((g) => g.status === 'SCHEDULED' || g.status === 'LIVE')
+    .filter((g) => g.status === 'SCHEDULED')
     .flatMap((g) => g.rows.filter((r) => r.type === 'upcoming').map((r) => r.player.id));
   return ids.length > LAST_GAMES_MAX ? [] : ids;
 }

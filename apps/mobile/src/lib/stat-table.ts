@@ -178,6 +178,11 @@ export const tileColumns = (kind: LineKind, width: number | null, min: number): 
     ? TILE_COLUMNS[kind]
     : Math.max(1, Math.min(TILE_COLUMNS[kind], Math.floor(width / min)));
 
+// A column's narrowest width: `base` (layout.statTile, sized for type.stat) at the font scale, times
+// `ratio` for a grid set smaller (type.statSmall over type.stat).
+export const tileMin = (base: number, fontScale: number, ratio: number): number =>
+  base * Math.max(1, fontScale) * ratio;
+
 // Narrowed below the sport's columns, rows as even as the count allows (4 tiles in 3 columns go 2 × 2,
 // 5 go 3 + 2) so no tile sits alone; at full width the sport's columns stay, so a season grid lines up.
 export const balancedColumns = (kind: LineKind, tiles: number, n: number): number =>
