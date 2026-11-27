@@ -93,17 +93,21 @@ export const FONTS = {
   medium: 'InstrumentSans_500Medium',
   semiBold: 'InstrumentSans_600SemiBold',
   bold: 'InstrumentSans_700Bold',
+  // The same family at its condensed width (assets/fonts): a scoreboard's figures, large without the room.
+  numeral: 'InstrumentSansCondensed_700Bold',
 } as const;
 
 export const type = {
   score: { fontFamily: FONTS.bold, fontSize: 30, lineHeight: 34 },
-  scoreLarge: { fontFamily: FONTS.bold, fontSize: 34, lineHeight: 38 },
+  scoreLarge: { fontFamily: FONTS.numeral, fontSize: 44, lineHeight: 46 },
   title: { fontFamily: FONTS.bold, fontSize: 26, lineHeight: 32 },
   heading: { fontFamily: FONTS.semiBold, fontSize: 17, lineHeight: 22 },
   // A winning side on a slim plate; the losing side keeps heading's weight, muted.
   headingBold: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 22 },
-  // A player's headline numbers, the largest thing in his row.
-  stat: { fontFamily: FONTS.bold, fontSize: 22, lineHeight: 26 },
+  // A player's headline numbers, the largest thing in his row; 28 is the ceiling a goalie's "30/33" leaves.
+  stat: { fontFamily: FONTS.numeral, fontSize: 28, lineHeight: 30 },
+  // The season grid, one step under a game's tiles.
+  statSmall: { fontFamily: FONTS.numeral, fontSize: 22, lineHeight: 24 },
   body: { fontFamily: FONTS.regular, fontSize: 15, lineHeight: 20 },
   bodyStrong: { fontFamily: FONTS.semiBold, fontSize: 15, lineHeight: 20 },
   meta: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 18 },
@@ -144,9 +148,9 @@ export const layout = {
   // A team color stripe beside its abbreviation.
   stripe: 4,
   // The Last game's rows against his season at font scale 1: the stat's label, its value and his
-  // average (wide enough for "17:05" and "19:57"); the track between them takes what's left.
+  // average (wide enough for "17:05" and "19:57", the value in type.stat); the track between them takes what's left.
   normalLabel: 40,
-  normalValue: 60,
+  normalValue: 64,
   normalAverage: 48,
   // The track's height, the width of the tick at his average, and the narrowest track that stays
   // beside the numbers before it takes a line of its own.
@@ -163,8 +167,9 @@ export const layout = {
   // tile without scores ("Postponed"); a tile too narrow for its status puts it on a third line.
   markSlot: 30,
   statusSlot: 66,
-  // Plate scores stop growing here, so two 3-digit scores and the status fit a 360 dp phone at font scale 2.
-  scoreMaxScale: 1.3,
+  // Plate scores stop growing here, so two 3-digit scores and the status fit a 360 dp phone at font scale 2
+  // (type.scoreLarge's "137" at most 79 dp wide).
+  scoreMaxScale: 1.2,
   // expo-router's private tab item geometry; test/tokens.test.ts fails when an upgrade changes it.
   tabItemPadding: 5,
   tabIconSlot: 28,

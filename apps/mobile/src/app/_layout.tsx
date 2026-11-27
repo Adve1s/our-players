@@ -58,6 +58,7 @@ export default function RootLayout() {
     [FONTS.medium]: InstrumentSans_500Medium,
     [FONTS.semiBold]: InstrumentSans_600SemiBold,
     [FONTS.bold]: InstrumentSans_700Bold,
+    [FONTS.numeral]: require('../../assets/fonts/InstrumentSansCondensed-Bold.ttf'),
     ...Ionicons.font,
   });
   // A font error falls back to the system font rather than a blank app.

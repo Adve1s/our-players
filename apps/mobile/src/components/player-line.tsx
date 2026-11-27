@@ -33,7 +33,7 @@ export function StatTile({
         style={{
           color: t.colors.text,
           fontVariant: ['tabular-nums'],
-          ...(small ? t.type.headingBold : t.type.stat),
+          ...(small ? t.type.statSmall : t.type.stat),
         }}
       >
         {value}
