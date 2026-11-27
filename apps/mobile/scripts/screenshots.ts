@@ -426,9 +426,8 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [PORZINGIS, RUST] },
     take: async (page) => {
       await tab(page, 'Search');
-      // With their last games loaded (in each row's label).
-      await page.getByRole('button', { name: 'Open Kristaps Porzingis, last game' }).waitFor();
-      await page.getByRole('button', { name: 'Open Bryan Rust, last game' }).waitFor();
+      await page.getByRole('button', { name: 'Open Kristaps Porzingis', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Open Bryan Rust', exact: true }).waitFor();
     },
     after: async (page) => {
       await search(page, 'ins');
@@ -449,15 +448,9 @@ const SHOTS: Shot[] = [
         .waitFor();
       // Hide lives on the player page; a hidden player's row shows the tag.
       await seen(page, 'Hidden');
-      // Each row's last-game column loads after the results (one player request each); its words are in
-      // the row's label (the column itself is aria-hidden), so the shot waits for all four to be in.
-      for (const name of [
-        'Uvis Balinskis, 2025–26 season',
-        'Elvis Merzlikins, last game',
-        'S. Malinski, last game',
-        'Jamir Watkins, last game',
-      ])
-        await page.getByRole('button', { name: `Open ${name}` }).waitFor();
+      // The three with no current team take the side of their last game, which loads after the results
+      // (one player request each), so the shot waits for all three fills.
+      await seen(page, 'CBJ, Goalie', 'COL, ', 'WSH, ');
     },
   },
   {
@@ -475,7 +468,7 @@ const SHOTS: Shot[] = [
       await tab(page, 'Search');
       await search(page, 'merzlikens');
       await seen(page, 'No exact match for “merzlikens”. Players matching “merz”:');
-      await page.getByRole('button', { name: 'Open Elvis Merzlikins, last game' }).waitFor();
+      await seen(page, 'CBJ, Goalie');
     },
   },
   {
