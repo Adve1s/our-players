@@ -1465,3 +1465,29 @@ Seen, not counted: the font first paint (round 50's cost); "played." wrapping at
 **Controller:** round 54 is clean, so round 55 is a full set; if clean too, round 56 is a breakthrough.
 
 **Implementer (opus):** commit `d818c1d`. 85 files / 2266 tests green, token grep empty, no server/shared diff; all shots byte-identical. `dayTitle()` in `lib/format.ts` puts a no-break space between month and day (reads as a space). **Elements changed:** `today.header.title-nobreak`. **Tests:** the `dayTitle` test expects the no-break space (stricter, same coverage). **Selectors:** none (Playwright treats it as whitespace). Outcome: kept.
+
+### Round 55 — critique, full set (light and dark halves)
+
+**Critic, light half** (fresh). Looked at all 51 `light-*.png`. Flows (live clock): Search "rust", star → Oct 16 → PIT@COL → Rust Hide/Unhide; Mar 16 → Sun 15; Mar 23 → GS–DAL; Search "ins" at 412/320; Settings at 412, 320, 320 zoom 1.3; 320 zoom 1.3 on Today Mar 23, Flagg, GS–DAL, CBJ@PIT; dark + reduced motion Other games toggle (0 animations); one Mobbin query. Overflow: only accepted items (plus the web search input's intrinsic width at 320 zoom 1.3). Browser reset, localStorage `{}`. No stray files.
+
+**Critic, dark half** (fresh). Looked at all 51 `dark-*.png`. Flows in dark + reduced motion: Mar 16 → PIT–COL (to the page bottom) → Silovs star/Hide/Unhide; Search "ins" at 412, "ber" at 320; Settings at 412/320; Jan 17, CBJ@PIT, Rust at 320; 320 zoom 1.3 and 360 at zoom 1.0/1.15/1.3 on GS–DAL and CBJ@PIT; Other games toggle (0 animations), Mon 16 → Tue 17; one Mobbin query. Overflow: only accepted items; the By period scroller measured separately (the check skips horizontal scrollers). Browser reset, localStorage `{}`. No stray files. Dark-specific: nothing new.
+
+**Merged findings:**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | medium (both halves) | Game "By period" at large font (`period-table.tsx`; never measured at large font) | Team column 48 × fontScale and cells ≥ 36 × fontScale in one horizontal scroller with no hint: an OT/SO game needs 264 × fontScale (343 dp at 1.3 vs 304 on a 360 dp phone), so **T is scrolled off**; CBJ@PIT reads "1 2 3 OT" as if tied, GS–DAL loses OT and T; a 5-cell game clips at 320 from 1.15 ([Apple News](https://mobbin.com/screens/2e83247d-f86d-4f35-be3f-af3ee4d4d09b), [X](https://mobbin.com/screens/5e88f2d2-87f8-4cfc-bce6-a32555eabaf8), [NFL](https://mobbin.com/screens/a03f0f32-294b-47d3-9585-84be42411bc1), [NBA](https://mobbin.com/screens/7e5b2f79-c2bd-4685-bb53-7a62e70673e6), [Fixtured](https://mobbin.com/screens/f38fb580-c136-492b-9f76-141acbcd67fb)). → Pin the team column left and T (with its hairline) right outside the scroller, only the period cells scroll; reuse the box score's edge fade / › hint when they scroll (a cheaper step: content-sized cells ~28 × fontScale). Check: T visible at font scale 1.3 at 360 and 320 for OT/SO and regulation games; 412 shots byte-identical. |
+| 2 | polish (light) | Settings country meta at large font | "NHL 6, NBA / 1" leaves the count alone. → A no-break space between league and count; cheap to skip. |
+| 3 | polish (dark) | Basketball season grid order | GP, MIN, PTS, REB / AST, FG%… while every other basketball line reads PTS, REB, AST, MIN. → GP, PTS, REB, AST, MIN, FG%, 3P%, FT% (display order only, still 4 + 4); cheap to skip. |
+
+Seen, not counted (both): settled, seed and clock items; accepted ellipses and bleed; Hide/Unhide not restoring a star (round 2's design); the Favorites aside during Undo; web hover leftovers; the amber dark switch track (round 4); Settings' lists without the column (round 45).
+
+**Keep (both):** round 50's numerals with rounds 51–53's large-font fixes; round 45's Search column with rounds 46–47's fixes; round 40's night scheme with round 41's `chrome` and round 36's dock; round 26's player page and round 31's summary; round 22's grid and round 11's cards; amber only for "yours"; reduced motion.
+
+**Controller:** not clean (one medium), so polish continues; round 56 is a critique round.
+
+**Implementer (opus):** commit `65fbf94` "style(s18): round 55 — …". 85 files / 2267 tests green, token grep empty, no server/shared diff; of 102 shots only light/dark player-basketball changed (finding 3); a first run had a blank box stats pane on dark-game-ot (a timing flake; the rerun matched round 54 exactly). A foreground check printed "ALL CHECKS PASS".
+- 1 done: `period-table.tsx` is one accessible row in three parts: a fixed team column, a horizontal period scroller (flex = number of periods, snapping to cells), and T with its hairline (flex 1, ≥ one cell). When the periods fit, cells are as wide as before (412 unchanged); when they overflow, the existing `cutMask` covers cut periods and the box score's › (pulled out as an exported `MoreHint`, the box score unchanged) sits in the header. One screen-reader stop with the full `periodTableLabel`. At 360@1.3 (277 px) and 320@1.3 (246 px): CBJ@PIT, GS–DAL and PIT–COL all show T on screen (ends at x=249/277, 218/246); PIT–COL at 246 px is 2 px short so period 3 sits under the › (web zoom also scales the gutters).
+- 2 done: the Settings country meta joins league and count with a no-break space. 3 done: basketball season tiles GP, PTS, REB, AST, MIN, FG%, 3P%, FT% (4 + 4).
+
+**Elements changed:** `game.period-table.pinned-team`, `game.period-table.pinned-total`, `game.period-table.scroll-hint`, `stat-table.more-hint` (refactor), `settings.country-meta.nobreak`, `player.season-grid.order`. **Tests:** three `seasonCells` basketball cases changed on purpose (MIN after AST, same coverage); a new `cutMask` case for gapless cells. **Selectors:** none. Left: Android at font scale 1.3 (snapping, the T column's min width); the box stats pane can be blank in a shot before it's measured. Outcome: kept.
