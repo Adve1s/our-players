@@ -9,7 +9,7 @@ import { useRowPress, useTheme } from '../theme';
 import { DotLine } from './dot-line';
 import { FlagChip } from './flag-chip';
 import { ResultTag } from './result-tag';
-import { usePulse } from './skeleton';
+import { Bar, usePulse } from './skeleton';
 
 type Action = { text: string; label: string; strong: boolean; onPress: () => void };
 
@@ -25,16 +25,6 @@ function LastColumn({
 }) {
   const t = useTheme();
   const pulse = usePulse();
-  const bar = (width: number) => (
-    <View
-      style={{
-        height: t.space.md,
-        width,
-        backgroundColor: t.colors.border,
-        borderRadius: t.radius.full,
-      }}
-    />
-  );
   return (
     <View
       aria-hidden
@@ -43,8 +33,8 @@ function LastColumn({
     >
       {last === 'loading' ? (
         <Animated.View style={{ alignItems: 'flex-end', gap: t.space.sm, opacity: pulse }}>
-          {bar(t.layout.statColumn)}
-          {bar(t.layout.statTile)}
+          <Bar width={t.layout.statColumn} />
+          <Bar width={t.layout.statTile} />
         </Animated.View>
       ) : last.kind === 'season' ? (
         <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>

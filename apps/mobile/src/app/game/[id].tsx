@@ -4,7 +4,7 @@ import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useGame } from '../../api/queries';
+import { useGame, useSeasonPreviews } from '../../api/queries';
 import { Caption } from '../../components/caption';
 import { Section, SectionHeading } from '../../components/card';
 import { PageMessage } from '../../components/day-message';
@@ -31,6 +31,7 @@ import {
 import { boxSections, compactScore, pastPlate, periodTable } from '../../lib/game-page';
 import { sideResult } from '../../lib/player-page';
 import { logDay } from '../../lib/search-line';
+import { previewIds } from '../../lib/season-preview';
 import { bySide } from '../../lib/side';
 import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
 import { usePrefs } from '../../state/prefs-store';
@@ -170,6 +171,11 @@ export default function GamePage() {
   const hidden = usePrefs((s) => s.hidden);
   const q = useGame(id, { leagues, countries, favorites, hidden });
   const g = q.data;
+  // A game without box-score rows (only upcoming ones, or none) has only your players to show.
+  const upcoming = g?.rows.every((r) => r.type === 'upcoming') ?? false;
+  const yours = !g ? [] : upcoming ? g.rows : g.rows.filter((r) => r.shown);
+  // Upcoming rows show their season going in, as on Today.
+  const seasons = useSeasonPreviews(g ? previewIds([{ status: g.status, rows: yours }]) : []);
   // The plate's bottom in the scroll content, and whether it has scrolled under the header.
   const [plateBottom, setPlateBottom] = useState<number | null>(null);
   const [past, setPast] = useState(false);
@@ -188,10 +194,7 @@ export default function GamePage() {
     // it), so one game has one date everywhere.
     const status = statusLabel(g);
     const when = logDay(g.gameDate, localDate(new Date()));
-    // A game without box-score rows (only upcoming ones, or none) has only your players to show.
-    const upcoming = g.rows.every((r) => r.type === 'upcoming');
     const sections = upcoming ? [] : boxSections(g);
-    const yours = upcoming ? g.rows : g.rows.filter((r) => r.shown);
     // One line per name, initial and surname (the surname alone where that would be cut); the label still
     // says the full name. Your player's name may take a second line on a narrow phone rather than lose its end.
     const tableRow = (row: BoxScoreRow, team: string, shared: Set<string>): StatTableRow => ({
@@ -256,7 +259,13 @@ export default function GamePage() {
                     <SideLabel game={g} side={side} />
                     <View style={{ paddingHorizontal: t.space.lg }}>
                       {rows.map((row, i) => (
-                        <GameRowLine key={row.player.id} row={row} game={g} divider={i > 0} />
+                        <GameRowLine
+                          key={row.player.id}
+                          row={row}
+                          game={g}
+                          divider={i > 0}
+                          season={seasons[row.player.id]}
+                        />
                       ))}
                     </View>
                   </View>

@@ -293,6 +293,11 @@ const SHOTS: Shot[] = [
         'Start times are in your time zone.',
         '1 of 7 players from Latvia will play. Plus 1 favorite.',
       );
+      // With their seasons loaded (in each row's label; the season line inside the button isn't read).
+      for (const name of ['Bryan Rust', 'Arturs Silovs'])
+        await page
+          .getByRole('button', { name: new RegExp(`^${name}, .*Regular season`) })
+          .waitFor();
     },
   },
   {
@@ -753,6 +758,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await game(page, 'nhl-2026020119');
       await seen(page, 'Your players', 'Silovs', 'No box score yet.');
+      await page.getByRole('button', { name: /^Arturs Silovs, .*Regular season/ }).waitFor();
     },
     // No period scores yet, so no table.
     after: async (page) => {

@@ -29,21 +29,27 @@ export function usePulse(): Animated.Value {
   return pulse;
 }
 
-// Today and the game page load as two game-box shapes, a plate over three rows; the player page as its
-// own: the hero's chip, name, role and facts line on the page, then a box of rows.
-export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' }) {
+// A placeholder bar, as tall as a line of small text by default.
+export function Bar({ width, height }: { width: number | `${number}%`; height?: number }) {
   const t = useTheme();
-  const pulse = usePulse();
-  const line = (width: `${number}%`, height: number = t.space.md) => (
+  return (
     <View
       style={{
-        height,
+        height: height ?? t.space.md,
         width,
         backgroundColor: t.colors.border,
         borderRadius: t.radius.full,
       }}
     />
   );
+}
+
+// Today and the game page load as two game-box shapes, a plate over three rows; the player page as its
+// own: the hero's chip, name, role and facts line on the page, then a box of rows.
+export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' }) {
+  const t = useTheme();
+  const pulse = usePulse();
+  const line = (width: `${number}%`, height?: number) => <Bar width={width} height={height} />;
   const box = {
     backgroundColor: t.colors.surface,
     borderRadius: t.radius.sheet,

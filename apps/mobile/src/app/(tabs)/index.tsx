@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useCountries, useDay, useMeta, usePlayers } from '../../api/queries';
+import { useCountries, useDay, useMeta, usePlayers, useSeasonPreviews } from '../../api/queries';
 import { SectionHeading } from '../../components/card';
 import { DayMessageCard, PageMessage } from '../../components/day-message';
 import { DayStrip } from '../../components/day-strip';
@@ -28,6 +28,7 @@ import { type DayMessage, dayMessage, refreshBanner } from '../../lib/day-messag
 import { errorMessage } from '../../lib/errors';
 import { dateParam, dateParamFor, dayEyebrow, dayTitle, latestDate } from '../../lib/format';
 import { nightSummary } from '../../lib/night-summary';
+import { previewIds } from '../../lib/season-preview';
 import { bySide, sideHeader } from '../../lib/side';
 import { usePrefs } from '../../state/prefs-store';
 import { pressTint, useTheme } from '../../theme';
@@ -80,6 +81,8 @@ export default function Today() {
   }, [day.data, day.isPlaceholderData]);
   // shortcut: reads a ref during render (React forbids it; the React Compiler already skips Today), keep the last day in state if Today is ever made compilable.
   const data = day.data ?? (day.isLoadingError ? last.current : undefined);
+  // Upcoming rows show their season going in, from the player pages (none on a day with too many).
+  const seasons = useSeasonPreviews(previewIds(data?.games ?? []));
 
   const retry = () => {
     void meta.refetch();
@@ -305,7 +308,14 @@ export default function Today() {
       // One box per side with your players, so a game with them on both sides reads as two nights.
       shown.flatMap((g) =>
         bySide(g.rows).map(({ side, rows }) => (
-          <GameCard key={`${g.id}-${side}`} game={g} side={side} rows={rows} tagSlot={tagSlot} />
+          <GameCard
+            key={`${g.id}-${side}`}
+            game={g}
+            side={side}
+            rows={rows}
+            tagSlot={tagSlot}
+            seasons={seasons}
+          />
         )),
       )
     );

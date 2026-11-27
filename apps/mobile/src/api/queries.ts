@@ -1,5 +1,6 @@
 import { ApiError, type League, type PublicId } from '@our-players/shared';
 import { keepPreviousData, queryOptions, useQueries, useQuery } from '@tanstack/react-query';
+import { type Preview, previewState } from '../lib/season-preview';
 import { type StoredPrefs, toPrefs } from '../state/prefs';
 import { api } from './client';
 
@@ -71,6 +72,13 @@ export const lastGameQueries = (ids: PublicId[], fetch: boolean) =>
 
 export const useLastGames = (ids: PublicId[], fetch: boolean) =>
   useQueries({ queries: lastGameQueries(ids, fetch) });
+
+// Upcoming rows' seasons by player, from the same pages (lib/season-preview picks at most LAST_GAMES_MAX),
+// so a tap on a row opens his page from cache.
+export function useSeasonPreviews(ids: PublicId[]): Partial<Record<PublicId, Preview>> {
+  const queries = useLastGames(ids, true);
+  return Object.fromEntries(ids.map((id, i) => [id, queries[i] ? previewState(queries[i]) : null]));
+}
 
 export const useGame = (id: PublicId | null, prefs: StoredPrefs) =>
   useQuery({

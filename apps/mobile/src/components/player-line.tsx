@@ -2,8 +2,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { DayGameResponse, LineStats, PlayerRow } from '@our-players/shared';
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { type LayoutChangeEvent, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import {
+  Animated,
+  type LayoutChangeEvent,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { rowLabel, rowNote } from '../lib/format';
+import type { Preview } from '../lib/season-preview';
 import {
   balancedColumns,
   columns,
@@ -19,6 +27,7 @@ import { pressTint, type Theme, useTheme } from '../theme';
 import { FONTS } from '../tokens';
 import { DotLine } from './dot-line';
 import { Measure } from './measure';
+import { Bar, usePulse } from './skeleton';
 
 // A tile's figure; a goalie's decision ("W", "OTL") is a word, so it takes the text face at the same size.
 const valueStyle = (t: Theme, value: string, small: boolean) => ({
@@ -114,8 +123,22 @@ export function TileGrid({
   );
 }
 
+// A season preview's two lines while the player's page loads: still under reduce motion.
+function PreviewPlaceholder() {
+  const t = useTheme();
+  const pulse = usePulse();
+  return (
+    <Animated.View aria-hidden style={{ gap: t.space.sm, opacity: pulse }}>
+      <Bar width="55%" />
+      <Bar width="85%" height={t.space.xl} />
+    </Animated.View>
+  );
+}
+
 // One of your players in a game: the name, then his numbers as tiles (value large, label under), or
-// one muted line (a caption, a note). The whole row is one button for the screen reader.
+// one muted line (a caption, a note). `season` (an upcoming row) shows his season going in: a muted
+// "Regular season 2025–26 · 72 GP" under the name over the season grid's small tiles. The whole row is
+// one button for the screen reader.
 export function PlayerLine({
   title,
   star = false,
@@ -126,6 +149,7 @@ export function PlayerLine({
   onPress,
   chevron = false,
   divider = false,
+  season = null,
 }: {
   title: string;
   // A favorite: an amber ★ after the name (the label says ", favorite").
@@ -137,8 +161,10 @@ export function PlayerLine({
   onPress: () => void;
   chevron?: boolean;
   divider?: boolean;
+  season?: Preview;
 }) {
   const t = useTheme();
+  const preview = season === 'loading' ? null : season;
   const cols = line ? columns(line.kind, 'today') : null;
   // Basketball's shooting, the one line the tiles leave out (the box score has it in columns).
   const shooting = line ? shootingLine(line) : null;
@@ -175,6 +201,12 @@ export function PlayerLine({
               // A node caption brings its own type (the player page's result line).
               (caption ?? null)
             )}
+            {preview ? (
+              <DotLine
+                text={preview.caption}
+                style={{ color: t.colors.textMuted, ...t.type.meta }}
+              />
+            ) : null}
           </View>
           {chevron ? (
             <Ionicons name="chevron-forward" size={t.icon.inline} color={t.colors.textMuted} />
@@ -189,6 +221,10 @@ export function PlayerLine({
               wide: cols[i]?.wide,
             }))}
           />
+        ) : preview ? (
+          <TileGrid kind={preview.kind} tiles={preview.cells} small />
+        ) : season === 'loading' ? (
+          <PreviewPlaceholder />
         ) : note ? (
           <Text style={{ color: t.colors.textMuted, ...t.type.body }}>{note}</Text>
         ) : null}
@@ -205,17 +241,21 @@ export function PlayerLine({
 
 // A game's row for one of your players, on Today and the game page alike. Its side's header above
 // names the team, so a row without numbers says only why ("DNP — Coach's decision"); the label still
-// names the team for the screen reader.
+// names the team for the screen reader. `season` is an upcoming row's preview (lib/season-preview), its
+// words at the label's end.
 export function GameRowLine({
   row,
   game,
   divider,
+  season = null,
 }: {
   row: PlayerRow;
   game: Pick<DayGameResponse, 'status' | 'away' | 'home'>;
   divider: boolean;
+  season?: Preview;
 }) {
   const favorite = usePrefs((s) => s.favorites.includes(row.player.id));
+  const label = rowLabel(row, game.status, game[row.side].abbrev, favorite);
   return (
     <PlayerLine
       title={`${row.player.firstName} ${row.player.lastName}`}
@@ -223,9 +263,10 @@ export function GameRowLine({
       caption={rowNote(row, game.status) ?? undefined}
       line={row.type === 'line' ? row.line : null}
       note={null}
-      label={rowLabel(row, game.status, game[row.side].abbrev, favorite)}
+      label={season && season !== 'loading' ? `${label}, ${season.label}` : label}
       onPress={() => router.push(`/player/${row.player.id}`)}
       divider={divider}
+      season={season}
     />
   );
 }
