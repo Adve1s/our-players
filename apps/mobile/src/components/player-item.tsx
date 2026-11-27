@@ -6,6 +6,7 @@ import { Animated, Pressable, Text, useWindowDimensions, View } from 'react-nati
 import { playerMeta } from '../lib/players';
 import type { LastGame } from '../lib/search-line';
 import { useRowPress, useTheme } from '../theme';
+import { DotLine } from './dot-line';
 import { FlagChip } from './flag-chip';
 import { ResultTag } from './result-tag';
 import { usePulse } from './skeleton';
@@ -59,7 +60,7 @@ function LastColumn({
               {last.value}
             </Text>
           </View>
-          <Text style={{ color: t.colors.textMuted, ...t.type.label }}>{last.caption}</Text>
+          <DotLine text={last.caption} style={{ color: t.colors.textMuted, ...t.type.label }} />
         </>
       )}
     </View>
@@ -169,9 +170,16 @@ export function PlayerItem({
             {line && !inline ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: t.space.sm }}>
                 {line.mark ? <ResultTag mark={line.mark} small quiet={line.muted} /> : null}
-                <Text style={{ flexShrink: 1, color: t.colors.textMuted, ...t.type.meta }}>
-                  {line.kind === 'dnp' ? `DNP · ${line.caption}` : `${line.value} ${line.caption}`}
-                </Text>
+                <View style={{ flexShrink: 1 }}>
+                  <DotLine
+                    text={
+                      line.kind === 'dnp'
+                        ? `DNP · ${line.caption}`
+                        : `${line.value} ${line.caption}`
+                    }
+                    style={{ color: t.colors.textMuted, ...t.type.meta }}
+                  />
+                </View>
               </View>
             ) : null}
           </View>

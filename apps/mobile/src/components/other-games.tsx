@@ -6,6 +6,7 @@ import { Animated, Platform, Pressable, Text, useWindowDimensions, View } from '
 import { leagueGroups, scoreText, statusLabel } from '../lib/format';
 import { type GridTile, scoreGrid } from '../lib/score-grid';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
+import { DotLine } from './dot-line';
 import { TeamLine, TeamScore } from './matchup';
 
 const web = Platform.OS === 'web';
@@ -170,28 +171,33 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
           {scoreGrid(leagueGroups(games), columns).map((group, gi) => (
             <View key={group.league ?? 'all'}>
               {group.caption ? (
-                <Text
-                  // A league caption is a heading; a one-league night's lone "Final" is already in every
-                  // tile's label, so screen readers skip it.
+                <View
+                  // A league caption is a heading, one stop; a one-league night's lone "Final" is already
+                  // in every tile's label, so screen readers skip it.
                   {...(group.league
                     ? {
+                        accessible: true,
                         accessibilityRole: 'header' as const,
                         'aria-level': 3,
                         accessibilityLabel: group.caption.replace(' · ', ', '),
                       }
-                    : { 'aria-hidden': true, importantForAccessibility: 'no' as const })}
+                    : {
+                        'aria-hidden': true,
+                        importantForAccessibility: 'no-hide-descendants' as const,
+                      })}
                   style={{
                     marginHorizontal: t.space.sm,
                     paddingTop: gi === 0 ? t.space.sm : t.space.md,
                     paddingBottom: t.space.xs,
                     borderTopWidth: gi === 0 ? 0 : t.layout.hairline,
                     borderTopColor: t.colors.border,
-                    color: t.colors.textMuted,
-                    ...t.type.label,
                   }}
                 >
-                  {group.caption}
-                </Text>
+                  <DotLine
+                    text={group.caption}
+                    style={{ color: t.colors.textMuted, ...t.type.label }}
+                  />
+                </View>
               ) : null}
               {group.rows.map((row, ri) => (
                 <Fragment key={row[0]?.game.id}>

@@ -28,6 +28,19 @@ describe('lineRows', () => {
     expect(lineRows([230, 46], 12, 280)).toEqual([0, 1]);
   });
 
+  // Web reports each width and the line rounded to a whole px (±0.5 each): a line that hugs its parts
+  // can measure a px or so narrower than they add up to.
+  it('keeps a line that hugs its parts on one row though rounding puts it over', () => {
+    expect(lineRows([37, 75], 12, 123)).toEqual([0, 0]);
+    expect(lineRows([37, 75], 12, 122.5)).toEqual([0, 0]);
+    expect(lineRows([30, 40, 50], 12, 142)).toEqual([0, 0, 0]);
+  });
+
+  it('still wraps a part that runs past the line by more than rounding can explain', () => {
+    expect(lineRows([37, 75], 12, 122)).toEqual([0, 1]);
+    expect(lineRows([30, 40, 50], 12, 141)).toEqual([0, 0, 1]);
+  });
+
   it('is null until the line and every part are measured', () => {
     expect(lineRows(parts, 21, null)).toBeNull();
     expect(lineRows([59, undefined, 70], 21, 300)).toBeNull();
