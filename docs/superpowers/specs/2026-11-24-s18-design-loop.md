@@ -1602,3 +1602,9 @@ The loop stopped at the raised cap of 60 rounds (owner, 2026-11-26). Since the c
 **Breakthroughs over the whole loop: 12, of which 9 won** (rounds 11, 22, 26, 31, 36, 40, 45, 50, 59) **and 3 not won** (35, 43, 44, reverted). The controller's chat updates after rounds 50 and 59 overcounted the wins by one ("9" and "10"); this tally is the corrected one.
 
 Next: the final review by the `reviewer` agent over the whole branch, then the after-loop steps (full `pnpm screenshots`, the `after/` key shots, `pnpm screenshots --store`, `store-graphics`) and the owner's phone and desktop check.
+
+## Final review and after-loop steps
+
+**Final review** (`reviewer`, fresh, whole branch, this log as the ledger): approve-with-fixes. Fixed rules hold (no server/shared diff, the token grep empty, no named colours, contrast test green), verify green (86 files / 2303 tests), no Critical. **Important (fixed, `ebdbcb5`):** `nightSummary`'s "of N" counted hidden players with a hand-written copy of the selection rule's league and country clauses (architecture rule 7); it now calls `isShown` with no favorites and nothing hidden, and the row-level hidden filter is commented as a placeholder-day guard. Minor fixed with it: this log's "Libraries added" / "Tests changed" summaries and a stale harness comment. Minor not done (parked): a 429 retry guard for Search's fan-out (rare: up to 8 requests per settled term); the summary's "played" far east of the US (follows round 1's ruling). Questions for the owner: the round 25 country order; the stop at the raised cap.
+
+**After the loop:** a full `pnpm screenshots` (102 shots); `docs/superpowers/specs/s18-shots/after/` with the same 28 key screens as `before/`; `pnpm screenshots --store` rewrote the four Play screenshots; `store-graphics` produced a pixel-identical icon (only its compressed bytes differed, so the committed file was kept) and an unchanged feature graphic.
