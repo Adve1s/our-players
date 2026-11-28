@@ -7,6 +7,8 @@ import type {
 import { describe, expect, it } from 'vitest';
 import {
   age,
+  baseline,
+  capHeight,
   type Fact,
   factCells,
   jerseyFits,
@@ -413,6 +415,20 @@ describe('jerseyFits', () => {
     ['a word not measured yet', [80, undefined], column, { ...hero, width: 100 }, true],
   ])('%s', (_, words, col, h, fits) => {
     expect(jerseyFits(words, col, h, 12, 8)).toBe(fits);
+  });
+});
+
+// Instrument Sans centres its 0.72 em caps in a line box, so a line's caps start lineHeight / 2 − 0.36 em
+// down and its baseline sits lineHeight / 2 + 0.36 em down; the system font scale grows both.
+describe('capHeight and baseline', () => {
+  it.each<[string, { fontSize: number; lineHeight: number }, number, number, number]>([
+    ['the jersey at 64/64', { fontSize: 64, lineHeight: 64 }, 1, 46.08, 55.04],
+    ['the title at 26/32', { fontSize: 26, lineHeight: 32 }, 1, 18.72, 25.36],
+    ['the body at 15/20', { fontSize: 15, lineHeight: 20 }, 1, 10.8, 15.4],
+    ['the jersey at font scale 1.3', { fontSize: 64, lineHeight: 64 }, 1.3, 59.904, 71.552],
+  ])('%s', (_, style, scale, cap, base) => {
+    expect(capHeight(style, scale)).toBeCloseTo(cap, 5);
+    expect(baseline(style, scale)).toBeCloseTo(base, 5);
   });
 });
 

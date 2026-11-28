@@ -97,6 +97,10 @@ export const FONTS = {
   numeral: 'InstrumentSansCondensed_700Bold',
 } as const;
 
+// Every face above (OS/2: capHeight 720, typo ascender 970, descender −250 of 1000 units) draws its caps
+// 0.72 em tall, centred in a line box: lib/player-page's capHeight and baseline place a line's ink.
+export const CAP_EM = 0.72;
+
 export const type = {
   score: { fontFamily: FONTS.bold, fontSize: 30, lineHeight: 34 },
   scoreLarge: { fontFamily: FONTS.numeral, fontSize: 44, lineHeight: 46 },
@@ -109,8 +113,8 @@ export const type = {
   // The season grid, one step under a game's tiles.
   statSmall: { fontFamily: FONTS.numeral, fontSize: 22, lineHeight: 24 },
   // The player page's jersey number beside his name, what a fan knows him by without a photo; the "#"
-  // smaller, and its line height puts its top level with the figures' (the face's caps sit at
-  // lineHeight / 2 − 0.36 × fontSize in a line box: 8.96 at 64/64, 8.6 at 40/46).
+  // smaller, and its line height puts its top level with the figures' (CAP_EM: the caps start at
+  // lineHeight / 2 − 0.36 × fontSize in a line box, 8.96 at 64/64, 8.6 at 40/46).
   jersey: { fontFamily: FONTS.numeral, fontSize: 64, lineHeight: 64 },
   jerseyHash: { fontFamily: FONTS.numeral, fontSize: 40, lineHeight: 46 },
   body: { fontFamily: FONTS.regular, fontSize: 15, lineHeight: 20 },

@@ -6,7 +6,7 @@ import {
   savePct,
   toi,
 } from '@our-players/shared';
-import { layout, space } from '../tokens';
+import { CAP_EM, layout, space } from '../tokens';
 import { countryLabel } from './countries';
 import { DECISIONS, monthDay, PLUS_MINUS, plusMinus, spokenToi, statusLabel } from './format';
 import { positionName } from './players';
@@ -94,6 +94,13 @@ export function playerRole(p: PlayerResponse, number = true): string {
 }
 
 type Size = { width: number; height: number };
+
+type Line = { fontSize: number; lineHeight: number };
+
+// Where a line's ink is, from its line box's top, at the system font scale (which grows both sizes).
+export const capHeight = (s: Line, scale: number): number => CAP_EM * s.fontSize * scale;
+export const baseline = (s: Line, scale: number): number =>
+  (s.lineHeight / 2 + (CAP_EM / 2) * s.fontSize) * scale;
 
 // The hero's number column only while the name's longest word still fits beside it (`gap` between
 // them), so the name never breaks inside a word, and while it reaches at most `overhang` below the

@@ -8,7 +8,7 @@ import {
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePlayer } from '../../api/queries';
 import { useBarEdge } from '../../components/bar-edge';
@@ -31,6 +31,8 @@ import { errorMessage } from '../../lib/errors';
 import { pageId, rowLabel, rowNote, rowText } from '../../lib/format';
 import { laidOut } from '../../lib/laid-out';
 import {
+  baseline,
+  capHeight,
   factCells,
   jerseyFits,
   type LogResult,
@@ -67,11 +69,19 @@ function Bio({ player }: { player: PlayerResponse }) {
   const on = (key: string) =>
     laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
   const gap = t.space.md;
+  // The figures' baseline sits on the hero's second line's: the name's first with a chip, else the role
+  // line. That line's top (measured) plus its baseline is also where the column's ink ends.
+  const { fontScale } = useWindowDimensions();
+  const [lineY, setLineY] = useState<number | null>(null);
+  const onLine = laidOut(({ y }) => setLineY((p) => (p === y ? p : y)));
+  const chip = player.nationality !== null;
+  const inkEnd =
+    lineY === null ? null : lineY + baseline(chip ? t.type.title : t.type.body, fontScale);
   const jersey =
     player.jersey !== null &&
     jerseyFits(
       words.map((_, i) => w[i]),
-      col,
+      col && inkEnd !== null ? { width: col.width, height: inkEnd } : col,
       hero,
       gap,
       // Clear of the hidden note, md under the hero.
@@ -89,7 +99,18 @@ function Bio({ player }: { player: PlayerResponse }) {
         accessibilityLabel={`Number ${player.jersey}`}
         style={{ flexDirection: 'row', gap: t.space.sm }}
       >
-        {team ? <TeamStripe league={player.league} abbrev={team} /> : null}
+        {team ? (
+          // The stripe runs the figures' ink, not their line box.
+          <View
+            style={{
+              flexDirection: 'row',
+              marginTop: baseline(t.type.jersey, fontScale) - capHeight(t.type.jersey, fontScale),
+              height: capHeight(t.type.jersey, fontScale),
+            }}
+          >
+            <TeamStripe league={player.league} abbrev={team} />
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
           <Text style={{ color: t.colors.textMuted, ...t.type.jerseyHash }}>#</Text>
           <Text style={{ color: t.colors.textMuted, ...t.type.jersey }}>{player.jersey}</Text>
@@ -103,10 +124,19 @@ function Bio({ player }: { player: PlayerResponse }) {
     >
       <View style={{ flex: 1, minWidth: 0, gap: t.space.xs }}>
         {player.nationality ? <FlagChip code={player.nationality} /> : null}
-        <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
+        <Text
+          accessibilityRole="header"
+          onLayout={chip ? onLine : undefined}
+          style={{ color: t.colors.text, ...t.type.title }}
+        >
           {name}
         </Text>
-        <Text style={{ color: t.colors.textMuted, ...t.type.body }}>{role}</Text>
+        <Text
+          onLayout={chip ? undefined : onLine}
+          style={{ color: t.colors.textMuted, ...t.type.body }}
+        >
+          {role}
+        </Text>
         {facts.length > 0 ? (
           // One stop, a comma where the line has a dot.
           <View accessible accessibilityLabel={facts.join(', ')}>
@@ -118,9 +148,17 @@ function Bio({ player }: { player: PlayerResponse }) {
         ) : null}
       </View>
       {jersey ? (
-        // No height in the row: on a short hero (no flag or facts) the number may reach a little below
-        // its lines instead of pushing the Last game down.
-        <View style={{ flexShrink: 0, height: 0, overflow: 'visible' }}>{column}</View>
+        // No height in the row, so the Last game never moves; its ink ends on the second line's baseline.
+        <View
+          style={{
+            flexShrink: 0,
+            height: 0,
+            overflow: 'visible',
+            marginTop: inkEnd === null ? 0 : inkEnd - baseline(t.type.jersey, fontScale),
+          }}
+        >
+          {column}
+        </View>
       ) : null}
       {column ? (
         <Measure>
