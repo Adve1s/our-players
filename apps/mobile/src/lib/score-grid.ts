@@ -1,5 +1,4 @@
 import type { DayGameResponse, League } from '@our-players/shared';
-import { layout, space } from '../tokens';
 import { statusLabel } from './format';
 
 type Game = Pick<DayGameResponse, 'status' | 'endedIn' | 'startTimeUtc' | 'gameDate'>;
@@ -44,21 +43,4 @@ export function scoreGrid<G extends Game>(
     }
     return { league, caption: caption === '' ? null : caption, rows };
   });
-}
-
-// Other games' columns in a window this wide: two tiles a row while each still holds its padding, the
-// stripe, the widest abbreviation and score ("UTAH", "143") and space.lg between them at the font scale;
-// otherwise one. `tile` is a left-column tile's content width, which Today's card bands take too, so
-// their abbreviation and score edges line up with the grid's.
-export function gridTile(width: number, scale: number): { columns: number; tile: number } {
-  const inner =
-    Math.min(width, layout.maxWidth) - 2 * layout.gutter - 2 * space.sm - layout.hairline;
-  const need =
-    2 * space.sm +
-    layout.stripe +
-    2 * space.xs +
-    (layout.abbrevSlot + layout.scoreSlot) * scale +
-    space.lg;
-  const columns = inner / 2 >= need ? 2 : 1;
-  return { columns, tile: inner / columns - 2 * space.sm };
 }

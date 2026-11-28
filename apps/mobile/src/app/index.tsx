@@ -53,7 +53,7 @@ import {
 import { laidOut } from '../lib/laid-out';
 import { nightSummary } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
-import { bySide } from '../lib/side';
+import { bySide, sideHeader } from '../lib/side';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
 
@@ -516,6 +516,8 @@ export default function Today() {
     today,
   );
   const shown = data.games.filter((g) => g.rows.length > 0);
+  // On a day mixing finals and later games, untagged cards keep the tag's room.
+  const tagSlot = shown.some((g) => bySide(g.rows).some(({ side }) => sideHeader(g, side).mark));
   const others = data.games.filter((g) => g.rows.length === 0);
   const actions = {
     prev: () => data.prevGameDate && go(data.prevGameDate),
@@ -553,7 +555,14 @@ export default function Today() {
       // One box per side with your players, so a game with them on both sides reads as two nights.
       shown.flatMap((g) =>
         bySide(g.rows).map(({ side, rows }) => (
-          <GameCard key={`${g.id}-${side}`} game={g} side={side} rows={rows} seasons={seasons} />
+          <GameCard
+            key={`${g.id}-${side}`}
+            game={g}
+            side={side}
+            rows={rows}
+            tagSlot={tagSlot}
+            seasons={seasons}
+          />
         )),
       )
     );

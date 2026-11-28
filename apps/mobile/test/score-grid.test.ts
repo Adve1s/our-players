@@ -1,7 +1,7 @@
 import type { DayGameResponse } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import { leagueGroups } from '../src/lib/format';
-import { gridTile, scoreGrid } from '../src/lib/score-grid';
+import { scoreGrid } from '../src/lib/score-grid';
 
 let next = 0;
 const game = (patch: Partial<DayGameResponse> = {}): DayGameResponse => ({
@@ -116,21 +116,5 @@ describe('scoreGrid status', () => {
     const groups = scoreGrid(leagueGroups([game(), later]), 2);
     expect(groups.map((g) => g.caption)).toEqual(['NBA · Final', 'NHL']);
     expect(groups[1]?.rows[0]?.[0]?.status).toBe('Postponed');
-  });
-});
-
-// The grid's tile as Today's card bands reuse it: two columns while a tile holds its padding, stripe,
-// "UTAH", "143" and space.lg at the font scale, and the content width of a left-column tile, so a band's
-// abbreviation and score edges line up with the grid's left column.
-describe('gridTile', () => {
-  it.each<[string, number, number, { columns: number; tile: number }]>([
-    ['a 412 dp phone', 412, 1, { columns: 2, tile: 169.5 }],
-    ['a 320 dp phone', 320, 1, { columns: 2, tile: 123.5 }],
-    ['320 dp at zoom 1.3 on web', 246, 1, { columns: 1, tile: 189 }],
-    ['a wide window, capped by the column', 1280, 1, { columns: 2, tile: 263.5 }],
-    ['a 360 dp phone at font scale 1.3', 360, 1.3, { columns: 2, tile: 143.5 }],
-    ['a 360 dp phone at font scale 2', 360, 2, { columns: 1, tile: 303 }],
-  ])('%s', (_, width, scale, expected) => {
-    expect(gridTile(width, scale)).toEqual(expected);
   });
 });
