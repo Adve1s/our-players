@@ -1755,3 +1755,21 @@ Seen, not counted: the font first frame; live-clock items; the dock tap on a slo
 - 2 done: "Search · Our Players". 3 done: pure `swipePeek(date, key)` (`lib/format.ts`: "Tue 17 ›" / "‹ Sun 15", the month on the 1st); two aria-hidden, touch-ignoring `Animated.View`s behind the list, fading 0 → 1 up to `swipeMax`, rendered only while a finger is down.
 
 **Elements changed:** `today.swipe.loading`, `today.swipe.release`, `today.prefetch-neighbours`, `search.tab-title`, `today.swipe.peek`. **Tests:** 8 new (6 `neighbours` on real observers, 2 `swipePeek`), none changed. **Selectors/tokens:** none. Left: the peek's look and position, the peek's opacity vs the native-driven release on Android, the skeleton slide-in on a real slow network, prefetch traffic on mobile data (≤ 2 extra day requests per settled day); an edge: Latest during a swipe load, then a dock tap back to that day after it left the cache, shows the skeleton. Outcome: kept.
+
+### Round 67 — critique
+
+**Critic** (fresh, critique). Looked at: light/dark today, light-night-busy, dark-night-mixed, light-game-hockey, dark-game-basketball, light-player-skater, dark-player-basketball, light-search-results, dark-settings, light-empty-past, light/dark flow-favorite. Flows (live clock): rebuilt flow-favorite (Latvia unticked → Mar 16 empty → Search "porzingis" → star → Back), also under reduce motion; Mar 16 → PIT @ COL → Back (scroll kept at 101 and 300); Search → Back from 300 (lands at 0: mouse focus `toTop`); frames sampled after Back; a held −160 swipe (−96, dimmed, "Tue 17 ›" peek) → Tue 17 → back; dark + reduce motion (0 animations); CBJ@PIT, Merzlikins, Search, Settings, Today at 412/320/zoom 1.3; one Mobbin query (none beats Today). Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files.
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | Today, the first frame after Back from a pushed page (web); the cause of the `flow-favorite` shots | While a pushed page covers Today, the hidden header's `onLayout` reports height 0, `setHeaderHeight(0)` drops the list's `paddingTop` 124 → 0, so on Back frame 1 has "Your players" at y 12 under the opaque header (frame 2: y 136). Both flow-favorite shots caught frame 1 (no heading, summary or plate). → The header's `onLayout` ignores 0 (`if (h > 0) setHeaderHeight(h)`). Check: frame 1 after Back has the heading at y≈136; both flow-favorite shots show it; other Today shots byte-identical. |
+
+Harness note: `seen(…'of your favorites played')` passes while the text is painted under the header; with the fix the current wait suffices. Seen, not counted: mouse focus on the Search/Settings buttons scrolls Today to top (touch doesn't fire focus); the peek ~7 px from the edge (round 66, no new reason); swiping onto empty days (as asked); live-clock and seed items.
+
+**Keep:** round 63's structure, rounds 64–66's swipe (follow, skeleton, prefetch, peek); round 40's night scheme, round 41's `chrome`, round 36's dock; round 50's numerals, round 26's player page; round 22's grid, round 11's cards; amber only for "yours"; reduced motion.
+
+**Controller:** round 67 is clean, so round 68 is a full set.
+
+**Implementer (opus):** commit `4a495f2` "fix(s18): round 67 — Today keeps its header room while covered". 87 files / 2322 tests green, token grep empty, no server/shared diff; only light/dark flow-favorite changed (now the heading, "1 of your favorites played." and the plate). The header's `onLayout` ignores a height of 0. A frame check (light/dark × reduce motion on/off) after Back from Search: the heading at y 136 from the first visible frame. **Elements changed:** `today.header.height-guard`. Outcome: kept.
