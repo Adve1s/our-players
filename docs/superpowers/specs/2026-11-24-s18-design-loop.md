@@ -1773,3 +1773,30 @@ Harness note: `seen(…'of your favorites played')` passes while the text is pai
 **Controller:** round 67 is clean, so round 68 is a full set.
 
 **Implementer (opus):** commit `4a495f2` "fix(s18): round 67 — Today keeps its header room while covered". 87 files / 2322 tests green, token grep empty, no server/shared diff; only light/dark flow-favorite changed (now the heading, "1 of your favorites played." and the plate). The header's `onLayout` ignores a height of 0. A frame check (light/dark × reduce motion on/off) after Back from Search: the heading at y 136 from the first visible frame. **Elements changed:** `today.header.height-guard`. Outcome: kept.
+
+### Round 68 — critique, full set (light and dark halves)
+
+**Critic, light half** (fresh). Looked at all 51 `light-*.png` (dark-flow-favorite for one scheme check). Flows (live clock): Mar 16 → PIT @ COL (compact header) → Silovs star/Hide/Unhide → Back → Back; Search "rust" star; Latvia unticked; "porzingis" star (motion on and reduce); Mar 23 → GS–DAL → Porzingis → Back; frame sampling after every Back; swipes (held −180: −93.6, 0.71, peek); dark + reduce motion dock and swipe (0 animations); overflow at 412/320 and 360 zoom 1.3; one Mobbin query. Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files.
+
+**Critic, dark half** (fresh). Looked at all 51 `dark-*.png`. Flows in dark: Search "pastrnak" star → Back; flow-favorite rebuilt; frame sampling after Back from Search and a game; swipes (peek, −86 dimmed); reduce motion (instant from load; one runtime-toggle run animated once, not reproducible, not counted); CBJ@PIT, Merzlikins, Search, Settings, Today at 320 and zoom 1.3; one Mobbin query. Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files. Dark-specific: nothing new.
+
+**Merged findings:**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | medium (both halves) | Today and the game page, the first frames after any Back (web); the same cause as rounds 65 and 67, now measured across every measurer | While a pushed page covers a screen, every width `onLayout` reports 0; on Back frames 1–2 lay out from zeros: Today's tiles stacked one per row, the plate status folded under the matchup, `DotLine` dots hidden, "Other games" pushed +140 px; GS–DAL's plate stacked and By period's "137" 158 px lower; both flow-favorite shots caught it. → One rule wherever a size comes from `onLayout`: ignore 0 and keep the last value (a small shared helper beats nine copies): `game-card.tsx`, `dot-line.tsx`, `plate.tsx`, `player-line.tsx`, `normal-rows.tsx`, `period-table.tsx`, `stat-table.tsx`, `day-strip.tsx`, `game/[id].tsx`. Check: frames 1–3 after Back from Search, Settings, game and player (both schemes, motion on/off) show the settled layout; both flow-favorite shots match night-mixed's header form; other shots byte-identical. |
+| 2 | polish (light) | Stack back bar once content scrolls under it (Settings, Install, game, player) | The bar has no edge; scrolled cards are cut flat at y 64 ([Fixtured](https://mobbin.com/screens/6170694f-66c4-4711-be0c-44969b34ed03), [FotMob](https://mobbin.com/screens/96949757-de03-4164-9432-6e911f4de565)). → A `border` hairline under the bar only while scrolled past 0; stills at scroll 0 unchanged; cheap to skip. |
+| 3 | polish (dark) | Game page tab title | "CBJ 4 – 3 PIT" (spaced dash) vs "4–3" everywhere in the app. → "CBJ 4–3 PIT · Our Players"; cheap to skip. |
+
+Seen, not counted (both): seed and clock items; the box-pane flake; swiping onto empty days (as asked); round 4's amber track; round 40's W tag; round 2's star on Hide; Settings' search hiding the selected country while filtering.
+
+**Keep (both):** round 63's structure with rounds 64–67's swipe; round 40's night scheme with round 41's `chrome`; round 50's numerals with their fixes; rounds 59–60's previews; round 55's By period, round 57's compact header; round 26's player page, round 22's grid, round 11's cards; amber only for "yours".
+
+**Controller:** not clean (one medium), so polish continues.
+
+**Implementer (opus):** commit `f8fa99f` "fix(s18): round 68 — measured sizes ignore 0 while covered, bar edge on scroll, game tab dash". 88 files / 2324 tests green, token grep empty, no server/shared diff.
+- 1 done: `lib/laid-out.ts` `laidOut(set)` wraps an `onLayout` handler and skips a 0 width or height (2 tests red first); it now covers every size-storing `onLayout`: `game-card.tsx` (row, lead, status), `plate.tsx` (row, abbrevs, scores, center), `dot-line.tsx` (line, parts), `player-line.tsx` (width, tile needs), `normal-rows.tsx`, `period-table.tsx`, `stat-table.tsx` (row heights, pane, table), `day-strip.tsx` (width, selected rect), `app/index.tsx` (chips, the header — replacing round 67's inline guard), `app/game/[id].tsx` (name room/need, plate bottom). A frame check (light/dark × motion on/off × Back from Search, Settings, a game, a player to Today, and from Porzingis to GS–DAL): 20/20 runs settled from the first visible frame.
+- 2 done: `components/bar-edge.ts` `useBarEdge()` shows the stack bar's edge only while scrolled past 0 (Settings, Install, game, player; web: the header hairline in `border`; Android: the native raised bar). 3 done: `scoreText` returns "CBJ 4–3 PIT" (tab title and the plate/grid labels; one `format.test.ts` expectation changed on purpose; three harness regexes updated, no file names).
+- Shots: light/dark flow-favorite (settled), and the scrolled settings-about/-lists/-lists-empty/-show-fewer/-undo (the hairline); the box-pane flake on game-regulation/dark-game-ot (confirmed by rerun); the rest byte-identical.
+
+**Elements changed:** `layout.measure-guard` (replaces `today.header.height-guard`), `stack.bar-edge`, `game.tab-title`. **Tests:** new `laid-out.test.ts`; one `scoreText` case. Left: Android's raised bar (`headerShadowVisible`) unseen. Outcome: kept.
