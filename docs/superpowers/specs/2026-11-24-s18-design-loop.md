@@ -1800,3 +1800,13 @@ Seen, not counted (both): seed and clock items; the box-pane flake; swiping onto
 - Shots: light/dark flow-favorite (settled), and the scrolled settings-about/-lists/-lists-empty/-show-fewer/-undo (the hairline); the box-pane flake on game-regulation/dark-game-ot (confirmed by rerun); the rest byte-identical.
 
 **Elements changed:** `layout.measure-guard` (replaces `today.header.height-guard`), `stack.bar-edge`, `game.tab-title`. **Tests:** new `laid-out.test.ts`; one `scoreText` case. Left: Android's raised bar (`headerShadowVisible`) unseen. Outcome: kept.
+
+### Round 69 — critique
+
+**Critic** (fresh, critique; the usage limit stopped it partway, resumed after the reset). Looked at: light/dark today, light-night-mixed, dark-night-busy, light-upcoming, light-empty-past, light-game-hockey, dark-game-basketball, light-player-skater, dark-player-basketball, light-search-results, dark-settings. Flows (live clock): Mar 16 → PIT @ COL (compact bar with round 68's hairline) → Silovs Favorite/Hide/Unhide → Back → Back; a left swipe Mon 16 → Tue 17 (both peeks while held, URL replaced); Search "ber" at 412/320; Today, CBJ@PIT, Merzlikins, Settings at 320; Today at 360 zoom 1.3; dark + reduce motion Oct 16 (Other games toggle, 0 animations) and Mar 23 → Sun 22 (follows the finger while held, instant after release); one Mobbin query (empty days: ours is more useful). Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files. Tooling note: the browser's media emulation resets after a usage-limit pause (one swipe animated with reduce off); re-apply and confirm with `matchMedia` before judging motion.
+
+**Findings: none.** Rounds 67–68's changes hold (`laidOut`: Back settles on the first shot; the bar edge; "CBJ 4–3 PIT").
+
+**Keep:** round 63's structure with rounds 64–68's swipe; round 11's cards and round 50's numerals; round 40's night scheme, round 41's `chrome`, round 36's dock; round 26's player page with round 68's bar hairline; round 22's grid, round 55's By period, round 57's compact header; amber only for "yours".
+
+**Implementer:** none (no findings; no commit). **Controller:** round 69 is clean, so round 70 is a full set; if clean too, round 71 is a breakthrough.
