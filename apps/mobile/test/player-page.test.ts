@@ -9,6 +9,7 @@ import {
   age,
   type Fact,
   factCells,
+  jerseyFits,
   logLead,
   logResult,
   logResultLabel,
@@ -339,6 +340,79 @@ describe('playerRole', () => {
     ],
   ])('%s', (_, p, role) => {
     expect(playerRole(p)).toBe(role);
+  });
+});
+
+// Beside the hero's big number the role line leaves the "#90" to it; nothing else changes.
+describe('playerRole without the number', () => {
+  const lastGame: GameLogEntry = {
+    type: 'dnp',
+    game: {
+      id: 'nhl-2025020700',
+      league: 'NHL',
+      seasonType: 'REG',
+      gameDate: '2026-01-17',
+      startTimeUtc: '2026-01-18T00:00:00.000Z',
+      status: 'FINAL',
+      endedIn: 'SO',
+      away: { abbrev: 'PIT', score: 3 },
+      home: { abbrev: 'CBJ', score: 4 },
+    },
+    side: 'home',
+    reason: null,
+  };
+  it.each<[string, PlayerResponse, string]>([
+    ['position and team', player, 'Goalie, Columbus Blue Jackets'],
+    [
+      'no current team keeps "last played for"',
+      { ...player, team: null, gameLog: [lastGame] },
+      'Goalie, last played for\u00a0CBJ',
+    ],
+    ['no position leaves the team', { ...player, position: null }, 'Columbus Blue Jackets'],
+    ['nothing but the number leaves nothing', { ...player, position: null, team: null }, ''],
+  ])('%s', (_, p, role) => {
+    expect(playerRole(p, false)).toBe(role);
+  });
+});
+
+// The number column beside the name only while the name's longest word still fits beside it, so a
+// name never breaks inside a word ("Porzingi/s"), and while it reaches at most 8 below the hero (it takes
+// no height of its own, so the Last game stays put); unmeasured, the column shows.
+describe('jerseyFits', () => {
+  const column = { width: 59, height: 64 };
+  const hero = { width: 372, height: 110 };
+  it.each<
+    [
+      string,
+      (number | undefined)[],
+      { width: number; height: number } | undefined,
+      { width: number; height: number } | null,
+      boolean,
+    ]
+  >([
+    ['the longest word and the column fit', [80, 112], column, hero, true],
+    ['exactly fits', [80, 112], column, { ...hero, width: 112 + 12 + 59 }, true],
+    ['the longest word would break', [80, 112], column, { ...hero, width: 112 + 12 + 58 }, false],
+    [
+      'a fractional width rounds up',
+      [80, 112.2],
+      { ...column, width: 59.1 },
+      { ...hero, width: 183 },
+      false,
+    ],
+    ['a short hero the number overhangs by 8', [80, 112], column, { ...hero, height: 56 }, true],
+    [
+      'a short hero the number overhangs by more',
+      [80, 112],
+      column,
+      { ...hero, height: 55 },
+      false,
+    ],
+    ['the hero not measured yet', [80, 112], column, null, true],
+    ['the column not measured yet', [80, 112], undefined, { ...hero, width: 100 }, true],
+    ['a word not measured yet', [80, undefined], column, { ...hero, width: 100 }, true],
+  ])('%s', (_, words, col, h, fits) => {
+    expect(jerseyFits(words, col, h, 12, 8)).toBe(fits);
   });
 });
 

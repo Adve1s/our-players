@@ -19,6 +19,8 @@ import { DotLine } from '../../components/dot-line';
 import { ErrorPage } from '../../components/error-state';
 import { FlagChip } from '../../components/flag-chip';
 import { MarkToggles } from '../../components/mark-button';
+import { TeamStripe } from '../../components/matchup';
+import { Measure } from '../../components/measure';
 import { NormalRows } from '../../components/normal-rows';
 import { Notice } from '../../components/notice';
 import { PlayerLine, TileGrid } from '../../components/player-line';
@@ -27,8 +29,10 @@ import { Skeleton } from '../../components/skeleton';
 import { StatTable } from '../../components/stat-table';
 import { errorMessage } from '../../lib/errors';
 import { pageId, rowLabel, rowNote, rowText } from '../../lib/format';
+import { laidOut } from '../../lib/laid-out';
 import {
   factCells,
+  jerseyFits,
   type LogResult,
   logLead,
   logResult,
@@ -39,29 +43,95 @@ import {
   seasonCells,
   seasonHeading,
 } from '../../lib/player-page';
-import { logDay, logSeasons } from '../../lib/search-line';
+import { lastTeam, logDay, logSeasons } from '../../lib/search-line';
 import { columns, todayGroups, values } from '../../lib/stat-table';
 import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
 
-// The hero sits on the page, not in a box: flag chip, name, "#17 Right wing, Penguins", then the facts
+// The hero sits on the page, not in a box: flag chip, name, "Right wing, Penguins", then the facts
 // in one muted line ("Age 33 · Born Pontiac, United States"), so the Last game comes up a card sooner.
+// Beside them his number, large, after his team's stripe: what a fan knows him by without a photo.
+// When the name's longest word wouldn't fit beside it, the number goes back into the role line ("#17
+// Right wing, Penguins") and the hero is one column.
 function Bio({ player }: { player: PlayerResponse }) {
   const t = useTheme();
   const facts = factCells(player, localDate(new Date())).map((f) => `${f.label} ${f.value}`);
-  return (
-    <View style={{ paddingHorizontal: t.space.xs, gap: t.space.xs }}>
-      {player.nationality ? <FlagChip code={player.nationality} /> : null}
-      <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
-        {`${player.firstName} ${player.lastName}`}
-      </Text>
-      <Text style={{ color: t.colors.textMuted, ...t.type.body }}>{playerRole(player)}</Text>
-      {facts.length > 0 ? (
-        // One stop, a comma where the line has a dot.
-        <View accessible accessibilityLabel={facts.join(', ')}>
-          <DotLine text={facts.join(' · ')} style={{ color: t.colors.textMuted, ...t.type.meta }} />
+  const name = `${player.firstName} ${player.lastName}`;
+  const words = name.split(' ');
+  // The hero's room and height (its other lines; the column takes none), each name word's width and the
+  // column's size, measured unwrapped.
+  const [hero, setHero] = useState<{ width: number; height: number } | null>(null);
+  const [w, setW] = useState<Record<string, number>>({});
+  const [col, setCol] = useState<{ width: number; height: number } | undefined>(undefined);
+  const on = (key: string) =>
+    laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
+  const gap = t.space.md;
+  const jersey =
+    player.jersey !== null &&
+    jerseyFits(
+      words.map((_, i) => w[i]),
+      col,
+      hero,
+      gap,
+      // Clear of the hidden note, md under the hero.
+      t.space.sm,
+    );
+  const role = playerRole(player, !jersey);
+  const team = player.team?.abbrev ?? lastTeam(player);
+  const column =
+    player.jersey === null ? null : (
+      // A drawn number, so an image to the screen reader, read after the hero's lines (web drops a
+      // label on a plain view).
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={`Number ${player.jersey}`}
+        style={{ flexDirection: 'row', gap: t.space.sm }}
+      >
+        {team ? <TeamStripe league={player.league} abbrev={team} /> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+          <Text style={{ color: t.colors.textMuted, ...t.type.jerseyHash }}>#</Text>
+          <Text style={{ color: t.colors.textMuted, ...t.type.jersey }}>{player.jersey}</Text>
         </View>
+      </View>
+    );
+  return (
+    <View
+      onLayout={laidOut((l) => setHero({ width: l.width - 2 * t.space.xs, height: l.height }))}
+      style={{ paddingHorizontal: t.space.xs, flexDirection: 'row', gap }}
+    >
+      <View style={{ flex: 1, minWidth: 0, gap: t.space.xs }}>
+        {player.nationality ? <FlagChip code={player.nationality} /> : null}
+        <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
+          {name}
+        </Text>
+        <Text style={{ color: t.colors.textMuted, ...t.type.body }}>{role}</Text>
+        {facts.length > 0 ? (
+          // One stop, a comma where the line has a dot.
+          <View accessible accessibilityLabel={facts.join(', ')}>
+            <DotLine
+              text={facts.join(' · ')}
+              style={{ color: t.colors.textMuted, ...t.type.meta }}
+            />
+          </View>
+        ) : null}
+      </View>
+      {jersey ? (
+        // No height in the row: on a short hero (no flag or facts) the number may reach a little below
+        // its lines instead of pushing the Last game down.
+        <View style={{ flexShrink: 0, height: 0, overflow: 'visible' }}>{column}</View>
+      ) : null}
+      {column ? (
+        <Measure>
+          {words.map((word, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a name can repeat a word.
+            <Text key={i} onLayout={on(String(i))} style={t.type.title}>
+              {word}
+            </Text>
+          ))}
+          <View onLayout={laidOut(({ width, height }) => setCol({ width, height }))}>{column}</View>
+        </Measure>
       ) : null}
     </View>
   );

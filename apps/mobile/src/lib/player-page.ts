@@ -77,10 +77,11 @@ export function age(birthDate: string, today: string): number {
   return today.slice(5) < birthDate.slice(5) ? years - 1 : years;
 }
 
-// "#17 Right wing, Penguins"; a free agent with no game logged is just "#90 Goalie".
-export function playerRole(p: PlayerResponse): string {
+// "#17 Right wing, Penguins"; a free agent with no game logged is just "#90 Goalie". Without
+// `number` ("Right wing, Penguins") the hero's number column shows it instead.
+export function playerRole(p: PlayerResponse, number = true): string {
   const head = [
-    p.jersey === null ? null : `#${p.jersey}`,
+    p.jersey === null || !number ? null : `#${p.jersey}`,
     p.position && positionName(p.league, p.position),
   ]
     .filter((part) => part !== null)
@@ -90,6 +91,26 @@ export function playerRole(p: PlayerResponse): string {
   const side = p.gameLog[0];
   const team = p.team?.name ?? (side ? `last played for\u00a0${side.game[side.side].abbrev}` : '');
   return [head, team].filter((part) => part !== '').join(', ');
+}
+
+type Size = { width: number; height: number };
+
+// The hero's number column only while the name's longest word still fits beside it (`gap` between
+// them), so the name never breaks inside a word, and while it reaches at most `overhang` below the
+// hero's other lines (it takes no height in the row, so what follows the hero stays put). Widths are
+// rounded up; until all are measured the column shows.
+export function jerseyFits(
+  words: (number | undefined)[],
+  column: Size | undefined,
+  hero: Size | null,
+  gap: number,
+  overhang: number,
+): boolean {
+  if (hero === null || column === undefined || words.some((w) => w === undefined)) return true;
+  const widest = Math.max(...words.map((w) => Math.ceil(w ?? 0)));
+  return (
+    widest + gap + Math.ceil(column.width) <= hero.width && column.height <= hero.height + overhang
+  );
 }
 
 export type Fact = Cell;

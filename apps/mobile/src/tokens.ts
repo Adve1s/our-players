@@ -108,6 +108,11 @@ export const type = {
   stat: { fontFamily: FONTS.numeral, fontSize: 28, lineHeight: 30 },
   // The season grid, one step under a game's tiles.
   statSmall: { fontFamily: FONTS.numeral, fontSize: 22, lineHeight: 24 },
+  // The player page's jersey number beside his name, what a fan knows him by without a photo; the "#"
+  // smaller, and its line height puts its top level with the figures' (the face's caps sit at
+  // lineHeight / 2 − 0.36 × fontSize in a line box: 8.96 at 64/64, 8.6 at 40/46).
+  jersey: { fontFamily: FONTS.numeral, fontSize: 64, lineHeight: 64 },
+  jerseyHash: { fontFamily: FONTS.numeral, fontSize: 40, lineHeight: 46 },
   body: { fontFamily: FONTS.regular, fontSize: 15, lineHeight: 20 },
   bodyStrong: { fontFamily: FONTS.semiBold, fontSize: 15, lineHeight: 20 },
   meta: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 18 },
