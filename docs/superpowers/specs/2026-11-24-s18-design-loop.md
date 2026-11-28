@@ -1810,3 +1810,15 @@ Seen, not counted (both): seed and clock items; the box-pane flake; swiping onto
 **Keep:** round 63's structure with rounds 64–68's swipe; round 11's cards and round 50's numerals; round 40's night scheme, round 41's `chrome`, round 36's dock; round 26's player page with round 68's bar hairline; round 22's grid, round 55's By period, round 57's compact header; amber only for "yours".
 
 **Implementer:** none (no findings; no commit). **Controller:** round 69 is clean, so round 70 is a full set; if clean too, round 71 is a breakthrough.
+
+### Round 70 — critique, full set (light and dark halves)
+
+**Critic, light half** (fresh). Looked at all 51 `light-*.png`. Flows (live clock): Mar 16 → PIT @ COL → Silovs Favorite/Hide/Unhide → Back → Back (settled on the first shot); swipes (both peeks while held, a held drag returned cancels); Latest → Mar 23; Today at 360 zoom 1.3; dark + reduce motion (confirmed with `matchMedia`: toggle, dock step and swipe, 0 animations); one Mobbin query (none beats the player page). Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files.
+
+**Critic, dark half** (fresh). Looked at all 51 `dark-*.png`. Flows in dark (`matchMedia`-confirmed): Rust starred → Oct 16 → the scheduled PIT @ COL (both previews); a left swipe Mar 16 → Tue 17 (−92.8 held, peek 0.97, URL replaced); CBJ@PIT to the goalies (compact bar with hairline); Silovs Hide ("1 of 6") → Settings Unhide; reduce motion (0 animations; the swipe follows then swaps instantly); one Mobbin query (none better). Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files.
+
+**Findings: none (both halves).** Rounds 67–68 hold.
+
+**Keep (both):** round 63's structure with rounds 64–68's swipe; round 11's cards and round 50's numerals; round 40's night scheme, round 41's `chrome`, round 36's dock; round 26's player page with round 68's hairline; round 22's grid, round 55's By period, round 57's compact header; amber only for "yours".
+
+**Implementer:** none (no findings; no commit). **Controller: converged** (round 69 clean, round 70 clean as a full set). Round 71 is a breakthrough (breakthroughs not won in a row: 0).
