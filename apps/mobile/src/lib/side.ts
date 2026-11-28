@@ -39,3 +39,25 @@ export function sideHeader(game: Game, side: Side, locale?: string, timeZone?: s
     label: `${logResultLabel({ mark, text: `${team} ${text}` })}, ${status}, ${game.league}`,
   };
 }
+
+// The band's two rows: whether they carry scores, the period mark beside them, and each row's tag.
+export type SideTile = {
+  scored: boolean;
+  extra: 'OT' | 'SO' | null;
+  tags: Record<Side, LogResult['mark']>;
+};
+
+// A Today card's band as Other games' tile, away over home: scores while the game has them (never for a
+// postponed or cancelled one), OT/SO as the grid writes it, and your side's W/L tag on its own row.
+export function sideTile(game: Game, side: Side): SideTile {
+  const { mark } = sideResult({ game, side });
+  const off = game.status === 'POSTPONED' || game.status === 'CANCELLED';
+  return {
+    scored: !off && game.away.score !== null && game.home.score !== null,
+    extra:
+      game.status === 'FINAL' && (game.endedIn === 'OT' || game.endedIn === 'SO')
+        ? game.endedIn
+        : null,
+    tags: { away: side === 'away' ? mark : null, home: side === 'home' ? mark : null },
+  };
+}

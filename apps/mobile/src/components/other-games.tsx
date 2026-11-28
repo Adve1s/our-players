@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { leagueGroups, scoreText, statusLabel } from '../lib/format';
-import { type GridTile, scoreGrid } from '../lib/score-grid';
+import { type GridTile, gridTile, scoreGrid } from '../lib/score-grid';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
 import { DotLine } from './dot-line';
 import { TeamLine, TeamScore } from './matchup';
@@ -41,21 +41,11 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
   const title = `Other games (${games.length})`;
   const { width, fontScale } = useWindowDimensions();
   const scale = Math.max(1, fontScale);
-  // Two tiles a row while each still holds its padding, the stripe, the widest abbreviation and score
-  // ("UTAH", "143") and space.lg between them at the current font scale; otherwise one.
-  const inner =
-    Math.min(width, t.layout.maxWidth) - 2 * t.layout.gutter - 2 * t.space.sm - t.layout.hairline;
-  const need =
-    2 * t.space.sm +
-    t.layout.stripe +
-    2 * t.space.xs +
-    (t.layout.abbrevSlot + t.layout.scoreSlot) * scale +
-    t.space.lg;
-  const columns = inner / 2 >= need ? 2 : 1;
+  const { columns, tile: content } = gridTile(width, scale);
   // What a tile leaves beside the widest abbreviation (its slot holds the gap after it too), for its
   // status and scores.
   const lead = t.layout.stripe + 2 * t.space.xs;
-  const room = inner / columns - 2 * t.space.sm - lead - t.layout.abbrevSlot * scale;
+  const room = content - lead - t.layout.abbrevSlot * scale;
   // Away over home; the status sits between the names and the scores ("OT", "Live"), or in the scores'
   // place for a game without them (a start time, "Postponed"), so every tile is two lines tall. A start
   // time wraps at its weekday, and its clock always fits beside the names; any other status too wide for

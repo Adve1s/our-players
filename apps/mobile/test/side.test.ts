@@ -1,6 +1,6 @@
 import type { DayGameResponse, PlayerRow } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { bySide, type SideHeader, sideHeader } from '../src/lib/side';
+import { bySide, type SideHeader, type SideTile, sideHeader, sideTile } from '../src/lib/side';
 
 // CBJ 4–3 PIT in a shootout, 2026-01-17: your players on both sides.
 const game: DayGameResponse = {
@@ -135,6 +135,89 @@ describe('sideHeader', () => {
     expect(at({ rows: [{ type: 'upcoming', side: 'home', player: PLAYER }] }, 'home').mark).toBe(
       'L',
     );
+  });
+});
+
+// The band's tile, away over home as in Other games: scores when the game has them, OT/SO as the grid
+// writes it, and the W/L tag on your side's row only, finals only.
+describe('sideTile', () => {
+  const at = (patch: Partial<DayGameResponse>, side: 'away' | 'home') =>
+    sideTile({ ...game, ...patch }, side);
+
+  it.each<[string, Partial<DayGameResponse>, 'away' | 'home', SideTile]>([
+    [
+      'the home loser of a shootout: the tag on the bottom row',
+      {},
+      'home',
+      { scored: true, extra: 'SO', tags: { away: null, home: 'L' } },
+    ],
+    [
+      'the away winner of a shootout: the tag on the top row',
+      {},
+      'away',
+      { scored: true, extra: 'SO', tags: { away: 'W', home: null } },
+    ],
+    [
+      'a regulation away win: no period mark',
+      { endedIn: 'REG', away: { abbrev: 'PIT', score: 7 }, home: { abbrev: 'COL', score: 2 } },
+      'away',
+      { scored: true, extra: null, tags: { away: 'W', home: null } },
+    ],
+    [
+      'an overtime away win',
+      {
+        league: 'NBA',
+        endedIn: 'OT',
+        away: { abbrev: 'GS', score: 137 },
+        home: { abbrev: 'DAL', score: 131 },
+      },
+      'away',
+      { scored: true, extra: 'OT', tags: { away: 'W', home: null } },
+    ],
+    [
+      'a live game: scores so far, no tag',
+      { status: 'LIVE', endedIn: null, away: { abbrev: 'CBJ', score: 2 } },
+      'home',
+      { scored: true, extra: null, tags: { away: null, home: null } },
+    ],
+    [
+      'a scheduled game: no scores, no tag',
+      {
+        status: 'SCHEDULED',
+        endedIn: null,
+        away: { abbrev: 'PIT', score: null },
+        home: { abbrev: 'COL', score: null },
+      },
+      'away',
+      { scored: false, extra: null, tags: { away: null, home: null } },
+    ],
+    [
+      'a postponed game: no scores, no tag',
+      {
+        status: 'POSTPONED',
+        endedIn: null,
+        away: { abbrev: 'CBJ', score: null },
+        home: { abbrev: 'PIT', score: null },
+      },
+      'home',
+      { scored: false, extra: null, tags: { away: null, home: null } },
+    ],
+    [
+      'a cancelled game shows no scores even if some came with it',
+      { status: 'CANCELLED', endedIn: null },
+      'away',
+      { scored: false, extra: null, tags: { away: null, home: null } },
+    ],
+  ])('%s', (_, patch, side, tile) => {
+    expect(at(patch, side)).toEqual(tile);
+  });
+
+  it('a final still waiting for stats keeps its scores and tag', () => {
+    expect(at({ rows: [{ type: 'upcoming', side: 'home', player: PLAYER }] }, 'home')).toEqual({
+      scored: true,
+      extra: 'SO',
+      tags: { away: null, home: 'L' },
+    });
   });
 });
 
