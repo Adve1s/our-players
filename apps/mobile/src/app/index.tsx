@@ -406,7 +406,12 @@ export default function Today() {
       // Reversed, so the dock (second in reading order, after the header) sits under the list.
       <View style={{ flex: 1, flexDirection: 'column-reverse', overflow: 'hidden' }}>
         <Animated.View
-          onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}
+          // A pushed page hides Today and its header reports 0; keeping the last height means the
+          // first frame after Back already clears the header.
+          onLayout={(e) => {
+            const h = e.nativeEvent.layout.height;
+            if (h > 0) setHeaderHeight(h);
+          }}
           style={{
             position: 'absolute',
             top: 0,
