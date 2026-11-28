@@ -124,6 +124,8 @@ export default function Search() {
   const countries = usePrefs((s) => s.countries);
   // Back pops Search, so the term goes with it; opening a player over it keeps it for Back.
   const [query, setQuery] = useState('');
+  // The hint follows what's typed at once; only the search waits for the debounce.
+  const hint = searchTerm(query) === null;
   const term = searchTerm(useDebounced(query, 300));
   const result = useSearch(term, leagues);
   const view = searchView(term, result);
@@ -145,7 +147,8 @@ export default function Search() {
 
   let body: ReactNode;
   if (view === 'hint') {
-    body = null;
+    // Typed far enough, the debounce still running: the search is about to start.
+    body = <ActivityIndicator color={t.colors.textMuted} />;
   } else if (view === 'offline') {
     // shortcut: only web detects offline (no NetInfo, S09), on Android an offline fetch fails and shows the error; add NetInfo if Android needs the offline state.
     body = <Caption>You’re offline. Search works when you’re back online.</Caption>;
@@ -233,7 +236,7 @@ export default function Search() {
               />
             </View>
           </View>
-          {view === 'hint' ? (
+          {hint ? (
             <>
               {/* One quiet line close under the field, not a box of its own. */}
               <View style={{ marginTop: -t.space.sm, paddingHorizontal: t.space.xs }}>

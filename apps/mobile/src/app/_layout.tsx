@@ -14,7 +14,7 @@ import {
   ThemeProvider,
 } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AppState, Platform, View } from 'react-native';
+import { AppState, Platform, Text, View } from 'react-native';
 import { retryQuery } from '../api/queries';
 import { ErrorPage } from '../components/error-state';
 import { usePrefs } from '../state/prefs-store';
@@ -97,8 +97,22 @@ export default function RootLayout() {
           {/* Today and Search draw their own top row (Search: Back and the field). */}
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="search" options={{ title: 'Search', headerShown: false }} />
-          {/* Settings has the game and player pages' back bar and draws its own title. */}
-          <Stack.Screen name="settings" options={{ title: 'Settings', headerTitle: '' }} />
+          {/* Settings names itself in the game and player pages' back bar, beside the arrow: the
+              page's heading, on Android too (a native toolbar title isn't one). */}
+          <Stack.Screen
+            name="settings"
+            options={{
+              title: 'Settings',
+              headerTitle: () => (
+                <Text
+                  accessibilityRole="header"
+                  style={{ color: t.colors.text, ...t.type.heading }}
+                >
+                  Settings
+                </Text>
+              ),
+            }}
+          />
           {/* The bar shows no title in any state: the page's hero or plate is its heading. Each page
               names the web tab with expo-router/head. */}
           <Stack.Screen name="player/[id]" options={{ title: 'Player', headerTitle: '' }} />

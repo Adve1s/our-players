@@ -55,6 +55,8 @@ export function SearchField({
         onBlur={() => setFocused(false)}
         style={{
           flex: 1,
+          // Web inputs keep their intrinsic width (~200 px) otherwise, pushing Clear out of a narrow field.
+          minWidth: 0,
           alignSelf: 'stretch',
           color: disabled ? t.colors.textDisabled : t.colors.text,
           ...t.type.body,

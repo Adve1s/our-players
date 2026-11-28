@@ -1,0 +1,26 @@
+import { layout } from '../tokens';
+
+// A drag on Today's list, in dp from where it started (x0 from the screen's left, width the screen's).
+export type Drag = { x0: number; dx: number; dy: number; vx: number; width: number };
+
+// Mostly sideways (2:1), so a scroll that drifts stays a scroll; never from an edge, which Android's
+// back gesture owns.
+function sideways({ x0, dx, dy, width }: Drag): boolean {
+  const edge = x0 < layout.swipeEdge || x0 > width - layout.swipeEdge;
+  return !edge && Math.abs(dx) > 2 * Math.abs(dy) && Math.abs(dx) >= layout.swipeSlop;
+}
+
+// Whether the drag is a day swipe yet, taking it from a card's press and the list's scroll.
+export function swipeClaims(d: Drag): boolean {
+  return sideways(d);
+}
+
+// On release, the strip step it makes: a left swipe brings the next day in from the right. Far
+// enough, or a fling the drag's way.
+export function swipeStep(d: Drag): 'increment' | 'decrement' | null {
+  if (!sideways(d)) return null;
+  const far = Math.abs(d.dx) >= layout.swipeDistance;
+  const fling = Math.abs(d.vx) >= layout.swipeFling && Math.sign(d.vx) === Math.sign(d.dx);
+  if (!far && !fling) return null;
+  return d.dx < 0 ? 'increment' : 'decrement';
+}

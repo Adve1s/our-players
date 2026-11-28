@@ -5,6 +5,10 @@ import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  Dimensions,
+  type GestureResponderEvent,
+  PanResponder,
+  type PanResponderGestureState,
   Platform,
   Pressable,
   RefreshControl,
@@ -26,13 +30,23 @@ import { OtherGames } from '../components/other-games';
 import { Skeleton } from '../components/skeleton';
 import { TonalButton } from '../components/tonal-button';
 import { type DayMessage, dayMessage, refreshBanner } from '../lib/day-message';
+import { swipeClaims, swipeStep } from '../lib/day-swipe';
 import { errorMessage } from '../lib/errors';
-import { dateParam, dateParamFor, dayEyebrow, dayTitle, latestDate } from '../lib/format';
+import {
+  dateParam,
+  dateParamFor,
+  dayEyebrow,
+  dayTitle,
+  latestDate,
+  stripStep,
+} from '../lib/format';
 import { nightSummary } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
 import { bySide, sideHeader } from '../lib/side';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, useTheme } from '../theme';
+
+const web = Platform.OS === 'web';
 
 const ACTION_LABELS = {
   prev: 'Previous game day',
@@ -111,6 +125,19 @@ export default function Today() {
   const dockGo = (d: string) => {
     if (Date.now() - latestAt.current >= t.motion.tapGuard) go(d);
   };
+  // A sideways swipe on the list steps the day as the dock does (left: the next day); the dock's
+  // days stay the screen reader's path. The responder lives for the screen, so it reads the day
+  // shown, and whether the dock is waiting on a step, through a ref.
+  const loading = day.isPlaceholderData && day.fetchStatus === 'fetching';
+  const swipeTo = useRef<(key: string) => void>(() => {});
+  useEffect(() => {
+    swipeTo.current = (key) => {
+      const from = data?.gameDate ?? date;
+      const to = from === null || loading ? null : stripStep(from, key);
+      if (to) go(to);
+    };
+  });
+  const swipe = useRef(swipeResponder((key) => swipeTo.current(key))).current;
   // Today hides the stack's header, so the status bar inset is the screen's own.
   const screen = (child: ReactNode) => (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.colors.background }}>
@@ -126,7 +153,7 @@ export default function Today() {
   // The rare pages, pushed over Today so its day and scroll wait underneath. Last in the header's
   // tree, so reading order is title → chips → Search → Settings, but drawn at the eyebrow line's end.
   const inset = (t.layout.target - t.icon.bar) / 2;
-  const pageButton = (label: string, icon: 'search-outline' | 'options-outline', to: Href) => (
+  const pageButton = (label: string, icon: 'search-outline' | 'settings-outline', to: Href) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -230,7 +257,7 @@ export default function Today() {
           }}
         >
           {pageButton('Search players', 'search-outline', '/search')}
-          {pageButton('Settings', 'options-outline', '/settings')}
+          {pageButton('Settings', 'settings-outline', '/settings')}
         </View>
       </View>
     );
@@ -260,29 +287,33 @@ export default function Today() {
           {header(d)}
         </Animated.View>
         {dock}
-        <Animated.ScrollView
-          ref={list}
-          onScroll={onScroll}
-          // react-native-web sends no scroll events at 0 (the default); 1 ms sends every one.
-          scrollEventThrottle={1}
-          // Without the dock (no day to step from), the list itself clears the navigation bar.
-          contentContainerStyle={{
-            paddingTop: headerHeight,
-            paddingBottom: dock ? 0 : insets.bottom,
-          }}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => void onRefresh()}
-              progressViewOffset={headerHeight}
-              colors={[t.colors.textMuted]}
-              tintColor={t.colors.textMuted}
-              progressBackgroundColor={t.colors.surface}
-            />
-          }
-        >
-          {body}
-        </Animated.ScrollView>
+        <View style={{ flex: 1 }} {...swipe.panHandlers}>
+          <Animated.ScrollView
+            ref={list}
+            // Web: the browser keeps vertical scroll and pinch zoom, and leaves sideways drags to the swipe.
+            style={web ? ({ touchAction: 'pan-y pinch-zoom' } as object) : undefined}
+            onScroll={onScroll}
+            // react-native-web sends no scroll events at 0 (the default); 1 ms sends every one.
+            scrollEventThrottle={1}
+            // Without the dock (no day to step from), the list itself clears the navigation bar.
+            contentContainerStyle={{
+              paddingTop: headerHeight,
+              paddingBottom: dock ? 0 : insets.bottom,
+            }}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => void onRefresh()}
+                progressViewOffset={headerHeight}
+                colors={[t.colors.textMuted]}
+                tintColor={t.colors.textMuted}
+                progressBackgroundColor={t.colors.surface}
+              />
+            }
+          >
+            {body}
+          </Animated.ScrollView>
+        </View>
       </View>,
     );
 
@@ -319,7 +350,6 @@ export default function Today() {
   // On a day mixing finals and later games, untagged cards keep the tag's room.
   const tagSlot = shown.some((g) => bySide(g.rows).some(({ side }) => sideHeader(g, side).mark));
   const others = data.games.filter((g) => g.rows.length === 0);
-  const loading = day.isPlaceholderData && day.fetchStatus === 'fetching';
   const actions = {
     prev: () => data.prevGameDate && go(data.prevGameDate),
     next: () => data.nextGameDate && go(data.nextGameDate),
@@ -436,4 +466,31 @@ export default function Today() {
       {others.length > 0 ? <OtherGames key={data.gameDate} games={others} /> : null}
     </View>,
   );
+}
+
+// Touch only on web (a mouse drag selects text there); a tap stays a card's press until the drag is
+// sideways, and then the swipe takes it, so the card neither opens nor stays pressed.
+function swipeResponder(onStep: (key: string) => void) {
+  let start = { x: 0, y: 0 };
+  const touch = (e: GestureResponderEvent) =>
+    !web || ((e.nativeEvent as unknown as { type?: string }).type ?? '').startsWith('touch');
+  // The responder's own dx and dy restart at its grant, so the drag is measured from the touch's start.
+  const drag = (g: PanResponderGestureState) => ({
+    x0: start.x,
+    dx: g.moveX - start.x,
+    dy: g.moveY - start.y,
+    vx: g.vx,
+    width: Dimensions.get('window').width,
+  });
+  return PanResponder.create({
+    onStartShouldSetPanResponderCapture: (e) => {
+      start = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+      return false;
+    },
+    onMoveShouldSetPanResponderCapture: (e, g) => touch(e) && swipeClaims(drag(g)),
+    onPanResponderRelease: (_e, g) => {
+      const key = swipeStep(drag(g));
+      if (key) onStep(key);
+    },
+  });
 }

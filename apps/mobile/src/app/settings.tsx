@@ -282,7 +282,7 @@ export default function Settings() {
     status = <ErrorState error={error} onRetry={() => void refetch()} />;
   }
 
-  // The stack's back bar takes the status bar inset; the title is the page's own, under it.
+  // The stack's back bar takes the status bar inset and the title (the root layout's header).
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
       <ScrollView keyboardShouldPersistTaps="handled">
@@ -298,12 +298,6 @@ export default function Settings() {
             },
           ]}
         >
-          <Text
-            accessibilityRole="header"
-            style={{ paddingHorizontal: t.space.xs, color: t.colors.text, ...t.type.title }}
-          >
-            Settings
-          </Text>
           <Section title="Leagues">
             {/* No gap between rows: each draws its own divider. */}
             <View>

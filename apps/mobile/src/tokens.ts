@@ -170,6 +170,12 @@ export const layout = {
   // Plate scores stop growing here, so two 3-digit scores and the status fit a 360 dp phone at font scale 2
   // (type.scoreLarge's "137" at most 79 dp wide).
   scoreMaxScale: 1.2,
+  // A day swipe on Today's list, in dp: the sideways drag that takes it from a press or the scroll,
+  // the drag that steps a day (or a fling, in dp per ms), and each screen edge, left to Android's back gesture.
+  swipeSlop: 10,
+  swipeDistance: 48,
+  swipeFling: 0.5,
+  swipeEdge: 32,
   // expo-router's private tab item geometry; test/tokens.test.ts fails when an upgrade changes it.
   tabItemPadding: 5,
   tabIconSlot: 28,
