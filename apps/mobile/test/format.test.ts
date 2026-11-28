@@ -28,6 +28,7 @@ import {
   spokenToi,
   startTime,
   statusLabel,
+  statWord,
   stripCell,
   stripDays,
   stripOffset,
@@ -544,6 +545,65 @@ describe('plusMinus', () => {
     [-7, '\u22127'],
   ])('%i shows as %s, a negative with the minus sign so it lines up under "+"', (n, text) => {
     expect(plusMinus(n)).toBe(text);
+  });
+});
+
+describe('statWord', () => {
+  // Words where you read: the headline tiles, previews and the player page name each number.
+  it.each([
+    ['PTS', '30', 'points'],
+    ['PTS', '1', 'point'],
+    ['REB', '5', 'rebounds'],
+    ['REB', '1', 'rebound'],
+    ['AST', '0', 'assists'],
+    ['MIN', '29', 'minutes'],
+    ['G', '1', 'goal'],
+    ['G', '2', 'goals'],
+    ['A', '1', 'assist'],
+    ['SOG', '3', 'shots'],
+    ['SOG', '1', 'shot'],
+    ['TOI', '17:05', 'ice time'],
+    ['SV/SA', '25/27', 'saves'],
+    ['SV', '1', 'save'],
+    ['SV', '24', 'saves'],
+    ['SV%', '.926', 'save %'],
+    ['GA', '2', 'allowed'],
+    ['DEC', 'W', 'decision'],
+    ['GP', '72', 'games'],
+    ['GP', '1', 'game'],
+    ['W', '19', 'wins'],
+    ['L', '1', 'loss'],
+    ['L', '12', 'losses'],
+    ['OTL', '1', 'OT loss'],
+    ['OTL', '4', 'OT losses'],
+    ['GAA', '3.07', 'avg allowed'],
+    ['SO', '1', 'shutout'],
+    ['SO', '2', 'shutouts'],
+    ['TOI/GP', '19:57', 'avg ice time'],
+  ])('%s %s reads "%s"', (key, value, word) => {
+    expect(statWord(key, value)).toBe(word);
+  });
+
+  it('counts a number as well as its text', () => {
+    expect(statWord('G', 1)).toBe('goal');
+    expect(statWord('G', 0)).toBe('goals');
+  });
+
+  // "1.0 points": an average is plural even at one, as is a dash.
+  it('keeps an average or a dash plural', () => {
+    expect(statWord('PTS', '1.0')).toBe('points');
+    expect(statWord('PTS', '–')).toBe('points');
+  });
+
+  it('keeps the codes fans read as words: +/− and the shooting percentages', () => {
+    for (const key of ['+/\u2212', 'FG%', '3P%', 'FT%']) expect(statWord(key, '1')).toBe(key);
+  });
+
+  // The screen reader's words are the same ones: "1 goal, 1 assist".
+  it('agrees with the row label', () => {
+    const label = rowLabel(skaterRow, 'FINAL', 'CBJ');
+    expect(label).toContain(`1 ${statWord('G', 1)}, 1 ${statWord('A', 1)}`);
+    expect(label).toContain(`4 ${statWord('SOG', 4)} on goal`);
   });
 });
 

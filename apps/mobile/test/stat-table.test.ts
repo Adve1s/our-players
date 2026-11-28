@@ -9,6 +9,7 @@ import {
   columnWidth,
   cutMask,
   fitGap,
+  labelColumns,
   leadWidth,
   shootingLine,
   tileColumns,
@@ -190,8 +191,9 @@ describe('values', () => {
 });
 
 describe('shootingLine', () => {
+  // In words, as the tiles above it are; the box score keeps FG, 3PT and FT.
   it('a basketball line reads its makes and attempts from the field, from three and from the line', () => {
-    expect(shootingLine(porzingis)).toBe('FG 8–13 · 3PT 1–5 · FT 13–14');
+    expect(shootingLine(porzingis)).toBe('shooting 8–13 · threes 1–5 · free throws 13–14');
   });
 
   it('keeps a kind of shot he took none of, when he took others', () => {
@@ -199,7 +201,7 @@ describe('shootingLine', () => {
       kind: 'basketball_player',
       stats: { ...porzingis.stats, fgMade: 0, fgAttempted: 0, threeMade: 0, threeAttempted: 0 },
     } as LineStats;
-    expect(shootingLine(line)).toBe('FG 0–0 · 3PT 0–0 · FT 13–14');
+    expect(shootingLine(line)).toBe('shooting 0–0 · threes 0–0 · free throws 13–14');
   });
 
   it('is null when he took no shots', () => {
@@ -535,6 +537,48 @@ describe('fitGap and cutMask in one pane', () => {
 describe('columnStarts', () => {
   it('gives each column its left edge, the scroll offsets a column snaps to', () => {
     expect(columnStarts(GOALIE, 8)).toEqual([0, 60, 120, 162, 222]);
+  });
+});
+
+describe('labelColumns', () => {
+  // Measured at type.label: "points" 36, "rebounds" 54, "assists" 41, "minutes" 46; a tile pads 4 dp.
+  const ball = [36, 54, 41, 46];
+  const four = [false, false, false, false];
+
+  it("keeps the sport's columns before the grid is measured", () => {
+    expect(labelColumns('basketball_player', four, null, 4, 4, ball)).toBe(4);
+  });
+
+  it('keeps the columns when every label fits', () => {
+    // 412 dp Today card: 4 × 89 dp.
+    expect(labelColumns('basketball_player', four, 356, 4, 4, ball)).toBe(4);
+  });
+
+  it('drops a column when a word is wider than its column, in even rows', () => {
+    // 4 × 50 dp leaves "rebounds" 46: 3 columns would be 3 + 1, so 2 × 2.
+    expect(labelColumns('basketball_player', four, 200, 4, 4, ball)).toBe(2);
+  });
+
+  it('gives a wide tile its span when it measures', () => {
+    // A goalie's "saves" and "save %" a column and a half; "decision" 48 in a 71 dp column.
+    expect(
+      labelColumns('hockey_goalie', [true, true, false, false], 356, 5, 4, [33, 41, 44, 48]),
+    ).toBe(5);
+  });
+
+  it('drops a season grid to fewer columns when "avg ice time" no longer fits', () => {
+    // 7 tiles in 5 columns of 51 dp: 4 columns (64) still too narrow, 3 (85) fit.
+    const seven = Array.from({ length: 7 }, () => false);
+    const words = [37, 32, 41, 36, 22, 31, 66];
+    expect(labelColumns('hockey_skater', seven, 256, 5, 4, words)).toBe(3);
+  });
+
+  it('never goes below one column', () => {
+    expect(labelColumns('hockey_skater', [false, false], 40, 5, 4, [90, 90])).toBe(1);
+  });
+
+  it('counts a label not yet measured as fitting', () => {
+    expect(labelColumns('basketball_player', four, 200, 4, 4, [])).toBe(4);
   });
 });
 

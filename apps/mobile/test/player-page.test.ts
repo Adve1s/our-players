@@ -852,7 +852,7 @@ describe('normalNote', () => {
           plusMinus: -4,
         },
       },
-      'FG 12–19 · 3PT 2–4 · FT 6–6',
+      'shooting 12–19 · threes 2–4 · free throws 6–6',
       'Field goals 12 of 19, three-pointers 2 of 4, free throws 6 of 6',
     ],
   ])('words %s', (_, l, text, label) => {
@@ -893,9 +893,9 @@ describe('normalTrack', () => {
   const inner = (window: number) => window - 2 * 12 - 2 * 16;
 
   it.each<[number, number, number]>([
-    [412, 1, 180],
-    [320, 1, 88],
-    [320, 1.3, 42],
+    [412, 1, 164],
+    [320, 1, 72],
+    [320, 1.3, 21],
   ])('leaves a %s dp window at font scale %s a %s dp track', (window, scale, track) => {
     expect(normalTrack(inner(window), scale)).toBe(track);
   });

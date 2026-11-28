@@ -156,9 +156,10 @@ export const layout = {
   switchThumb: 18,
   // A team color stripe beside its abbreviation.
   stripe: 4,
-  // The Last game's rows against his season at font scale 1: the stat's label, its value and his
-  // average (wide enough for "17:05" and "19:57", the value in type.stat); the track between them takes what's left.
-  normalLabel: 40,
+  // The Last game's rows against his season at font scale 1: the stat's word (the widest, "rebounds", is
+  // 54 dp in type.label), its value and his average (wide enough for "17:05" and "19:57", the value in
+  // type.stat); the track between them takes what's left.
+  normalLabel: 56,
   normalValue: 64,
   normalAverage: 48,
   // The track's height, the width of the tick at his average, and the narrowest track that stays

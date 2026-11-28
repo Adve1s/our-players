@@ -4,7 +4,7 @@ import { keepsDot, lineRows } from '../lib/dot-line';
 import { laidOut } from '../lib/laid-out';
 import { useTheme } from '../theme';
 
-// A "·" line ("FG 7–17 · 3PT 2–6 · FT 6–7") with real space around each dot: Instrument Sans's space
+// A "·" line ("shooting 7–17 · threes 2–6 · free throws 6–7") with real space around each dot: Instrument Sans's space
 // is so narrow that " · " reads no wider than a hyphen. Each part keeps its dot and wraps whole. Its
 // row or plate is labelled as one, so the parts never become stops of their own. `lead` styles the first
 // part (the plate's status beside its date), on the others' baseline. A row's last dot is hidden but

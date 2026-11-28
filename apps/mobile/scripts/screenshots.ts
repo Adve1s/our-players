@@ -652,7 +652,7 @@ const SHOTS: Shot[] = [
     name: 'player-skater',
     take: async (page) => {
       await player(page, RUST);
-      await seen(page, 'Regular season 2025–26', 'TOI/GP', 'Mon, Mar 16', '7–2 @ COL');
+      await seen(page, 'Regular season 2025–26', 'avg ice time', 'Mon, Mar 16', '7–2 @ COL');
     },
   },
   {
@@ -758,7 +758,7 @@ const SHOTS: Shot[] = [
       await game(page, 'nba-401810899');
       await seen(page, 'Q4', 'Final/OT');
       await page.getByRole('button', { name: /^Kristaps Porzingis, .*, your player$/ }).waitFor();
-      // The box's stats draw once it is measured (Porzingis's FG, aria-hidden; the card says "FG 7–17").
+      // The box's stats draw once it is measured (Porzingis's FG, aria-hidden; the card says "shooting 7–17").
       await page.getByText('7–17', { exact: true }).first().waitFor();
     },
   },
