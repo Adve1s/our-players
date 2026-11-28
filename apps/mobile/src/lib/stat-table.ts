@@ -215,23 +215,6 @@ export const tilesFit = (
   width === null ||
   needs.every((need, i) => need === undefined || need <= (width * (spans[i] ?? 1)) / n - pad);
 
-// The most columns, up to `max` (tileColumns), at which every tile's label (its measured width at
-// type.label) fits its column less `pad`, in even rows: a long word ("rebounds", "avg ice time") drops a
-// column, as a narrow window does, rather than wrap under its figure.
-export function labelColumns(
-  kind: LineKind,
-  wide: boolean[],
-  width: number | null,
-  max: number,
-  pad: number,
-  needs: (number | undefined)[],
-): number {
-  for (let m = max; ; m--) {
-    const n = balancedColumns(kind, wide.length, m);
-    if (m <= 1 || tilesFit(width, tileSpans(kind, wide, n), n, pad, needs)) return n;
-  }
-}
-
 // A table that overflows its stats pane (less its right padding `pad`) by less than its gaps narrows
 // them (to `min`) and needs no scroll. Past that it scrolls, and its gaps end the most whole columns at
 // the pane less the scroll hint, narrowed to `min` or spread up to twice `gap`, so no blank band sits
@@ -281,17 +264,11 @@ export function cutMask(
   return whole === undefined ? 0 : edge - whole;
 }
 
-// A basketball line's shooting under its tiles, in words as the tiles are ("shooting 8–13 · threes 1–5 ·
-// free throws 13–14"; the box score keeps FG, 3PT and FT); null for hockey and for a player who took no shots.
-const SHOTS = [
-  ['shooting', ball.FG],
-  ['threes', ball.TP],
-  ['free throws', ball.FT],
-] as const;
-
+// A basketball line's shooting under its tiles, as the box score's FG, 3PT and FT columns word it;
+// null for hockey and for a player who took no shots.
 export function shootingLine(line: LineStats): string | null {
   if (line.kind !== 'basketball_player') return null;
   const s = line.stats;
   if (s.fgAttempted + s.threeAttempted + s.ftAttempted === 0) return null;
-  return SHOTS.map(([word, c]) => `${word} ${c.value(s)}`).join(' · ');
+  return [ball.FG, ball.TP, ball.FT].map((c) => `${c.label} ${c.value(s)}`).join(' · ');
 }

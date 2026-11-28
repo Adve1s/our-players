@@ -78,7 +78,7 @@ const pairs = (p: ReturnType<typeof seasonPreview>) => p?.cells.map((c) => [c.la
 describe('seasonPreview', () => {
   it("a skater: G, A, PTS and signed +/- under the season's games", () => {
     const p = seasonPreview([skater]);
-    expect(p?.caption).toBe('Regular season 2025–26 · 72 games');
+    expect(p?.caption).toBe('Regular season 2025–26 · 72 GP');
     expect(p?.kind).toBe('hockey_skater');
     expect(pairs(p)).toEqual([
       ['G', '29'],
@@ -90,7 +90,7 @@ describe('seasonPreview', () => {
 
   it('a goalie: W, GAA, SV% and SO as the season grid writes them', () => {
     const p = seasonPreview([goalie]);
-    expect(p?.caption).toBe('Regular season 2025–26 · 40 games');
+    expect(p?.caption).toBe('Regular season 2025–26 · 40 GP');
     expect(pairs(p)).toEqual([
       ['W', '19'],
       ['GAA', '3.07'],
@@ -108,12 +108,6 @@ describe('seasonPreview', () => {
     ]);
   });
 
-  // Words where you read: the caption counts games, as the season grid's tiles do.
-  it('one game is one game', () => {
-    const p = seasonPreview([{ ...goalie, stats: { ...goalie.stats, gamesPlayed: 1 } }]);
-    expect(p?.caption).toBe('Regular season 2025–26 · 1 game');
-  });
-
   it("the label says the season grid's tiles, after its heading", () => {
     expect(seasonPreview([skater])?.label).toBe(
       'Regular season 2025–26, 72 GP, 29 G, 36 A, 65 PTS, −3 +/−',
@@ -124,7 +118,7 @@ describe('seasonPreview', () => {
     const older = { ...skater, season: '2024-25', stats: { ...skater.stats, goals: 11 } };
     const playoffs = { ...skater, season: '2026-27', seasonType: 'POST' } as const;
     const p = seasonPreview([older, playoffs, skater]);
-    expect(p?.caption).toBe('Regular season 2025–26 · 72 games');
+    expect(p?.caption).toBe('Regular season 2025–26 · 72 GP');
     expect(pairs(p)?.[0]).toEqual(['G', '29']);
   });
 
@@ -196,7 +190,7 @@ describe('previewState', () => {
 
   it('the season once loaded, also while a refetch runs', () => {
     expect(previewState({ data: player, fetchStatus: 'fetching' })).toMatchObject({
-      caption: 'Regular season 2025–26 · 40 games',
+      caption: 'Regular season 2025–26 · 40 GP',
     });
   });
 });
@@ -208,7 +202,7 @@ describe('cardPreviews', () => {
 
   it("in October, last season's numbers say so, and a second row of that season only its games", () => {
     const ps = cardPreviews('2026-10-16', [rust, silovs]);
-    expect(captions(ps)).toEqual(['Last season · 72 games', '40 games']);
+    expect(captions(ps)).toEqual(['Last season · 72 GP', '40 GP']);
   });
 
   it("each row's label still names the season, as the screen reader reads one row at a time", () => {
@@ -224,15 +218,15 @@ describe('cardPreviews', () => {
     ['a game in June, still that season', '2026-06-10'],
     ['a season two back, not last season', '2027-10-10'],
   ])('%s: the heading in full', (_, gameDate) => {
-    expect(captions(cardPreviews(gameDate, [rust]))).toEqual(['Regular season 2025–26 · 72 games']);
+    expect(captions(cardPreviews(gameDate, [rust]))).toEqual(['Regular season 2025–26 · 72 GP']);
   });
 
   it('a row of another season gets its own heading', () => {
     const current = seasonPreview([{ ...skater, season: '2026-27' }]);
     expect(captions(cardPreviews('2026-10-16', [rust, current, silovs]))).toEqual([
-      'Last season · 72 games',
-      'Regular season 2026–27 · 72 games',
-      '40 games',
+      'Last season · 72 GP',
+      'Regular season 2026–27 · 72 GP',
+      '40 GP',
     ]);
   });
 
@@ -241,7 +235,7 @@ describe('cardPreviews', () => {
       'loading',
       'none',
       null,
-      'Last season · 40 games',
+      'Last season · 40 GP',
     ]);
   });
 });

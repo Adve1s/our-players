@@ -164,40 +164,6 @@ export function boxNote(row: PlayerRow, status: GameStatus): string | undefined 
 }
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
-// Each stat's word, one and many: words where you read (the headline tiles, previews, the player page),
-// codes where you scan tables. The row labels say the same words (lineParts), so seen and heard agree.
-const WORDS: Record<string, readonly [string, string]> = {
-  PTS: ['point', 'points'],
-  REB: ['rebound', 'rebounds'],
-  AST: ['assist', 'assists'],
-  MIN: ['minute', 'minutes'],
-  G: ['goal', 'goals'],
-  A: ['assist', 'assists'],
-  SOG: ['shot', 'shots'],
-  SV: ['save', 'saves'],
-  GP: ['game', 'games'],
-  W: ['win', 'wins'],
-  L: ['loss', 'losses'],
-  OTL: ['OT loss', 'OT losses'],
-  SO: ['shutout', 'shutouts'],
-  TOI: ['ice time', 'ice time'],
-  'TOI/GP': ['avg ice time', 'avg ice time'],
-  'SV/SA': ['saves', 'saves'],
-  'SV%': ['save %', 'save %'],
-  GA: ['allowed', 'allowed'],
-  GAA: ['avg allowed', 'avg allowed'],
-  DEC: ['decision', 'decision'],
-};
-
-// One only for a count of exactly 1 ("1.0 points" stays plural); +/− and FG%/3P%/FT% keep their codes.
-export function statWord(key: string, value: string | number): string {
-  const word = WORDS[key];
-  if (word === undefined) return key;
-  return String(value) === '1' ? word[0] : word[1];
-}
-const say = (n: number, key: string) => `${n} ${statWord(key, n)}`;
-
 export const DECISIONS = { W: 'win', L: 'loss', OTL: 'overtime loss' } as const;
 
 // "17 minutes 5 seconds" ("65 minutes" on the minute): screen readers say "17:05" as a clock time.
@@ -213,29 +179,29 @@ function lineParts(line: LineStats): (string | null)[] {
       const s = line.stats;
       const pm = s.plusMinus;
       return [
-        say(s.goals, 'G'),
-        say(s.assists, 'A'),
+        count(s.goals, 'goal'),
+        count(s.assists, 'assist'),
         pm > 0 ? `plus ${pm}` : pm < 0 ? `minus ${-pm}` : 'plus-minus 0',
-        `${say(s.shots, 'SOG')} on goal`,
+        `${count(s.shots, 'shot')} on goal`,
         spokenToi(s.toiSeconds),
       ];
     }
     case 'hockey_goalie': {
       const s = line.stats;
       return [
-        `${say(s.saves, 'SV')} on ${say(s.shotsAgainst, 'SOG')}`,
+        `${count(s.saves, 'save')} on ${count(s.shotsAgainst, 'shot')}`,
         s.savePct === null ? null : `save percentage ${savePct(s.savePct)}`,
-        `${say(s.goalsAgainst, 'G')} against`,
+        `${count(s.goalsAgainst, 'goal')} against`,
         s.decision === null ? null : DECISIONS[s.decision],
       ];
     }
     case 'basketball_player': {
       const s = line.stats;
       return [
-        say(s.points, 'PTS'),
-        say(s.rebounds, 'REB'),
-        say(s.assists, 'AST'),
-        say(s.minutes, 'MIN'),
+        count(s.points, 'point'),
+        count(s.rebounds, 'rebound'),
+        count(s.assists, 'assist'),
+        count(s.minutes, 'minute'),
         `field goals ${s.fgMade} of ${s.fgAttempted}`,
         `three-pointers ${s.threeMade} of ${s.threeAttempted}`,
         `free throws ${s.ftMade} of ${s.ftAttempted}`,

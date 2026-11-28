@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
-import { statWord } from '../lib/format';
 import { laidOut } from '../lib/laid-out';
 import { type NormalRow, normalTrack } from '../lib/player-page';
 import { useTheme } from '../theme';
@@ -92,7 +91,7 @@ export function NormalRows({ heading, rows }: { heading: string; rows: NormalRow
                 ...t.type.label,
               }}
             >
-              {statWord(row.stat, row.value)}
+              {row.stat}
             </Text>
             <Text
               style={{

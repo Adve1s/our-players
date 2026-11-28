@@ -3,13 +3,13 @@ import type { DayGameResponse, LineStats, PlayerRow } from '@our-players/shared'
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Animated, Pressable, Text, useWindowDimensions, View } from 'react-native';
-import { rowLabel, rowNote, statWord } from '../lib/format';
+import { rowLabel, rowNote } from '../lib/format';
 import { laidOut } from '../lib/laid-out';
 import type { Preview } from '../lib/season-preview';
 import {
+  balancedColumns,
   columns,
   type LineKind,
-  labelColumns,
   shootingLine,
   tileColumns,
   tileMin,
@@ -32,8 +32,6 @@ const valueStyle = (t: Theme, value: string, small: boolean) => ({
   ...(/^[A-Z]+$/.test(value) ? { fontFamily: FONTS.bold } : null),
 });
 
-const labelStyle = (t: Theme) => ({ color: t.colors.textMuted, ...t.type.label });
-
 // A number over its muted label, on one line; `small` is the season grid, one step under a game's tiles.
 export function StatTile({
   value,
@@ -50,9 +48,7 @@ export function StatTile({
       <Text numberOfLines={1} style={valueStyle(t, value, small)}>
         {value}
       </Text>
-      {/* A word may take half the tile's right padding (labelColumns counts it), so "avg ice time" stays
-          on one line in a 412 dp season grid's fifth of the row and the next column still starts clear. */}
-      <Text style={[labelStyle(t), { marginRight: -t.space.xs / 2 }]}>{label}</Text>
+      <Text style={{ color: t.colors.textMuted, ...t.type.label }}>{label}</Text>
     </>
   );
 }
@@ -63,8 +59,7 @@ export function StatTile({
 // a large font needs it, in even rows; `accessible` makes each tile one stop for the screen reader (the season grid).
 // A game's line whose figure is wider than its column (a narrow window at a large zoom) sets the whole
 // line a step smaller, so a "30/33" never breaks over two lines; the small grid has no smaller step, so
-// it keeps the wider columns instead. Tiles take a stat's code ("PTS") and show its word ("points",
-// lib/format's statWord); a word wider than its column drops a column (labelColumns), never wraps.
+// it keeps the wider columns instead.
 export function TileGrid({
   kind,
   tiles,
@@ -80,23 +75,27 @@ export function TileGrid({
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState<number | null>(null);
   const [needs, setNeeds] = useState<number[]>([]);
-  const [words, setWords] = useState<number[]>([]);
-  const wide = tiles.map((tile) => tile.wide ?? false);
-  const labels = tiles.map((tile) => tile.label && statWord(tile.label, tile.value));
   const grid = (ratio: number) => {
-    const max = tileColumns(kind, width, tileMin(t.layout.statTile, fontScale, ratio));
-    const n = labelColumns(kind, wide, width, max, t.space.xs / 2, words);
-    const spans = tileSpans(kind, wide, n);
+    const n = balancedColumns(
+      kind,
+      tiles.length,
+      tileColumns(kind, width, tileMin(t.layout.statTile, fontScale, ratio)),
+    );
+    const spans = tileSpans(
+      kind,
+      tiles.map((tile) => tile.wide ?? false),
+      n,
+    );
     return { n, spans, fits: tilesFit(width, spans, n, t.space.xs, needs) };
   };
   // A small grid's columns are as much narrower as its figures, unless one then doesn't fit.
   const scaled = small ? grid(t.type.statSmall.fontSize / t.type.stat.fontSize) : null;
   const { n, spans, fits } = scaled?.fits ? scaled : grid(1);
   const step = small || !fits;
-  const measured = (set: typeof setNeeds) => (i: number) =>
-    laidOut(({ width: v }) => set((p) => (p[i] === v ? p : Object.assign([...p], { [i]: v }))));
-  const need = measured(setNeeds);
-  const word = measured(setWords);
+  const need = (i: number) =>
+    laidOut(({ width: v }) =>
+      setNeeds((p) => (p[i] === v ? p : Object.assign([...p], { [i]: v }))),
+    );
   return (
     <View
       onLayout={laidOut((l) => setWidth(l.width))}
@@ -109,7 +108,7 @@ export function TileGrid({
           accessible={accessible}
           style={{ width: `${(100 * (spans[i] ?? 1)) / n}%`, paddingRight: t.space.xs }}
         >
-          <StatTile value={tile.value} label={labels[i]} small={step} />
+          <StatTile value={tile.value} label={tile.label} small={step} />
         </View>
       ))}
       <Measure>
@@ -117,12 +116,6 @@ export function TileGrid({
           // biome-ignore lint/suspicious/noArrayIndexKey: a column's place is its identity.
           <Text key={i} onLayout={need(i)} style={valueStyle(t, tile.value, small)}>
             {tile.value}
-          </Text>
-        ))}
-        {labels.map((label, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a column's place is its identity.
-          <Text key={i} onLayout={word(i)} style={labelStyle(t)}>
-            {label}
           </Text>
         ))}
       </Measure>
@@ -144,7 +137,7 @@ function PreviewPlaceholder() {
 
 // One of your players in a game: the name, then his numbers as tiles (value large, label under), or
 // one muted line (a caption, a note). `season` (an upcoming row) shows his season going in: a muted
-// "Last season · 72 games" (lib/season-preview's cardPreviews) under the name over the season grid's small
+// "Last season · 72 GP" (lib/season-preview's cardPreviews) under the name over the season grid's small
 // tiles, or "No season stats yet" when his page has none. The whole row is one button for the screen reader.
 export function PlayerLine({
   title,

@@ -1,17 +1,16 @@
 import type { GameStatus, PlayerResponse, PublicId, SeasonStatsEntry } from '@our-players/shared';
-import { PLUS_MINUS, statWord } from './format';
+import { PLUS_MINUS } from './format';
 import { type Cell, seasonCells, seasonHeading } from './player-page';
 import { LAST_GAMES_MAX, seasonOf } from './search-line';
 import type { LineKind } from './stat-table';
 
-// An upcoming row's form going in: "Regular season 2025–26 · 72 games" over four of the player page's season
+// An upcoming row's form going in: "Regular season 2025–26 · 72 GP" over four of the player page's season
 // tiles, the ones a fan asks before a game, and the season grid's spoken form for the row's label.
-// `season`, `heading` and `games` let a card reword the caption (cardPreviews); `gp` is the label's.
+// `season`, `heading` and `gp` let a card reword the caption (cardPreviews).
 export type SeasonPreview = {
   season: string;
   heading: string;
   gp: string;
-  games: string;
   caption: string;
   kind: LineKind;
   cells: Cell[];
@@ -38,15 +37,12 @@ export function seasonPreview(seasons: readonly SeasonStatsEntry[]): SeasonPrevi
     .map((label) => all.find((c) => c.label === label))
     .filter((c) => c !== undefined);
   const heading = seasonHeading(entry);
-  const n = entry.stats.gamesPlayed;
-  const gp = `${n} GP`;
-  const games = `${n} ${statWord('GP', n)}`;
+  const gp = `${entry.stats.gamesPlayed} GP`;
   return {
     season: entry.season,
     heading,
     gp,
-    games,
-    caption: `${heading} · ${games}`,
+    caption: `${heading} · ${gp}`,
     kind: entry.kind,
     cells,
     label: spoken(heading, gp, cells),
@@ -63,7 +59,7 @@ export function cardPreviews(gameDate: string, previews: readonly Preview[]): Pr
   return previews.map((p) => {
     if (typeof p !== 'object' || p === null) return p;
     const heading = p.season === last ? 'Last season' : p.heading;
-    const caption = headed.has(p.season) ? p.games : `${heading} · ${p.games}`;
+    const caption = headed.has(p.season) ? p.gp : `${heading} · ${p.gp}`;
     headed.add(p.season);
     return { ...p, caption, label: spoken(heading, p.gp, p.cells) };
   });
