@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
 import { type PeriodTable, periodTableLabel } from '../lib/game-page';
+import { laidOut } from '../lib/laid-out';
 import { columnStarts, cutMask } from '../lib/stat-table';
 import { useTheme } from '../theme';
 import { MoreHint } from './stat-table';
@@ -61,10 +62,7 @@ export function PeriodTableView({ table }: { table: PeriodTable }) {
         {lines.map((l) => text(l.key, l.head, l.header, true, {}))}
       </View>
       {/* The periods get their share of the row as the total gets its own: equal cells when they fit. */}
-      <View
-        style={{ flex: periods }}
-        onLayout={(e) => track({ width: e.nativeEvent.layout.width })}
-      >
+      <View style={{ flex: periods }} onLayout={laidOut((l) => track({ width: l.width }))}>
         <ScrollView
           horizontal
           contentContainerStyle={{ flexGrow: 1 }}

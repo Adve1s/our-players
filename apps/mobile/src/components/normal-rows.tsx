@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
+import { laidOut } from '../lib/laid-out';
 import { type NormalRow, normalTrack } from '../lib/player-page';
 import { useTheme } from '../theme';
 
@@ -71,7 +72,7 @@ export function NormalRows({ heading, rows }: { heading: string; rows: NormalRow
   // A minimum, not a width: "2.5× avg" all but fills it, and a dp of track is cheaper than a wrapped line.
   const delta = { minWidth: t.layout.normalAverage * scale, alignItems: 'flex-end' as const };
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ gap: t.space.sm }}>
+    <View onLayout={laidOut((l) => setWidth(l.width))} style={{ gap: t.space.sm }}>
       {/* A column header over the differences, like the box score's: each row's label says "season average". */}
       <Text
         aria-hidden

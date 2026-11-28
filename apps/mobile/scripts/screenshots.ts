@@ -289,7 +289,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-03-16');
       // Other games starts open; a row's score is split into team parts, so its label finds it.
-      await page.getByRole('button', { name: /ORL 112 – 124 ATL/ }).waitFor();
+      await page.getByRole('button', { name: /ORL 112–124 ATL/ }).waitFor();
       await page
         .getByText('Other games (8)')
         .evaluate((el) => el.scrollIntoView({ block: 'start' }));
@@ -767,7 +767,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await game(page, 'nhl-2025021067');
       // The score is the plate's heading now; the bar above it has no title.
-      await page.getByRole('heading', { name: /PIT 7 – 2 COL/ }).waitFor();
+      await page.getByRole('heading', { name: /PIT 7–2 COL/ }).waitFor();
       await seen(page, 'Silovs');
     },
   },
@@ -830,7 +830,7 @@ const SHOTS: Shot[] = [
     after: async (page) => {
       await page.getByLabel(BACK, { exact: true }).last().click();
       await column(page, 'SO');
-      await titled(page, /^CBJ \d+ – \d+ PIT · Our Players$/);
+      await titled(page, /^CBJ \d+–\d+ PIT · Our Players$/);
       if ((await page.getByRole('progressbar', { name: 'Loading' }).count()) > 0) {
         throw new Error('a skeleton after going back');
       }

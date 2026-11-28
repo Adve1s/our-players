@@ -2,15 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { DayGameResponse, LineStats, PlayerRow } from '@our-players/shared';
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import {
-  Animated,
-  type LayoutChangeEvent,
-  Pressable,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Animated, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { rowLabel, rowNote } from '../lib/format';
+import { laidOut } from '../lib/laid-out';
 import type { Preview } from '../lib/season-preview';
 import {
   balancedColumns,
@@ -98,13 +92,13 @@ export function TileGrid({
   const scaled = small ? grid(t.type.statSmall.fontSize / t.type.stat.fontSize) : null;
   const { n, spans, fits } = scaled?.fits ? scaled : grid(1);
   const step = small || !fits;
-  const need = (i: number) => (e: LayoutChangeEvent) => {
-    const v = e.nativeEvent.layout.width;
-    setNeeds((p) => (p[i] === v ? p : Object.assign([...p], { [i]: v })));
-  };
+  const need = (i: number) =>
+    laidOut(({ width: v }) =>
+      setNeeds((p) => (p[i] === v ? p : Object.assign([...p], { [i]: v }))),
+    );
   return (
     <View
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      onLayout={laidOut((l) => setWidth(l.width))}
       style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: t.space.sm }}
     >
       {tiles.map((tile, i) => (

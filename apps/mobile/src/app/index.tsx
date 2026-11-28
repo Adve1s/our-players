@@ -50,6 +50,7 @@ import {
   stripStep,
   swipePeek,
 } from '../lib/format';
+import { laidOut } from '../lib/laid-out';
 import { nightSummary } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
 import { bySide, sideHeader } from '../lib/side';
@@ -299,7 +300,7 @@ export default function Today() {
       })}
     >
       <View
-        onLayout={(e) => setChipsHeight(e.nativeEvent.layout.height)}
+        onLayout={laidOut((l) => setChipsHeight(l.height))}
         style={{ flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', gap: t.space.xs }}
       >
         {chips}
@@ -406,12 +407,7 @@ export default function Today() {
       // Reversed, so the dock (second in reading order, after the header) sits under the list.
       <View style={{ flex: 1, flexDirection: 'column-reverse', overflow: 'hidden' }}>
         <Animated.View
-          // A pushed page hides Today and its header reports 0; keeping the last height means the
-          // first frame after Back already clears the header.
-          onLayout={(e) => {
-            const h = e.nativeEvent.layout.height;
-            if (h > 0) setHeaderHeight(h);
-          }}
+          onLayout={laidOut((l) => setHeaderHeight(l.height))}
           style={{
             position: 'absolute',
             top: 0,

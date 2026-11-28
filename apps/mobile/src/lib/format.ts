@@ -140,7 +140,7 @@ export const PLUS_MINUS = '+/\u2212';
 export function scoreText({ away, home }: Pick<DayGameResponse, 'away' | 'home'>): string {
   return away.score === null || home.score === null
     ? `${away.abbrev} @ ${home.abbrev}`
-    : `${away.abbrev} ${away.score} – ${home.score} ${home.abbrev}`;
+    : `${away.abbrev} ${away.score}–${home.score} ${home.abbrev}`;
 }
 
 export function rowText(row: PlayerRow, status: GameStatus): string[] {

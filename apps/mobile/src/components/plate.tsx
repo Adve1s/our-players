@@ -1,7 +1,8 @@
 import type { DayGameResponse } from '@our-players/shared';
 import { useState } from 'react';
-import { type LayoutChangeEvent, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { plateFits } from '../lib/game-page';
+import { laidOut } from '../lib/laid-out';
 import { useTheme } from '../theme';
 import { DotLine } from './dot-line';
 import { Measure } from './measure';
@@ -27,10 +28,8 @@ export function Plate({
   // What each part needs, measured unwrapped, and the row's width: when the scores, the status and
   // their gaps don't fit, the status takes the line under the scores, over the date (scores stay large).
   const [w, setW] = useState<Record<string, number>>({});
-  const on = (key: string) => (e: LayoutChangeEvent) => {
-    const v = e.nativeEvent.layout.width;
-    setW((p) => (p[key] === v ? p : { ...p, [key]: v }));
-  };
+  const on = (key: string) =>
+    laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
   const inline = plateFits(
     w.row ?? null,
     w.center ?? 0,

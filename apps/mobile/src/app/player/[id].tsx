@@ -11,6 +11,7 @@ import { type ReactNode, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePlayer } from '../../api/queries';
+import { useBarEdge } from '../../components/bar-edge';
 import { Caption } from '../../components/caption';
 import { Section } from '../../components/card';
 import { PageMessage } from '../../components/day-message';
@@ -219,12 +220,13 @@ export default function PlayerPage() {
   const hidden = usePrefs((s) => id !== null && markOf(s, id) === 'hidden');
   // Set on each hide: whether that hide also cleared his star.
   const [unfavorited, setUnfavorited] = useState(false);
+  const { edge, onScroll } = useBarEdge();
 
   let body: ReactNode;
   if (p) {
     const [last, ...older] = p.gameLog;
     body = (
-      <ScrollView>
+      <ScrollView scrollEventThrottle={16} onScroll={onScroll}>
         {/* space.xl between sections, as on Settings; the hidden note belongs to the hero above it. */}
         <View
           style={[
@@ -291,6 +293,7 @@ export default function PlayerPage() {
           // only the toggles.
           title: p ? `${p.firstName} ${p.lastName}` : 'Player',
           headerTitle: () => null,
+          headerShadowVisible: edge,
           headerRight: p
             ? () => (
                 <View style={{ flexDirection: 'row' }}>

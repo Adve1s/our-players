@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGame, useSeasonPreviews } from '../../api/queries';
+import { useBarEdge } from '../../components/bar-edge';
 import { Caption } from '../../components/caption';
 import { Section, SectionHeading } from '../../components/card';
 import { PageMessage } from '../../components/day-message';
@@ -29,6 +30,7 @@ import {
   statusLabel,
 } from '../../lib/format';
 import { boxSections, compactScore, pastPlate, periodTable } from '../../lib/game-page';
+import { laidOut } from '../../lib/laid-out';
 import { sideResult } from '../../lib/player-page';
 import { logDay } from '../../lib/search-line';
 import { cardPreviews, previewIds } from '../../lib/season-preview';
@@ -71,13 +73,13 @@ function BoxName({
   // Two lines hold any name, so only a one-line row may need the surname alone.
   const measure = lines === 1 && !shared && need === null;
   return (
-    <View onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
+    <View onLayout={laidOut((l) => setRoom(l.width))}>
       <Text numberOfLines={lines} style={style}>
         {lines === 1 ? boxName(first, last, need, room, shared) : shortName(first, last)}
       </Text>
       {measure ? (
         <Measure>
-          <Text style={style} onLayout={(e) => setNeed(e.nativeEvent.layout.width)}>
+          <Text style={style} onLayout={laidOut((l) => setNeed(l.width))}>
             {shortName(first, last)}
           </Text>
         </Measure>
@@ -179,6 +181,7 @@ export default function GamePage() {
   // The plate's bottom in the scroll content, and whether it has scrolled under the header.
   const [plateBottom, setPlateBottom] = useState<number | null>(null);
   const [past, setPast] = useState(false);
+  const { edge, onScroll } = useBarEdge();
 
   const box = {
     backgroundColor: t.colors.surface,
@@ -224,7 +227,10 @@ export default function GamePage() {
     body = (
       <ScrollView
         scrollEventThrottle={16}
-        onScroll={(e) => setPast(pastPlate(e.nativeEvent.contentOffset.y, plateBottom))}
+        onScroll={(e) => {
+          onScroll(e);
+          setPast(pastPlate(e.nativeEvent.contentOffset.y, plateBottom));
+        }}
       >
         {/* space.xl between sections, as on Settings; boxes within a section stay space.md apart. */}
         <View
@@ -243,7 +249,7 @@ export default function GamePage() {
             accessible
             accessibilityRole="header"
             accessibilityLabel={[g.league, scoreText(g), status, when].filter(Boolean).join(', ')}
-            onLayout={(e) => setPlateBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+            onLayout={laidOut((l) => setPlateBottom(l.y + l.height))}
             style={box}
           >
             <Plate away={g.away} home={g.home} status={status} league={g.league} when={when} />
@@ -337,6 +343,7 @@ export default function GamePage() {
         options={{
           title: g ? scoreText(g) : 'Game',
           headerTitle: () => (g ? <CompactScore game={g} shown={past} /> : null),
+          headerShadowVisible: edge,
         }}
       />
       {/* The web tab's name; Expo Router leaves document.title alone, so Head sets it. */}

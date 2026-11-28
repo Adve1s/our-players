@@ -1,8 +1,9 @@
 import type { DayGameResponse, PlayerRow, PublicId } from '@our-players/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { type LayoutChangeEvent, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { lineRows } from '../lib/dot-line';
+import { laidOut } from '../lib/laid-out';
 import { cardPreviews, type Preview } from '../lib/season-preview';
 import { sideHeader } from '../lib/side';
 import { pressTint, useTheme } from '../theme';
@@ -40,10 +41,8 @@ export function GameCard({
   // What the matchup and the status stack need, measured unwrapped, and the header's width: when they
   // don't share a row, the status goes under the matchup as one line.
   const [w, setW] = useState<Record<string, number>>({});
-  const on = (key: string) => (e: LayoutChangeEvent) => {
-    const v = e.nativeEvent.layout.width;
-    setW((p) => (p[key] === v ? p : { ...p, [key]: v }));
-  };
+  const on = (key: string) =>
+    laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
   const fill = lineRows(
     [w.lead, w.status],
     t.space.md,

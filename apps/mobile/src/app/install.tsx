@@ -1,5 +1,7 @@
+import { Stack } from 'expo-router';
 import Head from 'expo-router/head';
 import { ScrollView, Text, View } from 'react-native';
+import { useBarEdge } from '../components/bar-edge';
 import { Caption } from '../components/caption';
 import { Section } from '../components/card';
 import { useTheme } from '../theme';
@@ -31,8 +33,14 @@ const PLATFORMS = [
 
 export default function Install() {
   const t = useTheme();
+  const { edge, onScroll } = useBarEdge();
   return (
-    <ScrollView style={{ backgroundColor: t.colors.background }}>
+    <ScrollView
+      style={{ backgroundColor: t.colors.background }}
+      scrollEventThrottle={16}
+      onScroll={onScroll}
+    >
+      <Stack.Screen options={{ headerShadowVisible: edge }} />
       {/* The title is the back bar's (the root layout's header); Head names the web tab. */}
       <Head>
         <title>Add to Home Screen · Our Players</title>

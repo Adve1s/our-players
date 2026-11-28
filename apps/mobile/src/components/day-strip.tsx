@@ -18,6 +18,7 @@ import {
   stripStep,
   stripTopLabel,
 } from '../lib/format';
+import { laidOut } from '../lib/laid-out';
 import { pressTint, useTheme } from '../theme';
 
 type Props = {
@@ -96,7 +97,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
             horizontal
             contentOffset={{ x: start, y: 0 }}
             showsHorizontalScrollIndicator={false}
-            onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+            onLayout={laidOut((l) => setWidth(l.width))}
           >
             {days.map((d, i) => {
               const selected = d === date;
@@ -146,7 +147,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
                   aria-disabled={off}
                   disabled={off}
                   onPress={() => !disabled && onGo(d)}
-                  onLayout={selected ? (e) => setMid(e.nativeEvent.layout) : undefined}
+                  onLayout={selected ? laidOut(setMid) : undefined}
                   style={(state) => ({
                     minWidth: cell,
                     alignItems: 'center',

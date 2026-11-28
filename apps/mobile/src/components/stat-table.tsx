@@ -1,7 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useState } from 'react';
 import {
-  type LayoutChangeEvent,
   Pressable,
   ScrollView,
   Text,
@@ -9,6 +8,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { laidOut } from '../lib/laid-out';
 import {
   type Column,
   columnStarts,
@@ -106,10 +106,8 @@ export function StatTable({
   // The stats pane's scroll offset and width. The mask is derived in render, so it always uses the gap
   // the columns are drawn with (the gap changes once the table's width is known).
   const [view, setView] = useState({ x: 0, width: 0 });
-  const measure = (key: string) => (e: LayoutChangeEvent) => {
-    const h = e.nativeEvent.layout.height;
-    setHeights((hs) => (hs[key] === h ? hs : { ...hs, [key]: h }));
-  };
+  const measure = (key: string) =>
+    laidOut(({ height: h }) => setHeights((hs) => (hs[key] === h ? hs : { ...hs, [key]: h })));
   // Over a washed row too: the tint replaces the wash while pressed, then the wash comes back.
   const tint = (state: { pressed: boolean }) => {
     const color = pressTint(t, state);
@@ -268,10 +266,7 @@ export function StatTable({
             {/* Header and values scroll together; on a wide screen the columns sit right, as on Today.
                 Measured here, not on the scroller: the scroller ends a hairline short under a mask that
                 reaches the edge, and measuring that trim masked the last column the gap brought in. */}
-            <View
-              style={{ flex: 1 }}
-              onLayout={(e) => track({ width: e.nativeEvent.layout.width })}
-            >
+            <View style={{ flex: 1 }} onLayout={laidOut((l) => track({ width: l.width }))}>
               {/* Not drawn until the box is measured: a first frame at the default gap showed cut columns. */}
               {pane > 0 ? (
                 <ScrollView
@@ -543,5 +538,5 @@ export function StatTable({
       </>
     );
   }
-  return <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>{content}</View>;
+  return <View onLayout={laidOut((l) => setWidth(l.width))}>{content}</View>;
 }

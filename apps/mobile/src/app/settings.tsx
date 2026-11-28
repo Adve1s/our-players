@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { League, PublicId } from '@our-players/shared';
 import Constants from 'expo-constants';
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useCallback, useState } from 'react';
 import {
@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCountries, usePlayers } from '../api/queries';
+import { useBarEdge } from '../components/bar-edge';
 import { Caption } from '../components/caption';
 import { Section } from '../components/card';
 import { ErrorState } from '../components/error-state';
@@ -238,6 +239,7 @@ function PlayerList({
 
 export default function Settings() {
   const t = useTheme();
+  const { edge, onScroll } = useBarEdge();
   const insets = useSafeAreaInsets();
   const leagues = usePrefs((s) => s.leagues);
   const countries = usePrefs((s) => s.countries);
@@ -286,10 +288,11 @@ export default function Settings() {
   // The stack's back bar takes the status bar inset and the title (the root layout's header).
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
+      <Stack.Screen options={{ headerShadowVisible: edge }} />
       <Head>
         <title>Settings · Our Players</title>
       </Head>
-      <ScrollView keyboardShouldPersistTaps="handled">
+      <ScrollView keyboardShouldPersistTaps="handled" scrollEventThrottle={16} onScroll={onScroll}>
         <View
           style={[
             t.column,

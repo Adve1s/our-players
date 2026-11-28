@@ -253,9 +253,9 @@ describe('statusLabel', () => {
 });
 
 describe('scoreText', () => {
-  it('with both scores reads away score – home score', () => {
+  it('with both scores reads away score–home score, the in-app dash', () => {
     const game = { away: { abbrev: 'CBJ', score: 3 }, home: { abbrev: 'PIT', score: 2 } };
-    expect(scoreText(game)).toBe('CBJ 3 – 2 PIT');
+    expect(scoreText(game)).toBe('CBJ 3–2 PIT');
   });
 
   it('without scores reads away @ home', () => {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { type StyleProp, Text, type TextStyle, View } from 'react-native';
 import { keepsDot, lineRows } from '../lib/dot-line';
+import { laidOut } from '../lib/laid-out';
 import { useTheme } from '../theme';
 
 // A "·" line ("FG 7–17 · 3PT 2–6 · FT 6–7") with real space around each dot: Instrument Sans's space
@@ -39,7 +40,7 @@ export function DotLine({
   } as const;
   return (
     <View
-      onLayout={(e) => setLine(e.nativeEvent.layout.width)}
+      onLayout={laidOut((l) => setLine(l.width))}
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
@@ -52,10 +53,9 @@ export function DotLine({
         <View
           // biome-ignore lint/suspicious/noArrayIndexKey: a part's place is its identity.
           key={i}
-          onLayout={(e) => {
-            const { width } = e.nativeEvent.layout;
-            setWidths((p) => (p[i] === width ? p : Object.assign([...p], { [i]: width })));
-          }}
+          onLayout={laidOut(({ width }) =>
+            setWidths((p) => (p[i] === width ? p : Object.assign([...p], { [i]: width }))),
+          )}
           style={partStyle}
         >
           {/* A part wider than the line wraps inside itself rather than run off. */}
