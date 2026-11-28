@@ -3,6 +3,7 @@ import { onlineManager, QueryClient, QueryObserver } from '@tanstack/react-query
 import { describe, expect, it, vi } from 'vitest';
 import { dayQuery } from '../src/api/queries';
 import { refreshBanner } from '../src/lib/day-message';
+import { neighbours } from '../src/lib/day-swipe';
 import { dayLabel } from '../src/lib/format';
 import { DEFAULT_PREFS } from '../src/state/prefs';
 
@@ -242,5 +243,70 @@ describe('refreshBanner', () => {
       text: `Couldn’t load ${dayLabel(B)}.`,
       retry: true,
     });
+  });
+});
+
+describe('neighbours', () => {
+  it('the days either side of a settled day', async () => {
+    const qc = client();
+    const { observer, unsubscribe } = await showingA(qc);
+    const result = observer.getCurrentResult();
+    unsubscribe();
+    expect(neighbours(result, true)).toEqual(['2026-03-15', B]);
+  });
+
+  it('none while offline', async () => {
+    const qc = client();
+    const { observer, unsubscribe } = await showingA(qc);
+    const result = observer.getCurrentResult();
+    unsubscribe();
+    expect(neighbours(result, false)).toEqual([]);
+  });
+
+  it('none while the next day loads under the old one', async () => {
+    const qc = client();
+    const { observer, unsubscribe } = await showingA(qc);
+    observer.setOptions({ ...dayQuery(B, DEFAULT_PREFS), queryFn: never });
+    const result = observer.getCurrentResult();
+    unsubscribe();
+    expect(neighbours(result, true)).toEqual([]);
+  });
+
+  it('none after a step fails', async () => {
+    const qc = client();
+    const { observer, unsubscribe } = await showingA(qc);
+    observer.setOptions({ ...dayQuery(B, DEFAULT_PREFS), queryFn: failing });
+    const result = await settled(observer);
+    unsubscribe();
+    expect(neighbours(result, true)).toEqual([]);
+  });
+
+  it('none after a refresh of the shown day fails', async () => {
+    const qc = client();
+    let up = true;
+    const observer = new QueryObserver(qc, {
+      ...dayQuery(A, DEFAULT_PREFS),
+      queryFn: async () => {
+        if (!up) throw new Error('server down');
+        return dayOf(A);
+      },
+    });
+    const unsubscribe = observer.subscribe(() => {});
+    await settled(observer);
+    up = false;
+    const result = await settled(observer);
+    unsubscribe();
+    expect(neighbours(result, true)).toEqual([]);
+  });
+
+  it('a prefetched neighbour shows at once, not under the old day', async () => {
+    const qc = client();
+    const { observer, unsubscribe } = await showingA(qc);
+    await qc.query({ ...dayQuery(B, DEFAULT_PREFS), queryFn: async () => dayOf(B) });
+    observer.setOptions({ ...dayQuery(B, DEFAULT_PREFS), queryFn: never });
+    const result = observer.getCurrentResult();
+    unsubscribe();
+    expect(result.data?.gameDate).toBe(B);
+    expect(result.isPlaceholderData).toBe(false);
   });
 });

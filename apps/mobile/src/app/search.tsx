@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { PlayerSummary, PublicId } from '@our-players/shared';
 import { router } from 'expo-router';
+import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -178,6 +179,9 @@ export default function Search() {
   // scrolling part, or the content slides under the status bar.
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.colors.background }}>
+      <Head>
+        <title>Search · Our Players</title>
+      </Head>
       <ScrollView keyboardShouldPersistTaps="handled">
         <View
           style={[

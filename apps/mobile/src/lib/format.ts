@@ -79,6 +79,17 @@ export function stripTopLabel(date: string): string {
   return d.getUTCDate() === 1 ? abbr(MONTHS, d.getUTCMonth()) : abbr(WEEKDAYS, d.getUTCDay());
 }
 
+// Where a held day swipe lands, in the strip it uncovers: the next day on the right ("Tue 17 ›"),
+// the previous on the left ("‹ Sun 15"), with the dock's top line.
+export function swipePeek(date: string, key: 'increment' | 'decrement'): string {
+  const next = key === 'increment';
+  const to = new Date(utc(date).getTime() + (next ? 1 : -1) * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const label = `${stripTopLabel(to)} ${utc(to).getUTCDate()}`;
+  return next ? `${label} \u203a` : `\u2039 ${label}`;
+}
+
 const STEPS: Record<string, number> = { ArrowLeft: -1, decrement: -1, ArrowRight: 1, increment: 1 };
 
 // The calendar day an arrow key (web) or a screen reader's adjust gesture (native) moves the strip to.

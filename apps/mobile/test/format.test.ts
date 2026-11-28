@@ -33,6 +33,7 @@ import {
   stripOffset,
   stripStep,
   stripTopLabel,
+  swipePeek,
 } from '../src/lib/format';
 
 const player: PlayerRow['player'] = {
@@ -543,5 +544,16 @@ describe('plusMinus', () => {
     [-7, '\u22127'],
   ])('%i shows as %s, a negative with the minus sign so it lines up under "+"', (n, text) => {
     expect(plusMinus(n)).toBe(text);
+  });
+});
+
+describe('swipePeek', () => {
+  it('names the next day on the right and the previous on the left, pointing out', () => {
+    expect(swipePeek('2026-03-16', 'increment')).toBe('Tue 17 \u203a');
+    expect(swipePeek('2026-03-16', 'decrement')).toBe('\u2039 Sun 15');
+  });
+
+  it('says the month on a 1st, as the strip does', () => {
+    expect(swipePeek('2026-03-31', 'increment')).toBe('Apr 1 \u203a');
   });
 });

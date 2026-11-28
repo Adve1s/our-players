@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type DayResponse, localDate } from '@our-players/shared';
+import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { type Href, router, useLocalSearchParams, useNavigation } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -18,7 +19,14 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useCountries, useDay, useMeta, usePlayers, useSeasonPreviews } from '../api/queries';
+import {
+  dayQuery,
+  useCountries,
+  useDay,
+  useMeta,
+  usePlayers,
+  useSeasonPreviews,
+} from '../api/queries';
 import { SectionHeading } from '../components/card';
 import { DayMessageCard, PageMessage } from '../components/day-message';
 import { DayStrip } from '../components/day-strip';
@@ -31,7 +39,7 @@ import { OtherGames } from '../components/other-games';
 import { Skeleton } from '../components/skeleton';
 import { TonalButton } from '../components/tonal-button';
 import { type DayMessage, dayMessage, refreshBanner } from '../lib/day-message';
-import { swipeClaims, swipeFollow, swipeStep } from '../lib/day-swipe';
+import { neighbours, swipeClaims, swipeFollow, swipeStep } from '../lib/day-swipe';
 import { errorMessage } from '../lib/errors';
 import {
   dateParam,
@@ -40,6 +48,7 @@ import {
   dayTitle,
   latestDate,
   stripStep,
+  swipePeek,
 } from '../lib/format';
 import { nightSummary } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
@@ -101,6 +110,9 @@ export default function Today() {
   const [headerHeight, setHeaderHeight] = useState(0);
   // TanStack drops the placeholder when a new key errors, so the screen keeps the last day itself.
   const last = useRef<DayResponse | undefined>(undefined);
+  // The day a swipe went to: while it loads, the screen shows it under the skeleton rather than the
+  // old day (the dock's steps keep the old day until the new one is in).
+  const [swiped, setSwiped] = useState<string | null>(null);
   useEffect(() => {
     if (day.data && !day.isPlaceholderData) last.current = day.data;
   }, [day.data, day.isPlaceholderData]);
@@ -108,6 +120,15 @@ export default function Today() {
   const data = day.data ?? (day.isLoadingError ? last.current : undefined);
   // Upcoming rows show their season going in, from the player pages (none on a day with too many).
   const seasons = useSeasonPreviews(previewIds(data?.games ?? []));
+  // Once a day has settled, the days either side load in the background (our API, same key as the
+  // day's own), so most swipes and steps open from cache.
+  const queryClient = useQueryClient();
+  const [before, after] = neighbours(day, onlineManager.isOnline());
+  useEffect(() => {
+    for (const d of [before, after])
+      if (d)
+        queryClient.query(dayQuery(d, { leagues, countries, favorites, hidden })).catch(() => {});
+  }, [before, after, leagues, countries, favorites, hidden, queryClient]);
 
   const retry = () => {
     void meta.refetch();
@@ -126,8 +147,11 @@ export default function Today() {
   };
 
   // The same date is no URL change, so a step back toward a day that failed would do nothing.
-  const go = (d: string) =>
-    d === date ? retry() : router.setParams({ date: dateParamFor(d, latest) });
+  const go = (d: string, swipe = false) => {
+    setSwiped(swipe ? d : null);
+    if (d === date) retry();
+    else router.setParams({ date: dateParamFor(d, latest) });
+  };
   // Latest leaves the dock on its tap and the strip re-centres, sliding a day under the finger: the
   // dock ignores presses briefly after it, so a quick second tap doesn't open that day. Time, not
   // loading, because a cached latest day shows at once.
@@ -139,14 +163,21 @@ export default function Today() {
   // days stay the screen reader's path. The responder lives for the screen, so it reads the day
   // shown, and whether the dock is waiting on a step, through a ref.
   const loading = day.isPlaceholderData && day.fetchStatus === 'fetching';
+  const skeleton = swiped !== null && swiped === date && loading;
+  // Once in (or failed, as a dock step fails), it's an ordinary day: new prefs keep it on screen.
+  useEffect(() => {
+    if (swiped !== null && swiped === date && !loading) setSwiped(null);
+  }, [swiped, date, loading]);
   const reduced = useReducedMotion();
   // The list follows a taken drag (finger-driven, so under reduced motion too); on release the day
   // leaves the swipe's way and the next comes in from the other side, or the list eases back. With
   // reduced motion nothing animates after the finger lifts. At rest the list has no transform.
   const shift = useRef(new Animated.Value(0)).current;
   const [moving, setMoving] = useState(false);
-  // The step on its way: the new day comes in once it's shown (or its fetch has given up).
+  // The step on its way: it slides in once the URL names it, as the day or as its skeleton.
   const [entering, setEntering] = useState<{ to: string; side: number } | null>(null);
+  // A finger on the list (not the release's slide), for the peek at where letting go lands.
+  const [held, setHeld] = useState(false);
   const busy = useRef(false);
   const slide = (toValue: number, duration: number, done: () => void) =>
     Animated.timing(shift, {
@@ -168,27 +199,30 @@ export default function Today() {
       grant: () => {
         busy.current = true;
         setMoving(true);
+        setHeld(true);
       },
       move: (dx) => shift.setValue(swipeFollow(dx)),
       release: (key) => {
+        setHeld(false);
         const from = data?.gameDate ?? date;
         const to = key === null || from === null || loading ? null : stripStep(from, key);
         if (!to) return reduced ? rest() : slide(0, t.motion.swipeBack, rest);
         if (reduced) {
           rest();
-          return go(to);
+          return go(to, true);
         }
         const side = key === 'increment' ? -1 : 1;
         slide(side * t.layout.swipeExit, t.motion.swipeOut, () => {
           setEntering({ to, side });
-          go(to);
+          go(to, true);
         });
       },
     };
   });
-  // shortcut: an uncached day stays blank (the old day faded out) until it loads; show the skeleton there if a slow network makes that a wait.
+  // The swiped day comes in as soon as the URL has it: the day if cached, else the skeleton, which
+  // the day then replaces in place.
   useEffect(() => {
-    if (!entering || date !== entering.to || loading) return;
+    if (!entering || date !== entering.to) return;
     setEntering(null);
     shift.setValue(-entering.side * t.layout.swipeExit);
     slide(0, t.motion.swipeIn, rest);
@@ -337,6 +371,34 @@ export default function Today() {
   // An error sits where the first box would, with the dock under it when there is a day to step from.
   const failed = (error: unknown) => <ErrorPage message={errorMessage(error)} onRetry={retry} />;
 
+  // Under a held swipe, the strip the list uncovers names the day letting go lands on, brighter as
+  // the drag nears its cap. Only while the finger is down; the dock's days say it to screen readers.
+  const peek = (d: string) =>
+    (['increment', 'decrement'] as const).map((key) => {
+      const sign = key === 'increment' ? -1 : 1;
+      return (
+        <Animated.View
+          key={key}
+          aria-hidden
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            [key === 'increment' ? 'right' : 'left']: t.space.sm,
+            justifyContent: 'center',
+            pointerEvents: 'none',
+            opacity: shift.interpolate({
+              inputRange: sign < 0 ? [-t.layout.swipeMax, 0] : [0, t.layout.swipeMax],
+              outputRange: sign < 0 ? [1, 0] : [0, 1],
+              extrapolate: 'clamp',
+            }),
+          }}
+        >
+          <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{swipePeek(d, key)}</Text>
+        </Animated.View>
+      );
+    });
+
   // One tree for every state, so the header and the dock keep their place (and the strip its scroll)
   // between loading, error and the day. The dock is the only bottom bar and clears the navigation bar.
   const page = (d: string | null, dock: ReactNode, body: ReactNode) =>
@@ -361,33 +423,36 @@ export default function Today() {
           {header(d)}
         </Animated.View>
         {dock}
-        <Animated.View style={[{ flex: 1 }, follow]} {...swipe.panHandlers}>
-          <Animated.ScrollView
-            ref={list}
-            // Web: the browser keeps vertical scroll and pinch zoom, and leaves sideways drags to the swipe.
-            style={web ? ({ touchAction: 'pan-y pinch-zoom' } as object) : undefined}
-            onScroll={onScroll}
-            // react-native-web sends no scroll events at 0 (the default); 1 ms sends every one.
-            scrollEventThrottle={1}
-            // Without the dock (no day to step from), the list itself clears the navigation bar.
-            contentContainerStyle={{
-              paddingTop: headerHeight,
-              paddingBottom: dock ? 0 : insets.bottom,
-            }}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={() => void onRefresh()}
-                progressViewOffset={headerHeight}
-                colors={[t.colors.textMuted]}
-                tintColor={t.colors.textMuted}
-                progressBackgroundColor={t.colors.surface}
-              />
-            }
-          >
-            {body}
-          </Animated.ScrollView>
-        </Animated.View>
+        <View style={{ flex: 1 }}>
+          {held && !loading && d !== null ? peek(d) : null}
+          <Animated.View style={[{ flex: 1 }, follow]} {...swipe.panHandlers}>
+            <Animated.ScrollView
+              ref={list}
+              // Web: the browser keeps vertical scroll and pinch zoom, and leaves sideways drags to the swipe.
+              style={web ? ({ touchAction: 'pan-y pinch-zoom' } as object) : undefined}
+              onScroll={onScroll}
+              // react-native-web sends no scroll events at 0 (the default); 1 ms sends every one.
+              scrollEventThrottle={1}
+              // Without the dock (no day to step from), the list itself clears the navigation bar.
+              contentContainerStyle={{
+                paddingTop: headerHeight,
+                paddingBottom: dock ? 0 : insets.bottom,
+              }}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={() => void onRefresh()}
+                  progressViewOffset={headerHeight}
+                  colors={[t.colors.textMuted]}
+                  tintColor={t.colors.textMuted}
+                  progressBackgroundColor={t.colors.surface}
+                />
+              }
+            >
+              {body}
+            </Animated.ScrollView>
+          </Animated.View>
+        </View>
       </View>,
     );
 
@@ -405,6 +470,35 @@ export default function Today() {
     if (day.isError || offline) return bare(failed(day.error));
     return bare(<Skeleton />);
   }
+
+  // date is non-null with data: without one there is no day.
+  const asked = date ?? data.gameDate;
+  const strip = (d: string) => (
+    <DayStrip
+      date={d}
+      asked={asked}
+      // While the next day loads, a tap would race the pending step; once the step has
+      // failed (paused or error) the strip works again around the kept day on screen.
+      disabled={loading}
+      onGo={dockGo}
+      trailing={
+        latest !== null && d !== latest ? (
+          <LatestCell
+            date={latest}
+            shown={d}
+            // undefined drops the param, so the day follows the latest again.
+            onPress={() => {
+              latestAt.current = Date.now();
+              setSwiped(null);
+              router.setParams({ date: undefined });
+            }}
+          />
+        ) : undefined
+      }
+    />
+  );
+  // A swiped day on its way: its title, its place in the dock, and the skeleton in its list.
+  if (skeleton) return page(asked, strip(asked), <Skeleton />);
 
   const today = localDate(new Date());
   const summary = nightSummary(
@@ -429,10 +523,8 @@ export default function Today() {
     next: () => data.nextGameDate && go(data.nextGameDate),
     settings: () => router.navigate('/settings'),
   };
-  // date is non-null here: without one there is no day data.
-  const banner = refreshBanner(meta, day, date ?? data.gameDate, data.gameDate);
+  const banner = refreshBanner(meta, day, asked, data.gameDate);
 
-  const offLatest = latest !== null && data.gameDate !== latest;
   const muted = { paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.body };
   const steps =
     message && message.actions.length > 0 ? (
@@ -476,27 +568,7 @@ export default function Today() {
 
   return page(
     data.gameDate,
-    <DayStrip
-      date={data.gameDate}
-      asked={date}
-      // While the next day loads, a tap would race the pending step; once the step has
-      // failed (paused or error) the strip works again around the kept day on screen.
-      disabled={loading}
-      onGo={dockGo}
-      trailing={
-        offLatest ? (
-          <LatestCell
-            date={latest}
-            shown={data.gameDate}
-            // undefined drops the param, so the day follows the latest again.
-            onPress={() => {
-              latestAt.current = Date.now();
-              router.setParams({ date: undefined });
-            }}
-          />
-        ) : undefined
-      }
-    />,
+    strip(data.gameDate),
     <View style={[t.column, { padding: t.layout.gutter, gap: t.space.md }]}>
       {banner ? (
         // A section's space.xl under it, as over Other games, so it doesn't read as part of the heading below.

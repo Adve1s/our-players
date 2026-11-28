@@ -1,4 +1,6 @@
+import type { DayResponse } from '@our-players/shared';
 import { layout } from '../tokens';
+import { stripStep } from './format';
 
 // A drag on Today's list, in dp from where it started (x0 from the screen's left, width the screen's).
 export type Drag = { x0: number; dx: number; dy: number; vx: number; width: number };
@@ -31,4 +33,16 @@ export function swipeFollow(dx: number): number {
   const far = Math.abs(dx) - layout.swipeDistance;
   if (far <= 0) return dx;
   return Math.sign(dx) * Math.min(layout.swipeDistance + far * layout.swipeRubber, layout.swipeMax);
+}
+
+// The days a swipe or a step lands on next, to fetch ahead once the shown day has settled. None
+// offline or after an error: a paused or failing fetch would only queue more of the same.
+export function neighbours(
+  day: { data?: DayResponse; isSuccess: boolean; isPlaceholderData: boolean; fetchStatus: string },
+  online: boolean,
+): string[] {
+  if (!online || !day.isSuccess || day.isPlaceholderData || day.fetchStatus !== 'idle' || !day.data)
+    return [];
+  const shown = day.data.gameDate;
+  return ['decrement', 'increment'].flatMap((key) => stripStep(shown, key) ?? []);
 }
