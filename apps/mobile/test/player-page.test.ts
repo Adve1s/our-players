@@ -255,8 +255,23 @@ describe('factCells', () => {
       { ...player, birthCountry: 'USA', nationalitySource: 'override' },
       [
         { label: 'Age', value: '32' },
-        { label: 'Born', value: 'Riga, United States' },
+        { label: 'Born', value: 'Riga, United\u00a0States' },
         { label: 'Plays for', value: 'Latvia' },
+      ],
+    ],
+    [
+      'multi-word city and country names hold together, so a wrap falls only after the comma',
+      {
+        ...player,
+        birthCity: 'San Pedro de Macorís',
+        birthCountry: 'DOM',
+        nationality: 'USA',
+        nationalitySource: 'override',
+      },
+      [
+        { label: 'Age', value: '32' },
+        { label: 'Born', value: 'San\u00a0Pedro\u00a0de\u00a0Macorís, Dominican\u00a0Republic' },
+        { label: 'Plays for', value: 'United\u00a0States' },
       ],
     ],
     [

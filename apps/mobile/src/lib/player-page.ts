@@ -122,11 +122,15 @@ export function jerseyFits(
 
 export type Fact = Cell;
 
+// No-break spaces hold a place name together ("United States"), so a wrap falls after its comma or dot.
+const whole = (name: string) => name.replaceAll(' ', '\u00a0');
+
 // Born names the country; Plays for (the sporting nationality) shows only when Born doesn't already
 // say it (an override, or no birth country), and the hero's flag chip carries the code.
 export function factCells(p: PlayerResponse, today: string): Fact[] {
   const born = [p.birthCity, p.birthCountry && countryLabel(p.birthCountry)]
     .filter((part) => part !== null)
+    .map(whole)
     .join(', ');
   const nationality =
     p.nationality === null ||
@@ -136,7 +140,7 @@ export function factCells(p: PlayerResponse, today: string): Fact[] {
   const cells: (Fact | null)[] = [
     p.birthDate === null ? null : { label: 'Age', value: String(age(p.birthDate, today)) },
     born === '' ? null : { label: 'Born', value: born },
-    nationality === null ? null : { label: 'Plays for', value: countryLabel(nationality) },
+    nationality === null ? null : { label: 'Plays for', value: whole(countryLabel(nationality)) },
   ];
   return cells.filter((c) => c !== null);
 }

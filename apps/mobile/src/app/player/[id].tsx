@@ -53,16 +53,17 @@ import { useTheme } from '../../theme';
 
 // The hero sits on the page, not in a box: flag chip, name, "Right wing, Penguins", then the facts
 // in one muted line ("Age 33 · Born Pontiac, United States"), so the Last game comes up a card sooner.
-// Beside them his number, large, after his team's stripe: what a fan knows him by without a photo.
-// When the name's longest word wouldn't fit beside it, the number goes back into the role line ("#17
-// Right wing, Penguins") and the hero is one column.
+// Beside the first three his number, large, after his team's stripe: what a fan knows him by without a
+// photo. Its ink ends on the name's line, so the facts run the full width under both. When the name's
+// longest word wouldn't fit beside it, the number goes back into the role line ("#17 Right wing,
+// Penguins") and the hero is one column.
 function Bio({ player }: { player: PlayerResponse }) {
   const t = useTheme();
   const facts = factCells(player, localDate(new Date())).map((f) => `${f.label} ${f.value}`);
   const name = `${player.firstName} ${player.lastName}`;
   const words = name.split(' ');
-  // The hero's room and height (its other lines; the column takes none), each name word's width and the
-  // column's size, measured unwrapped.
+  // The row's room and height (chip, name and role; the column takes none), each name word's width and
+  // the column's size, measured unwrapped.
   const [hero, setHero] = useState<{ width: number; height: number } | null>(null);
   const [w, setW] = useState<Record<string, number>>({});
   const [col, setCol] = useState<{ width: number; height: number } | undefined>(undefined);
@@ -84,15 +85,15 @@ function Bio({ player }: { player: PlayerResponse }) {
       col && inkEnd !== null ? { width: col.width, height: inkEnd } : col,
       hero,
       gap,
-      // Clear of the hidden note, md under the hero.
-      t.space.sm,
+      // Clear of the facts line under the row, else of the hidden note, md under the hero.
+      facts.length > 0 ? 0 : t.space.sm,
     );
   const role = playerRole(player, !jersey);
   const team = player.team?.abbrev ?? lastTeam(player);
   const column =
     player.jersey === null ? null : (
-      // A drawn number, so an image to the screen reader, read after the hero's lines (web drops a
-      // label on a plain view).
+      // A drawn number, so an image to the screen reader, read after the role line, as the fallback's
+      // "#17" is, and before the facts (web drops a label on a plain view).
       <View
         accessible
         accessibilityRole="image"
@@ -118,58 +119,59 @@ function Bio({ player }: { player: PlayerResponse }) {
       </View>
     );
   return (
-    <View
-      onLayout={laidOut((l) => setHero({ width: l.width - 2 * t.space.xs, height: l.height }))}
-      style={{ paddingHorizontal: t.space.xs, flexDirection: 'row', gap }}
-    >
-      <View style={{ flex: 1, minWidth: 0, gap: t.space.xs }}>
-        {player.nationality ? <FlagChip code={player.nationality} /> : null}
-        <Text
-          accessibilityRole="header"
-          onLayout={chip ? onLine : undefined}
-          style={{ color: t.colors.text, ...t.type.title }}
-        >
-          {name}
-        </Text>
-        <Text
-          onLayout={chip ? undefined : onLine}
-          style={{ color: t.colors.textMuted, ...t.type.body }}
-        >
-          {role}
-        </Text>
-        {facts.length > 0 ? (
-          // One stop, a comma where the line has a dot.
-          <View accessible accessibilityLabel={facts.join(', ')}>
-            <DotLine
-              text={facts.join(' · ')}
-              style={{ color: t.colors.textMuted, ...t.type.meta }}
-            />
+    <View style={{ paddingHorizontal: t.space.xs, gap: t.space.xs }}>
+      <View
+        onLayout={laidOut(({ width, height }) => setHero({ width, height }))}
+        style={{ flexDirection: 'row', gap }}
+      >
+        <View style={{ flex: 1, minWidth: 0, gap: t.space.xs }}>
+          {player.nationality ? <FlagChip code={player.nationality} /> : null}
+          <Text
+            accessibilityRole="header"
+            onLayout={chip ? onLine : undefined}
+            style={{ color: t.colors.text, ...t.type.title }}
+          >
+            {name}
+          </Text>
+          <Text
+            onLayout={chip ? undefined : onLine}
+            style={{ color: t.colors.textMuted, ...t.type.body }}
+          >
+            {role}
+          </Text>
+        </View>
+        {jersey ? (
+          // No height in the row, so the Last game never moves; its ink ends on the second line's baseline.
+          <View
+            style={{
+              flexShrink: 0,
+              height: 0,
+              overflow: 'visible',
+              marginTop: inkEnd === null ? 0 : inkEnd - baseline(t.type.jersey, fontScale),
+            }}
+          >
+            {column}
           </View>
         ) : null}
+        {column ? (
+          <Measure>
+            {words.map((word, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a name can repeat a word.
+              <Text key={i} onLayout={on(String(i))} style={t.type.title}>
+                {word}
+              </Text>
+            ))}
+            <View onLayout={laidOut(({ width, height }) => setCol({ width, height }))}>
+              {column}
+            </View>
+          </Measure>
+        ) : null}
       </View>
-      {jersey ? (
-        // No height in the row, so the Last game never moves; its ink ends on the second line's baseline.
-        <View
-          style={{
-            flexShrink: 0,
-            height: 0,
-            overflow: 'visible',
-            marginTop: inkEnd === null ? 0 : inkEnd - baseline(t.type.jersey, fontScale),
-          }}
-        >
-          {column}
+      {facts.length > 0 ? (
+        // One stop, a comma where the line has a dot.
+        <View accessible accessibilityLabel={facts.join(', ')}>
+          <DotLine text={facts.join(' · ')} style={{ color: t.colors.textMuted, ...t.type.meta }} />
         </View>
-      ) : null}
-      {column ? (
-        <Measure>
-          {words.map((word, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a name can repeat a word.
-            <Text key={i} onLayout={on(String(i))} style={t.type.title}>
-              {word}
-            </Text>
-          ))}
-          <View onLayout={laidOut(({ width, height }) => setCol({ width, height }))}>{column}</View>
-        </Measure>
       ) : null}
     </View>
   );
