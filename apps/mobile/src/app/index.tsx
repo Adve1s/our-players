@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type DayResponse, localDate } from '@our-players/shared';
-import { type Href, router, useLocalSearchParams } from 'expo-router';
+import { type Href, router, useLocalSearchParams, useNavigation } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Dimensions,
+  Easing,
   type GestureResponderEvent,
   PanResponder,
   type PanResponderGestureState,
@@ -30,7 +31,7 @@ import { OtherGames } from '../components/other-games';
 import { Skeleton } from '../components/skeleton';
 import { TonalButton } from '../components/tonal-button';
 import { type DayMessage, dayMessage, refreshBanner } from '../lib/day-message';
-import { swipeClaims, swipeStep } from '../lib/day-swipe';
+import { swipeClaims, swipeFollow, swipeStep } from '../lib/day-swipe';
 import { errorMessage } from '../lib/errors';
 import {
   dateParam,
@@ -44,7 +45,7 @@ import { nightSummary } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
 import { bySide, sideHeader } from '../lib/side';
 import { usePrefs } from '../state/prefs-store';
-import { pressTint, useTheme } from '../theme';
+import { pressTint, useReducedMotion, useTheme } from '../theme';
 
 const web = Platform.OS === 'web';
 
@@ -61,7 +62,16 @@ export default function Today() {
   const countries = usePrefs((s) => s.countries);
   const favorites = usePrefs((s) => s.favorites);
   const hidden = usePrefs((s) => s.hidden);
-  const { date: rawDate } = useLocalSearchParams<{ date?: string | string[] }>();
+  const { date: rawDate, id: stray } = useLocalSearchParams<{
+    date?: string | string[];
+    id?: string | string[];
+  }>();
+  // Under a deep-linked game or player page, Today inherits its id ("/?id=…" as Back's href); drop
+  // it once on Today's own route, so Back lands on a clean "/" and day steps don't carry it.
+  const navigation = useNavigation<{ setParams: (p: { id?: string }) => void }>();
+  useEffect(() => {
+    if (stray !== undefined) navigation.setParams({ id: undefined });
+  }, [stray, navigation]);
   const meta = useMeta();
   const latest = meta.data ? latestDate(meta.data, leagues) : null;
   const param = dateParam(rawDate);
@@ -129,15 +139,77 @@ export default function Today() {
   // days stay the screen reader's path. The responder lives for the screen, so it reads the day
   // shown, and whether the dock is waiting on a step, through a ref.
   const loading = day.isPlaceholderData && day.fetchStatus === 'fetching';
-  const swipeTo = useRef<(key: string) => void>(() => {});
+  const reduced = useReducedMotion();
+  // The list follows a taken drag (finger-driven, so under reduced motion too); on release the day
+  // leaves the swipe's way and the next comes in from the other side, or the list eases back. With
+  // reduced motion nothing animates after the finger lifts. At rest the list has no transform.
+  const shift = useRef(new Animated.Value(0)).current;
+  const [moving, setMoving] = useState(false);
+  // The step on its way: the new day comes in once it's shown (or its fetch has given up).
+  const [entering, setEntering] = useState<{ to: string; side: number } | null>(null);
+  const busy = useRef(false);
+  const slide = (toValue: number, duration: number, done: () => void) =>
+    Animated.timing(shift, {
+      toValue,
+      duration,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: !web,
+    }).start(({ finished }) => {
+      if (finished) done();
+    });
+  const rest = () => {
+    shift.setValue(0);
+    busy.current = false;
+    setMoving(false);
+  };
+  const swipeTo = useRef<SwipeHandlers>({ grant: () => {}, move: () => {}, release: () => {} });
   useEffect(() => {
-    swipeTo.current = (key) => {
-      const from = data?.gameDate ?? date;
-      const to = from === null || loading ? null : stripStep(from, key);
-      if (to) go(to);
+    swipeTo.current = {
+      grant: () => {
+        busy.current = true;
+        setMoving(true);
+      },
+      move: (dx) => shift.setValue(swipeFollow(dx)),
+      release: (key) => {
+        const from = data?.gameDate ?? date;
+        const to = key === null || from === null || loading ? null : stripStep(from, key);
+        if (!to) return reduced ? rest() : slide(0, t.motion.swipeBack, rest);
+        if (reduced) {
+          rest();
+          return go(to);
+        }
+        const side = key === 'increment' ? -1 : 1;
+        slide(side * t.layout.swipeExit, t.motion.swipeOut, () => {
+          setEntering({ to, side });
+          go(to);
+        });
+      },
     };
   });
-  const swipe = useRef(swipeResponder((key) => swipeTo.current(key))).current;
+  // shortcut: an uncached day stays blank (the old day faded out) until it loads; show the skeleton there if a slow network makes that a wait.
+  useEffect(() => {
+    if (!entering || date !== entering.to || loading) return;
+    setEntering(null);
+    shift.setValue(-entering.side * t.layout.swipeExit);
+    slide(0, t.motion.swipeIn, rest);
+  });
+  const swipe = useRef(swipeResponder(swipeTo, busy)).current;
+  const follow = moving
+    ? {
+        transform: [{ translateX: shift }],
+        opacity: shift.interpolate({
+          inputRange: [
+            -t.layout.swipeExit,
+            -t.layout.swipeMax,
+            0,
+            t.layout.swipeMax,
+            t.layout.swipeExit,
+          ],
+          outputRange: [0, t.opacity.swipe, 1, t.opacity.swipe, 0],
+          extrapolate: 'clamp',
+        }),
+      }
+    : null;
   // Today hides the stack's header, so the status bar inset is the screen's own.
   const screen = (child: ReactNode) => (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.colors.background }}>
@@ -283,11 +355,13 @@ export default function Today() {
             backgroundColor: t.colors.background,
             transform: [{ translateY: lift }],
           }}
+          // The title and chip rows take the swipe too; its buttons and chips keep their taps.
+          {...swipe.panHandlers}
         >
           {header(d)}
         </Animated.View>
         {dock}
-        <View style={{ flex: 1 }} {...swipe.panHandlers}>
+        <Animated.View style={[{ flex: 1 }, follow]} {...swipe.panHandlers}>
           <Animated.ScrollView
             ref={list}
             // Web: the browser keeps vertical scroll and pinch zoom, and leaves sideways drags to the swipe.
@@ -313,7 +387,7 @@ export default function Today() {
           >
             {body}
           </Animated.ScrollView>
-        </View>
+        </Animated.View>
       </View>,
     );
 
@@ -468,9 +542,16 @@ export default function Today() {
   );
 }
 
+type SwipeHandlers = {
+  grant: () => void;
+  move: (dx: number) => void;
+  release: (key: 'increment' | 'decrement' | null) => void;
+};
+
 // Touch only on web (a mouse drag selects text there); a tap stays a card's press until the drag is
-// sideways, and then the swipe takes it, so the card neither opens nor stays pressed.
-function swipeResponder(onStep: (key: string) => void) {
+// sideways, and then the swipe takes it, so the card neither opens nor stays pressed. Not while the
+// last swipe's day is still on its way.
+function swipeResponder(on: { current: SwipeHandlers }, busy: { current: boolean }) {
   let start = { x: 0, y: 0 };
   const touch = (e: GestureResponderEvent) =>
     !web || ((e.nativeEvent as unknown as { type?: string }).type ?? '').startsWith('touch');
@@ -487,10 +568,10 @@ function swipeResponder(onStep: (key: string) => void) {
       start = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
       return false;
     },
-    onMoveShouldSetPanResponderCapture: (e, g) => touch(e) && swipeClaims(drag(g)),
-    onPanResponderRelease: (_e, g) => {
-      const key = swipeStep(drag(g));
-      if (key) onStep(key);
-    },
+    onMoveShouldSetPanResponderCapture: (e, g) => !busy.current && touch(e) && swipeClaims(drag(g)),
+    onPanResponderGrant: () => on.current.grant(),
+    onPanResponderMove: (_e, g) => on.current.move(drag(g).dx),
+    onPanResponderRelease: (_e, g) => on.current.release(swipeStep(drag(g))),
+    onPanResponderTerminate: () => on.current.release(null),
   });
 }

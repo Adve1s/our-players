@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { League, PublicId } from '@our-players/shared';
 import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
+import Head from 'expo-router/head';
 import { type ReactNode, useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -285,6 +286,9 @@ export default function Settings() {
   // The stack's back bar takes the status bar inset and the title (the root layout's header).
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
+      <Head>
+        <title>Settings · Our Players</title>
+      </Head>
       <ScrollView keyboardShouldPersistTaps="handled">
         <View
           style={[

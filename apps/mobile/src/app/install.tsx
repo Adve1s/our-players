@@ -1,3 +1,4 @@
+import Head from 'expo-router/head';
 import { ScrollView, Text, View } from 'react-native';
 import { Caption } from '../components/caption';
 import { Section } from '../components/card';
@@ -32,15 +33,13 @@ export default function Install() {
   const t = useTheme();
   return (
     <ScrollView style={{ backgroundColor: t.colors.background }}>
+      {/* The title is the back bar's (the root layout's header); Head names the web tab. */}
+      <Head>
+        <title>Add to Home Screen · Our Players</title>
+      </Head>
       <View
         style={[t.column, { padding: t.layout.gutter, paddingTop: t.space.lg, gap: t.space.xl }]}
       >
-        <Text
-          accessibilityRole="header"
-          style={{ paddingHorizontal: t.space.xs, color: t.colors.text, ...t.type.title }}
-        >
-          Add to Home Screen
-        </Text>
         {PLATFORMS.map((p) => (
           <Section key={p.title} title={p.title}>
             {p.steps.map((s, i) => (

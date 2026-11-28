@@ -24,3 +24,11 @@ export function swipeStep(d: Drag): 'increment' | 'decrement' | null {
   if (!far && !fling) return null;
   return d.dx < 0 ? 'increment' : 'decrement';
 }
+
+// Where the list sits under a drag of dx: with the finger up to the step distance, then stiffer
+// (rubber-banded), so pulling further says the step is already taken.
+export function swipeFollow(dx: number): number {
+  const far = Math.abs(dx) - layout.swipeDistance;
+  if (far <= 0) return dx;
+  return Math.sign(dx) * Math.min(layout.swipeDistance + far * layout.swipeRubber, layout.swipeMax);
+}

@@ -65,6 +65,13 @@ export default function RootLayout() {
   // A font error falls back to the system font rather than a blank app.
   if (!hydrated || (!fontsLoaded && !fontError)) return null;
 
+  // Settings and Install name themselves in the back bar, beside the arrow: the page's heading, on
+  // Android too (a native toolbar title isn't one).
+  const barTitle = (text: string) => () => (
+    <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.heading }}>
+      {text}
+    </Text>
+  );
   const base = t.dark ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,
@@ -97,28 +104,18 @@ export default function RootLayout() {
           {/* Today and Search draw their own top row (Search: Back and the field). */}
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="search" options={{ title: 'Search', headerShown: false }} />
-          {/* Settings names itself in the game and player pages' back bar, beside the arrow: the
-              page's heading, on Android too (a native toolbar title isn't one). */}
           <Stack.Screen
             name="settings"
-            options={{
-              title: 'Settings',
-              headerTitle: () => (
-                <Text
-                  accessibilityRole="header"
-                  style={{ color: t.colors.text, ...t.type.heading }}
-                >
-                  Settings
-                </Text>
-              ),
-            }}
+            options={{ title: 'Settings', headerTitle: barTitle('Settings') }}
           />
           {/* The bar shows no title in any state: the page's hero or plate is its heading. Each page
               names the web tab with expo-router/head. */}
           <Stack.Screen name="player/[id]" options={{ title: 'Player', headerTitle: '' }} />
           <Stack.Screen name="game/[id]" options={{ title: 'Game', headerTitle: '' }} />
-          {/* The page draws its own title, as Settings does. */}
-          <Stack.Screen name="install" options={{ title: 'Add to Home Screen', headerTitle: '' }} />
+          <Stack.Screen
+            name="install"
+            options={{ title: 'Add to Home Screen', headerTitle: barTitle('Add to Home Screen') }}
+          />
         </Stack>
       </ThemeProvider>
     </QueryClientProvider>

@@ -118,7 +118,16 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { tag: 4, control: 8, sheet: 12, full: 999 } as const;
 // Milliseconds.
 // tapGuard: how long the dock ignores presses after Latest, while a day slides under the finger.
-export const motion = { press: 100, expand: 200, pulse: 900, tapGuard: 400 } as const;
+// A day swipe's release: the old day leaving, the new one arriving, a short drag easing back.
+export const motion = {
+  press: 100,
+  expand: 200,
+  pulse: 900,
+  tapGuard: 400,
+  swipeOut: 120,
+  swipeIn: 200,
+  swipeBack: 160,
+} as const;
 export const icon = { inline: 16, bar: 22 } as const;
 export const layout = {
   target: 48,
@@ -176,6 +185,11 @@ export const layout = {
   swipeDistance: 48,
   swipeFling: 0.5,
   swipeEdge: 32,
+  // The list under a day swipe: 1:1 with the finger up to swipeDistance, then this share of the
+  // rest, never past swipeMax; a stepping day leaves (and the next arrives) from swipeExit.
+  swipeRubber: 0.4,
+  swipeMax: 96,
+  swipeExit: 128,
   // expo-router's private tab item geometry; test/tokens.test.ts fails when an upgrade changes it.
   tabItemPadding: 5,
   tabIconSlot: 28,
@@ -325,4 +339,5 @@ export const darkTeams: Teams = {
 
 // The Latest pill only; boxes stay flat.
 export const shadow = { float: '0 4px 14px rgba(0, 0, 0, 0.25)' } as const;
-export const opacity = { pressed: 0.6, disabled: 0.4, dimmed: 0.5 } as const;
+// swipe: the list at swipeMax under a day swipe, a light dim that says the drag is taken.
+export const opacity = { pressed: 0.6, disabled: 0.4, dimmed: 0.5, swipe: 0.7 } as const;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { swipeClaims, swipeStep } from '../src/lib/day-swipe';
+import { swipeClaims, swipeFollow, swipeStep } from '../src/lib/day-swipe';
 import { layout } from '../src/tokens';
 
 const width = 412;
@@ -57,5 +57,25 @@ describe('swipeStep', () => {
   it('ignores an edge start', () => {
     expect(swipeStep(drag(80, 0, 0, layout.swipeEdge - 1))).toBeNull();
     expect(swipeStep(drag(-80, 0, 0, width - layout.swipeEdge + 1))).toBeNull();
+  });
+});
+
+describe('swipeFollow', () => {
+  const d = layout.swipeDistance;
+
+  it('follows the finger 1:1 up to the step distance, either way', () => {
+    expect(swipeFollow(0)).toBe(0);
+    expect(swipeFollow(20)).toBe(20);
+    expect(swipeFollow(-d)).toBe(-d);
+  });
+
+  it('rubber-bands past the distance', () => {
+    expect(swipeFollow(d + 10)).toBeCloseTo(d + 10 * layout.swipeRubber);
+    expect(swipeFollow(-(d + 10))).toBeCloseTo(-(d + 10 * layout.swipeRubber));
+  });
+
+  it('stops at the cap', () => {
+    expect(swipeFollow(10_000)).toBe(layout.swipeMax);
+    expect(swipeFollow(-10_000)).toBe(-layout.swipeMax);
   });
 });

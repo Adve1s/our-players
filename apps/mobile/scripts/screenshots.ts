@@ -113,6 +113,26 @@ async function column(page: Page, label: string): Promise<void> {
   await shown(page, label, true).first().waitFor();
 }
 
+// A row's tiles lay out after their first measure (one frame stacked one per row): wait until its
+// height holds over two frames.
+async function steady(page: Page, name: RegExp): Promise<void> {
+  const row = page
+    .getByRole('button', { name })
+    .and(page.locator('xpath=//*[not(ancestor-or-self::*[@aria-hidden="true"])]'))
+    .first();
+  await row.waitFor();
+  // No named function inside: tsx's keepNames would call a __name the page doesn't have.
+  await row.evaluate(async (el) => {
+    let last = -1;
+    for (let same = 0; same < 2; ) {
+      await new Promise((frame) => requestAnimationFrame(frame));
+      const h = el.getBoundingClientRect().height;
+      same = h === last ? same + 1 : 0;
+      last = h;
+    }
+  });
+}
+
 async function gone(page: Page, text: string, exact = false): Promise<void> {
   await shown(page, text, exact).first().waitFor({ state: 'hidden' });
 }
@@ -593,7 +613,8 @@ const SHOTS: Shot[] = [
         .getByRole('checkbox', { name: 'Favorite Kristaps Porzingis', checked: true })
         .waitFor();
       await switchTo(page, 'Today');
-      await seen(page, 'Monday, March 16', 'Porzingis');
+      // The summary comes with the day's rows, its heading and plate: not just the name.
+      await seen(page, 'Monday, March 16', 'Porzingis', 'of your favorites played');
     },
   },
   {
@@ -624,6 +645,7 @@ const SHOTS: Shot[] = [
       await back(page);
       await switchTo(page, 'Today');
       await seen(page, 'Monday, March 16', 'Silovs', 'Porzingis');
+      await steady(page, /Arturs Silovs/);
     },
   },
   {
