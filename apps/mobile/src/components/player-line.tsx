@@ -17,6 +17,7 @@ import {
   tilesFit,
   values,
 } from '../lib/stat-table';
+import { teamName } from '../lib/team-names';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, type Theme, useTheme } from '../theme';
 import { FONTS } from '../tokens';
@@ -252,12 +253,12 @@ export function GameRowLine({
   season = null,
 }: {
   row: PlayerRow;
-  game: Pick<DayGameResponse, 'status' | 'away' | 'home'>;
+  game: Pick<DayGameResponse, 'league' | 'status' | 'away' | 'home'>;
   divider: boolean;
   season?: Preview;
 }) {
   const favorite = usePrefs((s) => s.favorites.includes(row.player.id));
-  const label = rowLabel(row, game.status, game[row.side].abbrev, favorite);
+  const label = rowLabel(row, game.status, teamName(game.league, game[row.side].abbrev), favorite);
   return (
     <PlayerLine
       title={`${row.player.firstName} ${row.player.lastName}`}

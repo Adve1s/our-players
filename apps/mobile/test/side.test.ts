@@ -51,7 +51,7 @@ describe('sideHeader', () => {
         team: 'CBJ',
         line: '4–3 SO @ PIT',
         status: 'Final',
-        label: 'Win, CBJ 4–3 SO at PIT, Final, NHL',
+        label: 'Win, Blue Jackets 4–3 SO at Penguins, Final, NHL',
       },
     ],
     [
@@ -63,7 +63,7 @@ describe('sideHeader', () => {
         team: 'PIT',
         line: '3–4 SO vs CBJ',
         status: 'Final',
-        label: 'Loss, PIT 3–4 SO vs CBJ, Final, NHL',
+        label: 'Loss, Penguins 3–4 SO vs Blue Jackets, Final, NHL',
       },
     ],
     [
@@ -75,7 +75,7 @@ describe('sideHeader', () => {
         team: 'PIT',
         line: '7–2 @ COL',
         status: 'Final',
-        label: 'Win, PIT 7–2 at COL, Final, NHL',
+        label: 'Win, Penguins 7–2 at Avalanche, Final, NHL',
       },
     ],
     [
@@ -94,7 +94,7 @@ describe('sideHeader', () => {
         team: 'PIT',
         line: '@ COL',
         status: 'Sat 04:00',
-        label: 'PIT at COL, Sat 04:00, NHL',
+        label: 'Penguins at Avalanche, Sat 04:00, NHL',
       },
     ],
     [
@@ -106,7 +106,7 @@ describe('sideHeader', () => {
         team: 'PIT',
         line: '3–2 vs CBJ',
         status: 'Live',
-        label: 'PIT 3–2 vs CBJ, Live, NHL',
+        label: 'Penguins 3–2 vs Blue Jackets, Live, NHL',
       },
     ],
     [
@@ -123,7 +123,7 @@ describe('sideHeader', () => {
         team: 'PIT',
         line: 'vs CBJ',
         status: 'Postponed',
-        label: 'PIT vs CBJ, Postponed, NHL',
+        label: 'Penguins vs Blue Jackets, Postponed, NHL',
       },
     ],
   ])('%s', (_, patch, side, header) => {

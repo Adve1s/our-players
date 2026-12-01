@@ -11,6 +11,7 @@ import { countryLabel } from './countries';
 import { DECISIONS, monthDay, PLUS_MINUS, plusMinus, spokenToi, statusLabel } from './format';
 import { positionName } from './players';
 import { shootingLine } from './stat-table';
+import { teamName } from './team-names';
 
 export type Cell = { label: string; value: string };
 
@@ -86,10 +87,11 @@ export function playerRole(p: PlayerResponse, number = true): string {
   ]
     .filter((part) => part !== null)
     .join(' ');
-  // Without a current team, the side of his last game, as Search's row shows it; the no-break
-  // space keeps the code with "for" when the line wraps (screen readers read it as a space).
+  // Without a current team, the side of his last game in words, as Search's row shows it; the no-break
+  // space keeps the name with "the" when the line wraps (screen readers read it as a space).
   const side = p.gameLog[0];
-  const team = p.team?.name ?? (side ? `last played for\u00a0${side.game[side.side].abbrev}` : '');
+  const last = side && teamName(p.league, side.game[side.side].abbrev);
+  const team = p.team?.name ?? (last ? `last played for the\u00a0${last}` : '');
   return [head, team].filter((part) => part !== '').join(', ');
 }
 

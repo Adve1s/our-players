@@ -289,7 +289,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-03-16');
       // Other games starts open; a row's score is split into team parts, so its label finds it.
-      await page.getByRole('button', { name: /ORL 112–124 ATL/ }).waitFor();
+      await page.getByRole('button', { name: /Magic 112–124 Hawks/ }).waitFor();
       await page
         .getByText('Other games (8)')
         .evaluate((el) => el.scrollIntoView({ block: 'start' }));
@@ -480,7 +480,7 @@ const SHOTS: Shot[] = [
       await seen(page, 'Hidden');
       // The three with no current team take the side of their last game, which loads after the results
       // (one player request each), so the shot waits for all three fills.
-      await seen(page, 'CBJ, Goalie', 'COL, ', 'WSH, ');
+      await seen(page, 'Blue Jackets, Goalie', 'Avalanche, ', 'Wizards, ');
     },
   },
   {
@@ -498,7 +498,7 @@ const SHOTS: Shot[] = [
       await tab(page, 'Search');
       await search(page, 'merzlikens');
       await seen(page, 'No exact match for “merzlikens”. Players matching “merz”:');
-      await seen(page, 'CBJ, Goalie');
+      await seen(page, 'Blue Jackets, Goalie');
     },
   },
   {
@@ -746,7 +746,7 @@ const SHOTS: Shot[] = [
       await column(page, 'SO');
       await seen(page, 'Not in lineup');
       await page
-        .getByRole('button', { name: /^Elvis Merzlikins, CBJ, .*, your player$/ })
+        .getByRole('button', { name: /^Elvis Merzlikins, Blue Jackets, .*, your player$/ })
         .waitFor();
       // The box's stats draw once it is measured (Gudbranson's TOI; stat cells are aria-hidden).
       await page.getByText('19:50', { exact: true }).first().waitFor();
@@ -767,7 +767,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await game(page, 'nhl-2025021067');
       // The score is the plate's heading now; the bar above it has no title.
-      await page.getByRole('heading', { name: /PIT 7–2 COL/ }).waitFor();
+      await page.getByRole('heading', { name: /Penguins 7–2 Avalanche/ }).waitFor();
       await seen(page, 'Silovs');
     },
   },
@@ -807,7 +807,7 @@ const SHOTS: Shot[] = [
     name: 'flow-today-to-game',
     take: async (page) => {
       await day(page, '2026-01-17');
-      await page.getByRole('button', { name: /CBJ .* PIT, .*open game$/ }).click();
+      await page.getByRole('button', { name: /Blue Jackets .* Penguins, .*open game$/ }).click();
       await column(page, 'SO');
       // The click leaves the pointer over Merzlikins's row on the game: move off it, or the shot shows its hover tint.
       await page.mouse.move(0, 0);
@@ -842,7 +842,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await player(page, PORZINGIS);
       // A Recent games row, not the Last game card above it.
-      await page.getByRole('button', { name: /^Mon, Mar 16, .* at WSH, .*open game$/ }).click();
+      await page.getByRole('button', { name: /^Mon, Mar 16, .* at Wizards, .*open game$/ }).click();
       await seen(page, 'Mon, Mar 16');
       await titled(page, /WSH · Our Players$/);
       // The click leaves the pointer over a "Your players" row: move off it, or the shot shows its hover tint.

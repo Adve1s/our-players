@@ -47,6 +47,7 @@ import {
 } from '../../lib/player-page';
 import { lastTeam, logDay, logSeasons } from '../../lib/search-line';
 import { columns, todayGroups, values } from '../../lib/stat-table';
+import { withTeamNames } from '../../lib/team-names';
 import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
 import { useTheme } from '../../theme';
@@ -210,9 +211,11 @@ function HiddenNote({ player, unfavorited }: { player: PlayerResponse; unfavorit
 // The log entry is a day row without the player, so the day row's label words it the same way; over
 // the normal rows, which say the line themselves, it stops at the game.
 function logLabel(entry: GameLogEntry, player: PlayerResponse, brief = false): string {
-  const head = `${logDay(entry.game.gameDate, localDate(new Date()))}, ${logResultLabel(logResult(entry))}`;
+  // Spoken with the teams in words; the caption on screen keeps the code beside the score.
+  const game = withTeamNames(entry.game);
+  const head = `${logDay(game.gameDate, localDate(new Date()))}, ${logResultLabel(logResult({ ...entry, game }))}`;
   if (brief) return `${head}, open game`;
-  const label = rowLabel({ ...entry, player }, entry.game.status, entry.game[entry.side].abbrev);
+  const label = rowLabel({ ...entry, player }, game.status, game[entry.side].abbrev);
   return `${head}, ${label}, open game`;
 }
 

@@ -1,6 +1,7 @@
 import type { League, PlayerSummary, PublicId } from '@our-players/shared';
 import type { QueryObserverResult } from '@tanstack/react-query';
 import type { Mark } from '../state/prefs';
+import { teamName } from './team-names';
 
 export const SEARCH_MIN = 2;
 export const SEARCH_MAX = 50;
@@ -56,10 +57,11 @@ const POSITIONS: Record<League, Record<string, string>> = {
 export const positionName = (league: League, code: string): string =>
   Object.hasOwn(POSITIONS[league], code) ? (POSITIONS[league][code] ?? code) : code;
 
-// The flag chip beside it carries the nationality; without a team the side of his last game (when a
-// search row has it), else the league, says where he plays.
+// The flag chip beside it carries the nationality; the team in words ("Blue Jackets, Goalie"), without
+// one the side of his last game (when a search row has it), else the league, says where he plays.
 export function playerMeta(p: PlayerSummary, lastTeam: string | null = null): string {
-  return [p.team?.abbrev ?? lastTeam ?? p.league, p.position && positionName(p.league, p.position)]
+  const team = p.team?.name ?? (lastTeam === null ? null : teamName(p.league, lastTeam));
+  return [team ?? p.league, p.position && positionName(p.league, p.position)]
     .filter((part) => part !== null)
     .join(', ');
 }

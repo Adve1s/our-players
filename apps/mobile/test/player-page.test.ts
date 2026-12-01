@@ -348,7 +348,7 @@ describe('playerRole', () => {
           },
         ],
       },
-      '#90 Goalie, last played for\u00a0CBJ',
+      '#90 Goalie, last played for the\u00a0Blue Jackets',
     ],
     [
       'no position (ESPN "NA") keeps the number',
@@ -383,7 +383,7 @@ describe('playerRole without the number', () => {
     [
       'no current team keeps "last played for"',
       { ...player, team: null, gameLog: [lastGame] },
-      'Goalie, last played for\u00a0CBJ',
+      'Goalie, last played for the\u00a0Blue Jackets',
     ],
     ['no position leaves the team', { ...player, position: null }, 'Columbus Blue Jackets'],
     ['nothing but the number leaves nothing', { ...player, position: null, team: null }, ''],

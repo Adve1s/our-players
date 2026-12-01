@@ -5,6 +5,7 @@ import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { leagueGroups, scoreText, statusLabel } from '../lib/format';
 import { type GridTile, scoreGrid } from '../lib/score-grid';
+import { withTeamNames } from '../lib/team-names';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
 import { DotLine } from './dot-line';
 import { TeamLine, TeamScore } from './matchup';
@@ -88,7 +89,7 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${g.league}, ${scoreText(g)}, ${statusLabel(g)}, open game`}
+        accessibilityLabel={`${g.league}, ${scoreText(withTeamNames(g))}, ${statusLabel(g)}, open game`}
         onPress={() => router.push(`/game/${g.id}`)}
         style={(state) => ({
           ...half,

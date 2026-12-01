@@ -73,8 +73,9 @@ describe('searchTerm', () => {
 
 describe('playerMeta', () => {
   // The flag chip carries the nationality and the result list mixes leagues, so neither is repeated.
+  // The team in words, as the API names it ("Celtics"); a code means little to a fan following a player.
   it('shows team and spelled-out position', () => {
-    expect(playerMeta(porzingis)).toBe('BOS, Center');
+    expect(playerMeta(porzingis)).toBe('Boston Celtics, Center');
   });
 
   // Without a team the league still says where he plays, so the row doesn't read as a failed lookup.
@@ -87,13 +88,14 @@ describe('playerMeta', () => {
   });
 
   // A search row that loaded his last game knows the side he played for; his current team still wins.
+  // The last game gives only a code, so it is named in words like a current team.
   it('shows the last game’s team in place of a missing team', () => {
-    expect(playerMeta({ ...porzingis, team: null }, 'DAL')).toBe('DAL, Center');
-    expect(playerMeta(porzingis, 'DAL')).toBe('BOS, Center');
+    expect(playerMeta({ ...porzingis, team: null }, 'DAL')).toBe('Mavericks, Center');
+    expect(playerMeta(porzingis, 'DAL')).toBe('Boston Celtics, Center');
   });
 
   it('leaves the position out for a player without one (ESPN "NA")', () => {
-    expect(playerMeta({ ...porzingis, position: null })).toBe('BOS');
+    expect(playerMeta({ ...porzingis, position: null })).toBe('Boston Celtics');
   });
 });
 

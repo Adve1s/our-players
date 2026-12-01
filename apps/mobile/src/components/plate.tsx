@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { plateFits } from '../lib/game-page';
 import { laidOut } from '../lib/laid-out';
+import { teamName } from '../lib/team-names';
 import { useTheme } from '../theme';
 import { DotLine } from './dot-line';
 import { Measure } from './measure';
@@ -97,15 +98,42 @@ export function Plate({
   const a = parts(away, home, false);
   const h = parts(home, away, true);
   const meta = { color: t.colors.onPlateMuted, ...t.type.meta };
+  // The teams in words under their codes (a fan following a player may not know "CBJ"): the away name at
+  // its code's left edge, the home name ending at its code's right edge. When the two don't share a line
+  // the home name takes the next one, still at the right, so a long word ("Timberwolves") never splits.
+  const name = (team: TeamScore, end: boolean) => (
+    <Text
+      style={{
+        flexShrink: 1,
+        ...(end ? { marginLeft: 'auto', textAlign: 'right' } : null),
+        ...meta,
+      }}
+    >
+      {teamName(league, team.abbrev)}
+    </Text>
+  );
   const content = (
     <>
-      <View
-        onLayout={on('row')}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}
-      >
-        {side(a, false)}
-        {inline ? center : null}
-        {side(h, true)}
+      <View>
+        <View
+          onLayout={on('row')}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}
+        >
+          {side(a, false)}
+          {inline ? center : null}
+          {side(h, true)}
+        </View>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            columnGap: t.space.md,
+            paddingHorizontal: t.layout.stripe + t.space.sm,
+          }}
+        >
+          {name(away, false)}
+          {name(home, true)}
+        </View>
       </View>
       {inline ? (
         when ? (

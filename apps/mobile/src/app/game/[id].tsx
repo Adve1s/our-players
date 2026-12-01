@@ -36,6 +36,7 @@ import { logDay } from '../../lib/search-line';
 import { cardPreviews, previewIds } from '../../lib/season-preview';
 import { bySide } from '../../lib/side';
 import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
+import { teamName, withTeamNames } from '../../lib/team-names';
 import { usePrefs } from '../../state/prefs-store';
 import { useReducedMotion, useTheme } from '../../theme';
 
@@ -88,11 +89,12 @@ function BoxName({
   );
 }
 
-// The band atop a side's card under "Your players": "W ▌CBJ" on the plate tint, as Today's card has
-// it. The plate above already gives the score.
+// The band atop a side's card under "Your players": "W ▌Blue Jackets" on the plate tint. The plate above
+// already gives the score, so the team stands alone here and is named in words.
 function SideLabel({ game, side }: { game: GameResponse; side: 'away' | 'home' }) {
   const t = useTheme();
-  const team = game[side].abbrev;
+  const abbrev = game[side].abbrev;
+  const team = teamName(game.league, abbrev);
   const { mark } = sideResult({ game, side });
   return (
     <View
@@ -117,8 +119,8 @@ function SideLabel({ game, side }: { game: GameResponse; side: 'away' | 'home' }
       }}
     >
       {mark ? <ResultTag mark={mark} onPlate /> : null}
-      <TeamStripe league={game.league} abbrev={team} />
-      <Text style={{ color: t.colors.onPlate, ...t.type.headingBold }}>{team}</Text>
+      <TeamStripe league={game.league} abbrev={abbrev} />
+      <Text style={{ flexShrink: 1, color: t.colors.onPlate, ...t.type.headingBold }}>{team}</Text>
     </View>
   );
 }
@@ -248,7 +250,9 @@ export default function GamePage() {
           <View
             accessible
             accessibilityRole="header"
-            accessibilityLabel={[g.league, scoreText(g), status, when].filter(Boolean).join(', ')}
+            accessibilityLabel={[g.league, scoreText(withTeamNames(g)), status, when]
+              .filter(Boolean)
+              .join(', ')}
             onLayout={laidOut((l) => setPlateBottom(l.y + l.height))}
             style={box}
           >
@@ -290,18 +294,20 @@ export default function GamePage() {
               <PeriodTableView table={table} />
             </Section>
           ) : null}
+          {/* A box's heading stands alone, so it names the team; the table's rows keep to players. */}
           {sections.map((s) => {
             const shared = sharedSurnames(s.rows.map((r) => r.player));
+            const team = teamName(g.league, s.abbrev);
             return (
               <View key={s.side} style={{ gap: t.space.sm }}>
-                <SectionHeading title={s.abbrev} />
+                <SectionHeading title={team} />
                 <View style={box}>
                   {boxGroups(s.rows).map((group, i) => (
                     <StatTable
                       key={group.kind ?? 'text'}
                       scroll
                       columns={group.kind ? columns(group.kind, 'box') : null}
-                      rows={group.rows.map((row) => tableRow(row, s.abbrev, shared))}
+                      rows={group.rows.map((row) => tableRow(row, team, shared))}
                       title={group.kind ? GROUP_TITLES[group.kind] : TEXT_TITLE}
                       ruled={i > 0}
                     />

@@ -1,6 +1,7 @@
 import { type DayGameResponse, finalLabel } from '@our-players/shared';
 import { statusLabel } from './format';
 import { type LogResult, logResultLabel, settled, sideResult } from './player-page';
+import { teamName, withTeamNames } from './team-names';
 
 type Side = 'away' | 'home';
 
@@ -36,6 +37,7 @@ export function sideHeader(game: Game, side: Side, locale?: string, timeZone?: s
     team,
     line: text,
     status,
-    label: `${logResultLabel({ mark, text: `${team} ${text}` })}, ${status}, ${game.league}`,
+    // Spoken in words ("Win, Penguins 7–2 at Avalanche"): read aloud, a code is spelt out letter by letter.
+    label: `${logResultLabel({ mark, text: `${teamName(game.league, team)} ${sideResult({ game: withTeamNames(game), side }).text}` })}, ${status}, ${game.league}`,
   };
 }
