@@ -1920,3 +1920,15 @@ Seen, not counted (both): live-clock and seed items; the box-pane flake; round 7
 **Keep:** round 73's jersey column with rounds 74–75's alignment, full-width facts and fallback; round 63's structure with rounds 64–68's swipe and round 36's dock; round 11's cards, round 22's grid, round 50's numerals; round 40's night scheme with round 41's `chrome`; round 26's player page body; amber only for "yours".
 
 **Implementer:** none (no findings; no commit). **Controller:** round 76 is clean, so round 77 is a full set; if clean too, round 78 is a breakthrough.
+
+### Round 77 — critique, full set (light and dark halves)
+
+**Critic, light half** (fresh). Looked at all 51 `light-*.png`. Flows (live clock): Mar 16 → PIT @ COL (goalies, compact bar) → Silovs Favorite/Hide/Unhide → Back → Back (settled, `?date` kept); a left swipe (−96 held, both peeks, URL replaced); Search "ber" at 412/320; Settings at 320 and 320 zoom 1.3; Today Mar 16 at 320 and 360 zoom 1.3; Rust at 360 zoom 1.3; CBJ@PIT at 320; dark + reduce motion (`matchMedia`-confirmed: 0 animations); one Mobbin query (empty days: ours more useful). Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files.
+
+**Critic, dark half** (fresh; the usage limit stopped it partway, resumed after the reset). Looked at all 51 `dark-*.png`. Flows in dark + reduce motion (`matchMedia`-confirmed): Mar 16 → PIT @ COL → Silovs Favorite/Hide/Unhide → Back → Back; a dispatched-touch swipe (−86.4 held, peeks, instant under reduce motion) → Tue 17; Search "ber" at 412/320; Settings, Jan 17, CBJ@PIT, Rust at 320; Porzingis, Mar 16 and the scheduled PIT @ COL at 360 zoom 1.3; one Mobbin query (none reads a player's line faster). Overflow: only accepted items; scrollers measured separately. Browser reset, localStorage `{}`. No stray files.
+
+**Findings: none (both halves).** Rounds 73–75 hold in light and dark.
+
+**Keep (both):** round 73's jersey column with rounds 74–75's alignment, full-width facts and fallback; round 40's night scheme, round 41's `chrome`; round 11's cards, round 22's grid, round 50's numerals; round 63's structure, round 36's dock, rounds 64–68's swipe; round 26's player page body; amber only for "yours".
+
+**Implementer:** none (no findings; no commit). **Controller: converged** (round 76 clean, round 77 clean as a full set). Round 78 is a breakthrough (breakthroughs not won in a row: 0).
