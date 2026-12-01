@@ -1957,3 +1957,21 @@ Seen, not counted (both): live-clock and seed items; the box-pane flake; round 7
 **Blind judging.** After set: two fresh `pnpm screenshots` runs at `39481c2` (judged shots stable; only the unjudged light-game-ot flaked). Judge 1 (pair 1): **A** (narrow) — the hero's nickname under each code answers "who is CBJ?" without competing; headings in words, codes in tables (a clear rule vs B's same three letters repeated); Search reads as a sentence; the player pages consistent ("Penguins" / "the Mavericks"); codes kept where speed matters; the loser's hero ~36 px shorter, its game band matching Today's header, no repeated nickname. Judge 2 (pair 2): **B** — names under codes in the hero, real labels in the bands and box headings, consistent player pages, faster Search, scoped to roomy places; the loser ~36 px shorter, one name per team on a screen (B mixes "Blue Jackets" with "CBJ" in By period), Search codes matching the day screen. **Coin flip (read after both verdicts): `before-is-B`** → pair 1 A = after, pair 2 B = after. **Both judges picked the new version: WIN — kept.** Breakthroughs not won in a row: 0.
 
 Costs named by the judges, for round 79: the hero ~36 px taller; two forms on one game page (names in headings, codes in By period); long-name fit in the hero (checked by the implementer, not visible in the shots); a nickname repeated in hero, band and box heading.
+
+### Round 79 — critique (polish after the won breakthrough)
+
+**Critic** (fresh, critique). Looked at: light-game-hockey, dark-game-basketball, light-game-ot, light-game-upcoming, light/dark today, dark-night-busy, light-player-skater, light-player-basketball, light/dark search-results, dark-settings, light-empty-past. Flows (live clock): CBJ@PIT at 412, 320, 320 zoom 1.3 (the stacked plate's names stay under the codes); spoken labels read; Mar 23 → GS–DAL → box (compact bar "GS 137–131 DAL" over the "Mavericks" heading); Flagg Favorite/Hide/Unhide, at 320 and 320 zoom 1.3 (role wraps at the word); Search "ins" at 412 and 320 zoom 1.3 (meta wraps under the chip); Settings and Today at 320/zoom 1.3; BKN–POR at 360 zoom 1.3 ("Nets", "Trail Blazers" whole); dark + reduce motion (`matchMedia`-confirmed: 0 animations); GS–DAL at 1280 dark; one Mobbin query. Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files. Round 78's costs judged: the taller hero keeps "Your players" above the fold (y ≈ 217 / 205); the names row doubles as By period's key; long names fit; the repeated nickname follows the old code pattern — none a problem.
+
+**No major or medium findings.**
+
+| # | Sev | Screen | Finding → change |
+|---|---|---|---|
+| 1 | polish | By period's spoken label (round 78's "not done") | It alone speaks codes ("CBJ, period 1…") right after "Blue Jackets", breaking the rule that spoken labels use nicknames. → Build its `accessibilityLabel` with `teamName(league, abbrev)`; visible cells unchanged (shots byte-identical); cheap to skip. |
+
+Seen, not counted: Flagg's role wraps after "for" at 320 (+18 dp; reads fine); the compact back bar keeps codes (by the rule); box rows speak the team each row (as before); live-clock and seed items; accepted bleed and ellipses.
+
+**Keep:** round 78's code/name rule; round 73's jersey column with rounds 74–75; round 11's cards, round 22's grid, round 50's numerals; round 40's night scheme, round 41's `chrome`, round 63's structure, round 36's dock, rounds 64–68's swipe; amber only for "yours".
+
+**Controller:** round 79 is clean, so round 80 is a full set (also every fifth) — the last round before the owner's pause.
+
+**Implementer (opus):** commit `a4099de` "fix(s18): round 79 — By period speaks team nicknames". 89 files / 2354 tests green, token grep empty, no server/shared diff; all 102 shots byte-identical. `periodTableLabel(table, league)` names each row with `teamName(league, r.abbrev)` ("Blue Jackets, period 1: 1, …"; an unknown team falls back to its code); `PeriodTableView` takes `league`; the visible table keeps codes. **Elements changed:** `a11y.labels.period-table-names`. **Tests:** both `periodTableLabel` cases expect nicknames (on purpose). **Selectors:** none (`getByLabel(/total/)` still matches). Outcome: kept.
