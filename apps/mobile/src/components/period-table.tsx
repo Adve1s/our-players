@@ -1,3 +1,4 @@
+import type { League } from '@our-players/shared';
 import { useState } from 'react';
 import { ScrollView, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
 import { type PeriodTable, periodTableLabel } from '../lib/game-page';
@@ -10,7 +11,7 @@ import { MoreHint } from './stat-table';
 // total sits apart behind a hairline. The team and total columns stay put and only the periods scroll,
 // so a 4OT playoff game or a large font never pushes the total off screen; the box score's › says
 // there are more periods.
-export function PeriodTableView({ table }: { table: PeriodTable }) {
+export function PeriodTableView({ table, league }: { table: PeriodTable; league: League }) {
   const t = useTheme();
   // Widths grow with the system font scale, so "137" and "DAL" still fit their columns.
   const { fontScale } = useWindowDimensions();
@@ -57,7 +58,11 @@ export function PeriodTableView({ table }: { table: PeriodTable }) {
   };
   return (
     // One stop for the screen reader, each number with its period; the columns are only the look.
-    <View accessible accessibilityLabel={periodTableLabel(table)} style={{ flexDirection: 'row' }}>
+    <View
+      accessible
+      accessibilityLabel={periodTableLabel(table, league)}
+      style={{ flexDirection: 'row' }}
+    >
       <View style={{ width: first }}>
         {lines.map((l) => text(l.key, l.head, l.header, true, {}))}
       </View>

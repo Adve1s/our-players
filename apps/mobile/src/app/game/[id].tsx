@@ -291,7 +291,7 @@ export default function GamePage() {
           ) : null}
           {table ? (
             <Section title="By period">
-              <PeriodTableView table={table} />
+              <PeriodTableView table={table} league={g.league} />
             </Section>
           ) : null}
           {/* A box's heading stands alone, so it names the team; the table's rows keep to players. */}

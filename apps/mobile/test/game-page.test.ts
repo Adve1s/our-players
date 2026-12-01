@@ -37,9 +37,9 @@ describe('periodTableLabel', () => {
         { abbrev: 'PIT', cells: ['0', '2', '1', '0', '0', '3'] },
       ],
     };
-    expect(periodTableLabel(table)).toBe(
-      'CBJ, period 1: 1, period 2: 1, period 3: 1, OT: 0, SO: 1, total: 4; ' +
-        'PIT, period 1: 0, period 2: 2, period 3: 1, OT: 0, SO: 0, total: 3',
+    expect(periodTableLabel(table, 'NHL')).toBe(
+      'Blue Jackets, period 1: 1, period 2: 1, period 3: 1, OT: 0, SO: 1, total: 4; ' +
+        'Penguins, period 1: 0, period 2: 2, period 3: 1, OT: 0, SO: 0, total: 3',
     );
   });
 
@@ -48,7 +48,9 @@ describe('periodTableLabel', () => {
       labels: ['Q1', 'Q2', 'Q3', 'Q4', 'T'],
       rows: [{ abbrev: 'DAL', cells: ['30', '25', '28', '27', '110'] }],
     };
-    expect(periodTableLabel(table)).toBe('DAL, Q1: 30, Q2: 25, Q3: 28, Q4: 27, total: 110');
+    expect(periodTableLabel(table, 'NBA')).toBe(
+      'Mavericks, Q1: 30, Q2: 25, Q3: 28, Q4: 27, total: 110',
+    );
   });
 });
 

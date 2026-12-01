@@ -1,4 +1,5 @@
-import type { BoxScoreRow, GameResponse } from '@our-players/shared';
+import type { BoxScoreRow, GameResponse, League } from '@our-players/shared';
+import { teamName } from './team-names';
 
 export type PeriodTable = { labels: string[]; rows: { abbrev: string; cells: string[] }[] };
 
@@ -18,14 +19,17 @@ export function periodTable(game: GameResponse): PeriodTable | null {
   };
 }
 
-// A screen reader gets each number with its period, or "1, 1, 1, 0, 1" can't tell OT from SO.
-export function periodTableLabel(table: PeriodTable): string {
+// A screen reader gets each number with its period, or "1, 1, 1, 0, 1" can't tell OT from SO; and the
+// team by its nickname, as every spoken label (the cells keep codes).
+export function periodTableLabel(table: PeriodTable, league: League): string {
   const last = table.labels.length - 1;
   const names = table.labels.map((l, i) =>
     i === last ? 'total' : /^\d+$/.test(l) ? `period ${l}` : l,
   );
   return table.rows
-    .map((r) => [r.abbrev, ...r.cells.map((c, i) => `${names[i]}: ${c}`)].join(', '))
+    .map((r) =>
+      [teamName(league, r.abbrev), ...r.cells.map((c, i) => `${names[i]}: ${c}`)].join(', '),
+    )
     .join('; ');
 }
 
