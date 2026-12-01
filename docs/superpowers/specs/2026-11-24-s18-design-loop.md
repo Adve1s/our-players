@@ -1975,3 +1975,23 @@ Seen, not counted: Flagg's role wraps after "for" at 320 (+18 dp; reads fine); t
 **Controller:** round 79 is clean, so round 80 is a full set (also every fifth) — the last round before the owner's pause.
 
 **Implementer (opus):** commit `a4099de` "fix(s18): round 79 — By period speaks team nicknames". 89 files / 2354 tests green, token grep empty, no server/shared diff; all 102 shots byte-identical. `periodTableLabel(table, league)` names each row with `teamName(league, r.abbrev)` ("Blue Jackets, period 1: 1, …"; an unknown team falls back to its code); `PeriodTableView` takes `league`; the visible table keeps codes. **Elements changed:** `a11y.labels.period-table-names`. **Tests:** both `periodTableLabel` cases expect nicknames (on purpose). **Selectors:** none (`getByLabel(/total/)` still matches). Outcome: kept.
+
+### Round 80 — critique, full set (light and dark halves; the last round before the owner's pause)
+
+**Critic, light half** (fresh). Looked at all 51 `light-*.png`. Flows (live clock, `matchMedia`-confirmed): Mar 16 → PIT @ COL → Silovs Favorite/Hide/Unhide; Silovs at 412/320; Today Mar 16 at 412, 320, 360 zoom 1.3; Search "ber" at 412/320; Settings at 412/320; CBJ@PIT at 320 and 320 zoom 1.3 (stacked plate keeps the names under the codes); a dispatched-touch swipe (−90.8 held, peeks, URL replaced); dark + reduce motion (0 animations; the swipe follows then swaps instantly); Rust full page; one Mobbin query. Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files.
+
+**Critic, dark half** (fresh). Looked at all 51 `dark-*.png`. Flows in dark (`matchMedia`-confirmed): Mar 16 → PIT @ COL → Silovs Favorite/Hide → "1 of 6" → Settings Unhide → Undo; Search "ber" at 412/320; a swipe at 320; zoom 1.3: Jan 17 at 360, GS–DAL at 320, Porzingis at 360; reduce motion (0 animations, instant swap); the scheduled PIT @ COL at 1280; one Mobbin query. Overflow: only accepted items. Browser reset, localStorage `{}`. No stray files.
+
+**Findings: none (both halves).** Rounds 78–79 hold in light and dark.
+
+**Keep (both):** round 78's code/name rule with round 79's spoken nicknames; round 73's jersey column with rounds 74–75; round 40's night scheme, round 41's `chrome`; round 63's structure, rounds 64–68's swipe, round 36's dock; round 11's cards, round 22's grid, round 50's numerals; amber only for "yours".
+
+**Implementer:** none (no findings; no commit). **Controller: converged** (round 79 clean, round 80 clean as a full set) — at the cap.
+
+## Paused at the cap of 80 (owner, 2026-12-01)
+
+Rounds 61–80 since the cap was raised to 80: breakthroughs 63 (won), 71 (not won), 72 (not won), 73 (won), 78 (won); owner requests built: the day swipe (64–66), the no-season line, one Recent games header, countries by name. **Breakthroughs over the whole loop: 17 — 12 won** (rounds 11, 22, 26, 31, 36, 40, 45, 50, 59, 63, 73, 78) **and 5 not won** (35, 43, 44, 71, 72, reverted). Breakthroughs not won in a row: 0. The loop has converged (rounds 79–80 clean).
+
+**To resume (the owner plans one more cap raise):** log the new cap; round 81 is a **breakthrough** (the loop is converged), with the "Breakthrough lenses used" list above; then polish rounds as before. The before set for round 81 is a fresh capture at HEAD (twice, comparing the game shots for the box-pane flake). After the loop stops: the final review by the `reviewer` agent, its Critical/Important fixes, a full `pnpm screenshots`, refresh `docs/superpowers/specs/s18-shots/after/` (the 28 key screens), `pnpm screenshots --store` and `store-graphics`, then the owner's phone/desktop check and decision, then `/handoff`.
+
+**Owner phone checks still open:** TalkBack (dock radios, the jersey "image" label, Settings' title heading); the day swipe's feel, edge-back and pull-to-refresh; the dock and bottom insets on Android; a light ↔ dark switch with the app open (the stack header); the native-driven swipe release; large system font on the game plate, tiles, the jersey column and team names.
