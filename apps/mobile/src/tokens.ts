@@ -145,6 +145,9 @@ export const layout = {
   gutter: 12,
   hairline: 1,
   markBar: 3,
+  // A dock day's dot (the night has your players) and the room under it, so it clears the dock's edge.
+  dayDot: 6,
+  dayDotGap: 3,
   statColumn: 34,
   statColumnWide: 52,
   // The fixed name column of a scrolling box score, its inset included.

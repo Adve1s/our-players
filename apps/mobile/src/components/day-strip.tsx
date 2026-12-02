@@ -1,6 +1,16 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { onlineManager } from '@tanstack/react-query';
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   type LayoutRectangle,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -10,6 +20,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useDockDays } from '../api/queries';
+import { hasOurPlayers, ourPlayersSuffix, visibleDays } from '../lib/dock-dots';
 import {
   dayLabel,
   stripCell,
@@ -19,6 +31,7 @@ import {
   stripTopLabel,
 } from '../lib/format';
 import { laidOut } from '../lib/laid-out';
+import { usePrefs } from '../state/prefs-store';
 import { pressTint, useTheme } from '../theme';
 
 type Props = {
@@ -34,6 +47,7 @@ type Props = {
 
 const web = Platform.OS === 'web';
 const ADJUST = [{ name: 'increment' }, { name: 'decrement' }];
+const online = () => onlineManager.isOnline();
 
 // Calendar days around the shown one; the window and its centre move with `date`. Today docks it
 // at the bottom as its only bar: the chrome colour, a hairline on top, and the navigation bar's
@@ -56,6 +70,24 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
     width || Math.min(screenWidth, t.layout.maxWidth) - (trailing ? t.layout.target * 1.5 : 0);
   const cell = stripCell(view, t.layout.target);
   const start = stripOffset(view, cell, days.length);
+  // The days in view get a dot when their own day holds your players: loaded as the strip shows them
+  // (at rest centred on the day; after a hand scroll, where it settled), so they double as prefetch.
+  const leagues = usePrefs((s) => s.leagues);
+  const countries = usePrefs((s) => s.countries);
+  const favorites = usePrefs((s) => s.favorites);
+  const hidden = usePrefs((s) => s.hidden);
+  const isOnline = useSyncExternalStore(onlineManager.subscribe, online);
+  // A hand scroll counts for the strip it scrolled: a new day or a new cell width (the Latest cell
+  // arriving, the strip measured) re-centres it, so an offset taken before reads the wrong days.
+  // Web: a strip covered by another screen reads 0 wide and scrolled to 0; that's no hand scroll.
+  const [scrolled, setScrolled] = useState<{ date: string; cell: number; x: number } | null>(null);
+  const settle = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (e.layoutMeasurement.width > 0) setScrolled({ date, cell, x: e.contentOffset.x });
+  };
+  const here = scrolled?.date === date && scrolled.cell === cell;
+  const inView = visibleDays(days, here ? scrolled.x : start, cell, view);
+  const dock = useDockDays(inView, { leagues, countries, favorites, hidden }, isOnline);
+  const dockDay = (d: string) => dock[inView.indexOf(d)];
   // biome-ignore lint/correctness/useExhaustiveDependencies: on mount only; later moves are measured.
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ x: start, animated: false });
@@ -98,6 +130,10 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
             contentOffset={{ x: start, y: 0 }}
             showsHorizontalScrollIndicator={false}
             onLayout={laidOut((l) => setWidth(l.width))}
+            // Web's onScroll fires as a scroll starts and once it has rested; native reports the end.
+            onScroll={web ? settle : undefined}
+            onScrollEndDrag={web ? undefined : settle}
+            onMomentumScrollEnd={web ? undefined : settle}
           >
             {days.map((d, i) => {
               const selected = d === date;
@@ -105,6 +141,9 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
               // A day disabled under focus can drop it to <body> on web: the focused day stays
               // enabled while the next day loads, and its press and steps wait instead.
               const off = disabled && !(web && selected);
+              const query = dockDay(d);
+              const ours = query?.data;
+              const label = `${dayLabel(d)}${ourPlayersSuffix(ours)}`;
               return (
                 <Pressable
                   // biome-ignore lint/suspicious/noArrayIndexKey: by position, the shown day stays the middle item, so a new date keeps its measured layout.
@@ -113,7 +152,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
                   // the rest leave the Tab order and arrows step the day (focus stays on the middle
                   // item, the new selection). Native: the rest are hidden and the day is adjustable.
                   accessibilityRole={web ? 'radio' : selected ? 'adjustable' : 'button'}
-                  accessibilityLabel={!web && selected ? `${dayLabel(d)}, day` : dayLabel(d)}
+                  accessibilityLabel={!web && selected ? `${label}, day` : label}
                   tabIndex={web ? (selected ? 0 : -1) : undefined}
                   aria-hidden={web || selected ? undefined : true}
                   accessibilityActions={!web && selected ? ADJUST : undefined}
@@ -143,6 +182,8 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
                   }
                   // Not aria-current="date": that means today's date, and the shown day often isn't.
                   aria-checked={web ? selected : undefined}
+                  // Web: a day still loading its first answer (and with it its dot) says so.
+                  aria-busy={web && !ours && query?.fetchStatus === 'fetching' ? true : undefined}
                   aria-selected={web ? undefined : selected}
                   aria-disabled={off}
                   disabled={off}
@@ -185,6 +226,16 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
                   >
                     {Number(d.slice(8))}
                   </Text>
+                  {/* Amber, as everything that's yours: this night has your players. */}
+                  <View
+                    style={{
+                      width: t.layout.dayDot,
+                      height: t.layout.dayDot,
+                      marginBottom: t.layout.dayDotGap,
+                      borderRadius: t.radius.full,
+                      backgroundColor: hasOurPlayers(ours) ? t.colors.accent : undefined,
+                    }}
+                  />
                 </Pressable>
               );
             })}

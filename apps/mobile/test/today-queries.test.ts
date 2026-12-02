@@ -1,7 +1,7 @@
 import type { DayResponse } from '@our-players/shared';
 import { onlineManager, QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
-import { dayQuery } from '../src/api/queries';
+import { dayQuery, dockDayQueries } from '../src/api/queries';
 import { refreshBanner } from '../src/lib/day-message';
 import { neighbours } from '../src/lib/day-swipe';
 import { dayLabel } from '../src/lib/format';
@@ -89,6 +89,49 @@ describe('dayQuery', () => {
     unsubscribe();
     expect(result.data).toBeUndefined();
     expect(result.isLoadingError).toBe(true);
+  });
+});
+
+// One dock day's options; the list has one entry per day asked.
+function dockOf(date: string, online: boolean) {
+  const [options] = dockDayQueries([date], DEFAULT_PREFS, online);
+  if (!options) throw new Error('no options');
+  return options;
+}
+
+describe('dockDayQueries', () => {
+  it('shares the day key, so the shown day and a dock day are one request', () => {
+    expect(dockOf(A, true).queryKey).toEqual(dayQuery(A, DEFAULT_PREFS).queryKey);
+  });
+
+  it('never shows another day while its own loads, so a dot is only ever its own day', async () => {
+    const qc = client();
+    const observer = new QueryObserver(qc, { ...dockOf(A, true), queryFn: async () => dayOf(A) });
+    const unsubscribe = observer.subscribe(() => {});
+    await settled(observer);
+    observer.setOptions({ ...dockOf(B, true), queryFn: never });
+    const result = observer.getCurrentResult();
+    unsubscribe();
+    expect(result.data).toBeUndefined();
+    expect(result.isPlaceholderData).toBe(false);
+  });
+
+  it('offline, reads only what is cached', async () => {
+    const qc = client();
+    const { unsubscribe } = await showingA(qc);
+    const queryFn = vi.fn(async () => dayOf(B));
+    const cached = new QueryObserver(qc, { ...dockOf(A, false), queryFn });
+    const missing = new QueryObserver(qc, { ...dockOf(B, false), queryFn });
+    const stopCached = cached.subscribe(() => {});
+    const stopMissing = missing.subscribe(() => {});
+    // A mounted observer would have started its fetch by the next macrotask.
+    await new Promise((done) => setTimeout(done, 0));
+    expect(cached.getCurrentResult().data?.gameDate).toBe(A);
+    expect(missing.getCurrentResult().data).toBeUndefined();
+    expect(queryFn).not.toHaveBeenCalled();
+    stopCached();
+    stopMissing();
+    unsubscribe();
   });
 });
 

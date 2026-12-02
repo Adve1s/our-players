@@ -29,6 +29,15 @@ export const dayQuery = (date: string | null, prefs: StoredPrefs) =>
 
 export const useDay = (date: string | null, prefs: StoredPrefs) => useQuery(dayQuery(date, prefs));
 
+// The dock's days, for their dots: each day's own response under the day's key (the shown day is
+// the same request), never another day's as a placeholder, so a dot only ever comes from its day.
+// Offline they read only what's cached.
+export const dockDayQueries = (days: string[], prefs: StoredPrefs, online: boolean) =>
+  days.map((d) => ({ ...dayQuery(d, prefs), placeholderData: undefined, enabled: online }));
+
+export const useDockDays = (days: string[], prefs: StoredPrefs, online: boolean) =>
+  useQueries({ queries: dockDayQueries(days, prefs, online) });
+
 export const searchQuery = (term: string | null, leagues: League[]) =>
   queryOptions({
     queryKey: ['search', term, leagues],

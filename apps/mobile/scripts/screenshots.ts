@@ -20,6 +20,8 @@ const OUT = resolve('.screenshots');
 // apps/server/scripts/screenshot-api.ts serves with this clock.
 const SEED_NOW = new Date('2026-03-24T12:00:00Z');
 const WEB_DIR = join(OUT, 'web');
+// Twice react-native-web's 100 ms scroll-end delay.
+const SCROLL_QUIET_MS = 200;
 
 const children: ChildProcess[] = [];
 let server: Server | undefined;
@@ -131,6 +133,22 @@ async function steady(page: Page, name: RegExp): Promise<void> {
       last = h;
     }
   });
+}
+
+// Today's dock loads the days in view for their dots after the day itself; each says aria-busy
+// until its first answer (or its failure) is in. A strip scroll (the dock centring itself too) picks
+// its days once react-native-web calls it settled, 100 ms after its last scroll event, so the wait
+// also needs a quiet strip. Then two frames, so the dots have painted.
+async function daysSettled(page: Page): Promise<void> {
+  await page.waitForFunction(
+    (quiet) =>
+      performance.now() - ((window as unknown as { lastScroll?: number }).lastScroll ?? 0) >
+        quiet && !document.querySelector('[role="radio"][aria-busy="true"]'),
+    SCROLL_QUIET_MS,
+  );
+  await page.evaluate(
+    () => new Promise((frame) => requestAnimationFrame(() => requestAnimationFrame(frame))),
+  );
 }
 
 async function gone(page: Page, text: string, exact = false): Promise<void> {
@@ -928,8 +946,19 @@ async function capture(
         JSON.stringify({ state, version: 1 }),
       );
     }
+    // Scroll events don't bubble: listen in the capture phase, for any scroller (daysSettled).
+    await context.addInitScript(() =>
+      document.addEventListener(
+        'scroll',
+        () => {
+          (window as unknown as { lastScroll: number }).lastScroll = performance.now();
+        },
+        true,
+      ),
+    );
     const page = await context.newPage();
     await shot.take(page);
+    await daysSettled(page);
     // Finishes CSS transitions (a switch just toggled would be caught mid-slide).
     await page.screenshot({ path: file, animations: 'disabled' });
     await shot.after?.(page);

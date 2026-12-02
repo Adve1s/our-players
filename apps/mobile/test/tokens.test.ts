@@ -126,6 +126,11 @@ describe('color tokens', () => {
   it.each(schemes)('%s: the off-state switch thumb stands out on its track', (_scheme, colors) => {
     expect(contrast(colors.textMuted, colors.fill)).toBeGreaterThanOrEqual(3);
   });
+
+  // A dock day's dot says the night has your players: meaningful non-text, so 3:1 on the dock.
+  it.each(schemes)("%s: a dock day's dot stands out on the dock", (_scheme, colors) => {
+    expect(contrast(colors.accent, colors.chrome)).toBeGreaterThanOrEqual(3);
+  });
 });
 
 // The W/L tag (components/result-tag): W is the ground's color on an ink fill, L muted text in a muted

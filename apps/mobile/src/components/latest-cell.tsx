@@ -45,7 +45,14 @@ export function LatestCell({
         <Text style={{ color: t.colors.textMuted, ...t.type.label }}>Latest</Text>
         {back ? null : chevron('chevron-forward')}
       </View>
-      <View style={{ flex: 1, justifyContent: 'center', paddingBottom: t.space.xs }}>
+      {/* The days' dot row under their numbers, so the date stays level with them. */}
+      <View
+        style={{
+          flex: 1,
+          justifyContent: 'center',
+          paddingBottom: t.space.xs + t.layout.dayDot + t.layout.dayDotGap,
+        }}
+      >
         <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{monthDay(date)}</Text>
       </View>
     </Pressable>
