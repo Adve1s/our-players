@@ -98,7 +98,7 @@ export function PeriodTableView({ table, league }: { table: PeriodTable; league:
               bottom: 0,
               right: 0,
               width: mask,
-              backgroundColor: t.colors.surface,
+              backgroundColor: t.colors.background,
             }}
           >
             <MoreHint />
@@ -110,7 +110,7 @@ export function PeriodTableView({ table, league }: { table: PeriodTable; league:
           flex: 1,
           minWidth: cell,
           borderLeftWidth: t.layout.hairline,
-          borderLeftColor: t.colors.border,
+          borderLeftColor: t.colors.rule,
         }}
       >
         {lines.map((l) =>

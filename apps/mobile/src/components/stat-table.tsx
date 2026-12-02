@@ -40,7 +40,7 @@ export function MoreHint({ minHeight, dots = false }: { minHeight?: number; dots
         justifyContent: 'center',
         alignItems: 'flex-end',
         paddingVertical: t.space.xs,
-        backgroundColor: t.colors.surface,
+        backgroundColor: t.colors.background,
       }}
     >
       <LabelStrut />
@@ -73,8 +73,8 @@ const NAME_SHARE = 0.28;
 // One header row over the rows of one stat kind; each row is a single button for the screen reader.
 // `scroll` (the box score) keeps the names fixed and scrolls every stat column; it runs edge to edge
 // in its box and insets the names itself, so the mark bar sits on the box edge and never scrolls away.
-// Without `scroll` the table sits in a box padded `lg`; when its columns crowd the names it takes the
-// same layout, stretched over that padding.
+// Without `scroll` the table sits with its text at its section's edge; when its columns crowd the names
+// it takes the same layout, stretched `lg` past that edge on each side, so the names stay on it.
 // Scrolling, no column shows cut at the pane's right edge: a table that overflows by less than its gaps
 // narrows them and fits; otherwise the columns past the last whole one are covered, a › in the header
 // says there are more, and on Android the scroll snaps to a column's edge.
@@ -126,7 +126,7 @@ export function StatTable({
   const trail = chevron ? t.icon.inline + t.space.xs : 0;
   const crowded =
     !scroll && width !== null && width * NAME_SHARE + t.space.md + total + trail > width;
-  // The fixed layout runs edge to edge; a crowded table measures inside its box's padding.
+  // The fixed layout runs edge to edge; a crowded table measures inside the `lg` it reaches out by.
   const edge = width === null ? null : crowded ? width + 2 * t.space.lg : width;
   const lead = leadWidth(edge, fontScale);
   // The › hint's room at the pane's right edge: the icon alone, its glyph's own side bearing is the air.
@@ -167,10 +167,10 @@ export function StatTable({
     // Among stat rows (a log's DNP) a text row keeps its place in the columns, its text over the stat
     // columns as one merged cell; text rows alone (a box score's group) take the full-width rows below.
     const lines = rows.some((row) => row.values !== null) ? rows : [];
-    // Between two washed rows the border hairline would vanish into the wash; a surface line keeps them apart.
+    // Between two washed rows the hairline would vanish into the wash; a line of the page keeps them apart.
     const rule = (marked?: boolean) => ({
       borderTopWidth: t.layout.hairline,
-      borderTopColor: marked ? t.colors.surface : t.colors.border,
+      borderTopColor: marked ? t.colors.background : t.colors.rule,
     });
     // Your player: the amber bar and a wash across the whole row, so he stands out in a long box.
     const wash = (marked?: boolean) => (marked ? { backgroundColor: t.colors.accentWash } : null);
@@ -235,7 +235,7 @@ export function StatTable({
               style={{
                 width: lead,
                 borderRightWidth: t.layout.hairline,
-                borderRightColor: t.colors.border,
+                borderRightColor: t.colors.rule,
               }}
             >
               {headerCell}
@@ -364,7 +364,7 @@ export function StatTable({
                               ? undefined
                               : row.marked && !shared.tint(row.key)
                                 ? t.colors.accentWash
-                                : t.colors.surface,
+                                : t.colors.background,
                         },
                       ]}
                     >
@@ -413,7 +413,7 @@ export function StatTable({
             style={{
               width: lead,
               borderRightWidth: t.layout.hairline,
-              borderRightColor: t.colors.border,
+              borderRightColor: t.colors.rule,
             }}
           >
             {headerCell}
@@ -442,7 +442,7 @@ export function StatTable({
                   paddingVertical: t.space.xs,
                   paddingRight: t.space.sm,
                   borderRightWidth: t.layout.hairline,
-                  borderRightColor: t.colors.border,
+                  borderRightColor: t.colors.rule,
                 },
               ]}
             >

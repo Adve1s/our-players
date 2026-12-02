@@ -131,6 +131,14 @@ describe('color tokens', () => {
   it.each(schemes)("%s: a dock day's dot stands out on the dock", (_scheme, colors) => {
     expect(contrast(colors.accent, colors.chrome)).toBeGreaterThanOrEqual(3);
   });
+
+  // Hairlines only separate rows the text already tells apart, so like border they aren't held to 3:1;
+  // a rule on the page still shows at least as much as border does on a card.
+  it.each(schemes)('%s: a rule on the page shows as much as a border on a card', (_s, colors) => {
+    expect(contrast(colors.rule, colors.background)).toBeGreaterThanOrEqual(
+      contrast(colors.border, colors.surface),
+    );
+  });
 });
 
 // The W/L tag (components/result-tag): W is the ground's color on an ink fill, L muted text in a muted
@@ -175,7 +183,7 @@ describe('normal rows', () => {
 });
 
 // A team's stripe marks a side beside its abbreviation, so it is meaningful non-text: 3:1
-// against every box it sits on (WCAG 1.4.11), in its scheme's own lightness.
+// against every ground it sits on (WCAG 1.4.11), in its scheme's own lightness.
 const teamSchemes: [string, Colors, Teams][] = [
   ['light', light, lightTeams],
   ['dark', dark, darkTeams],
@@ -183,7 +191,8 @@ const teamSchemes: [string, Colors, Teams][] = [
 const teamCases = teamSchemes.flatMap(([scheme, colors, teams]) =>
   Object.entries(teams).flatMap(([league, table]) =>
     Object.entries(table).flatMap(([abbrev, hex]) =>
-      (['surface', 'plate'] as const).map(
+      // Other games prints its tiles on the page.
+      (['surface', 'plate', 'background'] as const).map(
         (bg) => [scheme, league, abbrev, bg, hex, colors[bg]] as const,
       ),
     ),

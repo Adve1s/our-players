@@ -43,21 +43,28 @@ export function Card({ children }: { children: ReactNode }) {
   );
 }
 
-// A list screen's section: the heading above its box, as "Other games" does on Today.
+// A list screen's section: the heading above its box. `flat` prints it on the page instead, lined up
+// with the heading's text, for what isn't your player's line or a control (a card holds only those).
 export function Section({
   title,
   aside,
+  flat = false,
   children,
 }: {
   title: string;
   aside?: string;
+  flat?: boolean;
   children: ReactNode;
 }) {
   const t = useTheme();
   return (
     <View style={{ gap: t.space.sm }}>
       <SectionHeading title={title} aside={aside} />
-      <Card>{children}</Card>
+      {flat ? (
+        <View style={{ paddingHorizontal: t.space.xs, gap: t.space.md }}>{children}</View>
+      ) : (
+        <Card>{children}</Card>
+      )}
     </View>
   );
 }

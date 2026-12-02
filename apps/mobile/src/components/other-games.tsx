@@ -44,8 +44,17 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
   const scale = Math.max(1, fontScale);
   // Two tiles a row while each still holds its padding, the stripe, the widest abbreviation and score
   // ("UTAH", "143") and space.lg between them at the current font scale; otherwise one.
+  // Printed on the page, the grid reaches past the column by its tiles' padding less the heading's
+  // inset, and on the left by the stripe's own margin too, so stripes and scores line up with the
+  // heading's text and chevron.
+  const reach = t.space.sm - t.space.xs;
+  const stripeIn = t.space.xs / 2;
   const inner =
-    Math.min(width, t.layout.maxWidth) - 2 * t.layout.gutter - 2 * t.space.sm - t.layout.hairline;
+    Math.min(width, t.layout.maxWidth) -
+    2 * t.layout.gutter +
+    2 * reach +
+    stripeIn -
+    t.layout.hairline;
   const need =
     2 * t.space.sm +
     t.layout.stripe +
@@ -161,10 +170,9 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
         <Animated.View
           style={{
             opacity: fade,
-            backgroundColor: t.colors.surface,
-            borderRadius: t.radius.sheet,
-            // Tiles carry their own inset, so their press tint reaches the hairlines.
-            paddingHorizontal: t.space.sm,
+            // No box: only your players' lines sit on cards.
+            marginLeft: -(reach + stripeIn),
+            marginRight: -reach,
             paddingVertical: t.space.xs,
           }}
         >
@@ -186,11 +194,12 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
                         importantForAccessibility: 'no-hide-descendants' as const,
                       })}
                   style={{
-                    marginHorizontal: t.space.sm,
+                    marginLeft: t.space.sm + stripeIn,
+                    marginRight: t.space.sm,
                     paddingTop: gi === 0 ? t.space.sm : t.space.md,
                     paddingBottom: t.space.xs,
                     borderTopWidth: gi === 0 ? 0 : t.layout.hairline,
-                    borderTopColor: t.colors.border,
+                    borderTopColor: t.colors.rule,
                   }}
                 >
                   <DotLine
@@ -205,8 +214,9 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
                     <View
                       style={{
                         height: t.layout.hairline,
-                        marginHorizontal: t.space.sm,
-                        backgroundColor: t.colors.border,
+                        marginLeft: t.space.sm + stripeIn,
+                        marginRight: t.space.sm,
+                        backgroundColor: t.colors.rule,
                       }}
                     />
                   )}
@@ -219,7 +229,7 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
                             style={{
                               width: t.layout.hairline,
                               marginVertical: t.space.sm,
-                              backgroundColor: cell ? t.colors.border : undefined,
+                              backgroundColor: cell ? t.colors.rule : undefined,
                             }}
                           />
                         )}

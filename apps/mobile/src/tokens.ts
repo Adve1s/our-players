@@ -11,6 +11,7 @@ export type ColorRole =
   | 'textMuted'
   | 'textDisabled'
   | 'border'
+  | 'rule'
   | 'accent'
   | 'accentFill'
   | 'onAccent'
@@ -40,6 +41,8 @@ export const light: Colors = {
   textMuted: '#5B6068',
   textDisabled: '#A3A6AB',
   border: '#E3E3E0',
+  // Hairlines printed on the page, not on a card: a step darker than border, so they read on the grey.
+  rule: '#D6D6D2',
   accent: '#8C5200',
   accentFill: '#FFB547',
   onAccent: '#2A1700',
@@ -71,6 +74,8 @@ export const dark: Colors = {
   textMuted: '#A2A7AF',
   textDisabled: '#5E6268',
   border: '#303439',
+  // On black, border already reads.
+  rule: '#303439',
   accent: '#FFB547',
   accentFill: '#FFB547',
   onAccent: '#2A1700',

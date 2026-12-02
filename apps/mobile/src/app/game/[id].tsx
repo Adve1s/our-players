@@ -222,7 +222,7 @@ export default function GamePage() {
       marked: row.shown,
     });
     const noBox = (
-      <Section title="Box score">
+      <Section title="Box score" flat>
         <Caption>No box score yet.</Caption>
       </Section>
     );
@@ -289,10 +289,15 @@ export default function GamePage() {
               </View>
             </View>
           ) : null}
+          {/* The scores by period and both boxes are printed on the page: only your players sit on
+              cards. Their text keeps the cards' inset, so the columns run on from the cards above. */}
           {table ? (
-            <Section title="By period">
-              <PeriodTableView table={table} league={g.league} />
-            </Section>
+            <View style={{ gap: t.space.sm }}>
+              <SectionHeading title="By period" />
+              <View style={{ paddingHorizontal: t.space.lg }}>
+                <PeriodTableView table={table} league={g.league} />
+              </View>
+            </View>
           ) : null}
           {/* A box's heading stands alone, so it names the team; the table's rows keep to players. */}
           {sections.map((s) => {
@@ -301,7 +306,8 @@ export default function GamePage() {
             return (
               <View key={s.side} style={{ gap: t.space.sm }}>
                 <SectionHeading title={team} />
-                <View style={box}>
+                {/* Clipped as the card was: the scroll mask reaches a hairline past the table's edge. */}
+                <View style={{ overflow: 'hidden' }}>
                   {boxGroups(s.rows).map((group, i) => (
                     <StatTable
                       key={group.kind ?? 'text'}

@@ -181,7 +181,7 @@ function Bio({ player }: { player: PlayerResponse }) {
 // The season in the same tiles and columns as the last game above it, one step smaller.
 function Season({ entry }: { entry: SeasonStatsEntry }) {
   return (
-    <Section title={seasonHeading(entry)}>
+    <Section title={seasonHeading(entry)} flat>
       <TileGrid kind={entry.kind} tiles={seasonCells(entry)} small accessible />
     </Section>
   );
@@ -302,6 +302,7 @@ function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntr
   };
   return (
     <Section
+      flat
       title="Recent games"
       aside={logSeasons(
         log.map((e) => e.game.gameDate),
@@ -361,7 +362,7 @@ export default function PlayerPage() {
             p.seasonStats.map((e) => <Season key={`${e.seasonType}-${e.season}`} entry={e} />)
           ) : (
             // Titled like a season with stats, so it isn't the one box without a heading.
-            <Section title="Season">
+            <Section title="Season" flat>
               <Caption>No season stats yet.</Caption>
             </Section>
           )}
@@ -369,7 +370,7 @@ export default function PlayerPage() {
           {older.length > 0 ? (
             <RecentGames player={p} log={older} />
           ) : (
-            <Section title="Recent games">
+            <Section title="Recent games" flat>
               <Caption>{last ? 'No other games yet.' : 'No games yet.'}</Caption>
             </Section>
           )}
