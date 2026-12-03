@@ -23,6 +23,7 @@ import { ErrorState } from '../components/error-state';
 import { LinkRow } from '../components/link-row';
 import { PlayerItem } from '../components/player-item';
 import { SearchField } from '../components/search-field';
+import { spaceKey } from '../components/space-key';
 import {
   type CountryRow,
   countryPreview,
@@ -56,6 +57,7 @@ function CountryItem({ row, onPress }: { row: CountryRow; onPress: () => void })
         aria-checked={row.selected}
         accessibilityLabel={row.name}
         onPress={onPress}
+        onKeyDown={spaceKey(onPress)}
         style={(state) => ({
           flexDirection: 'row',
           alignItems: 'center',
@@ -125,6 +127,7 @@ function LeagueRow({
         disabled={locked}
         accessibilityLabel={league}
         onPress={onPress}
+        onKeyDown={spaceKey(onPress, locked)}
         style={(state) => ({
           flexDirection: 'row',
           justifyContent: 'space-between',
@@ -330,47 +333,57 @@ export default function Settings() {
             },
           ]}
         >
-          <Section
-            title="Countries"
-            aside={countries.length > 0 ? `${countries.length} selected` : undefined}
-          >
-            {/* Without the list, search would only filter the selected fallback rows. */}
-            <SearchField
-              value={query}
-              onChangeText={setQuery}
-              label="Search countries"
-              disabled={isError && !data}
-            />
-            {countries.length === 0 ? (
-              <Caption>No countries selected — Today stays empty until you pick one.</Caption>
-            ) : null}
-            {status}
-            {/* No gap between rows: the Card's gap would add a band under each row's text. Show all (or
+          {/* The status sits in the heading's aside and the note under the card, so the last untick
+              moves no row: the next tap lands on the same country. */}
+          <View style={{ gap: t.space.sm }}>
+            <Section
+              title="Countries"
+              aside={countries.length > 0 ? `${countries.length} selected` : 'None selected'}
+            >
+              {/* Without the list, search would only filter the selected fallback rows. */}
+              <SearchField
+                value={query}
+                onChangeText={setQuery}
+                label="Search countries"
+                disabled={isError && !data}
+              />
+              {status}
+              {/* No gap between rows: the Card's gap would add a band under each row's text. Show all (or
                 fewer) is the list's last row, under a hairline like the rows above it; its target reaches
                 into the box's padding, so the space under the text matches the top. */}
-            {shown.length > 0 ? (
-              <View style={toggle ? { marginBottom: -t.space.md } : undefined}>
-                {shown.map((row) => (
-                  <CountryItem key={row.code} row={row} onPress={() => toggleCountry(row.code)} />
-                ))}
-                {toggle ? (
-                  <>
-                    <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />
-                    <LinkRow
-                      label={
-                        allCountries ? 'Show fewer countries' : `Show all ${rows.length} countries`
-                      }
-                      expanded={allCountries}
-                      onPress={() => setAllCountries((all) => !all)}
-                    />
-                  </>
-                ) : null}
+              {shown.length > 0 ? (
+                <View style={toggle ? { marginBottom: -t.space.md } : undefined}>
+                  {shown.map((row) => (
+                    <CountryItem key={row.code} row={row} onPress={() => toggleCountry(row.code)} />
+                  ))}
+                  {toggle ? (
+                    <>
+                      <View
+                        style={{ height: t.layout.hairline, backgroundColor: t.colors.border }}
+                      />
+                      <LinkRow
+                        label={
+                          allCountries
+                            ? 'Show fewer countries'
+                            : `Show all ${rows.length} countries`
+                        }
+                        expanded={allCountries}
+                        onPress={() => setAllCountries((all) => !all)}
+                      />
+                    </>
+                  ) : null}
+                </View>
+              ) : null}
+              {data && rows.length === 0 && query.trim() ? (
+                <Caption>No country matches “{query.trim()}”.</Caption>
+              ) : null}
+            </Section>
+            {countries.length === 0 ? (
+              <View style={{ paddingHorizontal: t.space.xs }}>
+                <Caption>Today stays empty until you pick one.</Caption>
               </View>
             ) : null}
-            {data && rows.length === 0 && query.trim() ? (
-              <Caption>No country matches “{query.trim()}”.</Caption>
-            ) : null}
-          </Section>
+          </View>
 
           <Section title="Leagues">
             {/* No gap between rows: each draws its own divider. */}

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, TextInput, type TextInputInstance, View } from 'react-native';
 import { useTheme } from '../theme';
 
 export function SearchField({
@@ -22,6 +22,7 @@ export function SearchField({
   // Disabled greys the icon and text; Clear stays live, so a query typed before can still go.
   const ink = disabled ? t.colors.textDisabled : t.colors.textMuted;
   const [focused, setFocused] = useState(false);
+  const input = useRef<TextInputInstance>(null);
   const border = focused ? 2 * t.layout.hairline : t.layout.hairline;
   return (
     <View
@@ -41,6 +42,7 @@ export function SearchField({
     >
       <Ionicons name="search" size={t.icon.inline} color={ink} />
       <TextInput
+        ref={input}
         value={value}
         onChangeText={onChangeText}
         placeholder={label}
@@ -72,7 +74,11 @@ export function SearchField({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Clear search"
-          onPress={() => onChangeText('')}
+          // Clear goes with the query; focus moves to the field rather than falling to the page.
+          onPress={() => {
+            onChangeText('');
+            input.current?.focus();
+          }}
           // The icon is small; the slop makes its target full size.
           hitSlop={(t.layout.target - t.icon.bar) / 2}
           style={({ pressed }) => ({ opacity: pressed ? t.opacity.pressed : 1 })}

@@ -33,6 +33,7 @@ import {
 import { laidOut } from '../lib/laid-out';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, useTheme } from '../theme';
+import { spaceKey } from './space-key';
 
 type Props = {
   date: string;
@@ -144,6 +145,8 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
               const query = dockDay(d);
               const ours = query?.data;
               const label = `${dayLabel(d)}${ourPlayersSuffix(ours)}`;
+              const press = () => !disabled && onGo(d);
+              const space = selected ? spaceKey(press) : undefined;
               return (
                 <Pressable
                   // biome-ignore lint/suspicious/noArrayIndexKey: by position, the shown day stays the middle item, so a new date keeps its measured layout.
@@ -163,6 +166,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
                     web && selected
                       ? (e) => {
                           if (step(e.nativeEvent.key)) e.preventDefault();
+                          else space?.(e);
                         }
                       : undefined
                   }
@@ -187,7 +191,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
                   aria-selected={web ? undefined : selected}
                   aria-disabled={off}
                   disabled={off}
-                  onPress={() => !disabled && onGo(d)}
+                  onPress={press}
                   onLayout={selected ? laidOut(setMid) : undefined}
                   style={(state) => ({
                     minWidth: cell,

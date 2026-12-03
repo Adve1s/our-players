@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { markOf } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
 import { useTheme } from '../theme';
+import { spaceKey } from './space-key';
 
 // The ★ and Hide toggles of Search and the player page.
 export function MarkButton({
@@ -29,6 +30,7 @@ export function MarkButton({
       disabled={disabled}
       accessibilityLabel={label}
       onPress={onPress}
+      onKeyDown={spaceKey(onPress, disabled)}
       style={({ pressed }) => ({
         minWidth: t.layout.target,
         minHeight: t.layout.target,
