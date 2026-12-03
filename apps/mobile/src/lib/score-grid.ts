@@ -1,7 +1,7 @@
 import type { DayGameResponse, League } from '@our-players/shared';
 import { statusLabel } from './format';
 
-type Game = Pick<DayGameResponse, 'status' | 'endedIn' | 'startTimeUtc' | 'gameDate'>;
+type Game = Pick<DayGameResponse, 'league' | 'status' | 'endedIn' | 'startTimeUtc' | 'gameDate'>;
 
 export type GridTile<G> = { game: G; status: string | null };
 export type GridGroup<G> = {
@@ -16,14 +16,17 @@ const extra = (g: Game) => g.endedIn === 'OT' || g.endedIn === 'SO';
 
 // Other games as a scoreboard grid. A group of finals says "Final" once in its caption, so a tile keeps a
 // status only where it adds something: OT or SO (as the app writes "137–131 OT"), a start time, Live,
-// Postponed. A lone game is an ordinary tile, so its score lines up with the tiles above.
+// Postponed. A lone game takes the whole row under its league's caption (on a one-league night too), so
+// it doesn't float in half the width beside an empty cell.
 export function scoreGrid<G extends Game>(
   groups: readonly { league: League | null; games: readonly G[] }[],
   columns: number,
   locale?: string,
   timeZone?: string,
 ): GridGroup<G>[] {
-  return groups.map(({ league, games }) => {
+  return groups.map(({ league: shared, games }) => {
+    const lone = games.length === 1 ? games[0] : undefined;
+    const league = shared ?? lone?.league ?? null;
     const final = games.every((g) => g.status === 'FINAL');
     const caption = [league, final ? 'Final' : null].filter((part) => part !== null).join(' · ');
     const tiles = games.map((game) => ({
@@ -36,9 +39,10 @@ export function scoreGrid<G extends Game>(
             : statusLabel(game, locale, timeZone),
     }));
     const rows: (GridTile<G> | null)[][] = [];
-    for (let i = 0; i < tiles.length; i += columns) {
-      const row: (GridTile<G> | null)[] = tiles.slice(i, i + columns);
-      while (row.length < columns) row.push(null);
+    const width = lone ? 1 : columns;
+    for (let i = 0; i < tiles.length; i += width) {
+      const row: (GridTile<G> | null)[] = tiles.slice(i, i + width);
+      while (row.length < width) row.push(null);
       rows.push(row);
     }
     return { league, caption: caption === '' ? null : caption, rows };

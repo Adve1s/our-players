@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Platform, Text, View } from 'react-native';
+import { Animated, Platform, Text, type TextStyle, View } from 'react-native';
 import { useReducedMotion, useTheme } from '../theme';
 
 // A placeholder's opacity: a slow pulse, held still under reduce motion.
@@ -44,9 +44,11 @@ export function Bar({ width, height }: { width: number | `${number}%`; height?: 
   );
 }
 
-// Today and the game page load as two game-box shapes, a plate over three rows; the player page as its
-// own: the hero's chip, name, role and facts line on the page, then a box of rows.
-export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' }) {
+// Today loads as two game-box shapes, a plate over three rows. The game page as its own: the plate, then
+// a section printed on the page (a heading and ruled rows), as the box score arrives. The player page:
+// the hero's chip, name, role and facts line on the page, a box of rows (Last game), then two rows of the
+// season grid on the page.
+export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' | 'game' }) {
   const t = useTheme();
   const pulse = usePulse();
   const line = (width: `${number}%`, height?: number) => <Bar width={width} height={height} />;
@@ -62,12 +64,25 @@ export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' }) {
       {line('55%')}
     </View>
   );
+  // Lines of the type they stand for, so the shape holds its height at any font size.
+  const strut = (type: TextStyle, max?: number) => (
+    <Text maxFontSizeMultiplier={max} style={type}>
+      {' '}
+    </Text>
+  );
   return (
     <Animated.View
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel="Loading"
-      style={[t.column, { padding: t.layout.gutter, gap: t.space.md, opacity: pulse }]}
+      style={[
+        t.column,
+        {
+          padding: t.layout.gutter,
+          gap: shape === 'game' ? t.space.xl : t.space.md,
+          opacity: pulse,
+        },
+      ]}
     >
       {shape === 'player' ? (
         <>
@@ -78,6 +93,52 @@ export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' }) {
             {line('55%')}
           </View>
           <View style={box}>{rows}</View>
+          <View
+            style={{
+              marginTop: t.space.xl - t.space.md,
+              paddingHorizontal: t.space.xs,
+              gap: t.space.xl,
+            }}
+          >
+            {line('90%', t.space.lg)}
+            {line('90%', t.space.lg)}
+          </View>
+        </>
+      ) : shape === 'game' ? (
+        <>
+          {/* The plate's height: its score line over the team names, then the date line. */}
+          <View
+            aria-hidden
+            importantForAccessibility="no-hide-descendants"
+            style={[
+              box,
+              { backgroundColor: t.colors.plate, paddingVertical: t.space.sm, gap: t.space.sm },
+            ]}
+          >
+            <View>
+              {strut(t.type.scoreLarge, t.layout.scoreMaxScale)}
+              {strut(t.type.meta)}
+            </View>
+            {strut(t.type.meta)}
+          </View>
+          <View style={{ paddingHorizontal: t.space.xs, gap: t.space.sm }}>
+            {line('30%', t.space.lg)}
+            <View>
+              {(['70%', '85%', '55%'] as const).map((w, i) => (
+                <View
+                  key={w}
+                  style={{
+                    minHeight: t.layout.target,
+                    justifyContent: 'center',
+                    borderTopWidth: i === 0 ? 0 : t.layout.hairline,
+                    borderTopColor: t.colors.rule,
+                  }}
+                >
+                  {line(w)}
+                </View>
+              ))}
+            </View>
+          </View>
         </>
       ) : (
         [0, 1].map((i) => (

@@ -65,18 +65,19 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
   // What a tile leaves beside the widest abbreviation (its slot holds the gap after it too), for its
   // status and scores.
   const lead = t.layout.stripe + 2 * t.space.xs;
-  const room = inner / columns - 2 * t.space.sm - lead - t.layout.abbrevSlot * scale;
+  // A lone game takes the whole row (`span` 1), so its start time keeps one line.
+  const room = (span: number) => inner / span - 2 * t.space.sm - lead - t.layout.abbrevSlot * scale;
   // Away over home; the status sits between the names and the scores ("OT", "Live"), or in the scores'
   // place for a game without them (a start time, "Postponed"), so every tile is two lines tall. A start
   // time wraps at its weekday, and its clock always fits beside the names; any other status too wide for
   // the tile goes on a third line under the names. The names take their abbreviations' width (never
   // "B."), so a wide status beside them (a 12-hour "Sat 5:00 AM" at a large font) shrinks and wraps.
-  const tile = ({ game: g, status }: GridTile<DayGameResponse>) => {
+  const tile = ({ game: g, status }: GridTile<DayGameResponse>, span: number) => {
     const scored = g.away.score !== null && g.home.score !== null;
     const inline =
       status === null ||
       g.status === 'SCHEDULED' ||
-      room >=
+      room(span) >=
         (scored
           ? (t.layout.markSlot + t.layout.scoreSlot) * scale + t.space.xs
           : t.layout.statusSlot * scale);
@@ -87,7 +88,7 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
           fontVariant: ['tabular-nums'],
           ...t.type.meta,
           ...(inline
-            ? { flexShrink: 1, textAlign: 'right' as const, maxWidth: room }
+            ? { flexShrink: 1, textAlign: 'right' as const, maxWidth: room(span) }
             : // Under the abbreviations, past the stripe.
               { marginLeft: lead }),
         }}
@@ -234,7 +235,7 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
                           />
                         )}
                         {cell ? (
-                          tile(cell)
+                          tile(cell, row.length)
                         ) : (
                           // A tile's padding, so the flex share left over matches its neighbour's.
                           <View style={{ ...half, paddingHorizontal: t.space.sm }} />

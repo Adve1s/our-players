@@ -147,6 +147,7 @@ export default function Search() {
   );
 
   let body: ReactNode;
+  let caption: ReactNode = null;
   if (view === 'hint') {
     // Typed far enough, the debounce still running: the search is about to start.
     body = <ActivityIndicator color={t.colors.textMuted} />;
@@ -160,20 +161,27 @@ export default function Search() {
   } else if (view === 'results') {
     body = rows;
   } else if (retryView === 'results') {
-    body = (
-      <View style={{ gap: t.space.sm }}>
-        <Caption>
-          No exact match for “{term}”. Players matching “{fallback}”:
-        </Caption>
-        {rows}
-      </View>
+    // The fallback's line is printed on the page over its card, as the idle hint is.
+    body = rows;
+    caption = (
+      <>
+        No exact match for “{term}”. Players matching “{fallback}”:
+      </>
     );
   } else if (retryView === 'loading') {
     body = <ActivityIndicator color={t.colors.textMuted} />;
   } else {
-    // Also when the shorter term fails or finds nothing too: the plain answer to what was typed.
-    body = <Caption>No player matches “{term}”.</Caption>;
+    // Also when the shorter term fails or finds nothing too: the plain answer to what was typed, a line
+    // in the idle hint's place rather than a card holding one line.
+    body = null;
+    caption = <>No player matches “{term}”.</>;
   }
+  // One quiet line close under the field, not a box of its own.
+  const line = (text: ReactNode) => (
+    <View style={{ marginTop: -t.space.sm, paddingHorizontal: t.space.xs }}>
+      <Caption>{text}</Caption>
+    </View>
+  );
 
   // Search hides the stack's header, so the status bar inset is the screen's own; outside the
   // scrolling part, or the content slides under the status bar.
@@ -242,14 +250,14 @@ export default function Search() {
           </View>
           {hint ? (
             <>
-              {/* One quiet line close under the field, not a box of its own. */}
-              <View style={{ marginTop: -t.space.sm, paddingHorizontal: t.space.xs }}>
-                <Caption>Type at least 2 letters of a player’s name.</Caption>
-              </View>
+              {line('Type at least 2 letters of a player’s name.')}
               <Favorites />
             </>
           ) : (
-            <Card>{body}</Card>
+            <>
+              {caption ? line(caption) : null}
+              {body ? <Card>{body}</Card> : null}
+            </>
           )}
         </View>
       </ScrollView>

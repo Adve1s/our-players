@@ -28,7 +28,7 @@ import {
   useSeasonPreviews,
 } from '../api/queries';
 import { SectionHeading } from '../components/card';
-import { DayMessageCard, PageMessage } from '../components/day-message';
+import { PageMessage } from '../components/day-message';
 import { DayStrip } from '../components/day-strip';
 import { ErrorPage } from '../components/error-state';
 import { Chip, FlagChip } from '../components/flag-chip';
@@ -51,9 +51,10 @@ import {
   swipePeek,
 } from '../lib/format';
 import { laidOut } from '../lib/laid-out';
-import { nightSummary } from '../lib/night-summary';
+import { loadingSummary, nightSummary, otherPrefs } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
 import { bySide, sideHeader } from '../lib/side';
+import type { StoredPrefs } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
 
@@ -117,6 +118,12 @@ export default function Today() {
   useEffect(() => {
     if (day.data && !day.isPlaceholderData) last.current = day.data;
   }, [day.data, day.isPlaceholderData]);
+  // The prefs of the last day that arrived: a placeholder kept from other prefs (a country just ticked)
+  // has none of the new rows, so the screen says it's loading rather than count the old ones.
+  const [settled, setSettled] = useState<StoredPrefs | null>(null);
+  useEffect(() => {
+    if (day.data && !day.isPlaceholderData) setSettled({ leagues, countries, favorites, hidden });
+  }, [day.data, day.isPlaceholderData, leagues, countries, favorites, hidden]);
   // shortcut: reads a ref during render (React forbids it; the React Compiler already skips Today), keep the last day in state if Today is ever made compilable.
   const data = day.data ?? (day.isLoadingError ? last.current : undefined);
   // Upcoming rows show their season going in, from the player pages (none on a day with too many).
@@ -502,13 +509,11 @@ export default function Today() {
   if (skeleton) return page(asked, strip(asked), <Skeleton />);
 
   const today = localDate(new Date());
-  const summary = nightSummary(
-    data,
-    counts.data?.countries,
-    { leagues, countries, favorites, hidden },
-    today,
-    hiddenPlayers.data?.players,
-  );
+  const prefs = { leagues, countries, favorites, hidden };
+  const stale = otherPrefs(day.isPlaceholderData, settled, prefs);
+  const summary = stale
+    ? loadingSummary(prefs)
+    : nightSummary(data, counts.data?.countries, prefs, today, hiddenPlayers.data?.players);
   const message: DayMessage | null = dayMessage(
     data,
     latest,
@@ -536,21 +541,13 @@ export default function Today() {
       </View>
     ) : null;
   // A day with no games reads like a day without your players: a muted line and its step buttons, no
-  // card, so stepping between days doesn't switch layouts (cards stay for errors and nothing followed).
+  // card, so stepping between days doesn't switch layouts (cards stay for errors).
   const yours =
     message && data.games.length === 0 ? (
       <View style={{ gap: t.space.md }}>
         <Text style={muted}>{message.text}</Text>
         {steps}
       </View>
-    ) : message ? (
-      <DayMessageCard
-        text={message.text}
-        actions={message.actions.map((a) => ({
-          label: ACTION_LABELS[a],
-          onPress: actions[a],
-        }))}
-      />
     ) : (
       // One box per side with your players, so a game with them on both sides reads as two nights.
       shown.flatMap((g) =>
@@ -589,17 +586,27 @@ export default function Today() {
       ) : null}
       {/* Your players get a heading like Other games, and a line saying whose night it is ("1 of 7
               players from Latvia played."). A day with none of them keeps the same line, with its step
-              button right under it instead of a card, so one sentence never shows two ways. */}
-      {summary && data.games.length > 0 ? (
+              button right under it instead of a card, so one sentence never shows two ways; following
+              nobody reads the same way, its button leading to Settings. While new prefs load, the line
+              says so and the old day's cards stand dimmed. */}
+      {data.games.length > 0 ? (
         <View style={{ gap: message ? t.space.md : t.space.sm }}>
           <View style={{ gap: t.space.xs }}>
             <SectionHeading title="Your players" />
             <Text style={muted}>
-              <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{summary.lead}</Text>
-              {summary.rest}
+              {summary ? (
+                <>
+                  <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{summary.lead}</Text>
+                  {summary.rest}
+                </>
+              ) : (
+                message?.text
+              )}
             </Text>
           </View>
-          {message ? steps : <View style={{ gap: t.space.md }}>{yours}</View>}
+          <View style={[{ gap: t.space.md }, stale ? { opacity: t.opacity.disabled } : null]}>
+            {message ? steps : yours}
+          </View>
         </View>
       ) : (
         yours

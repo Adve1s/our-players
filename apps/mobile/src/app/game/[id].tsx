@@ -290,11 +290,11 @@ export default function GamePage() {
             </View>
           ) : null}
           {/* The scores by period and both boxes are printed on the page: only your players sit on
-              cards. Their text keeps the cards' inset, so the columns run on from the cards above. */}
+              cards. They keep to the headings' text edges, as Today's and the player page's do. */}
           {table ? (
             <View style={{ gap: t.space.sm }}>
               <SectionHeading title="By period" />
-              <View style={{ paddingHorizontal: t.space.lg }}>
+              <View style={{ paddingHorizontal: t.space.xs }}>
                 <PeriodTableView table={table} league={g.league} />
               </View>
             </View>
@@ -307,7 +307,7 @@ export default function GamePage() {
               <View key={s.side} style={{ gap: t.space.sm }}>
                 <SectionHeading title={team} />
                 {/* Clipped as the card was: the scroll mask reaches a hairline past the table's edge. */}
-                <View style={{ overflow: 'hidden' }}>
+                <View style={{ overflow: 'hidden', marginHorizontal: t.space.xs }}>
                   {boxGroups(s.rows).map((group, i) => (
                     <StatTable
                       key={group.kind ?? 'text'}
@@ -345,7 +345,7 @@ export default function GamePage() {
       />
     );
   } else {
-    body = <Skeleton />;
+    body = <Skeleton shape="game" />;
   }
 
   return (

@@ -17,6 +17,36 @@ const OVER = new Set<DayGameResponse['status']>(['FINAL', 'POSTPONED', 'CANCELLE
 const NB = '\u00a0';
 const plural = (n: number, word: string) => `${n}${NB}${word}${n === 1 ? '' : 's'}`;
 
+// "Latvia", "Latvia and Sweden", "3 countries".
+function countriesText(codes: readonly StoredPrefs['countries'][number][]): string {
+  const names = codes.map(countryLabel);
+  return names.length === 1
+    ? (names[0] ?? '')
+    : names.length === 2
+      ? `${names[0]} and ${names[1]}`
+      : `${names.length} countries`;
+}
+
+// The line while a day fetched for the previous prefs stands in for the new one: its rows aren't these
+// prefs', so it names whose players are coming and counts none.
+export function loadingSummary(prefs: StoredPrefs): NightSummary | null {
+  if (prefs.countries.length > 0)
+    return { lead: '', rest: `Loading players from ${countriesText(prefs.countries)}…` };
+  return prefs.favorites.length > 0 ? { lead: '', rest: 'Loading your favorites…' } : null;
+}
+
+// Whether the day on screen is a placeholder fetched for other prefs than `current` (`shown`: the prefs
+// of the last day that arrived, null before one has). A date step keeps the prefs, so it isn't.
+export function otherPrefs(
+  placeholder: boolean,
+  shown: StoredPrefs | null,
+  current: StoredPrefs,
+): boolean {
+  if (!placeholder || shown === null) return false;
+  const keys = ['leagues', 'countries', 'favorites', 'hidden'] as const;
+  return keys.some((k) => String(shown[k]) !== String(current[k]));
+}
+
 // Whose night it is: how many of the followed countries' players played (or play), out of how many there
 // are in the leagues on, plus the favorites from elsewhere. A row waiting for stats counts (the game is
 // played, the box score not in yet); a DNP, a scratch or a postponed game's row doesn't. Hidden players
@@ -66,13 +96,7 @@ export function nightSummary(
     r.player.nationality !== null && followed.has(r.player.nationality);
   const m = rows.filter(home).length;
   const f = rows.filter((r) => !home(r) && favorites.has(r.player.id)).length;
-  const names = prefs.countries.map(countryLabel);
-  const from =
-    names.length === 1
-      ? names[0]
-      : names.length === 2
-        ? `${names[0]} and ${names[1]}`
-        : `${names.length} countries`;
+  const from = countriesText(prefs.countries);
   // The counts are of active players, so only a hidden active one the country rule would show comes off
   // (the shared rule with no favorites and nothing hidden); the ID check skips a list still showing someone
   // just unhidden.

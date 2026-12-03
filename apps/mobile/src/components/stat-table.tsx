@@ -71,10 +71,11 @@ export type StatTableRow = {
 const NAME_SHARE = 0.28;
 
 // One header row over the rows of one stat kind; each row is a single button for the screen reader.
-// `scroll` (the box score) keeps the names fixed and scrolls every stat column; it runs edge to edge
-// in its box and insets the names itself, so the mark bar sits on the box edge and never scrolls away.
-// Without `scroll` the table sits with its text at its section's edge; when its columns crowd the names
-// it takes the same layout, stretched `lg` past that edge on each side, so the names stay on it.
+// `scroll` (the box score) keeps the names fixed and scrolls every stat column. Printed on the page, the
+// table, its rules and a marked row's wash keep to the section's edges: the names start on the heading's
+// text, and the mark bar sits on that edge, its name just after it, so the bar never scrolls away.
+// Without `scroll` the table sits side by side; when its columns crowd the names it takes the same layout
+// within the same edges.
 // Scrolling, no column shows cut at the pane's right edge: a table that overflows by less than its gaps
 // narrows them and fits; otherwise the columns past the last whole one are covered, a › in the header
 // says there are more, and on Android the scroll snaps to a column's edge.
@@ -126,14 +127,16 @@ export function StatTable({
   const trail = chevron ? t.icon.inline + t.space.xs : 0;
   const crowded =
     !scroll && width !== null && width * NAME_SHARE + t.space.md + total + trail > width;
-  // The fixed layout runs edge to edge; a crowded table measures inside the `lg` it reaches out by.
-  const edge = width === null ? null : crowded ? width + 2 * t.space.lg : width;
-  const lead = leadWidth(edge, fontScale);
+  const edge = width;
+  // The name column as it was when it reached `lg` past the section on each side and inset its names
+  // by as much: the same room for names, now from the section's edge.
+  const lead = leadWidth(edge === null ? null : edge + 2 * t.space.lg, fontScale) - t.space.lg;
   // The › hint's room at the pane's right edge: the icon alone, its glyph's own side bearing is the air.
   const hint = t.icon.inline;
-  // Crowded, the row's own › sits right of the pane in the box's padding, with the stats `sm` from it.
-  const end = crowded && chevron ? t.icon.inline + t.space.lg : 0;
-  const pad = end > 0 ? t.space.sm : t.space.lg;
+  // Crowded, the row's own › ends on the section's right edge, beside the pane; the stats keep `sm` from
+  // the pane's edge (and a marked row's wash).
+  const end = crowded && chevron ? t.icon.inline : 0;
+  const pad = t.space.sm;
   // The stats pane: what the name column leaves of the edge until it is measured. The gap and the mask
   // both use this one width, so a column the gap brings in is never masked.
   const pane = view.width > 0 ? view.width : edge === null ? 0 : edge - lead - end;
@@ -179,10 +182,10 @@ export function StatTable({
         ? {
             borderLeftWidth: t.layout.markBar,
             borderLeftColor: t.colors.accent,
-            paddingLeft: t.space.lg - t.layout.markBar,
+            paddingLeft: t.space.sm,
             ...wash(marked),
           }
-        : { paddingLeft: t.space.lg };
+        : null;
     // The padding sits inside each row, so its rule meets the name's rule.
     const statRow = {
       flexDirection: 'row',
@@ -193,12 +196,7 @@ export function StatTable({
     } as const;
     // The row's ›, in the same box padding where the column of them stands.
     const endChevron = (
-      <Ionicons
-        name="chevron-forward"
-        size={t.icon.inline}
-        color={t.colors.textMuted}
-        style={{ marginRight: t.space.lg }}
-      />
+      <Ionicons name="chevron-forward" size={t.icon.inline} color={t.colors.textMuted} />
     );
     // The name column's header cell: the group's title, or an empty line of header type. As tall as
     // the stats header on its own (the same type and padding), so the first frame, before anything is
@@ -209,7 +207,6 @@ export function StatTable({
           minHeight: heights[''],
           justifyContent: 'center',
           paddingVertical: t.space.xs,
-          paddingLeft: t.space.lg,
         }}
       >
         {title ? (
@@ -222,13 +219,8 @@ export function StatTable({
       </View>
     );
     content = (
-      <View
-        style={[
-          crowded ? { marginHorizontal: -t.space.lg } : null,
-          // A group after the first in its box starts at a rule, as its rows do.
-          ruled ? rule() : null,
-        ]}
-      >
+      // A group after the first in its box starts at a rule, as its rows do.
+      <View style={ruled ? rule() : null}>
         {lines.length > 0 ? (
           <View style={{ flexDirection: 'row' }}>
             <View

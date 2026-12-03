@@ -231,6 +231,8 @@ function PlayerList({
     <Section
       title={title}
       aside={counted && n > 0 ? `${n} ${n === 1 ? 'player' : 'players'}` : undefined}
+      // An empty list is one line under its heading, not a card holding it; the card comes with rows.
+      flat={view === 'empty'}
     >
       {body}
     </Section>

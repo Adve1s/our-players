@@ -5,7 +5,7 @@ import type {
   PlayerRow,
 } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { nightSummary } from '../src/lib/night-summary';
+import { loadingSummary, nightSummary, otherPrefs } from '../src/lib/night-summary';
 import type { StoredPrefs } from '../src/state/prefs';
 
 const TODAY = '2026-03-24';
@@ -429,5 +429,54 @@ describe('nightSummary', () => {
     expect(
       nightSummary({ gameDate: PAST, games: [game([])] }, COUNTS, prefs({ countries: [] }), TODAY),
     ).toBeNull();
+  });
+});
+
+describe('loadingSummary', () => {
+  // While a day fetched for the old prefs stands in for the new one, its rows aren't these prefs':
+  // the line names whose players are coming, with no count.
+  it.each<[CountryCode[], string]>([
+    [['LVA'], 'Loading players from Latvia…'],
+    [['LVA', 'SWE'], 'Loading players from Latvia and Sweden…'],
+    [['DEU', 'FIN', 'LVA'], 'Loading players from 3 countries…'],
+  ])('following %j reads "%s"', (countries, expected) => {
+    expect(text(loadingSummary(prefs({ countries })))).toBe(expected);
+  });
+
+  it('has no count in bold', () => {
+    expect(loadingSummary(prefs())?.lead).toBe('');
+  });
+
+  it('names your favorites when no country is followed', () => {
+    expect(text(loadingSummary(prefs({ countries: [], favorites: ['nhl-9'] })))).toBe(
+      'Loading your favorites…',
+    );
+  });
+
+  it('following nobody has no line', () => {
+    expect(loadingSummary(prefs({ countries: [] }))).toBeNull();
+  });
+});
+
+describe('otherPrefs', () => {
+  it('is false for a day of its own (not a placeholder)', () => {
+    expect(otherPrefs(false, prefs(), prefs({ countries: ['LVA', 'SWE'] }))).toBe(false);
+  });
+
+  it('is false for a date step: the placeholder has the same prefs', () => {
+    expect(otherPrefs(true, prefs(), prefs())).toBe(false);
+  });
+
+  it('is false before any day has settled (the cold start)', () => {
+    expect(otherPrefs(true, null, prefs())).toBe(false);
+  });
+
+  it.each<[string, Partial<StoredPrefs>]>([
+    ['a country', { countries: ['LVA', 'SWE'] }],
+    ['a league', { leagues: ['NBA'] }],
+    ['a favorite', { favorites: ['nhl-9'] }],
+    ['a hidden player', { hidden: ['nba-1'] }],
+  ])('is true while the placeholder was fetched before %s changed', (_what, over) => {
+    expect(otherPrefs(true, prefs(), prefs(over))).toBe(true);
   });
 });

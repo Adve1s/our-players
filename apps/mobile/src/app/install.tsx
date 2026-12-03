@@ -49,7 +49,8 @@ export default function Install() {
         style={[t.column, { padding: t.layout.gutter, paddingTop: t.space.lg, gap: t.space.xl }]}
       >
         {PLATFORMS.map((p) => (
-          <Section key={p.title} title={p.title}>
+          // Steps to read, not your players' lines or rows to tap: printed on the page.
+          <Section key={p.title} title={p.title} flat>
             {p.steps.map((s, i) => (
               <View key={s} style={{ flexDirection: 'row', gap: t.space.sm }}>
                 {/* A single step is no sequence, so it goes unnumbered. */}
@@ -70,7 +71,7 @@ export default function Install() {
             ))}
           </Section>
         ))}
-        {/* At the headings' inset, not the boxes' edge. */}
+        {/* At the headings' inset, as the steps are. */}
         <View style={{ paddingHorizontal: t.space.xs }}>
           <Caption>
             Your countries, favorites and hidden players are saved in this browser only. An app
