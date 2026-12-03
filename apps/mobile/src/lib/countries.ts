@@ -70,3 +70,20 @@ export function countryPreview(rows: CountryRow[], n: number): CountryRow[] {
   );
   return rows.filter((r) => r.selected || top.has(r));
 }
+
+export type Pin = { key: string; rows: CountryRow[] };
+
+// The rows as laid out when `key` last changed (opening Settings, Show all/fewer, a new query), with
+// today's ticks: a tick never moves a row or drops it from the short list, so nothing slides under the
+// finger. A new key lays the rows out again by the frozen order (`laidOut`).
+export function pinnedRows(
+  pin: Pin | undefined,
+  key: string,
+  laidOut: CountryRow[],
+  rows: readonly CountryRow[],
+): Pin {
+  if (pin?.key !== key) return { key, rows: laidOut };
+  const byCode = new Map(rows.map((r) => [r.code, r]));
+  // No fresh row: an unticked country with no players (it had a row only while selected).
+  return { key, rows: pin.rows.map((p) => byCode.get(p.code) ?? { ...p, selected: false }) };
+}

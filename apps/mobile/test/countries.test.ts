@@ -1,6 +1,6 @@
 import type { CountriesResponse, League } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { countryLabel, countryPreview, countryRows } from '../src/lib/countries';
+import { countryLabel, countryPreview, countryRows, pinnedRows } from '../src/lib/countries';
 
 const countries: CountriesResponse['countries'] = [
   { code: 'CAN', counts: { NHL: 300 } },
@@ -108,5 +108,63 @@ describe('countryPreview', () => {
     );
     // By code it would be CHE, FIN.
     expect(countryPreview(tied, 2).map((r) => r.code)).toEqual(['FIN', 'SWE']);
+  });
+});
+
+describe('pinnedRows', () => {
+  const laidOut = (selected: CountriesResponse['countries'][number]['code'][]) =>
+    countryRows(countries, selected, '', BOTH);
+
+  it('lays the rows out by the frozen order when there is no pin yet', () => {
+    const rows = laidOut(['LVA']);
+    expect(pinnedRows(undefined, 'a', rows, rows)).toEqual({ key: 'a', rows });
+  });
+
+  // A tick only flips the check: the tapped row stays under the finger.
+  it('keeps the laid-out order through a tick, with the new check', () => {
+    const pin = pinnedRows(undefined, 'a', laidOut(['LVA']), laidOut(['LVA']));
+    const after = laidOut(['LVA', 'SWE']);
+    const next = pinnedRows(pin, 'a', after, after);
+    expect(next.rows.map((r) => r.code)).toEqual(['LVA', 'CAN', 'CIV', 'SWE', 'CHE']);
+    expect(next.rows.find((r) => r.code === 'SWE')?.selected).toBe(true);
+    expect(next.key).toBe('a');
+  });
+
+  it('keeps an unticked row in the short list it was laid out in', () => {
+    const rows = laidOut(['LVA', 'CIV']);
+    const pin = pinnedRows(undefined, 'a', countryPreview(rows, 1), rows);
+    expect(pin.rows.map((r) => r.code)).toEqual(['CIV', 'LVA', 'CAN']);
+    const after = laidOut(['LVA']);
+    // The fresh short list would drop Côte d'Ivoire (one player): it stays, unticked.
+    const next = pinnedRows(pin, 'a', countryPreview(after, 1), after);
+    expect(next.rows.map((r) => [r.code, r.selected])).toEqual([
+      ['CIV', false],
+      ['LVA', true],
+      ['CAN', false],
+    ]);
+  });
+
+  it('keeps an unticked country with no players, which has no fresh row', () => {
+    const rows = countryRows(countries, ['LVA', 'NOR'], '', BOTH);
+    const pin = pinnedRows(undefined, 'a', rows, rows);
+    const after = laidOut(['LVA']);
+    const next = pinnedRows(pin, 'a', after, after);
+    expect(next.rows.map((r) => [r.code, r.selected])).toEqual([
+      ['LVA', true],
+      ['NOR', false],
+      ['CAN', false],
+      ['CIV', false],
+      ['SWE', false],
+      ['CHE', false],
+    ]);
+  });
+
+  // Opening Settings, Show all/fewer or a new query: the ticked countries lead again.
+  it('re-sorts by the frozen order when the key changes', () => {
+    const pin = pinnedRows(undefined, 'a', laidOut(['LVA']), laidOut(['LVA']));
+    const after = laidOut(['LVA', 'SWE']);
+    const next = pinnedRows(pin, 'b', after, after);
+    expect(next).toEqual({ key: 'b', rows: after });
+    expect(next.rows.map((r) => r.code)).toEqual(['LVA', 'SWE', 'CAN', 'CIV', 'CHE']);
   });
 });

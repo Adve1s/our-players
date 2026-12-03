@@ -23,7 +23,13 @@ import { ErrorState } from '../components/error-state';
 import { LinkRow } from '../components/link-row';
 import { PlayerItem } from '../components/player-item';
 import { SearchField } from '../components/search-field';
-import { type CountryRow, countryPreview, countryRows } from '../lib/countries';
+import {
+  type CountryRow,
+  countryPreview,
+  countryRows,
+  type Pin,
+  pinnedRows,
+} from '../lib/countries';
 import { flag } from '../lib/flags';
 import { PRIVACY_URL } from '../lib/links';
 import { listIds, listRows, listView } from '../lib/players';
@@ -253,7 +259,14 @@ export default function Settings() {
   const setMark = usePrefs((s) => s.setMark);
   // The mark each player had before Remove; leaving Settings clears it, so removals become final.
   const [removed, setRemoved] = useState<ReadonlyMap<PublicId, Mark>>(new Map());
-  useFocusEffect(useCallback(() => () => setRemoved(new Map()), []));
+  // Each visit lays the countries out afresh (ticked first); within one, a tick moves no row.
+  const [visit, setVisit] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      setVisit((v) => v + 1);
+      return () => setRemoved(new Map());
+    }, []),
+  );
   const remove = (id: PublicId) => {
     // Read before setMark: React may run the updater after it, and then the old mark is null.
     const prev = markOf(usePrefs.getState(), id);
@@ -274,8 +287,18 @@ export default function Settings() {
   // which turns into Show fewer (production has 20–40 countries). A search looks through every country.
   const searching = query.trim() !== '';
   const preview = countryPreview(rows, COUNTRY_PREVIEW);
-  const toggle = !searching && preview.length < rows.length;
-  const shown = allCountries || searching ? rows : preview;
+  const [pin, setPin] = useState<Pin>();
+  const laidOut = pinnedRows(
+    pin,
+    JSON.stringify([visit, allCountries, query, data !== undefined]),
+    allCountries || searching ? rows : preview,
+    rows,
+  );
+  // Stored during render (React's "adjusting state on a change"), so the new layout shows at once.
+  if (laidOut.key !== pin?.key) setPin(laidOut);
+  const shown = laidOut.rows;
+  // Collapsed, an unticked row stays in the short list, so count what is on screen.
+  const toggle = !searching && (allCountries ? preview : shown).length < rows.length;
 
   let status: ReactNode = null;
   if (isPending && fetchStatus === 'paused') {
