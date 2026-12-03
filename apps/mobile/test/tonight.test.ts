@@ -1,6 +1,6 @@
 import type { DayGameResponse, DayResponse, PlayerRow } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { leadFits, namesShown, tonightCap, tonightRows } from '../src/lib/tonight';
+import { leadFits, namesShown, tonightCap, tonightRows, trustedRoom } from '../src/lib/tonight';
 
 const LATEST = '2026-03-23';
 const TODAY = '2026-03-24';
@@ -214,6 +214,10 @@ describe('namesShown', () => {
     expect(namesShown(13, 300, lead, tail, 4)).toBe(4);
   });
 
+  it('cuts a name list that fills the laid-out room exactly', () => {
+    expect(namesShown(3, trustedRoom(170), lead, tail, 4)).toBe(2);
+  });
+
   it('keeps one name even when it alone does not fit', () => {
     expect(namesShown(3, 30, lead, tail, 4)).toBe(1);
   });
@@ -240,6 +244,23 @@ describe('leadFits', () => {
     expect(leadFits(3, null, 50, () => 20, 4)).toBe(true);
     expect(leadFits(3, 10, undefined, () => 20, 4)).toBe(true);
     expect(leadFits(3, 10, 50, () => undefined, 4)).toBe(true);
+  });
+
+  // Measured on web at 320 zoom 1.3 less a scrollbar: "Sandis Vilmanis" 112, "+1" 18, gap 4, row 134 — all
+  // whole px, the row really 133.62, so the line overflowed by 0.38 and read "Sandis Vilman… +1".
+  it('shortens a first name and "+1" that fill the laid-out room exactly', () => {
+    expect(leadFits(2, trustedRoom(134), 112, () => 18, 4)).toBe(false);
+    expect(leadFits(2, trustedRoom(136), 112, () => 18, 4)).toBe(true);
+  });
+});
+
+describe('trustedRoom', () => {
+  it('keeps 2 px of a laid-out room spare for whole-px widths', () => {
+    expect(trustedRoom(134)).toBe(132);
+  });
+
+  it('is unknown until laid out', () => {
+    expect(trustedRoom(undefined)).toBeNull();
   });
 });
 

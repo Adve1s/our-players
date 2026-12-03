@@ -76,6 +76,12 @@ export function tonightCap<R extends { gameId: string }>(
   return { shown, more: new Set(rows.slice(CAP - 1).map((r) => r.gameId)).size };
 }
 
+// Web's onLayout reports whole px (offsetWidth; the room and each text off by under 1), so names that fill
+// a row's room exactly can overflow it by a fraction, and the browser's ellipsis then takes their last
+// letters ("Sandis Vilman… +1"); a row trusts its laid-out room less 2 px. Native's fractions lose 2 dp.
+export const trustedRoom = (laidOut: number | undefined): number | null =>
+  laidOut === undefined ? null : laidOut - 2;
+
 // How many of a row's names its one line shows: the most whole names, at least one, that fit the room
 // with the "+N" for the rest after a gap. lead(k): the first k joined; tail(n): "+n". Every name (on one
 // ellipsized line) until all of it is measured.

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { laidOut } from '../lib/laid-out';
-import { leadFits, namesShown, type TonightRow } from '../lib/tonight';
+import { leadFits, namesShown, type TonightRow, trustedRoom } from '../lib/tonight';
 import { pressTint, type Theme, useTheme } from '../theme';
 import { Caption } from './caption';
 import { SectionHeading } from './card';
@@ -91,7 +91,7 @@ export function Tonight({
         {rows.map((r, i) => {
           const key = `${r.gameId}-${r.side}`;
           const count = r.names.length;
-          const room = rooms[key] ?? null;
+          const room = trustedRoom(rooms[key]);
           const tail = (n: number) => widths[`+${n}`];
           const shown = namesShown(
             count,
