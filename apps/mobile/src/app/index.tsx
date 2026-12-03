@@ -376,8 +376,11 @@ export default function Today() {
       </View>
     );
   };
-  // An error is printed where the first box would sit, with the dock under it when there is a day to step from.
-  const failed = (error: unknown) => <ErrorPage message={errorMessage(error)} onRetry={retry} />;
+  // An error is printed where the first box would sit, with the dock under it when there is a day to step from;
+  // a section under Today's own h1, so the tab keeps Today's title.
+  const failed = (error: unknown) => (
+    <ErrorPage message={errorMessage(error)} onRetry={retry} section />
+  );
 
   // Under a held swipe, the strip the list uncovers names the day letting go lands on, brighter as
   // the drag nears its cap. Only while the finger is down; the dock's days say it to screen readers.

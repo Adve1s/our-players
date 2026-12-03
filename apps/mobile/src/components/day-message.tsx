@@ -63,25 +63,30 @@ export function FlatMessage({
 }
 
 // FlatMessage at the page's padding, where the first box would sit, so every such state has one geometry.
-// It is all the page says, so its heading is the h1 and names the web tab (mounted after the page's own
-// Head, so it wins). `bottom`: a stack screen's navigation bar inset (Today's dock or list already
-// clears it there).
+// When it is all the page says, its heading is the h1 and names the web tab (mounted after the page's own
+// Head, so it wins). `section`: a page that keeps its own h1 and tab title (Today's error under its
+// title) gets an h2 and no Head. `bottom`: a stack screen's navigation bar inset (Today's dock or list
+// already clears it there).
 export function PageMessage({
   text,
   actions,
   bottom = 0,
+  section = false,
 }: {
   text: string;
   actions?: Action[];
   bottom?: number;
+  section?: boolean;
 }) {
   const t = useTheme();
   return (
     <View style={[t.column, { padding: t.layout.gutter, paddingBottom: t.layout.gutter + bottom }]}>
-      <Head>
-        <title>{`${messageParts(text).title} · Our Players`}</title>
-      </Head>
-      <FlatMessage text={text} actions={actions} level={1} />
+      {section ? null : (
+        <Head>
+          <title>{`${messageParts(text).title} · Our Players`}</title>
+        </Head>
+      )}
+      <FlatMessage text={text} actions={actions} level={section ? 2 : 1} />
     </View>
   );
 }

@@ -13,16 +13,19 @@ export function ErrorPage({
   message,
   onRetry,
   bottom,
+  section,
 }: {
   message: string;
   onRetry: () => void;
   bottom?: number;
+  section?: boolean;
 }) {
   return (
     <PageMessage
       text={message}
       actions={[{ label: 'Try again', onPress: onRetry }]}
       bottom={bottom}
+      section={section}
     />
   );
 }

@@ -234,6 +234,8 @@ export default function GamePage() {
   } as const;
 
   let body: ReactNode;
+  // The tab's game: the loaded one, or the cached plate's when the request failed under it.
+  let titled: Parameters<typeof scoreText>[0] | undefined = g;
   if (g) {
     const table = periodTable(g);
     const sections = upcoming ? [] : boxSections(g);
@@ -371,6 +373,7 @@ export default function GamePage() {
     const failed = q.isError || q.fetchStatus === 'paused';
     if (failed && early) {
       // The score already shown stays: the message takes Your players' place under the plate.
+      titled = early;
       body = (
         <ScrollView>
           <View
@@ -416,7 +419,7 @@ export default function GamePage() {
       />
       {/* The web tab's name; Expo Router leaves document.title alone, so Head sets it. */}
       <Head>
-        <title>{g ? `${scoreText(g)} · Our Players` : 'Our Players'}</title>
+        <title>{titled ? `${scoreText(titled)} · Our Players` : 'Our Players'}</title>
       </Head>
       {body}
     </View>
