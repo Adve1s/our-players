@@ -389,15 +389,10 @@ export default function Settings() {
             onUndo={undo}
           />
 
-          {/* The app's details are printed on the page; only the two rows you tap sit on a card. */}
+          {/* The two rows you tap sit on a card under the heading; the app's details are a footer printed
+              on the page under it, lg clear of the card. */}
           <View style={{ gap: t.space.sm }}>
             <SectionHeading title="About" />
-            <View style={{ paddingHorizontal: t.space.xs }}>
-              <Caption>Our Players</Caption>
-              <Caption>{`Version ${Constants.expoConfig?.version}`}</Caption>
-              <Caption>Data from the public NHL and ESPN web APIs.</Caption>
-              <Caption>Not affiliated with the NHL or NBA.</Caption>
-            </View>
             <Card>
               {/* One list with hairlines between; the rows' targets reach into the box's padding, so
                   the space around each label matches the space around the box's text elsewhere. */}
@@ -420,6 +415,13 @@ export default function Settings() {
                 ) : null}
               </View>
             </Card>
+            {/* The column's gap is sm: this tops it up to lg. */}
+            <View style={{ paddingHorizontal: t.space.xs, marginTop: t.space.lg - t.space.sm }}>
+              <Caption>Our Players</Caption>
+              <Caption>{`Version ${Constants.expoConfig?.version}`}</Caption>
+              <Caption>Data from the public NHL and ESPN web APIs.</Caption>
+              <Caption>Not affiliated with the NHL or NBA.</Caption>
+            </View>
           </View>
         </View>
       </ScrollView>
