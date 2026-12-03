@@ -551,7 +551,7 @@ export default function Today() {
   const now = Date.now();
   const near = dayEyebrow(data.gameDate, today) === 'Tonight' ? now : undefined;
   const tonightList = tonightCap(
-    tonightRows(tonight?.data, today, latest, data.gameDate, undefined, undefined, now),
+    tonightRows(tonight?.data, today, latest, data.gameDate, undefined, undefined, now, favorites),
   );
 
   const muted = { paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.body };

@@ -1,6 +1,6 @@
 import type { DayGameResponse, DayResponse, PlayerRow } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { namesShown, tonightCap, tonightRows } from '../src/lib/tonight';
+import { leadFits, namesShown, tonightCap, tonightRows } from '../src/lib/tonight';
 
 const LATEST = '2026-03-23';
 const TODAY = '2026-03-24';
@@ -52,6 +52,8 @@ describe('tonightRows', () => {
         side: 'away',
         team: 'PIT',
         names: ['Arturs Silovs'],
+        starred: 0,
+        short: 'A. Silovs',
         line: '@ COL',
         status: 'Wed 01:00',
         league: 'NHL',
@@ -140,6 +142,47 @@ describe('tonightRows', () => {
   });
 });
 
+describe('tonightRows with favorites', () => {
+  const pit = game('nhl-10', 'PIT', 'COL', '2026-03-24T23:00:00Z', [
+    up('20', 'away', 'Sidney', 'Crosby'),
+    up('21', 'away', 'Kris', 'Letang'),
+    up('22', 'away', 'Arturs', 'Silovs'),
+    up('23', 'home', 'Nathan', 'MacKinnon'),
+    up('24', 'away', 'Erik', 'Karlsson'),
+    up('25', 'home', 'Cale', 'Makar'),
+  ]);
+  const withFavs = (favorites: string[]) =>
+    tonightRows(dayOf([pit]), TODAY, LATEST, LATEST, 'en-GB', 'Europe/Riga', undefined, favorites);
+
+  it('puts favorites first within each side, the rest in the day’s order', () => {
+    const [away, home] = withFavs(['nhl-22', 'nhl-24', 'nhl-25']);
+    expect([away?.names, away?.starred]).toEqual([
+      ['Arturs Silovs', 'Erik Karlsson', 'Sidney Crosby', 'Kris Letang'],
+      2,
+    ]);
+    expect([home?.names, home?.starred]).toEqual([['Cale Makar', 'Nathan MacKinnon'], 1]);
+  });
+
+  it('keeps the day’s order and stars nobody without favorites', () => {
+    const [away] = withFavs([]);
+    expect([away?.names, away?.starred]).toEqual([
+      ['Sidney Crosby', 'Kris Letang', 'Arturs Silovs', 'Erik Karlsson'],
+      0,
+    ]);
+  });
+
+  it('says favorites first, each as the cards do', () => {
+    const [away] = withFavs(['nhl-22']);
+    expect(away?.label).toBe(
+      'Tonight: Arturs Silovs, favorite, Sidney Crosby, Kris Letang, Erik Karlsson. Penguins versus Avalanche, Wednesday 01:00, NHL, open game',
+    );
+  });
+
+  it('gives the first name’s short form', () => {
+    expect(withFavs(['nhl-24']).map((r) => r.short)).toEqual(['E. Karlsson', 'N. MacKinnon']);
+  });
+});
+
 describe('tonightRows near now', () => {
   it('shows a start within the day bare and still says its weekday', () => {
     const [row] = tonightRows(
@@ -178,6 +221,25 @@ describe('namesShown', () => {
   it('shows every name until the room and widths are measured', () => {
     expect(namesShown(3, null, lead, tail, 4)).toBe(3);
     expect(namesShown(3, 100, () => undefined, tail, 4)).toBe(3);
+  });
+});
+
+// Widths: the first name 50, "+n" 20, after a gap of 4.
+describe('leadFits', () => {
+  it('fits a lone name, or the first name and "+N", within the room', () => {
+    expect(leadFits(1, 50, 50, () => 20, 4)).toBe(true);
+    expect(leadFits(3, 74, 50, () => 20, 4)).toBe(true);
+  });
+
+  it('does not fit past the room', () => {
+    expect(leadFits(1, 49, 50, () => 20, 4)).toBe(false);
+    expect(leadFits(3, 73, 50, () => 20, 4)).toBe(false);
+  });
+
+  it('fits until the room and widths are measured', () => {
+    expect(leadFits(3, null, 50, () => 20, 4)).toBe(true);
+    expect(leadFits(3, 10, undefined, () => 20, 4)).toBe(true);
+    expect(leadFits(3, 10, 50, () => undefined, 4)).toBe(true);
   });
 });
 

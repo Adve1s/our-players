@@ -1,5 +1,5 @@
 import type { DayResponse } from '@our-players/shared';
-import { spokenStart } from './format';
+import { shortName, spokenStart } from './format';
 import { bySide, sideHeader } from './side';
 import { teamName } from './team-names';
 
@@ -9,7 +9,11 @@ export type TonightRow = {
   gameId: string;
   side: Side;
   team: string;
+  // Favorites first; the first `starred` of them carry the cards' ★.
   names: string[];
+  starred: number;
+  // The first name as the box writes it, for a line too narrow for it whole.
+  short: string;
   line: string;
   status: string;
   league: DayResponse['games'][number]['league'];
@@ -18,7 +22,7 @@ export type TonightRow = {
 
 // The morning page's second answer, who plays tonight: only on the latest game day once the device's
 // date has moved past it, one row per side with your players in games still to start or under way,
-// by start time and away first.
+// by start time and away first. Favorites lead their side, so a cut line still shows them.
 export function tonightRows(
   day: DayResponse | undefined,
   today: string,
@@ -27,15 +31,21 @@ export function tonightRows(
   locale?: string,
   timeZone?: string,
   now?: number,
+  favorites: readonly string[] = [],
 ): TonightRow[] {
+  const fav = (r: { player: { id: string } }) => (favorites.includes(r.player.id) ? 0 : 1);
   if (!day || latest === null || selected !== latest || today <= latest) return [];
   return day.games
     .filter((g) => (g.status === 'SCHEDULED' || g.status === 'LIVE') && g.rows.length > 0)
     .sort((a, b) => a.startTimeUtc.localeCompare(b.startTimeUtc))
     .flatMap((g) =>
-      bySide(g.rows).map(({ side, rows }) => {
+      bySide(g.rows).map(({ side, rows: all }) => {
         const header = sideHeader(g, side, locale, timeZone, now);
+        // Array sort is stable: the rest keep the day's order.
+        const rows = [...all].sort((a, b) => fav(a) - fav(b));
+        const starred = rows.filter((r) => fav(r) === 0).length;
         const names = rows.map((r) => `${r.player.firstName} ${r.player.lastName}`);
+        const spoken = names.map((n, i) => (i < starred ? `${n}, favorite` : n));
         const other = g[side === 'away' ? 'home' : 'away'].abbrev;
         const when =
           g.status === 'LIVE' ? header.status : spokenStart(g.startTimeUtc, locale, timeZone);
@@ -44,10 +54,12 @@ export function tonightRows(
           side,
           team: header.team,
           names,
+          starred,
+          short: shortName(rows[0]?.player.firstName ?? '', rows[0]?.player.lastName ?? ''),
           line: header.line,
           status: header.status,
           league: g.league,
-          label: `Tonight: ${names.join(', ')}. ${teamName(g.league, header.team)} versus ${teamName(g.league, other)}, ${when}, ${g.league}, open game`,
+          label: `Tonight: ${spoken.join(', ')}. ${teamName(g.league, header.team)} versus ${teamName(g.league, other)}, ${when}, ${g.league}, open game`,
         };
       }),
     );
@@ -82,4 +94,17 @@ export function namesShown(
     if (names + (k < count ? gap + more : 0) <= room) return k;
   }
   return 1;
+}
+
+// Whether the first name alone (with the "+N" for the rest) fits its line; until measured, it does.
+export function leadFits(
+  count: number,
+  room: number | null,
+  one: number | undefined,
+  tail: (n: number) => number | undefined,
+  gap: number,
+): boolean {
+  const more = count > 1 ? tail(count - 1) : 0;
+  if (room === null || one === undefined || more === undefined) return true;
+  return one + (count > 1 ? gap + more : 0) <= room;
 }

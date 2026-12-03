@@ -2,14 +2,41 @@ import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { laidOut } from '../lib/laid-out';
-import { namesShown, type TonightRow } from '../lib/tonight';
-import { pressTint, useTheme } from '../theme';
+import { leadFits, namesShown, type TonightRow } from '../lib/tonight';
+import { pressTint, type Theme, useTheme } from '../theme';
 import { Caption } from './caption';
 import { SectionHeading } from './card';
 import { TeamStripe } from './matchup';
 import { Measure } from './measure';
 
-const joined = (names: string[], k: number) => names.slice(0, k).join(' · ');
+// A prefix's text, its stars included: the key its measured width is kept under.
+const joined = (names: string[], starred: number, k: number) =>
+  names
+    .slice(0, k)
+    .map((n, i) => (i < starred ? `${n} ★` : n))
+    .join(' · ');
+
+// The names on one line: each favorite with the cards' amber ★, the dots muted with room around them as
+// on the FG line. Only a lone name may ellipsize.
+function Names({ t, names, starred }: { t: Theme; names: string[]; starred: number }) {
+  return (
+    <View style={{ flexDirection: 'row', flexShrink: 1, minWidth: 0, columnGap: t.space.sm }}>
+      {names.map((n, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a name's place is its identity.
+        <Fragment key={i}>
+          {i > 0 ? <Text style={{ color: t.colors.textMuted, ...t.type.body }}>·</Text> : null}
+          <Text
+            numberOfLines={1}
+            style={{ flexShrink: 1, minWidth: 0, color: t.colors.text, ...t.type.bodyStrong }}
+          >
+            {n}
+            {i < starred ? <Text style={{ color: t.colors.accent }}>{'\u00a0★'}</Text> : null}
+          </Text>
+        </Fragment>
+      ))}
+    </View>
+  );
+}
 
 // Who plays tonight, printed on the page under last night's lines: a row per side with your players,
 // their names first (one line, "+N" for those cut), the team's line under them and the start time at the
@@ -36,7 +63,17 @@ export function Tonight({
   // a row may show is measured unwrapped below, keyed by its text.
   const [rooms, setRooms] = useState<Record<string, number>>({});
   const [widths, setWidths] = useState<Record<string, number>>({});
-  const names = new Set(rows.flatMap((r) => r.names.map((_, i) => joined(r.names, i + 1))));
+  // A lone name too long for its line falls back to the box's short form before it ellipsizes.
+  const names = new Map(
+    rows.flatMap((r) =>
+      [...r.names.map((_, i) => r.names.slice(0, i + 1)), [r.short]].map(
+        (list): [string, { list: string[]; starred: number }] => [
+          joined(list, r.starred, list.length),
+          { list, starred: r.starred },
+        ],
+      ),
+    ),
+  );
   const plus = new Set(rows.flatMap((r) => r.names.slice(1).map((_, i) => `+${i + 1}`)));
   const measured = (text: string) =>
     laidOut(({ width: v }) => setWidths((p) => (p[text] === v ? p : { ...p, [text]: v })));
@@ -54,13 +91,18 @@ export function Tonight({
         {rows.map((r, i) => {
           const key = `${r.gameId}-${r.side}`;
           const count = r.names.length;
+          const room = rooms[key] ?? null;
+          const tail = (n: number) => widths[`+${n}`];
           const shown = namesShown(
             count,
-            rooms[key] ?? null,
-            (k) => widths[joined(r.names, k)],
-            (n) => widths[`+${n}`],
+            room,
+            (k) => widths[joined(r.names, r.starred, k)],
+            tail,
             t.space.xs,
           );
+          const lone =
+            shown === 1 &&
+            !leadFits(count, room, widths[joined(r.names, r.starred, 1)], tail, t.space.xs);
           return (
             <Fragment key={key}>
               {i > 0 ? rule : null}
@@ -89,24 +131,18 @@ export function Tonight({
                   <TeamStripe league={r.league} abbrev={r.team} />
                 </View>
                 <View style={{ flex: 1, flexShrink: 1 }}>
-                  {/* One line; a lone name too long for it ellipsizes. */}
+                  {/* One line; a lone name too long for it shortens, then ellipsizes. */}
                   <View
                     onLayout={laidOut(({ width: v }) =>
                       setRooms((p) => (p[key] === v ? p : { ...p, [key]: v })),
                     )}
                     style={{ flexDirection: 'row', gap: t.space.xs }}
                   >
-                    <Text
-                      numberOfLines={1}
-                      style={{
-                        flexShrink: 1,
-                        minWidth: 0,
-                        color: t.colors.text,
-                        ...t.type.bodyStrong,
-                      }}
-                    >
-                      {joined(r.names, shown)}
-                    </Text>
+                    <Names
+                      t={t}
+                      names={lone ? [r.short] : r.names.slice(0, shown)}
+                      starred={r.starred}
+                    />
                     {shown < count ? <Text style={moreStyle}>{`+${count - shown}`}</Text> : null}
                   </View>
                   <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
@@ -153,10 +189,10 @@ export function Tonight({
         </View>
       </View>
       <Measure>
-        {[...names].map((text) => (
-          <Text key={text} onLayout={measured(text)} style={t.type.bodyStrong}>
-            {text}
-          </Text>
+        {[...names].map(([text, { list, starred }]) => (
+          <View key={text} onLayout={measured(text)}>
+            <Names t={t} names={list} starred={starred} />
+          </View>
         ))}
         {[...plus].map((text) => (
           <Text key={text} onLayout={measured(text)} style={moreStyle}>
