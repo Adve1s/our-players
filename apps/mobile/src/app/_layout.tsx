@@ -19,7 +19,7 @@ import { retryQuery } from '../api/queries';
 import { BackButton } from '../components/back-button';
 import { ErrorPage } from '../components/error-state';
 import { usePrefs } from '../state/prefs-store';
-import { useReducedMotion, useTheme } from '../theme';
+import { useHeaderInset, useReducedMotion, useTheme } from '../theme';
 import { FONTS } from '../tokens';
 
 // shortcut: the cache lives in memory only, so a cold start offline shows the error; persist it
@@ -55,6 +55,7 @@ export default function RootLayout() {
   const t = useTheme();
   const hydrated = useHydrated();
   const reduced = useReducedMotion();
+  const inset = useHeaderInset();
   const [fontsLoaded, fontError] = useFonts({
     [FONTS.regular]: InstrumentSans_400Regular,
     [FONTS.medium]: InstrumentSans_500Medium,
@@ -98,10 +99,11 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: t.colors.background },
             // The screen below is Today, titled "index"; "Back" makes the label "Go back".
             headerBackTitle: 'Back',
-            // Web's default Back is a 30 px link: Search's 48 dp button instead, the glyph where it was.
+            // Web's default Back is a 30 px link: Search's 48 dp button instead, the glyph where it was (in
+            // the content column on a wide window).
             // Android keeps the toolbar's own, already 56 dp wide and as tall as the bar.
             headerLeft:
-              Platform.OS === 'web' ? () => <BackButton glyphX={t.space.lg} /> : undefined,
+              Platform.OS === 'web' ? () => <BackButton glyphX={inset + t.space.lg} /> : undefined,
             // Web never animates a push; Android's slide is dropped under reduced motion.
             animation: reduced ? 'none' : 'default',
           }}

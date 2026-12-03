@@ -50,7 +50,7 @@ import { columns, todayGroups, values } from '../../lib/stat-table';
 import { withTeamNames } from '../../lib/team-names';
 import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
-import { useTheme } from '../../theme';
+import { useHeaderInset, useTheme } from '../../theme';
 
 // The hero sits on the page, not in a box: flag chip, name, "Right wing, Penguins", then the facts
 // in one muted line ("Age 33 · Born Pontiac, United States"), so the Last game comes up a card sooner.
@@ -326,6 +326,7 @@ function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntr
 
 export default function PlayerPage() {
   const t = useTheme();
+  const inset = useHeaderInset();
   const { id: raw } = useLocalSearchParams<{ id?: string | string[] }>();
   const insets = useSafeAreaInsets();
   const id = pageId(raw);
@@ -410,7 +411,7 @@ export default function PlayerPage() {
           headerShadowVisible: edge,
           headerRight: p
             ? () => (
-                <View style={{ flexDirection: 'row' }}>
+                <View style={{ flexDirection: 'row', marginRight: inset }}>
                   <MarkToggles player={p} onHide={setUnfavorited} />
                 </View>
               )

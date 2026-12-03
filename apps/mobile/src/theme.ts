@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, useColorScheme } from 'react-native';
+import { AccessibilityInfo, Platform, useColorScheme, useWindowDimensions } from 'react-native';
 import {
   type Colors,
   dark as darkColors,
@@ -37,6 +37,13 @@ const column = { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center' }
 const shared = { space, radius, type, motion, icon, layout, shadow, opacity, column };
 const light: Theme = { colors: lightColors, teams: lightTeams, ...shared, dark: false };
 const dark: Theme = { colors: darkColors, teams: darkTeams, ...shared, dark: true };
+
+// Web's stack header spans the window; its buttons sit this far in from each side, so on a wide window
+// they line up with the content column (as Today's header icons do). Phone widths: 0.
+export function useHeaderInset(): number {
+  const { width } = useWindowDimensions();
+  return Platform.OS === 'web' ? Math.max(0, (width - layout.maxWidth) / 2) : 0;
+}
 
 export function useTheme(): Theme {
   return useColorScheme() === 'dark' ? dark : light;

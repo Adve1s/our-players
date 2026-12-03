@@ -17,12 +17,15 @@ const web = Platform.OS === 'web';
 // before the space is shared.
 const half = { flexGrow: 1, flexShrink: 1, flexBasis: 0 } as const;
 
-// Open on mount, so a night with one of your games isn't one box over an empty screen; the screen
-// keys it by date so each new day starts open again.
+// Open at launch, so a night with one of your games isn't one box over an empty screen. Closing it
+// holds for the session: the screen keys this by date, and each day (a step, a swipe) starts the way
+// the last was left. Not stored (round 1), so a fresh launch opens it again.
+let sessionOpen = true;
+
 export function OtherGames({ games }: { games: DayGameResponse[] }) {
   const t = useTheme();
   const reduced = useReducedMotion();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(sessionOpen);
   const fade = useRef(new Animated.Value(0)).current;
   // Before paint, so a reopened list never shows a frame at its old opacity.
   useLayoutEffect(() => {
@@ -158,7 +161,10 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
           accessibilityRole="button"
           accessibilityLabel={title}
           aria-expanded={open}
-          onPress={() => setOpen((o) => !o)}
+          onPress={() => {
+            sessionOpen = !open;
+            setOpen(sessionOpen);
+          }}
           style={(state) => ({
             flexDirection: 'row',
             alignItems: 'center',
