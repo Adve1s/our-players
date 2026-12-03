@@ -45,6 +45,11 @@ const MONTHS =
     ' ',
   );
 const full = (names: string[], i: number) => names[i] ?? '';
+// A start said aloud: its local weekday in full and the clock ("Wednesday 01:00"), even on the game day itself.
+export function spokenStart(iso: string, locale?: string, timeZone?: string): string {
+  const at = new Date(iso);
+  return `${full(WEEKDAYS, utc(localDate(at, timeZone)).getUTCDay())} ${clockTime(at, locale, timeZone)}`;
+}
 const abbr = (names: string[], i: number) => full(names, i).slice(0, 3);
 const utc = (date: string) => new Date(`${date}T00:00:00Z`);
 

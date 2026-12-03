@@ -1,0 +1,158 @@
+import type { DayGameResponse, DayResponse, PlayerRow } from '@our-players/shared';
+import { describe, expect, it } from 'vitest';
+import { tonightCap, tonightRows } from '../src/lib/tonight';
+
+const LATEST = '2026-03-23';
+const TODAY = '2026-03-24';
+
+const up = (id: string, side: 'away' | 'home', first: string, last: string): PlayerRow => ({
+  type: 'upcoming',
+  side,
+  player: { id: `nhl-${id}`, firstName: first, lastName: last, nationality: 'LVA' },
+});
+
+const game = (
+  id: string,
+  away: string,
+  home: string,
+  startTimeUtc: string,
+  rows: PlayerRow[],
+  patch: Partial<DayGameResponse> = {},
+): DayGameResponse => ({
+  id,
+  league: 'NHL',
+  seasonType: 'REG',
+  gameDate: TODAY,
+  startTimeUtc,
+  status: 'SCHEDULED',
+  endedIn: null,
+  away: { abbrev: away, score: null },
+  home: { abbrev: home, score: null },
+  rows,
+  ...patch,
+});
+
+const dayOf = (games: DayGameResponse[]): DayResponse => ({
+  gameDate: TODAY,
+  prevGameDate: LATEST,
+  nextGameDate: null,
+  games,
+});
+
+const SILOVS = up('1', 'away', 'Arturs', 'Silovs');
+const pitCol = game('nhl-1', 'PIT', 'COL', '2026-03-24T23:00:00Z', [SILOVS]);
+const rows = (day: DayResponse, selected = LATEST, today = TODAY) =>
+  tonightRows(day, today, LATEST, selected, 'en-GB', 'Europe/Riga');
+
+describe('tonightRows', () => {
+  it('writes a row from your side, its label in words', () => {
+    expect(rows(dayOf([pitCol]))).toEqual([
+      {
+        gameId: 'nhl-1',
+        side: 'away',
+        team: 'PIT',
+        names: ['Arturs Silovs'],
+        line: '@ COL',
+        status: 'Wed 01:00',
+        league: 'NHL',
+        label: 'Tonight: Arturs Silovs. Penguins versus Avalanche, Wednesday 01:00, NHL, open game',
+      },
+    ]);
+  });
+
+  it('is empty unless the latest game day is shown', () => {
+    expect(rows(dayOf([pitCol]), '2026-03-16')).toEqual([]);
+  });
+
+  it('is empty unless today is later than the latest game day', () => {
+    expect(rows(dayOf([pitCol]), LATEST, LATEST)).toEqual([]);
+  });
+
+  it('is empty without a day or a latest game day', () => {
+    expect(tonightRows(undefined, TODAY, LATEST, LATEST)).toEqual([]);
+    expect(tonightRows(dayOf([pitCol]), TODAY, null, LATEST)).toEqual([]);
+  });
+
+  it('drops games without your players and games already over or off', () => {
+    const day = dayOf([
+      game('nhl-2', 'BOS', 'BUF', '2026-03-24T22:00:00Z', []),
+      game('nhl-3', 'CBJ', 'NYR', '2026-03-24T22:00:00Z', [up('3', 'home', 'A', 'Final')], {
+        status: 'FINAL',
+        away: { abbrev: 'CBJ', score: 2 },
+        home: { abbrev: 'NYR', score: 3 },
+      }),
+      game('nhl-4', 'SEA', 'LAK', '2026-03-24T22:00:00Z', [up('4', 'home', 'B', 'Off')], {
+        status: 'POSTPONED',
+      }),
+      game('nhl-5', 'EDM', 'VGK', '2026-03-24T22:00:00Z', [up('5', 'home', 'C', 'Off')], {
+        status: 'CANCELLED',
+      }),
+      pitCol,
+    ]);
+    expect(rows(day).map((r) => r.gameId)).toEqual(['nhl-1']);
+  });
+
+  it('keeps a live game, its status Live', () => {
+    const live = { ...pitCol, status: 'LIVE' as const };
+    const [row] = rows(dayOf([live]));
+    expect(row?.status).toBe('Live');
+    expect(row?.label).toBe(
+      'Tonight: Arturs Silovs. Penguins versus Avalanche, Live, NHL, open game',
+    );
+  });
+
+  it('gives a two-sided game two rows, away first, each with its own names', () => {
+    const both = game('nhl-6', 'CBJ', 'PIT', '2026-03-24T23:00:00Z', [
+      up('7', 'home', 'Arturs', 'Silovs'),
+      up('8', 'away', 'Elvis', 'Merzlikins'),
+      up('9', 'home', 'Bryan', 'Rust'),
+    ]);
+    expect(rows(dayOf([both])).map((r) => [r.side, r.team, r.names, r.line])).toEqual([
+      ['away', 'CBJ', ['Elvis Merzlikins'], '@ PIT'],
+      ['home', 'PIT', ['Arturs Silovs', 'Bryan Rust'], 'vs CBJ'],
+    ]);
+    expect(rows(dayOf([both]))[1]?.label).toBe(
+      'Tonight: Arturs Silovs, Bryan Rust. Penguins versus Blue Jackets, Wednesday 01:00, NHL, open game',
+    );
+  });
+
+  it('orders rows by start time, ties in the day’s order', () => {
+    const late = game('nhl-7', 'SEA', 'LAK', '2026-03-25T02:30:00Z', [
+      up('10', 'away', 'X', 'Late'),
+    ]);
+    const early = game('nhl-8', 'NJD', 'NYR', '2026-03-24T17:00:00Z', [
+      up('11', 'home', 'Y', 'Early'),
+    ]);
+    const tie = game('nhl-9', 'BOS', 'BUF', '2026-03-24T23:00:00Z', [up('12', 'away', 'Z', 'Tie')]);
+    expect(rows(dayOf([late, pitCol, early, tie])).map((r) => r.gameId)).toEqual([
+      'nhl-8',
+      'nhl-1',
+      'nhl-9',
+      'nhl-7',
+    ]);
+  });
+
+  it('says a start on the game day itself with its weekday when spoken', () => {
+    const evening = { ...pitCol, startTimeUtc: '2026-03-24T17:00:00Z' };
+    const [row] = rows(dayOf([evening]));
+    expect(row?.status).toBe('19:00');
+    expect(row?.label).toContain('Tuesday 19:00');
+  });
+});
+
+describe('tonightCap', () => {
+  const many = (n: number) => Array.from({ length: n }, (_, i) => ({ gameId: `g${i}` }));
+
+  it('shows up to five rows whole', () => {
+    expect(tonightCap(many(5))).toEqual({ shown: many(5), more: 0 });
+  });
+
+  it('shows four and counts the games left over', () => {
+    expect(tonightCap(many(7))).toEqual({ shown: many(4), more: 3 });
+  });
+
+  it('counts a game once when both its sides are left over', () => {
+    const list = [...many(4), { gameId: 'x' }, { gameId: 'x' }];
+    expect(tonightCap(list)).toEqual({ shown: many(4), more: 1 });
+  });
+});

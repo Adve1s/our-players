@@ -23,6 +23,7 @@ import {
   dayQuery,
   useCountries,
   useDay,
+  useDockDays,
   useMeta,
   usePlayers,
   useSeasonPreviews,
@@ -38,6 +39,7 @@ import { Notice } from '../components/notice';
 import { OtherGames } from '../components/other-games';
 import { Skeleton } from '../components/skeleton';
 import { TonalButton } from '../components/tonal-button';
+import { Tonight } from '../components/tonight';
 import { type DayMessage, dayMessage, refreshBanner } from '../lib/day-message';
 import { neighbours, swipeClaims, swipeFollow, swipeStep } from '../lib/day-swipe';
 import { errorMessage } from '../lib/errors';
@@ -45,6 +47,7 @@ import {
   dateParam,
   dateParamFor,
   dayEyebrow,
+  dayLabel,
   dayTitle,
   latestDate,
   stripStep,
@@ -54,6 +57,7 @@ import { laidOut } from '../lib/laid-out';
 import { loadingSummary, nightSummary, otherPrefs } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
 import { bySide, sideHeader } from '../lib/side';
+import { tonightCap, tonightRows } from '../lib/tonight';
 import type { StoredPrefs } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
@@ -128,6 +132,16 @@ export default function Today() {
   const data = day.data ?? (day.isLoadingError ? last.current : undefined);
   // Upcoming rows show their season going in, from the player pages (none on a day with too many).
   const seasons = useSeasonPreviews(previewIds(data?.games ?? []));
+  // On the latest game day once the device's date is past it, tonight's games under last night's: the
+  // dock's own query for that day (same key, no placeholder, offline from cache), so no extra request.
+  const localToday = localDate(new Date());
+  const tonightDate =
+    latest !== null && data?.gameDate === latest && localToday > latest ? localToday : null;
+  const [tonight] = useDockDays(
+    tonightDate === null ? [] : [tonightDate],
+    { leagues, countries, favorites, hidden },
+    onlineManager.isOnline(),
+  );
   // Once a day has settled, the days either side load in the background (our API, same key as the
   // day's own), so most swipes and steps open from cache.
   const queryClient = useQueryClient();
@@ -511,7 +525,7 @@ export default function Today() {
   // A swiped day on its way: its title, its place in the dock, and the skeleton in its list.
   if (skeleton) return page(asked, strip(asked), <Skeleton />);
 
-  const today = localDate(new Date());
+  const today = localToday;
   const prefs = { leagues, countries, favorites, hidden };
   const stale = otherPrefs(day.isPlaceholderData, settled, prefs);
   const summary = stale
@@ -533,6 +547,7 @@ export default function Today() {
     settings: () => router.navigate('/settings'),
   };
   const banner = refreshBanner(meta, day, asked, data.gameDate);
+  const tonightList = tonightCap(tonightRows(tonight?.data, today, latest, data.gameDate));
 
   const muted = { paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.body };
   const steps =
@@ -606,6 +621,14 @@ export default function Today() {
         <Text style={{ paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.meta }}>
           Start times are in your time zone.
         </Text>
+      ) : null}
+      {tonightList.shown.length > 0 && tonightDate !== null ? (
+        <Tonight
+          rows={tonightList.shown}
+          more={tonightList.more}
+          moreLabel={dayLabel(tonightDate)}
+          onMore={() => dockGo(tonightDate)}
+        />
       ) : null}
       {others.length > 0 ? <OtherGames key={data.gameDate} games={others} /> : null}
     </View>,

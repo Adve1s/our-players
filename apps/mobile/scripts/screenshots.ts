@@ -271,13 +271,41 @@ const SCHEDULED_GAMES: DayGameResponse[] = [
   scheduled('nhl-9900005', 'SEA', 'LAK', '2026-03-26T02:30:00Z'),
 ];
 
+// The seed stores Mar 24 as final, though at its clock (12:00Z) the night's games are still to start:
+// the morning shots get them as scheduled, so Today's Tonight section has them as it would that morning.
+const TONIGHT_DATE = '2026-03-24';
+async function tonightScheduled(page: Page): Promise<void> {
+  await page.context().route(
+    (url) => url.pathname === `/v1/days/${TONIGHT_DATE}`,
+    async (route) => {
+      const response = await route.fetch();
+      const real = dayResponseSchema.parse(await response.json());
+      const games = real.games.map((g) => ({
+        ...g,
+        status: 'SCHEDULED' as const,
+        endedIn: null,
+        away: { ...g.away, score: null },
+        home: { ...g.home, score: null },
+        rows: g.rows.map(({ side, player }) => ({ type: 'upcoming' as const, side, player })),
+      }));
+      await route.fulfill({ response, json: dayResponseSchema.parse({ ...real, games }) });
+    },
+  );
+}
+
+async function tonightShown(page: Page): Promise<void> {
+  await page.getByRole('heading', { name: 'Tonight', exact: true }).waitFor();
+}
+
 const SHOTS: Shot[] = [
   {
     name: 'today',
     take: async (page) => {
+      await tonightScheduled(page);
       await day(page);
       // "of 7" only once /v1/countries is in.
       await seen(page, 'Other games (9)', 'Porzingis', '1 of 7 players from Latvia played.');
+      await tonightShown(page);
     },
   },
   {
@@ -317,8 +345,10 @@ const SHOTS: Shot[] = [
     name: 'dnp',
     prefs: { favorites: [LEONS] },
     take: async (page) => {
+      await tonightScheduled(page);
       await day(page, '2026-03-23');
       await seen(page, "DNP — Coach's decision", '1 of 7 players from Latvia played.');
+      await tonightShown(page);
     },
   },
   {
@@ -375,8 +405,10 @@ const SHOTS: Shot[] = [
     name: 'empty-past',
     prefs: { countries: ['SWE'] },
     take: async (page) => {
+      await tonightScheduled(page);
       await day(page, '2026-03-23');
       await seen(page, 'None of the 6 players from Sweden played.', 'Other games (10)');
+      await tonightShown(page);
     },
   },
   {
