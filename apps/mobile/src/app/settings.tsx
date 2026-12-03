@@ -124,7 +124,7 @@ function LeagueRow({
           justifyContent: 'space-between',
           alignItems: 'center',
           minHeight: t.layout.target,
-          // The tint reaches a little past the text, as on the country rows under it.
+          // The tint reaches a little past the text, as on the country rows above it.
           marginHorizontal: -t.space.sm,
           paddingHorizontal: t.space.sm,
           borderRadius: t.radius.control,
@@ -307,27 +307,6 @@ export default function Settings() {
             },
           ]}
         >
-          <Section title="Leagues">
-            {/* No gap between rows: each draws its own divider. */}
-            <View>
-              {LEAGUES.map((l, i) => {
-                const on = leagues.includes(l);
-                const locked = on && leagues.length === 1;
-                return (
-                  <LeagueRow
-                    key={l}
-                    league={l}
-                    on={on}
-                    locked={locked}
-                    divider={i > 0}
-                    onPress={() => toggleLeague(l)}
-                  />
-                );
-              })}
-            </View>
-            {leagues.length === 1 ? <Caption>At least one league stays on.</Caption> : null}
-          </Section>
-
           <Section
             title="Countries"
             aside={countries.length > 0 ? `${countries.length} selected` : undefined}
@@ -368,6 +347,27 @@ export default function Settings() {
             {data && rows.length === 0 && query.trim() ? (
               <Caption>No country matches “{query.trim()}”.</Caption>
             ) : null}
+          </Section>
+
+          <Section title="Leagues">
+            {/* No gap between rows: each draws its own divider. */}
+            <View>
+              {LEAGUES.map((l, i) => {
+                const on = leagues.includes(l);
+                const locked = on && leagues.length === 1;
+                return (
+                  <LeagueRow
+                    key={l}
+                    league={l}
+                    on={on}
+                    locked={locked}
+                    divider={i > 0}
+                    onPress={() => toggleLeague(l)}
+                  />
+                );
+              })}
+            </View>
+            {leagues.length === 1 ? <Caption>At least one league stays on.</Caption> : null}
           </Section>
 
           <PlayerList
