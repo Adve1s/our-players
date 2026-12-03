@@ -8,10 +8,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLastGames, usePlayers, useSearch } from '../api/queries';
 import { Caption } from '../components/caption';
 import { Card, Section } from '../components/card';
+import { FlatMessage } from '../components/day-message';
 import { ErrorState } from '../components/error-state';
 import { MarkToggles } from '../components/mark-button';
 import { PlayerItem } from '../components/player-item';
 import { SearchField } from '../components/search-field';
+import { errorMessage } from '../lib/errors';
 import {
   fallbackTerm,
   listRows,
@@ -155,7 +157,13 @@ export default function Search() {
     // shortcut: only web detects offline (no NetInfo, S09), on Android an offline fetch fails and shows the error; add NetInfo if Android needs the offline state.
     body = <Caption>You’re offline. Search works when you’re back online.</Caption>;
   } else if (view === 'error') {
-    body = <ErrorState error={result.error} onRetry={() => void result.refetch()} />;
+    // The search itself failed: the page has nothing else, so it's printed flat as Today's error is.
+    body = (
+      <FlatMessage
+        text={errorMessage(result.error)}
+        actions={[{ label: 'Try again', onPress: () => void result.refetch() }]}
+      />
+    );
   } else if (view === 'loading') {
     body = <ActivityIndicator color={t.colors.textMuted} />;
   } else if (view === 'results') {
@@ -256,7 +264,7 @@ export default function Search() {
           ) : (
             <>
               {caption ? line(caption) : null}
-              {body ? <Card>{body}</Card> : null}
+              {body ? view === 'error' ? body : <Card>{body}</Card> : null}
             </>
           )}
         </View>

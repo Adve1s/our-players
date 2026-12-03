@@ -701,12 +701,12 @@ const SHOTS: Shot[] = [
     name: 'player-not-found',
     take: async (page) => {
       await player(page, 'nhl-1');
-      await seen(page, 'No such player.');
+      await seen(page, 'No such player');
     },
     // A malformed ID never reaches the API.
     after: async (page) => {
       await player(page, 'abc');
-      await seen(page, 'No such player.');
+      await seen(page, 'No such player');
     },
   },
   {
@@ -813,11 +813,11 @@ const SHOTS: Shot[] = [
     name: 'game-not-found',
     take: async (page) => {
       await game(page, 'nhl-1');
-      await seen(page, 'No such game.');
+      await seen(page, 'No such game');
     },
     after: async (page) => {
       await game(page, 'abc');
-      await seen(page, 'No such game.');
+      await seen(page, 'No such game');
     },
   },
   {

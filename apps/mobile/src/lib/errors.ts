@@ -8,3 +8,11 @@ export function errorMessage(error: unknown): string {
     ? 'The server had a problem. Try again in a moment.'
     : 'Can’t reach the server. Check your connection and try again.';
 }
+
+// A full-page message prints its first sentence as the heading (no period) and the rest under it.
+export function messageParts(message: string): { title: string; text?: string } {
+  const cut = message.indexOf('. ');
+  return cut < 0
+    ? { title: message.replace(/\.$/, '') }
+    : { title: message.slice(0, cut), text: message.slice(cut + 2) };
+}

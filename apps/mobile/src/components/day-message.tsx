@@ -1,10 +1,12 @@
 import { Text, View } from 'react-native';
+import { messageParts } from '../lib/errors';
 import { useTheme } from '../theme';
+import { SectionHeading } from './card';
 import { TonalButton } from './tonal-button';
 
 type Action = { label: string; onPress: () => void };
 
-// A message and its buttons, for inside a box: Search's and Settings' errors, every card below.
+// A message and its buttons, for inside a box: Settings' countries error, Search's favorites error.
 export function Message({ text, actions = [] }: { text: string; actions?: Action[] }) {
   const t = useTheme();
   return (
@@ -22,24 +24,35 @@ export function Message({ text, actions = [] }: { text: string; actions?: Action
   );
 }
 
-// The empty/info card for the day states; the wording comes from lib/day-message.
-export function DayMessageCard({ text, actions }: { text: string; actions?: Action[] }) {
+// A screen with nothing else to show (an error, a game or player that doesn't exist), printed on the
+// page as Today's empty day is: the first sentence as an h2, the rest a muted line, then the buttons.
+export function FlatMessage({ text, actions = [] }: { text: string; actions?: Action[] }) {
   const t = useTheme();
+  const { title, text: rest } = messageParts(text);
   return (
-    <View
-      style={{
-        backgroundColor: t.colors.surface,
-        borderRadius: t.radius.sheet,
-        padding: t.space.lg,
-      }}
-    >
-      <Message text={text} actions={actions} />
+    <View style={{ gap: t.space.md }}>
+      <View style={{ gap: t.space.xs }}>
+        <SectionHeading title={title} />
+        {rest ? (
+          <Text
+            style={{ paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.body }}
+          >
+            {rest}
+          </Text>
+        ) : null}
+      </View>
+      {actions.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm }}>
+          {actions.map((a) => (
+            <TonalButton key={a.label} label={a.label} onPress={a.onPress} />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
 
-// A screen with nothing else to show (an error, a game or player that doesn't exist): the card where
-// the first box would sit, so every such state has one geometry.
+// FlatMessage at the page's padding, where the first box would sit, so every such state has one geometry.
 // `bottom`: a stack screen's navigation bar inset (Today's dock or list already clears it there).
 export function PageMessage({
   text,
@@ -53,7 +66,7 @@ export function PageMessage({
   const t = useTheme();
   return (
     <View style={[t.column, { padding: t.layout.gutter, paddingBottom: t.layout.gutter + bottom }]}>
-      <DayMessageCard text={text} actions={actions} />
+      <FlatMessage text={text} actions={actions} />
     </View>
   );
 }

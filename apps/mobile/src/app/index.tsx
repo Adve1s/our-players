@@ -376,7 +376,7 @@ export default function Today() {
       </View>
     );
   };
-  // An error sits where the first box would, with the dock under it when there is a day to step from.
+  // An error is printed where the first box would sit, with the dock under it when there is a day to step from.
   const failed = (error: unknown) => <ErrorPage message={errorMessage(error)} onRetry={retry} />;
 
   // Under a held swipe, the strip the list uncovers names the day letting go lands on, brighter as
