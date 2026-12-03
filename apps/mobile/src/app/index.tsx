@@ -547,7 +547,12 @@ export default function Today() {
     settings: () => router.navigate('/settings'),
   };
   const banner = refreshBanner(meta, day, asked, data.gameDate);
-  const tonightList = tonightCap(tonightRows(tonight?.data, today, latest, data.gameDate));
+  // Tonight's starts, and those of a day under a "Tonight" eyebrow, drop the weekday within a day of now.
+  const now = Date.now();
+  const near = dayEyebrow(data.gameDate, today) === 'Tonight' ? now : undefined;
+  const tonightList = tonightCap(
+    tonightRows(tonight?.data, today, latest, data.gameDate, undefined, undefined, now),
+  );
 
   const muted = { paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.body };
   const steps =
@@ -568,6 +573,7 @@ export default function Today() {
         rows={rows}
         tagSlot={tagSlot}
         seasons={seasons}
+        now={near}
       />
     )),
   );
@@ -630,7 +636,7 @@ export default function Today() {
           onMore={() => dockGo(tonightDate)}
         />
       ) : null}
-      {others.length > 0 ? <OtherGames key={data.gameDate} games={others} /> : null}
+      {others.length > 0 ? <OtherGames key={data.gameDate} games={others} now={near} /> : null}
     </View>,
   );
 }

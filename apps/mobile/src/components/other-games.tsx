@@ -22,7 +22,8 @@ const half = { flexGrow: 1, flexShrink: 1, flexBasis: 0 } as const;
 // the last was left. Not stored (round 1), so a fresh launch opens it again.
 let sessionOpen = true;
 
-export function OtherGames({ games }: { games: DayGameResponse[] }) {
+// `now`: as GameCard's, for a day under a "Tonight" eyebrow.
+export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: number }) {
   const t = useTheme();
   const reduced = useReducedMotion();
   const [open, setOpen] = useState(sessionOpen);
@@ -80,10 +81,17 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
   const [widths, setWidths] = useState<Record<string, number>>({});
   const [across, setAcross] = useState<number | null>(null);
   const asked = new Set<string>();
-  const grid = scoreGrid(leagueGroups(games), columns, undefined, undefined, (status) => {
-    asked.add(status);
-    return (widths[status] ?? 0) <= room(2, across === null ? inner : across - t.layout.hairline);
-  });
+  const grid = scoreGrid(
+    leagueGroups(games),
+    columns,
+    undefined,
+    undefined,
+    (status) => {
+      asked.add(status);
+      return (widths[status] ?? 0) <= room(2, across === null ? inner : across - t.layout.hairline);
+    },
+    now,
+  );
   // Away over home; the status sits between the names and the scores ("OT", "Live"), or in the scores'
   // place for a game without them (a start time, "Postponed"), so every tile is two lines tall. A start
   // time wraps at its weekday, and its clock always fits beside the names; any other status too wide for

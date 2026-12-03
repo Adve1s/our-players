@@ -1,6 +1,6 @@
 import type { DayGameResponse, DayResponse, PlayerRow } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { tonightCap, tonightRows } from '../src/lib/tonight';
+import { namesShown, tonightCap, tonightRows } from '../src/lib/tonight';
 
 const LATEST = '2026-03-23';
 const TODAY = '2026-03-24';
@@ -137,6 +137,47 @@ describe('tonightRows', () => {
     const [row] = rows(dayOf([evening]));
     expect(row?.status).toBe('19:00');
     expect(row?.label).toContain('Tuesday 19:00');
+  });
+});
+
+describe('tonightRows near now', () => {
+  it('shows a start within the day bare and still says its weekday', () => {
+    const [row] = tonightRows(
+      dayOf([pitCol]),
+      TODAY,
+      LATEST,
+      LATEST,
+      'en-GB',
+      'Europe/Riga',
+      Date.parse('2026-03-24T12:00:00Z'),
+    );
+    expect(row?.status).toBe('01:00');
+    expect(row?.label).toContain('Wednesday 01:00');
+  });
+});
+
+// Widths: each name 50, " · " 10, so k names take 60k − 10; "+n" 20, after a gap of 4.
+describe('namesShown', () => {
+  const lead = (k: number) => 60 * k - 10;
+  const tail = () => 20;
+  it('shows every name when all fit', () => {
+    expect(namesShown(3, 170, lead, tail, 4)).toBe(3);
+  });
+
+  it('shows the most whole names that fit with the "+N" after them', () => {
+    // 3 names need 170 > 169; 2 names and "+1" need 110 + 4 + 20 = 134.
+    expect(namesShown(3, 169, lead, tail, 4)).toBe(2);
+    // 4 names and "+9": 230 + 24 = 254 ≤ 300; 5 and "+8": 290 + 24 > 300.
+    expect(namesShown(13, 300, lead, tail, 4)).toBe(4);
+  });
+
+  it('keeps one name even when it alone does not fit', () => {
+    expect(namesShown(3, 30, lead, tail, 4)).toBe(1);
+  });
+
+  it('shows every name until the room and widths are measured', () => {
+    expect(namesShown(3, null, lead, tail, 4)).toBe(3);
+    expect(namesShown(3, 100, () => undefined, tail, 4)).toBe(3);
   });
 });
 

@@ -178,6 +178,17 @@ describe('scoreGrid status', () => {
     ]);
   });
 
+  it('gives a start within a day of now without its weekday', () => {
+    const later = game({
+      status: 'SCHEDULED',
+      endedIn: null,
+      away: { abbrev: 'BOS', score: null },
+    });
+    const now = Date.parse('2026-03-16T12:00:00Z');
+    const [group] = scoreGrid(leagueGroups([later]), 2, 'en-GB', 'Europe/Riga', undefined, now);
+    expect(group?.rows[0]?.[0]?.status).toBe('01:00');
+  });
+
   it('keeps the league caption on a two-league night that is not all finals', () => {
     const later = game({ league: 'NHL', status: 'POSTPONED', endedIn: null });
     const groups = scoreGrid(leagueGroups([game(), later]), 2);

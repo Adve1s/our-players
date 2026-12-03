@@ -139,6 +139,44 @@ describe('startTime', () => {
   });
 });
 
+// Under a "Tonight" eyebrow a game starting within the day needs no weekday ("Tonight" over "Wed 01:00"
+// read as a contradiction); further out it keeps one. now: 2026-10-16T12:00Z.
+describe('startTime near now', () => {
+  const NOW = Date.parse('2026-10-16T12:00:00Z');
+  it('drops the weekday for a start within the next 24 hours', () => {
+    expect(startTime('2026-10-17T01:00:00Z', '2026-10-16', 'en-GB', 'Europe/Riga', NOW)).toBe(
+      '04:00',
+    );
+  });
+
+  it('drops it in the 12-hour clock too', () => {
+    const text = startTime('2026-10-17T01:00:00Z', '2026-10-17', 'en-US', 'America/New_York', NOW);
+    expect(text.replace(/[\u202f\u00a0]/g, ' ')).toBe('9:00 PM');
+  });
+
+  it('keeps the weekday for a start 24 hours or more away', () => {
+    expect(startTime('2026-10-17T12:00:00Z', '2026-10-16', 'en-GB', 'Europe/Riga', NOW)).toBe(
+      'Sat 15:00',
+    );
+  });
+
+  it('a start just passed and still waiting needs no weekday either', () => {
+    expect(startTime('2026-10-16T11:00:00Z', '2026-10-15', 'en-GB', 'Asia/Tokyo', NOW)).toBe(
+      '20:00',
+    );
+  });
+
+  it('statusLabel passes now on', () => {
+    const game = {
+      status: 'SCHEDULED',
+      endedIn: null,
+      startTimeUtc: '2026-10-17T01:00:00Z',
+      gameDate: '2026-10-16',
+    } as const;
+    expect(statusLabel(game, 'en-GB', 'Europe/Riga', NOW)).toBe('04:00');
+  });
+});
+
 describe('dayLabel', () => {
   it.each([
     ['2026-03-16', 'Mon, Mar 16'],

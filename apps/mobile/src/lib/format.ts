@@ -21,17 +21,21 @@ import {
 // No locale or zone passed: the device decides both. timeStyle, not hour: 'numeric', keeps the
 // locale's own pattern (en-GB "04:00", en-US "9:00 PM"). A night stays on its US game day (owner),
 // so a start on another local date gets the local weekday: "Sat 04:00". The weekday is English like
-// dayLabel's (v1 is English-only, owner); only the 12/24 h clock follows the device.
+// dayLabel's (v1 is English-only, owner); only the 12/24 h clock follows the device. Given `now` (a day
+// under a "Tonight" eyebrow), a start within a day of it is bare too: "Tonight" over "Wed 01:00" read
+// as a contradiction, and a late start still waiting is no further off.
 export function startTime(
   iso: string,
   gameDate: string,
   locale?: string,
   timeZone?: string,
+  now?: number,
 ): string {
   const at = new Date(iso);
   const time = clockTime(at, locale, timeZone);
   const day = localDate(at, timeZone);
-  if (day === gameDate) return time;
+  if (day === gameDate || (now !== undefined && Math.abs(at.getTime() - now) < 86_400_000))
+    return time;
   return `${abbr(WEEKDAYS, utc(day).getUTCDay())} ${time}`;
 }
 
@@ -121,6 +125,7 @@ export function statusLabel(
   game: Pick<DayGameResponse, 'status' | 'endedIn' | 'startTimeUtc' | 'gameDate'>,
   locale?: string,
   timeZone?: string,
+  now?: number,
 ): string {
   switch (game.status) {
     case 'FINAL':
@@ -128,7 +133,7 @@ export function statusLabel(
     case 'LIVE':
       return 'Live';
     case 'SCHEDULED':
-      return startTime(game.startTimeUtc, game.gameDate, locale, timeZone);
+      return startTime(game.startTimeUtc, game.gameDate, locale, timeZone, now);
     case 'POSTPONED':
       return 'Postponed';
     case 'CANCELLED':

@@ -25,6 +25,7 @@ export function scoreGrid<G extends Game>(
   locale?: string,
   timeZone?: string,
   fits: (status: string) => boolean = () => true,
+  now?: number,
 ): GridGroup<G>[] {
   return groups.map(({ league: shared, games }) => {
     const lone = games.length === 1 ? games[0] : undefined;
@@ -38,7 +39,7 @@ export function scoreGrid<G extends Game>(
           ? game.endedIn
           : final
             ? null
-            : statusLabel(game, locale, timeZone),
+            : statusLabel(game, locale, timeZone, now),
     }));
     const rows: (GridTile<G> | null)[][] = [];
     const status = lone ? tiles[0]?.status : null;

@@ -18,22 +18,25 @@ import { ResultTag } from './result-tag';
 // numbers stay the largest thing on the screen. A game with your players on both sides gets two.
 // `tagSlot`: another card that day has a tag, so an untagged one keeps its width and the stripes line up.
 // `seasons`: upcoming rows' season previews by player, worded for this card (cardPreviews).
+// `now`: the day is under a "Tonight" eyebrow, so a start within a day of it shows without its weekday.
 export function GameCard({
   game,
   side,
   rows,
   tagSlot = false,
   seasons,
+  now,
 }: {
   game: DayGameResponse;
   side: 'away' | 'home';
   rows: PlayerRow[];
   tagSlot?: boolean;
   seasons?: Partial<Record<PublicId, Preview>>;
+  now?: number;
 }) {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
-  const header = sideHeader(game, side);
+  const header = sideHeader(game, side, undefined, undefined, now);
   const previews = cardPreviews(
     game.gameDate,
     rows.map((r) => seasons?.[r.player.id] ?? null),

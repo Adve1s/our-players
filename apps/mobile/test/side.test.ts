@@ -130,6 +130,25 @@ describe('sideHeader', () => {
     expect(at(patch, side)).toEqual(header);
   });
 
+  // Under a "Tonight" eyebrow the plate's start drops its weekday; the label still says it.
+  it('a start within a day of now shows bare, its label keeping the weekday', () => {
+    const header = sideHeader(
+      {
+        ...game,
+        status: 'SCHEDULED',
+        endedIn: null,
+        away: { abbrev: 'CBJ', score: null },
+        home: { abbrev: 'PIT', score: null },
+      },
+      'away',
+      'en-GB',
+      'Europe/Riga',
+      Date.parse('2026-01-17T12:00:00Z'),
+    );
+    expect(header.status).toBe('02:00');
+    expect(header.label).toBe('Blue Jackets at Penguins, Sun 02:00, NHL');
+  });
+
   // A final whose players still wait for stats has its result all the same.
   it('a final still waiting for stats has its result', () => {
     expect(at({ rows: [{ type: 'upcoming', side: 'home', player: PLAYER }] }, 'home').mark).toBe(

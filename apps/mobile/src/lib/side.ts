@@ -27,16 +27,25 @@ type Game = Pick<
 >;
 
 // A Today card's header written from your side: "W PIT 7–2 @ COL", status and league after it. A final's
-// line already names OT or SO, so its status is just "Final".
-export function sideHeader(game: Game, side: Side, locale?: string, timeZone?: string): SideHeader {
+// line already names OT or SO, so its status is just "Final". `now`: shown under a "Tonight" eyebrow,
+// where a start within the day drops its weekday; the label keeps it.
+export function sideHeader(
+  game: Game,
+  side: Side,
+  locale?: string,
+  timeZone?: string,
+  now?: number,
+): SideHeader {
   const { mark, text } = sideResult({ game, side });
   const team = game[side].abbrev;
-  const status = settled(game) ? finalLabel(null) : statusLabel(game, locale, timeZone);
+  const said = (at?: number) =>
+    settled(game) ? finalLabel(null) : statusLabel(game, locale, timeZone, at);
+  const status = said();
   return {
     mark,
     team,
     line: text,
-    status,
+    status: said(now),
     // Spoken in words ("Win, Penguins 7–2 at Avalanche"): read aloud, a code is spelt out letter by letter.
     label: `${logResultLabel({ mark, text: `${teamName(game.league, team)} ${sideResult({ game: withTeamNames(game), side }).text}` })}, ${status}, ${game.league}`,
   };

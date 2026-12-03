@@ -26,6 +26,7 @@ export function tonightRows(
   selected: string,
   locale?: string,
   timeZone?: string,
+  now?: number,
 ): TonightRow[] {
   if (!day || latest === null || selected !== latest || today <= latest) return [];
   return day.games
@@ -33,7 +34,7 @@ export function tonightRows(
     .sort((a, b) => a.startTimeUtc.localeCompare(b.startTimeUtc))
     .flatMap((g) =>
       bySide(g.rows).map(({ side, rows }) => {
-        const header = sideHeader(g, side, locale, timeZone);
+        const header = sideHeader(g, side, locale, timeZone, now);
         const names = rows.map((r) => `${r.player.firstName} ${r.player.lastName}`);
         const other = g[side === 'away' ? 'home' : 'away'].abbrev;
         const when =
@@ -61,4 +62,24 @@ export function tonightCap<R extends { gameId: string }>(
   if (rows.length <= CAP) return { shown: [...rows], more: 0 };
   const shown = rows.slice(0, CAP - 1);
   return { shown, more: new Set(rows.slice(CAP - 1).map((r) => r.gameId)).size };
+}
+
+// How many of a row's names its one line shows: the most whole names, at least one, that fit the room
+// with the "+N" for the rest after a gap. lead(k): the first k joined; tail(n): "+n". Every name (on one
+// ellipsized line) until all of it is measured.
+export function namesShown(
+  count: number,
+  room: number | null,
+  lead: (k: number) => number | undefined,
+  tail: (n: number) => number | undefined,
+  gap: number,
+): number {
+  if (room === null) return count;
+  for (let k = count; k > 1; k--) {
+    const names = lead(k);
+    const more = k < count ? tail(count - k) : 0;
+    if (names === undefined || more === undefined) return count;
+    if (names + (k < count ? gap + more : 0) <= room) return k;
+  }
+  return 1;
 }
