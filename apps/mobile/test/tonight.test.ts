@@ -57,7 +57,7 @@ describe('tonightRows', () => {
         line: '@ COL',
         status: 'Wed 01:00',
         league: 'NHL',
-        label: 'Tonight: Arturs Silovs. Penguins versus Avalanche, Wednesday 01:00, NHL, open game',
+        label: 'Tonight: Arturs Silovs. Penguins at Avalanche, Wednesday 01:00, NHL, open game',
       },
     ]);
   });
@@ -98,9 +98,7 @@ describe('tonightRows', () => {
     const live = { ...pitCol, status: 'LIVE' as const };
     const [row] = rows(dayOf([live]));
     expect(row?.status).toBe('Live');
-    expect(row?.label).toBe(
-      'Tonight: Arturs Silovs. Penguins versus Avalanche, Live, NHL, open game',
-    );
+    expect(row?.label).toBe('Tonight: Arturs Silovs. Penguins at Avalanche, Live, NHL, open game');
   });
 
   it('gives a two-sided game two rows, away first, each with its own names', () => {
@@ -115,6 +113,15 @@ describe('tonightRows', () => {
     ]);
     expect(rows(dayOf([both]))[1]?.label).toBe(
       'Tonight: Arturs Silovs, Bryan Rust. Penguins versus Blue Jackets, Wednesday 01:00, NHL, open game',
+    );
+  });
+
+  it('says at for an away side, as the card headers do', () => {
+    const cbjPhi = game('nhl-11', 'CBJ', 'PHI', '2026-03-24T23:00:00Z', [
+      up('13', 'away', 'Elvis', 'Merzlikins'),
+    ]);
+    expect(rows(dayOf([cbjPhi]))[0]?.label).toBe(
+      'Tonight: Elvis Merzlikins. Blue Jackets at Flyers, Wednesday 01:00, NHL, open game',
     );
   });
 
@@ -174,7 +181,7 @@ describe('tonightRows with favorites', () => {
   it('says favorites first, each as the cards do', () => {
     const [away] = withFavs(['nhl-22']);
     expect(away?.label).toBe(
-      'Tonight: Arturs Silovs, favorite, Sidney Crosby, Kris Letang, Erik Karlsson. Penguins versus Avalanche, Wednesday 01:00, NHL, open game',
+      'Tonight: Arturs Silovs, favorite, Sidney Crosby, Kris Letang, Erik Karlsson. Penguins at Avalanche, Wednesday 01:00, NHL, open game',
     );
   });
 

@@ -59,7 +59,7 @@ export function tonightRows(
           line: header.line,
           status: header.status,
           league: g.league,
-          label: `Tonight: ${spoken.join(', ')}. ${teamName(g.league, header.team)} versus ${teamName(g.league, other)}, ${when}, ${g.league}, open game`,
+          label: `Tonight: ${spoken.join(', ')}. ${teamName(g.league, header.team)} ${side === 'away' ? 'at' : 'versus'} ${teamName(g.league, other)}, ${when}, ${g.league}, open game`,
         };
       }),
     );
