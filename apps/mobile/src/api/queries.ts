@@ -1,5 +1,12 @@
 import { ApiError, type League, type PublicId } from '@our-players/shared';
-import { keepPreviousData, queryOptions, useQueries, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  onlineManager,
+  queryOptions,
+  useQueries,
+  useQuery,
+} from '@tanstack/react-query';
+import { useSyncExternalStore } from 'react';
 import { type Preview, previewState } from '../lib/season-preview';
 import { type StoredPrefs, toPrefs } from '../state/prefs';
 import { api } from './client';
@@ -29,14 +36,20 @@ export const dayQuery = (date: string | null, prefs: StoredPrefs) =>
 
 export const useDay = (date: string | null, prefs: StoredPrefs) => useQuery(dayQuery(date, prefs));
 
+const isOnline = () => onlineManager.isOnline();
+
+// The online state as a subscription, so a screen re-renders when it changes.
+export const useOnline = () => useSyncExternalStore(onlineManager.subscribe, isOnline);
+
 // The dock's days, for their dots: each day's own response under the day's key (the shown day is
 // the same request), never another day's as a placeholder, so a dot only ever comes from its day.
-// Offline they read only what's cached.
-export const dockDayQueries = (days: string[], prefs: StoredPrefs, online: boolean) =>
-  days.map((d) => ({ ...dayQuery(d, prefs), placeholderData: undefined, enabled: online }));
+// `fetch` false (offline, or Today covered by Settings, so a tick doesn't load the week) reads only
+// what's cached.
+export const dockDayQueries = (days: string[], prefs: StoredPrefs, fetch: boolean) =>
+  days.map((d) => ({ ...dayQuery(d, prefs), placeholderData: undefined, enabled: fetch }));
 
-export const useDockDays = (days: string[], prefs: StoredPrefs, online: boolean) =>
-  useQueries({ queries: dockDayQueries(days, prefs, online) });
+export const useDockDays = (days: string[], prefs: StoredPrefs, fetch: boolean) =>
+  useQueries({ queries: dockDayQueries(days, prefs, fetch) });
 
 export const searchQuery = (term: string | null, leagues: League[]) =>
   queryOptions({

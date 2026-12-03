@@ -1,6 +1,18 @@
-import type { DayGameResponse, DayResponse, PlayerRow } from '@our-players/shared';
+import {
+  type DayGameResponse,
+  type DayResponse,
+  localDate,
+  type PlayerRow,
+} from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { leadFits, namesShown, tonightCap, tonightRows, trustedRoom } from '../src/lib/tonight';
+import {
+  leadFits,
+  namesShown,
+  tonightCap,
+  tonightDate,
+  tonightRows,
+  trustedRoom,
+} from '../src/lib/tonight';
 
 const LATEST = '2026-03-23';
 const TODAY = '2026-03-24';
@@ -187,6 +199,42 @@ describe('tonightRows with favorites', () => {
 
   it('gives the first name’s short form', () => {
     expect(withFavs(['nhl-24']).map((r) => r.short)).toEqual(['E. Karlsson', 'N. MacKinnon']);
+  });
+});
+
+// Tonight is the league's next game day (a US date), never the device's own date.
+describe('tonightDate', () => {
+  it('is the next US game day just past midnight in Riga', () => {
+    const today = localDate(new Date('2026-03-24T22:30:00Z'), 'Europe/Riga');
+    expect(today).toBe('2026-03-25');
+    expect(tonightDate('2026-03-23', '2026-03-23', today, '2026-03-24')).toBe('2026-03-24');
+  });
+
+  it('is the next US game day on a Sydney morning, a day behind the device', () => {
+    const today = localDate(new Date('2026-03-23T21:00:00Z'), 'Australia/Sydney');
+    expect(today).toBe('2026-03-24');
+    expect(tonightDate('2026-03-22', '2026-03-22', today, '2026-03-23')).toBe('2026-03-23');
+  });
+
+  it("is today's date on a US morning when today is the next game day", () => {
+    const today = localDate(new Date('2026-03-24T13:00:00Z'), 'America/New_York');
+    expect(tonightDate('2026-03-23', '2026-03-23', today, '2026-03-24')).toBe('2026-03-24');
+  });
+
+  it.each([
+    ['another day is shown', '2026-03-16', '2026-03-23', '2026-03-24', '2026-03-24'],
+    ['today is still the latest game day', '2026-03-23', '2026-03-23', '2026-03-23', '2026-03-24'],
+    ['there is no latest game day', '2026-03-23', null, '2026-03-24', '2026-03-24'],
+    ['there is no next game day', '2026-03-23', '2026-03-23', '2026-03-24', null],
+    [
+      'the next game day is after today (a break)',
+      '2026-03-23',
+      '2026-03-23',
+      '2026-03-24',
+      '2026-03-27',
+    ],
+  ])('is null when %s', (_, selected, latest, today, next) => {
+    expect(tonightDate(selected, latest, today, next)).toBeNull();
   });
 });
 

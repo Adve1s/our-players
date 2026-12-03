@@ -13,14 +13,10 @@ export type ColorRole =
   | 'border'
   | 'rule'
   | 'accent'
-  | 'accentFill'
-  | 'onAccent'
   | 'accentWash'
   | 'fill'
   | 'hover'
   | 'pressed'
-  | 'inverse'
-  | 'onInverse'
   | 'thumb'
   | 'switchOn'
   | 'danger';
@@ -44,17 +40,12 @@ export const light: Colors = {
   // Hairlines printed on the page, not on a card: a step darker than border, so they read on the grey.
   rule: '#D6D6D2',
   accent: '#8C5200',
-  accentFill: '#FFB547',
-  onAccent: '#2A1700',
   accentWash: '#FCEBCB',
   // Neutral tonal fill: secondary buttons and the Hidden pill, never amber.
   fill: '#E6E7E3',
   // Translucent ink over whatever a row or button sits on: web hover, then press.
   hover: '#17191C08',
   pressed: '#17191C10',
-  // The Latest pill: a raised white surface with amber text, mirroring dark; its shadow and hairline lift it.
-  inverse: '#FFFFFF',
-  onInverse: '#8C5200',
   // A switch: a light thumb on the amber track when on; off, a muted thumb on the neutral fill.
   thumb: '#FFFFFF',
   switchOn: '#8C5200',
@@ -77,15 +68,10 @@ export const dark: Colors = {
   // On black, border already reads.
   rule: '#303439',
   accent: '#FFB547',
-  accentFill: '#FFB547',
-  onAccent: '#2A1700',
   accentWash: '#3A2F1C',
   fill: '#33383E',
   hover: '#ECEDEF0A',
   pressed: '#ECEDEF14',
-  // The Latest pill: a raised surface with amber text, not the brightest thing on a night screen.
-  inverse: '#3A3F46',
-  onInverse: '#FFB547',
   // The on track is a deeper amber than the accent, so the light thumb stands out on it.
   thumb: '#F5F5F4',
   switchOn: '#B87400',
@@ -207,9 +193,6 @@ export const layout = {
   swipeRubber: 0.4,
   swipeMax: 96,
   swipeExit: 128,
-  // expo-router's private tab item geometry; test/tokens.test.ts fails when an upgrade changes it.
-  tabItemPadding: 5,
-  tabIconSlot: 28,
 } as const;
 // Team color stripes beside abbreviations, never text or under text. A stripe marks a side as
 // a graphic, so each reaches 3:1 on its scheme's surface and plate (test/tokens.test.ts):

@@ -296,16 +296,32 @@ describe('cachedGame', () => {
     nextGameDate: null,
     games: ids.map((id) => ({ ...hockey, id, rows: [] })),
   });
+  // A cached day query's state, as the query cache holds it.
+  const cached = (data: ReturnType<typeof day> | undefined) => ({ data, dataUpdatedAt: 1 });
 
   it("finds the game in whichever cached day holds it, so the plate shows before the game's own request", () => {
-    const found = cachedGame([undefined, day(['nhl-1']), day(['nhl-2', hockey.id])], hockey.id);
+    const found = cachedGame(
+      [cached(undefined), cached(day(['nhl-1'])), cached(day(['nhl-2', hockey.id]))],
+      hockey.id,
+    );
     expect(found?.id).toBe(hockey.id);
     expect(found?.away).toEqual({ abbrev: 'PIT', score: 7 });
   });
 
+  it('takes the game from the newest cached day when several hold it', () => {
+    const at = (d: ReturnType<typeof day>, n: number, score: number) => ({
+      data: { ...d, games: d.games.map((g) => ({ ...g, away: { abbrev: 'PIT', score } })) },
+      dataUpdatedAt: n,
+    });
+    const older = at(day([hockey.id]), 100, 3);
+    const newer = at(day([hockey.id]), 200, 7);
+    expect(cachedGame([newer, older], hockey.id)?.away.score).toBe(7);
+    expect(cachedGame([older, newer], hockey.id)?.away.score).toBe(7);
+  });
+
   it('gives nothing when no cached day has the game', () => {
-    expect(cachedGame([day(['nhl-1']), undefined], hockey.id)).toBeNull();
+    expect(cachedGame([cached(day(['nhl-1'])), cached(undefined)], hockey.id)).toBeNull();
     expect(cachedGame([], hockey.id)).toBeNull();
-    expect(cachedGame([day([hockey.id])], null)).toBeNull();
+    expect(cachedGame([cached(day([hockey.id]))], null)).toBeNull();
   });
 });

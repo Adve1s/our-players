@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type DayResponse, localDate } from '@our-players/shared';
-import { onlineManager, useQueryClient } from '@tanstack/react-query';
-import { type Href, router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { type Href, router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
@@ -25,6 +25,7 @@ import {
   useDay,
   useDockDays,
   useMeta,
+  useOnline,
   usePlayers,
   useSeasonPreviews,
 } from '../api/queries';
@@ -57,7 +58,7 @@ import { laidOut } from '../lib/laid-out';
 import { loadingSummary, nightSummary, otherPrefs } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
 import { bySide, sideHeader } from '../lib/side';
-import { tonightCap, tonightRows } from '../lib/tonight';
+import { tonightCap, tonightDate as tonightOf, tonightRows } from '../lib/tonight';
 import type { StoredPrefs } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
@@ -132,20 +133,22 @@ export default function Today() {
   const data = day.data ?? (day.isLoadingError ? last.current : undefined);
   // Upcoming rows show their season going in, from the player pages (none on a day with too many).
   const seasons = useSeasonPreviews(previewIds(data?.games ?? []));
-  // On the latest game day once the device's date is past it, tonight's games under last night's: the
-  // dock's own query for that day (same key, no placeholder, offline from cache), so no extra request.
+  // On the latest game day once the device's date is past it, tonight's games (the league's next game
+  // day) under last night's: the dock's own query for that day (same key, no placeholder, offline or
+  // under Settings from cache), so no extra request.
   const localToday = localDate(new Date());
-  const tonightDate =
-    latest !== null && data?.gameDate === latest && localToday > latest ? localToday : null;
+  const online = useOnline();
+  const focused = useIsFocused();
+  const tonightDate = data ? tonightOf(data.gameDate, latest, localToday, data.nextGameDate) : null;
   const [tonight] = useDockDays(
     tonightDate === null ? [] : [tonightDate],
     { leagues, countries, favorites, hidden },
-    onlineManager.isOnline(),
+    online && focused,
   );
   // Once a day has settled, the days either side load in the background (our API, same key as the
   // day's own), so most swipes and steps open from cache.
   const queryClient = useQueryClient();
-  const [before, after] = neighbours(day, onlineManager.isOnline());
+  const [before, after] = neighbours(day, online);
   useEffect(() => {
     for (const d of [before, after])
       if (d)

@@ -1,12 +1,9 @@
-/// <reference types="node" />
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   type ColorRole,
   type Colors,
   dark,
   darkTeams,
-  layout,
   light,
   lightTeams,
   type Teams,
@@ -42,8 +39,6 @@ const pairs: [ColorRole, ColorRole][] = [
   ['accent', 'chrome'],
   ['onPlate', 'plate'],
   ['onPlateMuted', 'plate'],
-  ['onAccent', 'accentFill'],
-  ['onInverse', 'inverse'],
   ['accent', 'accentWash'],
   ['text', 'accentWash'],
   ['text', 'fill'],
@@ -77,7 +72,6 @@ const tinted: [ColorRole, ColorRole][] = [
   ['onPlate', 'plate'],
   ['onPlateMuted', 'plate'],
   ['text', 'fill'],
-  ['onInverse', 'inverse'],
 ];
 
 const schemes: [string, Colors][] = [
@@ -206,21 +200,5 @@ describe('team colors', () => {
 
   it.each(['NHL', 'NBA'] as const)('both schemes color the same %s teams', (league) => {
     expect(Object.keys(darkTeams[league]).sort()).toEqual(Object.keys(lightTeams[league]).sort());
-  });
-});
-
-describe('tab bar geometry', () => {
-  // The tab bar's height copies these two private values; an upgrade that changes them clips the label.
-  const views = '../../../node_modules/expo-router/build/react-navigation/bottom-tabs/views/';
-  const source = (file: string) => readFileSync(new URL(views + file, import.meta.url), 'utf8');
-
-  it('matches the item padding of the installed expo-router', () => {
-    expect(source('BottomTabItem.js')).toMatch(
-      new RegExp(`tabVerticalUiKit: \\{[^}]*padding: ${layout.tabItemPadding}\\b`),
-    );
-  });
-
-  it('matches the icon slot of the installed expo-router', () => {
-    expect(source('TabBarIcon.js')).toContain(`ICON_SIZE_TALL = ${layout.tabIconSlot};`);
   });
 });

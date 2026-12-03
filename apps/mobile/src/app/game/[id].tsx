@@ -6,7 +6,7 @@ import {
   type GameResponse,
   localDate,
 } from '@our-players/shared';
-import { useQueryClient } from '@tanstack/react-query';
+import { type QueryState, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -366,7 +366,10 @@ export default function GamePage() {
   } else {
     // Opened from Today, the day already holds the game: its plate shows at once, bars only below.
     const early = cachedGame(
-      queryClient.getQueriesData<DayResponse>({ queryKey: ['day'] }).map(([, d]) => d),
+      queryClient
+        .getQueryCache()
+        .findAll({ queryKey: ['day'] })
+        .map((q) => q.state as QueryState<DayResponse>),
       id,
     );
     // A paused query never errors: with nothing cached, offline on web reads as "can't reach".

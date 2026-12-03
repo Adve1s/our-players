@@ -1,12 +1,5 @@
-import { onlineManager } from '@tanstack/react-query';
-import {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useIsFocused } from 'expo-router';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   type LayoutRectangle,
   type NativeScrollEvent,
@@ -20,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useDockDays } from '../api/queries';
+import { useDockDays, useOnline } from '../api/queries';
 import { hasOurPlayers, ourPlayersSuffix, visibleDays } from '../lib/dock-dots';
 import {
   dayLabel,
@@ -48,7 +41,6 @@ type Props = {
 
 const web = Platform.OS === 'web';
 const ADJUST = [{ name: 'increment' }, { name: 'decrement' }];
-const online = () => onlineManager.isOnline();
 
 // Calendar days around the shown one; the window and its centre move with `date`. Today docks it
 // at the bottom as its only bar: the chrome colour, a hairline on top, and the navigation bar's
@@ -77,7 +69,8 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
   const countries = usePrefs((s) => s.countries);
   const favorites = usePrefs((s) => s.favorites);
   const hidden = usePrefs((s) => s.hidden);
-  const isOnline = useSyncExternalStore(onlineManager.subscribe, online);
+  const online = useOnline();
+  const focused = useIsFocused();
   // A hand scroll counts for the strip it scrolled: a new day or a new cell width (the Latest cell
   // arriving, the strip measured) re-centres it, so an offset taken before reads the wrong days.
   // Web: a strip covered by another screen reads 0 wide and scrolled to 0; that's no hand scroll.
@@ -87,7 +80,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
   };
   const here = scrolled?.date === date && scrolled.cell === cell;
   const inView = visibleDays(days, here ? scrolled.x : start, cell, view);
-  const dock = useDockDays(inView, { leagues, countries, favorites, hidden }, isOnline);
+  const dock = useDockDays(inView, { leagues, countries, favorites, hidden }, online && focused);
   const dockDay = (d: string) => dock[inView.indexOf(d)];
   // biome-ignore lint/correctness/useExhaustiveDependencies: on mount only; later moves are measured.
   useLayoutEffect(() => {

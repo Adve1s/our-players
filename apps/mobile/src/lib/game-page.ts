@@ -78,8 +78,12 @@ export const pastPlate = (offset: number, plateBottom: number | null): boolean =
   plateBottom !== null && offset >= plateBottom;
 
 // The game as a cached day lists it (opened from Today), so its plate can show before the game's own
-// request lands; null when no cached day holds it.
+// request lands; null when no cached day holds it. Several can (other prefs' keys): the newest wins.
 export const cachedGame = (
-  days: readonly (Pick<DayResponse, 'games'> | undefined)[],
+  days: readonly { data: Pick<DayResponse, 'games'> | undefined; dataUpdatedAt: number }[],
   id: string | null,
-): DayGameResponse | null => days.flatMap((d) => d?.games ?? []).find((g) => g.id === id) ?? null;
+): DayGameResponse | null =>
+  [...days]
+    .sort((a, b) => b.dataUpdatedAt - a.dataUpdatedAt)
+    .flatMap((d) => d.data?.games ?? [])
+    .find((g) => g.id === id) ?? null;

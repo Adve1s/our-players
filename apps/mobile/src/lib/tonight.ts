@@ -65,6 +65,22 @@ export function tonightRows(
     );
 }
 
+// Which US game day is "tonight": the shown latest day's next one, once the device's date is past the
+// latest (a local date only gates it; rule 8). A next day after the device's date is a break, not tonight.
+export const tonightDate = (
+  selected: string,
+  latest: string | null,
+  localToday: string,
+  next: string | null,
+): string | null =>
+  latest !== null &&
+  selected === latest &&
+  localToday > latest &&
+  next !== null &&
+  next <= localToday
+    ? next
+    : null;
+
 const CAP = 5;
 
 // Up to five rows whole; past that four, and the games left over counted once each.
