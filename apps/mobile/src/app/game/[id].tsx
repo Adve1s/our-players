@@ -1,4 +1,12 @@
-import { ApiError, type BoxScoreRow, type GameResponse, localDate } from '@our-players/shared';
+import {
+  ApiError,
+  type BoxScoreRow,
+  type DayGameResponse,
+  type DayResponse,
+  type GameResponse,
+  localDate,
+} from '@our-players/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -29,7 +37,7 @@ import {
   shortName,
   statusLabel,
 } from '../../lib/format';
-import { boxSections, compactScore, pastPlate, periodTable } from '../../lib/game-page';
+import { boxSections, cachedGame, compactScore, pastPlate, periodTable } from '../../lib/game-page';
 import { laidOut } from '../../lib/laid-out';
 import { sideResult } from '../../lib/player-page';
 import { logDay } from '../../lib/search-line';
@@ -163,6 +171,39 @@ function CompactScore({ game, shown }: { game: GameResponse; shown: boolean }) {
   );
 }
 
+// The plate is the page's h1 (the header draws none), read as one line, as it shows. A scheduled game's
+// status is its local start, bold in the status slot as on Today's plate; the line under the plate is the
+// US game day alone (with the year once `dated`, as the player page says it), so one game has one date
+// everywhere.
+function PlateBlock({
+  game: g,
+  onLayout,
+}: {
+  game: GameResponse | DayGameResponse;
+  onLayout?: ReturnType<typeof laidOut>;
+}) {
+  const t = useTheme();
+  const status = statusLabel(g);
+  const when = logDay(g.gameDate, localDate(new Date()));
+  return (
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={[g.league, scoreText(withTeamNames(g)), status, when]
+        .filter(Boolean)
+        .join(', ')}
+      onLayout={onLayout}
+      style={{
+        backgroundColor: t.colors.surface,
+        borderRadius: t.radius.sheet,
+        overflow: 'hidden',
+      }}
+    >
+      <Plate away={g.away} home={g.home} status={status} league={g.league} when={when} />
+    </View>
+  );
+}
+
 export default function GamePage() {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -174,6 +215,7 @@ export default function GamePage() {
   const favorites = usePrefs((s) => s.favorites);
   const hidden = usePrefs((s) => s.hidden);
   const q = useGame(id, { leagues, countries, favorites, hidden });
+  const queryClient = useQueryClient();
   const g = q.data;
   // A game without box-score rows (only upcoming ones, or none) has only your players to show.
   const upcoming = g?.rows.every((r) => r.type === 'upcoming') ?? false;
@@ -194,11 +236,6 @@ export default function GamePage() {
   let body: ReactNode;
   if (g) {
     const table = periodTable(g);
-    // A scheduled game's status is its local start, bold in the status slot as on Today's plate; the
-    // line under the plate is the US game day alone (with the year once `dated`, as the player page says
-    // it), so one game has one date everywhere.
-    const status = statusLabel(g);
-    const when = logDay(g.gameDate, localDate(new Date()));
     const sections = upcoming ? [] : boxSections(g);
     // One line per name, initial and surname (the surname alone where that would be cut); the label still
     // says the full name. Your player's name may take a second line on a narrow phone rather than lose its end.
@@ -246,18 +283,7 @@ export default function GamePage() {
             },
           ]}
         >
-          {/* The plate is the page's h1 (the header draws none), read as one line, as it shows. */}
-          <View
-            accessible
-            accessibilityRole="header"
-            accessibilityLabel={[g.league, scoreText(withTeamNames(g)), status, when]
-              .filter(Boolean)
-              .join(', ')}
-            onLayout={laidOut((l) => setPlateBottom(l.y + l.height))}
-            style={box}
-          >
-            <Plate away={g.away} home={g.home} status={status} league={g.league} when={when} />
-          </View>
+          <PlateBlock game={g} onLayout={laidOut((l) => setPlateBottom(l.y + l.height))} />
           {/* Your players first, so the reason you opened the game is above the fold. */}
           {/* One card per side, so a game with your players on both sides reads as two groups. */}
           {yours.length > 0 ? (
@@ -345,7 +371,12 @@ export default function GamePage() {
       />
     );
   } else {
-    body = <Skeleton shape="game" />;
+    // Opened from Today, the day already holds the game: its plate shows at once, bars only below.
+    const early = cachedGame(
+      queryClient.getQueriesData<DayResponse>({ queryKey: ['day'] }).map(([, d]) => d),
+      id,
+    );
+    body = <Skeleton shape="game" plate={early ? <PlateBlock game={early} /> : undefined} />;
   }
 
   return (

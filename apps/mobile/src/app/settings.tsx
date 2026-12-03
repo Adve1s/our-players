@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCountries, usePlayers } from '../api/queries';
 import { useBarEdge } from '../components/bar-edge';
 import { Caption } from '../components/caption';
-import { Section } from '../components/card';
+import { Card, Section, SectionHeading } from '../components/card';
 import { ErrorState } from '../components/error-state';
 import { LinkRow } from '../components/link-row';
 import { PlayerItem } from '../components/player-item';
@@ -389,32 +389,38 @@ export default function Settings() {
             onUndo={undo}
           />
 
-          <Section title="About">
-            <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>Our Players</Text>
-            <Caption>{`Version ${Constants.expoConfig?.version}`}</Caption>
-            <Caption>Data from the public NHL and ESPN web APIs.</Caption>
-            <Caption>Not affiliated with the NHL or NBA.</Caption>
-            {/* One list with hairlines between; its last row's target reaches into the box's
-                padding, so the space under the text matches the space over the title. */}
-            <View style={{ marginBottom: -t.space.md }}>
-              <LinkRow
-                role="link"
-                label="Privacy policy"
-                onPress={() => void Linking.openURL(PRIVACY_URL)}
-              />
-              {/* Web only: on Android the app is already installed. */}
-              {Platform.OS === 'web' ? (
-                <>
-                  <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />
-                  <LinkRow
-                    role="link"
-                    label="Add to Home Screen"
-                    onPress={() => router.push('/install')}
-                  />
-                </>
-              ) : null}
+          {/* The app's details are printed on the page; only the two rows you tap sit on a card. */}
+          <View style={{ gap: t.space.sm }}>
+            <SectionHeading title="About" />
+            <View style={{ paddingHorizontal: t.space.xs }}>
+              <Caption>Our Players</Caption>
+              <Caption>{`Version ${Constants.expoConfig?.version}`}</Caption>
+              <Caption>Data from the public NHL and ESPN web APIs.</Caption>
+              <Caption>Not affiliated with the NHL or NBA.</Caption>
             </View>
-          </Section>
+            <Card>
+              {/* One list with hairlines between; the rows' targets reach into the box's padding, so
+                  the space around each label matches the space around the box's text elsewhere. */}
+              <View style={{ marginVertical: -t.space.md }}>
+                <LinkRow
+                  role="link"
+                  label="Privacy policy"
+                  onPress={() => void Linking.openURL(PRIVACY_URL)}
+                />
+                {/* Web only: on Android the app is already installed. */}
+                {Platform.OS === 'web' ? (
+                  <>
+                    <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />
+                    <LinkRow
+                      role="link"
+                      label="Add to Home Screen"
+                      onPress={() => router.push('/install')}
+                    />
+                  </>
+                ) : null}
+              </View>
+            </Card>
+          </View>
         </View>
       </ScrollView>
     </View>

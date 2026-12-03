@@ -16,13 +16,15 @@ const extra = (g: Game) => g.endedIn === 'OT' || g.endedIn === 'SO';
 
 // Other games as a scoreboard grid. A group of finals says "Final" once in its caption, so a tile keeps a
 // status only where it adds something: OT or SO (as the app writes "137–131 OT"), a start time, Live,
-// Postponed. A lone game takes the whole row under its league's caption (on a one-league night too), so
-// it doesn't float in half the width beside an empty cell.
+// Postponed. A lone game sits under its league's caption (on a one-league night too) in the left column,
+// so its score ends under the tiles above; it takes the whole row only when `fits` says its status would
+// wrap in a column (a 12-hour start at a large font).
 export function scoreGrid<G extends Game>(
   groups: readonly { league: League | null; games: readonly G[] }[],
   columns: number,
   locale?: string,
   timeZone?: string,
+  fits: (status: string) => boolean = () => true,
 ): GridGroup<G>[] {
   return groups.map(({ league: shared, games }) => {
     const lone = games.length === 1 ? games[0] : undefined;
@@ -39,7 +41,8 @@ export function scoreGrid<G extends Game>(
             : statusLabel(game, locale, timeZone),
     }));
     const rows: (GridTile<G> | null)[][] = [];
-    const width = lone ? 1 : columns;
+    const status = lone ? tiles[0]?.status : null;
+    const width = status != null && !fits(status) ? 1 : columns;
     for (let i = 0; i < tiles.length; i += width) {
       const row: (GridTile<G> | null)[] = tiles.slice(i, i + width);
       while (row.length < width) row.push(null);

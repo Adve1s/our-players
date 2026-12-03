@@ -2,6 +2,7 @@ import type { BoxScoreRow, GameResponse } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import {
   boxSections,
+  cachedGame,
   compactScore,
   type PeriodTable,
   pastPlate,
@@ -285,5 +286,26 @@ describe('pastPlate', () => {
   it('is true once the plate bottom has scrolled under the header', () => {
     expect(pastPlate(120, 120)).toBe(true);
     expect(pastPlate(900, 120)).toBe(true);
+  });
+});
+
+describe('cachedGame', () => {
+  const day = (ids: string[]) => ({
+    gameDate: '2026-03-16',
+    prevGameDate: null,
+    nextGameDate: null,
+    games: ids.map((id) => ({ ...hockey, id, rows: [] })),
+  });
+
+  it("finds the game in whichever cached day holds it, so the plate shows before the game's own request", () => {
+    const found = cachedGame([undefined, day(['nhl-1']), day(['nhl-2', hockey.id])], hockey.id);
+    expect(found?.id).toBe(hockey.id);
+    expect(found?.away).toEqual({ abbrev: 'PIT', score: 7 });
+  });
+
+  it('gives nothing when no cached day has the game', () => {
+    expect(cachedGame([day(['nhl-1']), undefined], hockey.id)).toBeNull();
+    expect(cachedGame([], hockey.id)).toBeNull();
+    expect(cachedGame([day([hockey.id])], null)).toBeNull();
   });
 });

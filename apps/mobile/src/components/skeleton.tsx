@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { Animated, Platform, Text, type TextStyle, View } from 'react-native';
 import { useReducedMotion, useTheme } from '../theme';
 
@@ -47,8 +47,15 @@ export function Bar({ width, height }: { width: number | `${number}%`; height?: 
 // Today loads as two game-box shapes, a plate over three rows. The game page as its own: the plate, then
 // a section printed on the page (a heading and ruled rows), as the box score arrives. The player page:
 // the hero's chip, name, role and facts line on the page, a box of rows (Last game), then two rows of the
-// season grid on the page.
-export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' | 'game' }) {
+// season grid on the page. A game page given its `plate` (from a cached day) shows it still, in the
+// block's place, and pulses only the bars below.
+export function Skeleton({
+  shape = 'games',
+  plate,
+}: {
+  shape?: 'games' | 'player' | 'game';
+  plate?: ReactNode;
+}) {
   const t = useTheme();
   const pulse = usePulse();
   const line = (width: `${number}%`, height?: number) => <Bar width={width} height={height} />;
@@ -70,11 +77,44 @@ export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' | 'ga
       {' '}
     </Text>
   );
+  // The box score's place: a heading bar over three ruled rows.
+  const section = (
+    <View style={{ paddingHorizontal: t.space.xs, gap: t.space.sm }}>
+      {line('30%', t.space.lg)}
+      <View>
+        {(['70%', '85%', '55%'] as const).map((w, i) => (
+          <View
+            key={w}
+            style={{
+              minHeight: t.layout.target,
+              justifyContent: 'center',
+              borderTopWidth: i === 0 ? 0 : t.layout.hairline,
+              borderTopColor: t.colors.rule,
+            }}
+          >
+            {line(w)}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+  const loading = {
+    accessible: true,
+    accessibilityRole: 'progressbar',
+    accessibilityLabel: 'Loading',
+  } as const;
+  if (shape === 'game' && plate)
+    return (
+      <View style={[t.column, { padding: t.layout.gutter, gap: t.space.xl }]}>
+        {plate}
+        <Animated.View {...loading} style={{ opacity: pulse }}>
+          {section}
+        </Animated.View>
+      </View>
+    );
   return (
     <Animated.View
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel="Loading"
+      {...loading}
       style={[
         t.column,
         {
@@ -121,24 +161,7 @@ export function Skeleton({ shape = 'games' }: { shape?: 'games' | 'player' | 'ga
             </View>
             {strut(t.type.meta)}
           </View>
-          <View style={{ paddingHorizontal: t.space.xs, gap: t.space.sm }}>
-            {line('30%', t.space.lg)}
-            <View>
-              {(['70%', '85%', '55%'] as const).map((w, i) => (
-                <View
-                  key={w}
-                  style={{
-                    minHeight: t.layout.target,
-                    justifyContent: 'center',
-                    borderTopWidth: i === 0 ? 0 : t.layout.hairline,
-                    borderTopColor: t.colors.rule,
-                  }}
-                >
-                  {line(w)}
-                </View>
-              ))}
-            </View>
-          </View>
+          {section}
         </>
       ) : (
         [0, 1].map((i) => (

@@ -4,11 +4,13 @@ import { router } from 'expo-router';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { leagueGroups, scoreText, statusLabel } from '../lib/format';
+import { laidOut } from '../lib/laid-out';
 import { type GridTile, scoreGrid } from '../lib/score-grid';
 import { withTeamNames } from '../lib/team-names';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
 import { DotLine } from './dot-line';
 import { TeamLine, TeamScore } from './matchup';
+import { Measure } from './measure';
 
 const web = Platform.OS === 'web';
 // Equal columns whatever they hold: a zero basis, so only a cell's padding (the same in each) counts
@@ -65,8 +67,20 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
   // What a tile leaves beside the widest abbreviation (its slot holds the gap after it too), for its
   // status and scores.
   const lead = t.layout.stripe + 2 * t.space.xs;
-  // A lone game takes the whole row (`span` 1), so its start time keeps one line.
-  const room = (span: number) => inner / span - 2 * t.space.sm - lead - t.layout.abbrevSlot * scale;
+  // What a status may take beside the names in a tile of `span` tiles a row: its maxWidth, so it wraps
+  // past this.
+  const room = (span: number, across = inner) =>
+    across / span - 2 * t.space.sm - lead - t.layout.abbrevSlot * scale;
+  // A lone game keeps the left column's width unless its status, measured unwrapped below, would wrap
+  // there; until measured it counts as fitting. The grid's own laid-out width, once known, stands in for
+  // the window's, which a zoomed web page doesn't shrink.
+  const [widths, setWidths] = useState<Record<string, number>>({});
+  const [across, setAcross] = useState<number | null>(null);
+  const asked = new Set<string>();
+  const grid = scoreGrid(leagueGroups(games), columns, undefined, undefined, (status) => {
+    asked.add(status);
+    return (widths[status] ?? 0) <= room(2, across === null ? inner : across - t.layout.hairline);
+  });
   // Away over home; the status sits between the names and the scores ("OT", "Live"), or in the scores'
   // place for a game without them (a start time, "Postponed"), so every tile is two lines tall. A start
   // time wraps at its weekday, and its clock always fits beside the names; any other status too wide for
@@ -169,6 +183,7 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
       </View>
       {open ? (
         <Animated.View
+          onLayout={laidOut(({ width: v }) => setAcross(v))}
           style={{
             opacity: fade,
             // No box: only your players' lines sit on cards.
@@ -177,7 +192,7 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
             paddingVertical: t.space.xs,
           }}
         >
-          {scoreGrid(leagueGroups(games), columns).map((group, gi) => (
+          {grid.map((group, gi) => (
             <View key={group.league ?? 'all'}>
               {group.caption ? (
                 <View
@@ -249,6 +264,19 @@ export function OtherGames({ games }: { games: DayGameResponse[] }) {
           ))}
         </Animated.View>
       ) : null}
+      <Measure>
+        {[...asked].map((status) => (
+          <Text
+            key={status}
+            onLayout={laidOut(({ width: v }) =>
+              setWidths((p) => (p[status] === v ? p : { ...p, [status]: v })),
+            )}
+            style={{ fontVariant: ['tabular-nums'], ...t.type.meta }}
+          >
+            {status}
+          </Text>
+        ))}
+      </Measure>
     </View>
   );
 }

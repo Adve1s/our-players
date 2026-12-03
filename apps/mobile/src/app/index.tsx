@@ -540,29 +540,19 @@ export default function Today() {
         ))}
       </View>
     ) : null;
-  // A day with no games reads like a day without your players: a muted line and its step buttons, no
-  // card, so stepping between days doesn't switch layouts (cards stay for errors).
-  const yours =
-    message && data.games.length === 0 ? (
-      <View style={{ gap: t.space.md }}>
-        <Text style={muted}>{message.text}</Text>
-        {steps}
-      </View>
-    ) : (
-      // One box per side with your players, so a game with them on both sides reads as two nights.
-      shown.flatMap((g) =>
-        bySide(g.rows).map(({ side, rows }) => (
-          <GameCard
-            key={`${g.id}-${side}`}
-            game={g}
-            side={side}
-            rows={rows}
-            tagSlot={tagSlot}
-            seasons={seasons}
-          />
-        )),
-      )
-    );
+  // One box per side with your players, so a game with them on both sides reads as two nights.
+  const yours = shown.flatMap((g) =>
+    bySide(g.rows).map(({ side, rows }) => (
+      <GameCard
+        key={`${g.id}-${side}`}
+        game={g}
+        side={side}
+        rows={rows}
+        tagSlot={tagSlot}
+        seasons={seasons}
+      />
+    )),
+  );
 
   return page(
     data.gameDate,
@@ -587,30 +577,27 @@ export default function Today() {
       {/* Your players get a heading like Other games, and a line saying whose night it is ("1 of 7
               players from Latvia played."). A day with none of them keeps the same line, with its step
               button right under it instead of a card, so one sentence never shows two ways; following
-              nobody reads the same way, its button leading to Settings. While new prefs load, the line
-              says so and the old day's cards stand dimmed. */}
-      {data.games.length > 0 ? (
-        <View style={{ gap: message ? t.space.md : t.space.sm }}>
-          <View style={{ gap: t.space.xs }}>
-            <SectionHeading title="Your players" />
-            <Text style={muted}>
-              {summary ? (
-                <>
-                  <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{summary.lead}</Text>
-                  {summary.rest}
-                </>
-              ) : (
-                message?.text
-              )}
-            </Text>
-          </View>
-          <View style={[{ gap: t.space.md }, stale ? { opacity: t.opacity.disabled } : null]}>
-            {message ? steps : yours}
-          </View>
+              nobody reads the same way, its button leading to Settings, and so does a day with no games
+              (its "No games on …" line in the summary's place), so stepping between days never switches
+              layouts. While new prefs load, the line says so and the old day's cards stand dimmed. */}
+      <View style={{ gap: message ? t.space.md : t.space.sm }}>
+        <View style={{ gap: t.space.xs }}>
+          <SectionHeading title="Your players" />
+          <Text style={muted}>
+            {summary && data.games.length > 0 ? (
+              <>
+                <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{summary.lead}</Text>
+                {summary.rest}
+              </>
+            ) : (
+              message?.text
+            )}
+          </Text>
         </View>
-      ) : (
-        yours
-      )}
+        <View style={[{ gap: t.space.md }, stale ? { opacity: t.opacity.disabled } : null]}>
+          {message ? steps : yours}
+        </View>
+      </View>
       {/* A night stays on its US game day, so a start can fall on the next local day ("Sat 04:00"). */}
       {data.games.some((g) => g.status === 'SCHEDULED') ? (
         <Text style={{ paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.meta }}>

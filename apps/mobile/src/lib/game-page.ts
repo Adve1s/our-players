@@ -1,4 +1,10 @@
-import type { BoxScoreRow, GameResponse, League } from '@our-players/shared';
+import type {
+  BoxScoreRow,
+  DayGameResponse,
+  DayResponse,
+  GameResponse,
+  League,
+} from '@our-players/shared';
 import { teamName } from './team-names';
 
 export type PeriodTable = { labels: string[]; rows: { abbrev: string; cells: string[] }[] };
@@ -70,3 +76,10 @@ export function compactScore({
 // The scroll view starts under the header, so the plate is gone once the offset reaches its bottom.
 export const pastPlate = (offset: number, plateBottom: number | null): boolean =>
   plateBottom !== null && offset >= plateBottom;
+
+// The game as a cached day lists it (opened from Today), so its plate can show before the game's own
+// request lands; null when no cached day holds it.
+export const cachedGame = (
+  days: readonly (Pick<DayResponse, 'games'> | undefined)[],
+  id: string | null,
+): DayGameResponse | null => days.flatMap((d) => d?.games ?? []).find((g) => g.id === id) ?? null;
