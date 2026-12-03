@@ -16,6 +16,7 @@ import {
 import { useEffect, useState } from 'react';
 import { AppState, Platform, Text, View } from 'react-native';
 import { retryQuery } from '../api/queries';
+import { BackButton } from '../components/back-button';
 import { ErrorPage } from '../components/error-state';
 import { usePrefs } from '../state/prefs-store';
 import { useReducedMotion, useTheme } from '../theme';
@@ -97,6 +98,10 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: t.colors.background },
             // The screen below is Today, titled "index"; "Back" makes the label "Go back".
             headerBackTitle: 'Back',
+            // Web's default Back is a 30 px link: Search's 48 dp button instead, the glyph where it was.
+            // Android keeps the toolbar's own, already 56 dp wide and as tall as the bar.
+            headerLeft:
+              Platform.OS === 'web' ? () => <BackButton glyphX={t.space.lg} /> : undefined,
             // Web never animates a push; Android's slide is dropped under reduced motion.
             animation: reduced ? 'none' : 'default',
           }}

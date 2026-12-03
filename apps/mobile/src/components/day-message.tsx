@@ -1,3 +1,4 @@
+import Head from 'expo-router/head';
 import { Text, View } from 'react-native';
 import { messageParts } from '../lib/errors';
 import { useTheme } from '../theme';
@@ -25,14 +26,23 @@ export function Message({ text, actions = [] }: { text: string; actions?: Action
 }
 
 // A screen with nothing else to show (an error, a game or player that doesn't exist), printed on the
-// page as Today's empty day is: the first sentence as an h2, the rest a muted line, then the buttons.
-export function FlatMessage({ text, actions = [] }: { text: string; actions?: Action[] }) {
+// page as Today's empty day is: the first sentence as a heading (an h2, the h1 when it is the whole
+// page), the rest a muted line, then the buttons.
+export function FlatMessage({
+  text,
+  actions = [],
+  level,
+}: {
+  text: string;
+  actions?: Action[];
+  level?: 1 | 2;
+}) {
   const t = useTheme();
   const { title, text: rest } = messageParts(text);
   return (
     <View style={{ gap: t.space.md }}>
       <View style={{ gap: t.space.xs }}>
-        <SectionHeading title={title} />
+        <SectionHeading title={title} level={level} />
         {rest ? (
           <Text
             style={{ paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.body }}
@@ -53,7 +63,9 @@ export function FlatMessage({ text, actions = [] }: { text: string; actions?: Ac
 }
 
 // FlatMessage at the page's padding, where the first box would sit, so every such state has one geometry.
-// `bottom`: a stack screen's navigation bar inset (Today's dock or list already clears it there).
+// It is all the page says, so its heading is the h1 and names the web tab (mounted after the page's own
+// Head, so it wins). `bottom`: a stack screen's navigation bar inset (Today's dock or list already
+// clears it there).
 export function PageMessage({
   text,
   actions,
@@ -66,7 +78,10 @@ export function PageMessage({
   const t = useTheme();
   return (
     <View style={[t.column, { padding: t.layout.gutter, paddingBottom: t.layout.gutter + bottom }]}>
-      <FlatMessage text={text} actions={actions} />
+      <Head>
+        <title>{`${messageParts(text).title} · Our Players`}</title>
+      </Head>
+      <FlatMessage text={text} actions={actions} level={1} />
     </View>
   );
 }

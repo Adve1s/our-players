@@ -3,7 +3,15 @@ import { Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
 // Every section title sits above its box, never inside it.
-export function SectionHeading({ title, aside }: { title: string; aside?: string }) {
+export function SectionHeading({
+  title,
+  aside,
+  level = 2,
+}: {
+  title: string;
+  aside?: string;
+  level?: 1 | 2;
+}) {
   const t = useTheme();
   return (
     <View
@@ -16,8 +24,9 @@ export function SectionHeading({ title, aside }: { title: string; aside?: string
     >
       <Text
         accessibilityRole="header"
-        // A section under the screen's h1 title; aria-level isn't in RN's types, Android ignores it.
-        {...{ 'aria-level': 2 }}
+        // A section under the screen's h1 title (a whole-page message is the h1 itself); aria-level
+        // isn't in RN's types, Android ignores it.
+        {...{ 'aria-level': level }}
         style={{ color: t.colors.text, ...t.type.heading }}
       >
         {title}

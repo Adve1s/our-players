@@ -16,7 +16,7 @@ import { useGame, useSeasonPreviews } from '../../api/queries';
 import { useBarEdge } from '../../components/bar-edge';
 import { Caption } from '../../components/caption';
 import { Section, SectionHeading } from '../../components/card';
-import { PageMessage } from '../../components/day-message';
+import { FlatMessage, PageMessage } from '../../components/day-message';
 import { ErrorPage } from '../../components/error-state';
 import { TeamStripe } from '../../components/matchup';
 import { Measure } from '../../components/measure';
@@ -361,22 +361,47 @@ export default function GamePage() {
         actions={[{ label: 'Go to Today', onPress: () => router.navigate('/') }]}
       />
     );
-  } else if (q.isError || q.fetchStatus === 'paused') {
-    // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
-    body = (
-      <ErrorPage
-        message={errorMessage(q.error)}
-        onRetry={() => void q.refetch()}
-        bottom={insets.bottom}
-      />
-    );
   } else {
     // Opened from Today, the day already holds the game: its plate shows at once, bars only below.
     const early = cachedGame(
       queryClient.getQueriesData<DayResponse>({ queryKey: ['day'] }).map(([, d]) => d),
       id,
     );
-    body = <Skeleton shape="game" plate={early ? <PlateBlock game={early} /> : undefined} />;
+    // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
+    const failed = q.isError || q.fetchStatus === 'paused';
+    if (failed && early) {
+      // The score already shown stays: the message takes Your players' place under the plate.
+      body = (
+        <ScrollView>
+          <View
+            style={[
+              t.column,
+              {
+                padding: t.layout.gutter,
+                paddingBottom: t.layout.gutter + insets.bottom,
+                gap: t.space.xl,
+              },
+            ]}
+          >
+            <PlateBlock game={early} />
+            <FlatMessage
+              text={errorMessage(q.error)}
+              actions={[{ label: 'Try again', onPress: () => void q.refetch() }]}
+            />
+          </View>
+        </ScrollView>
+      );
+    } else if (failed) {
+      body = (
+        <ErrorPage
+          message={errorMessage(q.error)}
+          onRetry={() => void q.refetch()}
+          bottom={insets.bottom}
+        />
+      );
+    } else {
+      body = <Skeleton shape="game" plate={early ? <PlateBlock game={early} /> : undefined} />;
+    }
   }
 
   return (

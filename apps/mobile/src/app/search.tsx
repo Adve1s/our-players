@@ -1,11 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { PlayerSummary, PublicId } from '@our-players/shared';
-import { router } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLastGames, usePlayers, useSearch } from '../api/queries';
+import { BackButton } from '../components/back-button';
 import { Caption } from '../components/caption';
 import { Card, Section } from '../components/card';
 import { FlatMessage } from '../components/day-message';
@@ -26,7 +25,7 @@ import {
 import { lastGameIds, lastTeam } from '../lib/search-line';
 import { markOf } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
-import { pressTint, useTheme } from '../theme';
+import { useTheme } from '../theme';
 
 function useDebounced<T>(value: T, ms: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -229,23 +228,7 @@ export default function Search() {
           {/* Back and the field share the top row, as the game and player pages' back bar sits atop
               them; the glyph lines up with the text below. */}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              // A deep link has Today beneath it (the root layout's anchor), so Back lands on /.
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-              style={(state) => ({
-                width: t.layout.target,
-                height: t.layout.target,
-                marginLeft: t.space.xs - (t.layout.target - t.icon.bar) / 2,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: t.radius.full,
-                backgroundColor: pressTint(t, state),
-              })}
-            >
-              <Ionicons name="arrow-back" size={t.icon.bar} color={t.colors.text} />
-            </Pressable>
+            <BackButton glyphX={t.space.xs} />
             <View style={{ flex: 1 }}>
               <SearchField
                 value={query}
