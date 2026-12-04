@@ -506,8 +506,12 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [PORZINGIS, RUST] },
     take: async (page) => {
       await tab(page, 'Search');
-      await page.getByRole('button', { name: 'Open Kristaps Porzingis', exact: true }).waitFor();
-      await page.getByRole('button', { name: 'Open Bryan Rust', exact: true }).waitFor();
+      await page
+        .getByRole('button', { name: 'Open Kristaps Porzingis, Warriors, Center', exact: true })
+        .waitFor();
+      await page
+        .getByRole('button', { name: 'Open Bryan Rust, Penguins, Right wing', exact: true })
+        .waitFor();
     },
     after: async (page) => {
       await search(page, 'ins');

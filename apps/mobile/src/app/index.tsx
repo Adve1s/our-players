@@ -59,7 +59,13 @@ import { laidOut } from '../lib/laid-out';
 import { loadingSummary, nightSummary, otherPrefs } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
 import { bySide, sideHeader } from '../lib/side';
-import { tenseDay, tonightCap, tonightDate as tonightOf, tonightRows } from '../lib/tonight';
+import {
+  latestNight,
+  tenseDay,
+  tonightCap,
+  tonightDate as tonightOf,
+  tonightRows,
+} from '../lib/tonight';
 import type { StoredPrefs } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
@@ -151,12 +157,15 @@ export default function Today() {
     { leagues, countries, favorites, hidden },
     online && focused,
   );
-  const tense = tenseDay(
-    latest,
-    localToday,
-    latestDay?.data?.nextGameDate ?? null,
-    latestDay?.data?.games,
-  );
+  // Under new prefs that day's own query has no cache until it lands: the shown day, if it is the latest,
+  // or the latest day last known holds the tense meanwhile.
+  const knownLatest = useRef<DayResponse | undefined>(undefined);
+  // shortcut: reads a ref during render, as `last` above; keep it in state if Today is ever made compilable.
+  const night = latestNight(latest, latestDay?.data, data, knownLatest.current);
+  useEffect(() => {
+    if (night) knownLatest.current = night;
+  }, [night]);
+  const tense = tenseDay(latest, localToday, night?.nextGameDate ?? null, night?.games);
   const [tonight] = useDockDays(
     tonightDate === null ? [] : [tonightDate],
     { leagues, countries, favorites, hidden },

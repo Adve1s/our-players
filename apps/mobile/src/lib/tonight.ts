@@ -103,15 +103,27 @@ export function tenseDay(
   return tonightDate(latest, latest, localToday, next) ?? localToday;
 }
 
+type Night = { gameDate: string; nextGameDate: string | null; games: readonly GameStatus[] };
+// The latest day's night for tenseDay: the first of `days` that is the latest day. Of the prefs only the
+// leagues touch its statuses and next day, so the shown day or the last one known answers for a moment
+// while its own query refetches under new prefs, rather than the tense falling back to the device's date.
+export const latestNight = <D extends Night>(
+  latest: string | null,
+  ...days: (D | undefined)[]
+): D | undefined => days.find((d) => d !== undefined && d.gameDate === latest);
+
 const CAP = 5;
 
-// Up to five rows whole; past that four, and the games left over counted once each.
+// Up to five rows whole; past that four, and the games left over counted once each (a game with a side
+// already shown isn't left over).
 export function tonightCap<R extends { gameId: string }>(
   rows: readonly R[],
 ): { shown: R[]; more: number } {
   if (rows.length <= CAP) return { shown: [...rows], more: 0 };
   const shown = rows.slice(0, CAP - 1);
-  return { shown, more: new Set(rows.slice(CAP - 1).map((r) => r.gameId)).size };
+  const onScreen = new Set(shown.map((r) => r.gameId));
+  const rest = rows.slice(CAP - 1).filter((r) => !onScreen.has(r.gameId));
+  return { shown, more: new Set(rest.map((r) => r.gameId)).size };
 }
 
 // Web's onLayout reports whole px (offsetWidth; the room and each text off by under 1), so names that fill

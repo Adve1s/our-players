@@ -7,6 +7,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { dayEyebrow } from '../src/lib/format';
 import {
+  latestNight,
   leadFits,
   namesShown,
   tenseDay,
@@ -243,8 +244,9 @@ describe('tonightDate', () => {
 // Meta's latest game day is a day once its first game starts: while any of its games is still to start
 // or under way, that night is still tonight, so neither Tonight nor the tense moves on to the next day.
 describe('a latest night still in play', () => {
-  const inPlay = [{ status: 'LIVE' as const }, { status: 'SCHEDULED' as const }];
-  const over = [{ status: 'FINAL' as const }, { status: 'FINAL' as const }];
+  type Statuses = Pick<DayGameResponse, 'status'>[];
+  const inPlay: Statuses = [{ status: 'LIVE' }, { status: 'SCHEDULED' }];
+  const over: Statuses = [{ status: 'FINAL' }, { status: 'FINAL' }];
 
   it('at 02:30 in Riga, with a game live and one to start, is still tonight', () => {
     const today = localDate(new Date('2026-12-04T00:30:00Z'), 'Europe/Riga');
@@ -261,6 +263,28 @@ describe('a latest night still in play', () => {
     const day = tenseDay('2026-12-03', today, '2026-12-04', over);
     expect(day).toBe('2026-12-04');
     expect(dayEyebrow('2026-12-03', day)).toBe('Last night');
+  });
+
+  // While the latest day refetches under new prefs (no cache for its key yet), the shown day or the last
+  // known latest day still answers for its statuses, so the tense holds.
+  it('keeps the latest night from another source while its own query refetches', () => {
+    const today = localDate(new Date('2026-12-04T00:30:00Z'), 'Europe/Riga');
+    const night = (gameDate: string) => ({ gameDate, nextGameDate: '2026-12-04', games: inPlay });
+    const earlier = { ...night('2026-12-02'), nextGameDate: '2026-12-03' };
+    const kept = night('2026-12-03');
+    const found = latestNight('2026-12-03', undefined, earlier, kept);
+    expect(found).toBe(kept);
+    expect(tenseDay('2026-12-03', today, found?.nextGameDate ?? null, found?.games)).toBe(
+      '2026-12-03',
+    );
+  });
+
+  it('takes the first source that is the latest day', () => {
+    const own = { gameDate: '2026-12-03', nextGameDate: '2026-12-04', games: over };
+    const shown = { gameDate: '2026-12-03', nextGameDate: '2026-12-04', games: inPlay };
+    expect(latestNight('2026-12-03', own, shown)).toBe(own);
+    expect(latestNight('2026-12-03', undefined, shown)).toBe(shown);
+    expect(latestNight(null, own)).toBeUndefined();
   });
 
   it('keeps the screenshot clock (Riga, midday) on the device date', () => {
@@ -363,6 +387,12 @@ describe('tonightCap', () => {
 
   it('counts a game once when both its sides are left over', () => {
     const list = [...many(4), { gameId: 'x' }, { gameId: 'x' }];
+    expect(tonightCap(list)).toEqual({ shown: many(4), more: 1 });
+  });
+
+  it('leaves out a game whose other side is already shown', () => {
+    // g3's away side is the fourth row (shown), its home side the fifth (cut): only g4 is more.
+    const list = [...many(4), { gameId: 'g3' }, { gameId: 'g4' }];
     expect(tonightCap(list)).toEqual({ shown: many(4), more: 1 });
   });
 });

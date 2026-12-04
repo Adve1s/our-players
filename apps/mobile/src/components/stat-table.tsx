@@ -286,6 +286,7 @@ export function StatTable({
                       // screen-reader and keyboard stop.
                       <Pressable
                         key={row.key}
+                        accessibilityLabel={row.label}
                         accessible={false}
                         // react-native-web makes every Pressable a tab stop unless told otherwise.
                         tabIndex={-1}
@@ -375,6 +376,7 @@ export function StatTable({
                   // Like the stats half: the row's other end, one press, no stop of its own.
                   <Pressable
                     key={row.key}
+                    accessibilityLabel={row.label}
                     accessible={false}
                     tabIndex={-1}
                     aria-hidden

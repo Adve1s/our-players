@@ -57,7 +57,9 @@ export function PlayerItem({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Open ${player.firstName} ${player.lastName}`}
+          // The label replaces the row's text, so it speaks the meta and the tag too (why Search's star is
+          // disabled for a hidden player).
+          accessibilityLabel={`Open ${player.firstName} ${player.lastName}, ${playerMeta(player, lastTeam)}${tag ? `, ${tag.toLowerCase()}` : ''}`}
           onPress={() => router.push(`/player/${player.id}`)}
           {...press.handlers('row')}
           style={{
