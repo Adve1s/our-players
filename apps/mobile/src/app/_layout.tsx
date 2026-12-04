@@ -14,11 +14,12 @@ import {
   ThemeProvider,
 } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AppState, Platform, View } from 'react-native';
+import { AppState, Platform, Text, View } from 'react-native';
 import { retryQuery } from '../api/queries';
-import { RetryMessage } from '../components/error-state';
+import { BackButton } from '../components/back-button';
+import { ErrorPage } from '../components/error-state';
 import { usePrefs } from '../state/prefs-store';
-import { useTheme } from '../theme';
+import { useHeaderInset, useReducedMotion, useTheme } from '../theme';
 import { FONTS } from '../tokens';
 
 // shortcut: the cache lives in memory only, so a cold start offline shows the error; persist it
@@ -36,8 +37,8 @@ if (Platform.OS !== 'web') {
   });
 }
 
-// A deep-linked page (/player/…) gets Today beneath it, so its back arrow has somewhere to go.
-export const unstable_settings = { anchor: '(tabs)' };
+// A deep-linked page (/player/…, /search, /settings) gets Today beneath it, so Back lands on /.
+export const unstable_settings = { anchor: 'index' };
 
 // Until the stored prefs are in, queries would go out with the defaults and then again.
 function useHydrated(): boolean {
@@ -53,16 +54,26 @@ function useHydrated(): boolean {
 export default function RootLayout() {
   const t = useTheme();
   const hydrated = useHydrated();
+  const reduced = useReducedMotion();
+  const inset = useHeaderInset();
   const [fontsLoaded, fontError] = useFonts({
     [FONTS.regular]: InstrumentSans_400Regular,
     [FONTS.medium]: InstrumentSans_500Medium,
     [FONTS.semiBold]: InstrumentSans_600SemiBold,
     [FONTS.bold]: InstrumentSans_700Bold,
+    [FONTS.numeral]: require('../../assets/fonts/InstrumentSansCondensed-Bold.ttf'),
     ...Ionicons.font,
   });
   // A font error falls back to the system font rather than a blank app.
   if (!hydrated || (!fontsLoaded && !fontError)) return null;
 
+  // Settings and Install name themselves in the back bar, beside the arrow: the page's heading, on
+  // Android too (a native toolbar title isn't one).
+  const barTitle = (text: string) => () => (
+    <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.heading }}>
+      {text}
+    </Text>
+  );
   const base = t.dark ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,
@@ -86,16 +97,32 @@ export default function RootLayout() {
             headerTintColor: t.colors.text,
             headerTitleStyle: t.type.heading,
             contentStyle: { backgroundColor: t.colors.background },
-            // The screen below is the tab group, titled "(tabs)"; "Back" makes the label "Go back".
+            // The screen below is Today, titled "index"; "Back" makes the label "Go back".
             headerBackTitle: 'Back',
+            // Web's default Back is a 30 px link: Search's 48 dp button instead, the glyph where it was (in
+            // the content column on a wide window).
+            // Android keeps the toolbar's own, already 56 dp wide and as tall as the bar.
+            headerLeft:
+              Platform.OS === 'web' ? () => <BackButton glyphX={inset + t.space.lg} /> : undefined,
+            // Web never animates a push; Android's slide is dropped under reduced motion.
+            animation: reduced ? 'none' : 'default',
           }}
         >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          {/* Until the page sets its own title, the header would show the route name. */}
-          <Stack.Screen name="player/[id]" options={{ title: 'Player' }} />
-          <Stack.Screen name="game/[id]" options={{ title: 'Game' }} />
-          {/* The page draws its own title, as the tabs do; this one names the web tab. */}
-          <Stack.Screen name="install" options={{ title: 'Add to Home Screen', headerTitle: '' }} />
+          {/* Today and Search draw their own top row (Search: Back and the field). */}
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="search" options={{ title: 'Search', headerShown: false }} />
+          <Stack.Screen
+            name="settings"
+            options={{ title: 'Settings', headerTitle: barTitle('Settings') }}
+          />
+          {/* The bar shows no title in any state: the page's hero or plate is its heading. Each page
+              names the web tab with expo-router/head. */}
+          <Stack.Screen name="player/[id]" options={{ title: 'Player', headerTitle: '' }} />
+          <Stack.Screen name="game/[id]" options={{ title: 'Game', headerTitle: '' }} />
+          <Stack.Screen
+            name="install"
+            options={{ title: 'Add to Home Screen', headerTitle: barTitle('Add to Home Screen') }}
+          />
         </Stack>
       </ThemeProvider>
     </QueryClientProvider>
@@ -107,7 +134,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   const t = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
-      <RetryMessage message="Something went wrong" onRetry={() => void retry()} />
+      <ErrorPage message="Something went wrong" onRetry={() => void retry()} />
     </View>
   );
 }

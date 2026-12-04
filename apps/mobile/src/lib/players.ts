@@ -1,6 +1,7 @@
 import type { League, PlayerSummary, PublicId } from '@our-players/shared';
 import type { QueryObserverResult } from '@tanstack/react-query';
 import type { Mark } from '../state/prefs';
+import { teamName } from './team-names';
 
 export const SEARCH_MIN = 2;
 export const SEARCH_MAX = 50;
@@ -8,6 +9,16 @@ export const SEARCH_MAX = 50;
 export function searchTerm(raw: string): string | null {
   const term = raw.trim().slice(0, SEARCH_MAX);
   return term.length < SEARCH_MIN ? null : term;
+}
+
+// A term with no match is often a misspelt name ("merzlikens"): its first letters usually still find him.
+// Null for a term already that short, or one the cut leaves under SEARCH_MIN.
+export const FALLBACK_LENGTH = 4;
+export function fallbackTerm(term: string | null): string | null {
+  const letters = [...(term ?? '')];
+  if (letters.length <= FALLBACK_LENGTH) return null;
+  const short = letters.slice(0, FALLBACK_LENGTH).join('').trimEnd();
+  return short.length < SEARCH_MIN ? null : short;
 }
 
 export type SearchView = 'hint' | 'offline' | 'error' | 'loading' | 'empty' | 'results';
@@ -29,10 +40,41 @@ export function searchView(term: string | null, r: SearchState): SearchView {
   return count === 0 ? 'empty' : 'results';
 }
 
-export function playerMeta(p: PlayerSummary): string {
-  return [p.league, p.team?.abbrev ?? 'No team', p.position, p.nationality]
+const POSITIONS: Record<League, Record<string, string>> = {
+  NHL: { C: 'Center', L: 'Left wing', R: 'Right wing', D: 'Defense', G: 'Goalie' },
+  NBA: {
+    PG: 'Point guard',
+    SG: 'Shooting guard',
+    SF: 'Small forward',
+    PF: 'Power forward',
+    G: 'Guard',
+    F: 'Forward',
+    C: 'Center',
+  },
+};
+
+// A code the adapters start sending later still shows, as it is.
+export const positionName = (league: League, code: string): string =>
+  Object.hasOwn(POSITIONS[league], code) ? (POSITIONS[league][code] ?? code) : code;
+
+// The flag chip beside it carries the nationality; the team in words ("Blue Jackets, Goalie"), without
+// one the side of his last game (when a search row has it), else the league, says where he plays.
+export function playerMeta(p: PlayerSummary, lastTeam: string | null = null): string {
+  const team = p.team?.name ?? (lastTeam === null ? null : teamName(p.league, lastTeam));
+  return [team ?? p.league, p.position && positionName(p.league, p.position)]
     .filter((part) => part !== null)
     .join(', ');
+}
+
+// Search results: players from the countries you follow first, then any nationality, then the
+// unknown (stub players, who'd otherwise read as failed rows); the server's order within each.
+export function searchOrder(
+  players: readonly PlayerSummary[],
+  countries: readonly string[],
+): PlayerSummary[] {
+  const rank = (p: PlayerSummary) =>
+    p.nationality === null ? 2 : countries.includes(p.nationality) ? 0 : 1;
+  return [...players].sort((a, b) => rank(a) - rank(b));
 }
 
 export type ListRow = { player: PlayerSummary; removed: boolean };

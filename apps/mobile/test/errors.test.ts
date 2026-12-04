@@ -1,7 +1,7 @@
 import { ApiError } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { errorMessage } from '../src/lib/errors';
+import { errorMessage, messageParts } from '../src/lib/errors';
 
 describe('errorMessage', () => {
   it('says the server had a problem for an ApiError', () => {
@@ -22,8 +22,24 @@ describe('errorMessage', () => {
     "says it can't reach the server for %s",
     (error) => {
       expect(errorMessage(error)).toBe(
-        "Can't reach the server. Check your connection and try again.",
+        'Can’t reach the server. Check your connection and try again.',
       );
     },
   );
+});
+
+describe('messageParts', () => {
+  it('makes the first sentence the heading and the rest the line under it', () => {
+    expect(messageParts('Can’t reach the server. Check your connection and try again.')).toEqual({
+      title: 'Can’t reach the server',
+      text: 'Check your connection and try again.',
+    });
+  });
+
+  it.each([
+    ['No such player.', 'No such player'],
+    ['Something went wrong', 'Something went wrong'],
+  ])('gives a one-sentence message only a heading: %s', (message, title) => {
+    expect(messageParts(message)).toEqual({ title });
+  });
 });

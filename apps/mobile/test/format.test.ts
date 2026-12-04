@@ -7,18 +7,33 @@ import type {
 } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  boxName,
+  boxNote,
   dateParam,
   dateParamFor,
+  dayEyebrow,
   dayLabel,
   dayTitle,
   latestDate,
+  leagueGroups,
   pageId,
+  pillLabel,
+  plusMinus,
   rowLabel,
+  rowNote,
   rowText,
   scoreText,
+  sharedSurnames,
+  shortName,
+  spokenToi,
   startTime,
   statusLabel,
+  stripCell,
   stripDays,
+  stripOffset,
+  stripStep,
+  stripTopLabel,
+  swipePeek,
 } from '../src/lib/format';
 
 const player: PlayerRow['player'] = {
@@ -116,6 +131,50 @@ describe('startTime', () => {
     const text = startTime('2026-10-17T01:00:00Z', '2026-10-16', 'en-US', 'America/New_York');
     expect(text.replace(/[  ]/g, ' ')).toBe('9:00 PM');
   });
+
+  // A tile too narrow for one line breaks after the weekday ("Fri" / "9:00 PM"), never before "PM".
+  it('only the space after the weekday can break', () => {
+    const text = startTime('2026-10-17T01:00:00Z', '2026-10-17', 'en-US', 'America/New_York');
+    expect(text.replace(/[  ]/g, '_')).toBe('Fri 9:00_PM');
+  });
+});
+
+// Under a "Tonight" eyebrow a game starting within the day needs no weekday ("Tonight" over "Wed 01:00"
+// read as a contradiction); further out it keeps one. now: 2026-10-16T12:00Z.
+describe('startTime near now', () => {
+  const NOW = Date.parse('2026-10-16T12:00:00Z');
+  it('drops the weekday for a start within the next 24 hours', () => {
+    expect(startTime('2026-10-17T01:00:00Z', '2026-10-16', 'en-GB', 'Europe/Riga', NOW)).toBe(
+      '04:00',
+    );
+  });
+
+  it('drops it in the 12-hour clock too', () => {
+    const text = startTime('2026-10-17T01:00:00Z', '2026-10-17', 'en-US', 'America/New_York', NOW);
+    expect(text.replace(/[\u202f\u00a0]/g, ' ')).toBe('9:00 PM');
+  });
+
+  it('keeps the weekday for a start 24 hours or more away', () => {
+    expect(startTime('2026-10-17T12:00:00Z', '2026-10-16', 'en-GB', 'Europe/Riga', NOW)).toBe(
+      'Sat 15:00',
+    );
+  });
+
+  it('a start just passed and still waiting needs no weekday either', () => {
+    expect(startTime('2026-10-16T11:00:00Z', '2026-10-15', 'en-GB', 'Asia/Tokyo', NOW)).toBe(
+      '20:00',
+    );
+  });
+
+  it('statusLabel passes now on', () => {
+    const game = {
+      status: 'SCHEDULED',
+      endedIn: null,
+      startTimeUtc: '2026-10-17T01:00:00Z',
+      gameDate: '2026-10-16',
+    } as const;
+    expect(statusLabel(game, 'en-GB', 'Europe/Riga', NOW)).toBe('04:00');
+  });
 });
 
 describe('dayLabel', () => {
@@ -129,8 +188,8 @@ describe('dayLabel', () => {
 });
 
 describe('dayTitle', () => {
-  it('spells out the weekday and month', () => {
-    expect(dayTitle('2026-03-16')).toBe('Monday, March 16');
+  it('spells out the weekday and month, the day number tied to its month by a no-break space', () => {
+    expect(dayTitle('2026-03-16')).toBe('Monday, March\u00a016');
   });
 });
 
@@ -145,6 +204,64 @@ describe('stripDays', () => {
 
   it('repeats no day around a DST change', () => {
     expect(new Set(stripDays('2026-03-29')).size).toBe(29);
+  });
+});
+
+describe('stripOffset', () => {
+  it('centres the middle day of 29 equal items in the view', () => {
+    // The middle item's centre is 14.5 items in: 812; half a 412 view back is 606.
+    expect(stripOffset(412, 56, 29)).toBe(606);
+  });
+
+  it('never scrolls before the start', () => {
+    expect(stripOffset(2000, 56, 29)).toBe(0);
+  });
+});
+
+describe('stripCell', () => {
+  // The selected day sits in the middle, so whole days fill the view only in odd numbers.
+  it.each([
+    [412, 48, 412 / 7],
+    [356, 48, 356 / 7],
+    [320, 48, 64],
+    [264, 48, 264 / 5],
+  ])('splits a %i dp view into an odd number of days at least %i dp wide', (view, min, cell) => {
+    expect(stripCell(view, min)).toBeCloseTo(cell);
+  });
+
+  it('gives a view narrower than one day a single day of its full width', () => {
+    expect(stripCell(40, 48)).toBe(40);
+  });
+});
+
+describe('stripTopLabel', () => {
+  // The dock is the only date on a scrolled page, so the 1st names its month where the weekday goes.
+  it.each([
+    ['2026-03-30', 'Mon'],
+    ['2026-04-01', 'Apr'],
+    ['2026-04-02', 'Thu'],
+    ['2027-01-01', 'Jan'],
+  ])('%s reads %s', (date, text) => {
+    expect(stripTopLabel(date)).toBe(text);
+  });
+});
+
+describe('stripStep', () => {
+  it.each([
+    ['ArrowRight', '2026-03-24'],
+    ['increment', '2026-03-24'],
+    ['ArrowLeft', '2026-03-22'],
+    ['decrement', '2026-03-22'],
+  ])('steps %s to the neighbouring calendar day', (key, day) => {
+    expect(stripStep('2026-03-23', key)).toBe(day);
+  });
+
+  it('crosses a year boundary', () => {
+    expect(stripStep('2025-12-31', 'ArrowRight')).toBe('2026-01-01');
+  });
+
+  it.each(['Enter', 'Tab', 'activate'])('ignores %s', (key) => {
+    expect(stripStep('2026-03-23', key)).toBeNull();
   });
 });
 
@@ -174,9 +291,9 @@ describe('statusLabel', () => {
 });
 
 describe('scoreText', () => {
-  it('with both scores reads away score – home score', () => {
+  it('with both scores reads away score–home score, the in-app dash', () => {
     const game = { away: { abbrev: 'CBJ', score: 3 }, home: { abbrev: 'PIT', score: 2 } };
-    expect(scoreText(game)).toBe('CBJ 3 – 2 PIT');
+    expect(scoreText(game)).toBe('CBJ 3–2 PIT');
   });
 
   it('without scores reads away @ home', () => {
@@ -238,6 +355,23 @@ describe('rowLabel', () => {
 
   it('an upcoming row in a SCHEDULED game reads not started', () => {
     expect(rowLabel(upcomingRow, 'SCHEDULED', 'CBJ')).toBe('Elvis Merzlikins, CBJ, not started');
+  });
+
+  it('a favorite says so after the name, as the row shows its star there', () => {
+    expect(rowLabel(upcomingRow, 'SCHEDULED', 'CBJ', true)).toBe(
+      'Elvis Merzlikins, favorite, CBJ, not started',
+    );
+  });
+});
+
+describe('spokenToi', () => {
+  it.each<[number, string]>([
+    [1025, '17 minutes 5 seconds'],
+    [61, '1 minute 1 second'],
+    // A whole minute stops there: "65 minutes 0 seconds" is noise.
+    [3900, '65 minutes'],
+  ])('says %s seconds as %s', (seconds, spoken) => {
+    expect(spokenToi(seconds)).toBe(spoken);
   });
 });
 
@@ -307,5 +441,157 @@ describe('dateParam', () => {
     ['repeated', ['2026-03-16', '2026-03-17']],
   ])('%s → null', (_label, raw) => {
     expect(dateParam(raw)).toBeNull();
+  });
+});
+
+describe('rowNote', () => {
+  it.each<[string, PlayerRow, GameStatus, string | null]>([
+    // A line shows its numbers as tiles, so it has no note.
+    ['a line', skaterRow, 'FINAL', null],
+    ["a coach's decision DNP", dnpRow("COACH'S DECISION"), 'FINAL', "DNP — Coach's decision"],
+    ['not in lineup', notInLineupRow, 'FINAL', 'Not in lineup'],
+    // The plate above already says the game hasn't started.
+    ['upcoming in a SCHEDULED game', upcomingRow, 'SCHEDULED', null],
+    ['upcoming in a LIVE game', upcomingRow, 'LIVE', 'In progress'],
+    ['upcoming in a FINAL game', upcomingRow, 'FINAL', 'Waiting for stats'],
+  ])('%s', (_label, row, status, note) => {
+    expect(rowNote(row, status)).toBe(note);
+  });
+});
+
+describe('boxNote', () => {
+  it.each<[string, PlayerRow, string | undefined]>([
+    // The box's "Did not play" heading already says DNP, so the row gives only why.
+    ["a coach's decision DNP", dnpRow("COACH'S DECISION"), "Coach's decision"],
+    // A dressed backup goalie has no reason; "No reason given" read as missing data.
+    ['a DNP without a reason', dnpRow(null), undefined],
+    ['not in lineup', notInLineupRow, 'Not in lineup'],
+  ])('%s', (_label, row, note) => {
+    expect(boxNote(row, 'FINAL')).toBe(note);
+  });
+});
+
+describe('dayEyebrow', () => {
+  it.each<[string, string, string, string | null]>([
+    ['the day before today', '2026-03-23', '2026-03-24', 'Last night'],
+    ['today', '2026-03-24', '2026-03-24', 'Tonight'],
+    ['the day after today', '2026-03-25', '2026-03-24', 'Tomorrow'],
+    ['two days back', '2026-03-22', '2026-03-24', null],
+    ['months ahead', '2026-10-16', '2026-03-24', null],
+    ['across a month end', '2026-02-28', '2026-03-01', 'Last night'],
+    ['across a DST change', '2026-03-28', '2026-03-29', 'Last night'],
+  ])('%s', (_label, gameDate, today, eyebrow) => {
+    expect(dayEyebrow(gameDate, today)).toBe(eyebrow);
+  });
+});
+
+describe('shortName', () => {
+  it.each([
+    ['Erik', 'Gudbranson', 'E. Gudbranson'],
+    // NHL box scores already send some first names as an initial.
+    ['B.', 'Gaunce', 'B. Gaunce'],
+    ['Zach', 'Aston-Reese', 'Z. Aston-Reese'],
+    ['Ēriks', 'Ozoliņš', 'Ē. Ozoliņš'],
+    ['', 'Nene', 'Nene'],
+  ])('%s %s reads %s', (first, last, short) => {
+    expect(shortName(first, last)).toBe(short);
+  });
+});
+
+// The box score measures "E. Gudbranson" and its room; the name it shows follows.
+describe('boxName', () => {
+  it('keeps the initial before anything is measured', () => {
+    expect(boxName('Erik', 'Gudbranson', null, null)).toBe('E. Gudbranson');
+  });
+
+  it('keeps the initial when the name fits', () => {
+    expect(boxName('Erik', 'Gudbranson', 80, 83)).toBe('E. Gudbranson');
+  });
+
+  it('drops the initial when the name would be cut', () => {
+    expect(boxName('Erik', 'Gudbranson', 96, 83)).toBe('Gudbranson');
+  });
+
+  it('keeps the initial when a teammate in the table shares the surname', () => {
+    expect(boxName('Elias', 'Lindholm', 96, 83, true)).toBe('E. Lindholm');
+  });
+});
+
+// Two Lindholms in one box: each keeps its initial.
+describe('sharedSurnames', () => {
+  it('names the surnames more than one player in the table has', () => {
+    const rows = [{ lastName: 'Lindholm' }, { lastName: 'Pastrnak' }, { lastName: 'Lindholm' }];
+    expect([...sharedSurnames(rows)]).toEqual(['Lindholm']);
+  });
+
+  it('is empty when every surname is unique', () => {
+    expect(sharedSurnames([{ lastName: 'Lindholm' }, { lastName: 'Pastrnak' }]).size).toBe(0);
+  });
+});
+
+describe('pillLabel', () => {
+  // Round 37: the Latest cell shows "Latest" over the date, so its name starts with those words in
+  // both directions (voice control); the old "Back to last night" lacked the visible "Latest".
+  it('names the latest day when pointing back from a later day', () => {
+    expect(pillLabel('2026-03-24', '2026-03-23')).toEqual({
+      text: 'Latest: Mon, Mar 23',
+      back: true,
+    });
+  });
+
+  it('points back from a day months ahead', () => {
+    expect(pillLabel('2026-10-16', '2026-03-23')).toEqual({
+      text: 'Latest: Mon, Mar 23',
+      back: true,
+    });
+  });
+
+  it('points forward to the latest from an earlier day', () => {
+    expect(pillLabel('2026-03-16', '2026-03-23')).toEqual({
+      text: 'Latest: Mon, Mar 23',
+      back: false,
+    });
+  });
+});
+
+describe('leagueGroups', () => {
+  const g = (id: string, league: League) => ({ id, league });
+
+  it('a one-league list is one group without a header', () => {
+    expect(leagueGroups([g('a', 'NBA'), g('b', 'NBA')])).toEqual([
+      { league: null, games: [g('a', 'NBA'), g('b', 'NBA')] },
+    ]);
+  });
+
+  it('a mixed list groups by league in order of first appearance, keeping game order', () => {
+    expect(leagueGroups([g('a', 'NBA'), g('b', 'NHL'), g('c', 'NBA')])).toEqual([
+      { league: 'NBA', games: [g('a', 'NBA'), g('c', 'NBA')] },
+      { league: 'NHL', games: [g('b', 'NHL')] },
+    ]);
+  });
+
+  it('an empty list has no groups', () => {
+    expect(leagueGroups([])).toEqual([]);
+  });
+});
+
+describe('plusMinus', () => {
+  it.each([
+    [3, '+3'],
+    [0, '0'],
+    [-7, '\u22127'],
+  ])('%i shows as %s, a negative with the minus sign so it lines up under "+"', (n, text) => {
+    expect(plusMinus(n)).toBe(text);
+  });
+});
+
+describe('swipePeek', () => {
+  it('names the next day on the right and the previous on the left, pointing out', () => {
+    expect(swipePeek('2026-03-16', 'increment')).toBe('Tue 17 \u203a');
+    expect(swipePeek('2026-03-16', 'decrement')).toBe('\u2039 Sun 15');
+  });
+
+  it('says the month on a 1st, as the strip does', () => {
+    expect(swipePeek('2026-03-31', 'increment')).toBe('Apr 1 \u203a');
   });
 });

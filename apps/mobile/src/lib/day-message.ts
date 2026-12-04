@@ -8,11 +8,12 @@ export type DayMessage = { text: string; actions: ('prev' | 'next' | 'settings')
 // so this many days after today are normally stored (a failed daily run leaves them a day short).
 const LOADED_DAYS = 5;
 
-// The design's states 4–7, in its priority; null means the day has rows to show.
+// The design's states 4–7, in its priority; null means the day has rows to show. `summary` is the night's
+// sentence (lib/night-summary), null when nothing is followed; a day without your rows takes it as its text.
 export function dayMessage(
   day: Pick<DayResponse, 'gameDate' | 'games' | 'prevGameDate' | 'nextGameDate'>,
   latest: string | null,
-  following: boolean,
+  summary: string | null,
   today: string,
 ): DayMessage | null {
   const label = dayLabel(day.gameDate);
@@ -29,19 +30,16 @@ export function dayMessage(
         ...(day.nextGameDate === null ? [] : (['next'] as const)),
       ],
     };
-  if (!following)
-    return { text: "You're not following any countries or players yet.", actions: ['settings'] };
+  if (summary === null)
+    return {
+      text: 'Pick a country or star a player to see their lines here each morning.',
+      actions: ['settings'],
+    };
   if (day.games.some((g) => g.rows.length > 0)) return null;
   // Without a latest game day (meta failed) the day reads as past.
   if (latest !== null && day.gameDate > latest)
-    return {
-      text: `None of your players play on ${label}.`,
-      actions: day.nextGameDate === null ? [] : ['next'],
-    };
-  return {
-    text: `None of your players played on ${label}.`,
-    actions: day.prevGameDate === null ? [] : ['prev'],
-  };
+    return { text: summary, actions: day.nextGameDate === null ? [] : ['next'] };
+  return { text: summary, actions: day.prevGameDate === null ? [] : ['prev'] };
 }
 
 type QueryState = Pick<
@@ -63,20 +61,21 @@ export function refreshBanner(
   if (day.isLoadingError || paused) {
     if (requested !== shown)
       return paused
-        ? { text: `You're offline — couldn't open ${dayLabel(requested)}.`, retry: false }
-        : { text: `Couldn't load ${dayLabel(requested)}.`, retry: true };
+        ? { text: `You’re offline — couldn’t open ${dayLabel(requested)}.`, retry: false }
+        : { text: `Couldn’t load ${dayLabel(requested)}.`, retry: true };
     return {
       text: paused
-        ? "You're offline — showing saved data."
-        : "Couldn't refresh — showing saved data.",
+        ? 'You’re offline — showing saved data.'
+        : 'Couldn’t refresh — showing saved data.',
       // The shown day has the old prefs, and web has no pull to refresh.
       retry: !paused,
     };
   }
   if (meta.fetchStatus === 'paused' || day.fetchStatus === 'paused')
-    return { text: "You're offline — showing saved data.", retry: false };
+    return { text: 'You’re offline — showing saved data.', retry: false };
   // A first-load failure has no saved data to show, so only refetch errors count.
+  // Web has no pull to refresh, so a failed background refetch offers the retry too.
   return day.isRefetchError || meta.isRefetchError
-    ? { text: "Couldn't refresh — showing saved data.", retry: false }
+    ? { text: 'Couldn’t refresh — showing saved data.', retry: true }
     : null;
 }

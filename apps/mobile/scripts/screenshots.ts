@@ -5,6 +5,7 @@ import { mkdirSync, rmSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
+import { type DayGameResponse, dayResponseSchema } from '@our-players/shared';
 import { type Browser, chromium, type Page } from 'playwright';
 import { DEFAULT_PREFS, type StoredPrefs } from '../src/state/prefs';
 import { layout } from '../src/tokens';
@@ -16,7 +17,11 @@ const WEB_PORT = 8091;
 const API = `http://localhost:${API_PORT}`;
 const WEB = `http://localhost:${WEB_PORT}`;
 const OUT = resolve('.screenshots');
+// apps/server/scripts/screenshot-api.ts serves with this clock.
+const SEED_NOW = new Date('2026-03-24T12:00:00Z');
 const WEB_DIR = join(OUT, 'web');
+// Twice react-native-web's 100 ms scroll-end delay.
+const SCROLL_QUIET_MS = 200;
 
 const children: ChildProcess[] = [];
 let server: Server | undefined;
@@ -93,8 +98,8 @@ const CBJ_PIT = 'nhl-2025020760';
 // The stack header's back arrow (headerBackTitle 'Back' in the root layout); a link on web.
 const BACK = 'Go back';
 
-// Tabs stay mounted on web: a tab left behind sits under the current one, aria-hidden but
-// "visible" to Playwright, so text only counts outside an aria-hidden subtree.
+// Stack screens stay mounted on web: Today sits under Search or Settings, aria-hidden, so text
+// only counts outside an aria-hidden subtree.
 const shown = (page: Page, text: string, exact = false) =>
   page
     .getByText(text, { exact })
@@ -110,8 +115,49 @@ async function column(page: Page, label: string): Promise<void> {
   await shown(page, label, true).first().waitFor();
 }
 
+// A row's tiles lay out after their first measure (one frame stacked one per row): wait until its
+// height holds over two frames.
+async function steady(page: Page, name: RegExp): Promise<void> {
+  const row = page
+    .getByRole('button', { name })
+    .and(page.locator('xpath=//*[not(ancestor-or-self::*[@aria-hidden="true"])]'))
+    .first();
+  await row.waitFor();
+  // No named function inside: tsx's keepNames would call a __name the page doesn't have.
+  await row.evaluate(async (el) => {
+    let last = -1;
+    for (let same = 0; same < 2; ) {
+      await new Promise((frame) => requestAnimationFrame(frame));
+      const h = el.getBoundingClientRect().height;
+      same = h === last ? same + 1 : 0;
+      last = h;
+    }
+  });
+}
+
+// Today's dock loads the days in view for their dots after the day itself; each says aria-busy
+// until its first answer (or its failure) is in. A strip scroll (the dock centring itself too) picks
+// its days once react-native-web calls it settled, 100 ms after its last scroll event, so the wait
+// also needs a quiet strip. Then two frames, so the dots have painted.
+async function daysSettled(page: Page): Promise<void> {
+  await page.waitForFunction(
+    (quiet) =>
+      performance.now() - ((window as unknown as { lastScroll?: number }).lastScroll ?? 0) >
+        quiet && !document.querySelector('[role="radio"][aria-busy="true"]'),
+    SCROLL_QUIET_MS,
+  );
+  await page.evaluate(
+    () => new Promise((frame) => requestAnimationFrame(() => requestAnimationFrame(frame))),
+  );
+}
+
 async function gone(page: Page, text: string, exact = false): Promise<void> {
   await shown(page, text, exact).first().waitFor({ state: 'hidden' });
+}
+
+// The web tab's name, which the pages set through expo-router/head.
+async function titled(page: Page, title: RegExp): Promise<void> {
+  await page.waitForFunction((source) => new RegExp(source).test(document.title), title.source);
 }
 
 async function day(page: Page, date?: string): Promise<void> {
@@ -151,18 +197,28 @@ async function checkManifest(): Promise<void> {
   await get('/apple-touch-icon.png', 'image/png');
 }
 
-async function tab(page: Page, label: string): Promise<void> {
+// Today's header buttons push Search and Settings; Back returns to Today under them.
+const OPENS = { Search: 'Search players', Settings: 'Settings' } as const;
+
+async function tab(page: Page, label: keyof typeof OPENS): Promise<void> {
   await page.goto(WEB);
-  await page.getByRole('tab', { name: label }).click();
+  await switchTo(page, label);
 }
 
-// The tab bar, not a reload: the init script would write the shot's prefs over what the flow stored.
-async function switchTo(page: Page, label: string): Promise<void> {
-  await page.getByRole('tab', { name: label }).click();
+// The header and Back, not a reload: the init script would write the shot's prefs over what the flow stored.
+async function switchTo(page: Page, label: keyof typeof OPENS | 'Today'): Promise<void> {
+  if (label === 'Today') await back(page);
+  else await page.getByRole('button', { name: OPENS[label], exact: true }).click();
 }
 
+// The top screen's Back: the ones under it are still in the page.
+async function back(page: Page): Promise<void> {
+  await page.getByLabel(BACK, { exact: true }).last().click();
+}
+
+// The field, not Today's "Search players" button under the page.
 async function search(page: Page, term: string): Promise<void> {
-  await page.getByLabel('Search players').fill(term);
+  await page.getByRole('textbox', { name: 'Search players' }).fill(term);
 }
 
 async function lists(page: Page): Promise<void> {
@@ -171,12 +227,85 @@ async function lists(page: Page): Promise<void> {
   await shown(page, 'Favorites', true).evaluate((el) => el.scrollIntoView({ block: 'start' }));
 }
 
+// The seed has no day with several games still to play, so scheduled-night swaps the games of a real
+// Mar 25 response for these; the shared schema parses the result, so the mock can't drift from the contract.
+// Riga is UTC+2 that week: 17:00Z is "19:00" the same day, the rest start after midnight ("Thu 01:00").
+const SCHEDULED_DATE = '2026-03-25';
+const scheduled = (
+  id: string,
+  away: string,
+  home: string,
+  startTimeUtc: string,
+  patch: Partial<DayGameResponse> = {},
+): DayGameResponse => ({
+  id,
+  league: id.startsWith('nhl') ? 'NHL' : 'NBA',
+  seasonType: 'REG',
+  gameDate: SCHEDULED_DATE,
+  startTimeUtc,
+  status: 'SCHEDULED',
+  endedIn: null,
+  away: { abbrev: away, score: null },
+  home: { abbrev: home, score: null },
+  rows: [],
+  ...patch,
+});
+const SCHEDULED_GAMES: DayGameResponse[] = [
+  scheduled('nba-9900001', 'GS', 'SAC', '2026-03-26T02:00:00Z', {
+    rows: [
+      {
+        type: 'upcoming',
+        side: 'away',
+        player: { id: PORZINGIS, firstName: 'Kristaps', lastName: 'Porzingis', nationality: 'LVA' },
+      },
+    ],
+  }),
+  scheduled('nba-9900002', 'ORL', 'ATL', '2026-03-25T23:00:00Z'),
+  scheduled('nba-9900003', 'MIL', 'NY', '2026-03-25T23:30:00Z'),
+  scheduled('nba-9900004', 'DEN', 'UTAH', '2026-03-26T01:00:00Z'),
+  scheduled('nba-9900005', 'MIA', 'CHI', '2026-03-26T00:00:00Z', { status: 'POSTPONED' }),
+  scheduled('nhl-9900001', 'NJD', 'NYR', '2026-03-25T17:00:00Z'),
+  scheduled('nhl-9900002', 'BOS', 'BUF', '2026-03-25T23:00:00Z'),
+  scheduled('nhl-9900003', 'CBJ', 'PIT', '2026-03-25T23:00:00Z'),
+  scheduled('nhl-9900004', 'EDM', 'VGK', '2026-03-26T02:00:00Z'),
+  scheduled('nhl-9900005', 'SEA', 'LAK', '2026-03-26T02:30:00Z'),
+];
+
+// The seed stores Mar 24 as final, though at its clock (12:00Z) the night's games are still to start:
+// the morning shots get them as scheduled, so Today's Tonight section has them as it would that morning.
+const TONIGHT_DATE = '2026-03-24';
+async function tonightScheduled(page: Page): Promise<void> {
+  await page.context().route(
+    (url) => url.pathname === `/v1/days/${TONIGHT_DATE}`,
+    async (route) => {
+      const response = await route.fetch();
+      const real = dayResponseSchema.parse(await response.json());
+      const games = real.games.map((g) => ({
+        ...g,
+        status: 'SCHEDULED' as const,
+        endedIn: null,
+        away: { ...g.away, score: null },
+        home: { ...g.home, score: null },
+        rows: g.rows.map(({ side, player }) => ({ type: 'upcoming' as const, side, player })),
+      }));
+      await route.fulfill({ response, json: dayResponseSchema.parse({ ...real, games }) });
+    },
+  );
+}
+
+async function tonightShown(page: Page): Promise<void> {
+  await page.getByRole('heading', { name: 'Tonight', exact: true }).waitFor();
+}
+
 const SHOTS: Shot[] = [
   {
     name: 'today',
     take: async (page) => {
+      await tonightScheduled(page);
       await day(page);
-      await seen(page, 'Other games (9)', 'Porzingis');
+      // "of 7" only once /v1/countries is in.
+      await seen(page, 'Other games (9)', 'Porzingis', '1 of 7 players from Latvia played.');
+      await tonightShown(page);
     },
   },
   {
@@ -185,9 +314,16 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [RUST] },
     take: async (page) => {
       await day(page, '2026-03-16');
-      await seen(page, 'Other games (8)', 'Silovs', 'Rust', 'Porzingis');
+      await seen(
+        page,
+        'Other games (8)',
+        'Silovs',
+        'Rust',
+        'Porzingis',
+        '2 of 7 players from Latvia played. Plus 1 favorite.',
+      );
     },
-    // The pill answers to the words it shows, for voice control.
+    // The Latest cell answers to the words it shows, for voice control.
     after: async (page) => {
       await page.getByRole('button', { name: 'Latest: Mon, Mar 23' }).click({ timeout: 5000 });
       await page.getByRole('heading', { name: 'Monday, March 23' }).waitFor();
@@ -198,8 +334,8 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [RUST] },
     take: async (page) => {
       await day(page, '2026-03-16');
-      await page.getByRole('button', { name: 'Other games (8)' }).click();
-      await seen(page, 'ORL 112 – 124 ATL');
+      // Other games starts open; a row's score is split into team parts, so its label finds it.
+      await page.getByRole('button', { name: /Magic 112–124 Hawks/ }).waitFor();
       await page
         .getByText('Other games (8)')
         .evaluate((el) => el.scrollIntoView({ block: 'start' }));
@@ -209,8 +345,10 @@ const SHOTS: Shot[] = [
     name: 'dnp',
     prefs: { favorites: [LEONS] },
     take: async (page) => {
+      await tonightScheduled(page);
       await day(page, '2026-03-23');
-      await seen(page, "DNP — Coach's decision");
+      await seen(page, "DNP — Coach's decision", '1 of 7 players from Latvia played.');
+      await tonightShown(page);
     },
   },
   {
@@ -225,7 +363,35 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [RUST] },
     take: async (page) => {
       await day(page, '2026-10-16');
-      await seen(page, 'Not started', 'Sat 04:00');
+      // No "Not started" under the name: the plate's start time says it.
+      await seen(
+        page,
+        'Rust',
+        'Sat 04:00',
+        'Start times are in your time zone.',
+        '1 of 7 players from Latvia will play. Plus 1 favorite.',
+      );
+      // With their seasons loaded (in each row's label; the season line inside the button isn't read).
+      // October: the numbers are last season's, and each label says so.
+      for (const name of ['Bryan Rust', 'Arturs Silovs'])
+        await page.getByRole('button', { name: new RegExp(`^${name}, .*Last season`) }).waitFor();
+    },
+  },
+  {
+    // A night of games still to play: start times in the scores' place, Postponed in its own.
+    name: 'scheduled-night',
+    take: async (page) => {
+      await page.context().route(
+        (url) => url.pathname === `/v1/days/${SCHEDULED_DATE}`,
+        async (route) => {
+          const response = await route.fetch();
+          const real = dayResponseSchema.parse(await response.json());
+          const json = dayResponseSchema.parse({ ...real, games: SCHEDULED_GAMES });
+          await route.fulfill({ response, json });
+        },
+      );
+      await day(page, SCHEDULED_DATE);
+      await seen(page, 'Porzingis', 'Other games (9)', '19:00', 'Postponed');
     },
   },
   {
@@ -239,16 +405,19 @@ const SHOTS: Shot[] = [
     name: 'empty-past',
     prefs: { countries: ['SWE'] },
     take: async (page) => {
+      await tonightScheduled(page);
       await day(page, '2026-03-23');
-      await seen(page, 'None of your players played on Mon, Mar 23.', 'Other games (10)');
+      await seen(page, 'None of the 6 players from Sweden played.', 'Other games (10)');
+      await tonightShown(page);
     },
   },
   {
     name: 'empty-future',
     take: async (page) => {
       await day(page, '2026-03-25');
-      // "play", not "played": only once meta is in does the day read as after the latest.
-      await seen(page, 'None of your players play on Wed, Mar 25.');
+      // The seed has finals on this day after its latest, so the sentence reads "played" (every game is
+      // over) while the line under Your players still offers Next game day (after the latest, once meta is in).
+      await seen(page, 'None of the 7 players from Latvia played. No NBA games.', 'Next game day');
     },
   },
   {
@@ -256,7 +425,7 @@ const SHOTS: Shot[] = [
     prefs: { countries: [] },
     take: async (page) => {
       await day(page);
-      await seen(page, "You're not following any countries or players yet.");
+      await seen(page, 'Pick a country or star a player to see their lines here each morning.');
     },
   },
   {
@@ -264,20 +433,19 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await page.context().route(`${API}/**`, (r) => r.abort());
       await day(page);
-      await seen(page, "Can't reach the server");
+      await seen(page, 'Can’t reach the server');
     },
   },
   {
     name: 'offline-banner',
     take: async (page) => {
-      await page.clock.install();
       await day(page);
       await seen(page, 'Other games (9)');
       await page.context().route(`${API}/**`, (r) => r.abort());
       // Past the 5-minute staleTime, then the focus event TanStack Query listens for on web.
       await page.clock.fastForward('06:00');
       await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
-      await seen(page, "Couldn't refresh — showing saved data.");
+      await seen(page, 'Couldn’t refresh — showing saved data.');
     },
   },
   {
@@ -287,11 +455,13 @@ const SHOTS: Shot[] = [
       await day(page, '2026-03-23');
       await seen(page, 'Other games (9)', 'Porzingis');
       await page.context().route(`${API}/v1/days/**`, (r) => r.abort());
-      await page.getByRole('button', { name: 'Mon, Mar 16' }).click();
-      await seen(page, "Couldn't load Mon, Mar 16.", 'Try again');
+      await page.getByRole('radio', { name: 'Mon, Mar 16' }).click();
+      await seen(page, 'Couldn’t load Mon, Mar 16.', 'Try again');
       await page.getByRole('heading', { name: 'Monday, March 23' }).waitFor();
       // Not `aria-disabled="false"`: react-native-web leaves the attribute out when it's false.
-      await page.getByRole('button', { name: 'Mon, Mar 16', disabled: false }).waitFor();
+      await page.getByRole('radio', { name: 'Mon, Mar 16', disabled: false }).waitFor();
+      // The pointer's hover tint on Mon 16 would read as a half-selection.
+      await page.mouse.move(0, 0);
     },
     // Tapping the day that failed again tries it again.
     after: async (page) => {
@@ -302,14 +472,14 @@ const SHOTS: Shot[] = [
       // Narrow like a large font: the wrapped text still keeps air inside its box.
       await page.setViewportSize({ width: 200, height: 915 });
       const box = await page.getByRole('alert').first().boundingBox();
-      const text = await shown(page, "Couldn't load Mon, Mar 16.").first().boundingBox();
+      const text = await shown(page, 'Couldn’t load Mon, Mar 16.').first().boundingBox();
       if (!box || !text || text.y - box.y < 4 || box.y + box.height - text.y - text.height < 4)
         throw new Error(`banner text touches its box: ${JSON.stringify({ box, text })}`);
       await page.setViewportSize({ width: 412, height: 915 });
       await page.context().unroute(`${API}/v1/days/**`);
-      await page.getByRole('button', { name: 'Mon, Mar 16' }).click();
+      await page.getByRole('radio', { name: 'Mon, Mar 16' }).click();
       await page.getByRole('heading', { name: 'Monday, March 16' }).waitFor();
-      await gone(page, "Couldn't load Mon, Mar 16.");
+      await gone(page, 'Couldn’t load Mon, Mar 16.');
     },
   },
   {
@@ -318,15 +488,35 @@ const SHOTS: Shot[] = [
       await day(page, '2026-03-23');
       await seen(page, 'Other games (9)', 'Porzingis');
       await page.context().setOffline(true);
-      await page.getByRole('button', { name: 'Mon, Mar 16' }).click();
-      await seen(page, "You're offline — couldn't open Mon, Mar 16.");
+      await page.getByRole('radio', { name: 'Mon, Mar 16' }).click();
+      await seen(page, 'You’re offline — couldn’t open Mon, Mar 16.');
+      await page.mouse.move(0, 0);
     },
   },
   {
     name: 'search-empty',
     take: async (page) => {
       await tab(page, 'Search');
-      await seen(page, "Type at least 2 letters of a player's name.");
+      await seen(page, 'Type at least 2 letters of a player’s name.');
+    },
+  },
+  {
+    // Before a search, your favorites under the hint; typing replaces them.
+    name: 'search-favorites',
+    prefs: { favorites: [PORZINGIS, RUST] },
+    take: async (page) => {
+      await tab(page, 'Search');
+      await page
+        .getByRole('button', { name: 'Open Kristaps Porzingis, Warriors, Center', exact: true })
+        .waitFor();
+      await page
+        .getByRole('button', { name: 'Open Bryan Rust, Penguins, Right wing', exact: true })
+        .waitFor();
+    },
+    after: async (page) => {
+      await search(page, 'ins');
+      await seen(page, 'Jamir Watkins');
+      await gone(page, 'Bryan Rust');
     },
   },
   {
@@ -340,7 +530,11 @@ const SHOTS: Shot[] = [
       await page
         .getByRole('checkbox', { name: 'Favorite Elvis Merzlikins', checked: true })
         .waitFor();
-      await page.getByRole('checkbox', { name: 'Hide Uvis Balinskis', checked: true }).waitFor();
+      // Hide lives on the player page; a hidden player's row shows the tag.
+      await seen(page, 'Hidden');
+      // The three with no current team take the side of their last game, which loads after the results
+      // (one player request each), so the shot waits for all three fills.
+      await seen(page, 'Blue Jackets, Goalie', 'Avalanche, ', 'Wizards, ');
     },
   },
   {
@@ -348,7 +542,17 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await tab(page, 'Search');
       await search(page, 'zzzz');
-      await seen(page, 'No player matches "zzzz".');
+      await seen(page, 'No player matches “zzzz”.');
+    },
+  },
+  {
+    // A misspelt name: no exact match, so the rows for its first four letters.
+    name: 'search-fallback',
+    take: async (page) => {
+      await tab(page, 'Search');
+      await search(page, 'merzlikens');
+      await seen(page, 'No exact match for “merzlikens”. Players matching “merz”:');
+      await seen(page, 'Blue Jackets, Goalie');
     },
   },
   {
@@ -358,7 +562,7 @@ const SHOTS: Shot[] = [
       // After the first load: the tab is reached with the API up, then a search finds it down.
       await page.context().route(`${API}/**`, (r) => r.abort());
       await search(page, 'silovs');
-      await seen(page, "Can't reach the server");
+      await seen(page, 'Can’t reach the server');
     },
   },
   {
@@ -377,6 +581,8 @@ const SHOTS: Shot[] = [
       // NBA off leaves NHL as the last league, so its switch is the disabled one.
       await page.getByRole('switch', { name: 'NBA' }).click();
       await page.getByText('At least one league stays on.').waitFor();
+      // The whole row is the switch now: move off it, or the shot shows its hover tint.
+      await page.mouse.move(0, 0);
     },
   },
   {
@@ -387,6 +593,17 @@ const SHOTS: Shot[] = [
       await page.getByLabel('Search countries').fill('sw');
       await page.getByText('Canada').waitFor({ state: 'hidden' });
       await page.getByText('Switzerland').waitFor();
+    },
+  },
+  {
+    // Show all opens the full list in place and becomes Show fewer at its end.
+    name: 'settings-show-fewer',
+    take: async (page) => {
+      await tab(page, 'Settings');
+      await page.getByText('Sweden').waitFor();
+      await page.getByRole('button', { name: /^Show all \d+ countries$/ }).click();
+      await page.getByRole('button', { name: 'Show fewer countries' }).scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
     },
   },
   {
@@ -414,6 +631,8 @@ const SHOTS: Shot[] = [
       await page.getByRole('button', { name: 'Remove Kristaps Porzingis' }).click();
       await page.getByRole('button', { name: 'Undo removing Kristaps Porzingis' }).waitFor();
       await seen(page, 'Undo');
+      // The pointer stays on the removed row: move off it, or its hover tint reads as a "removed" panel.
+      await page.mouse.move(0, 0);
     },
     // Leaving Settings makes the removal final: back there, no Undo and no Porziņģis.
     after: async (page) => {
@@ -439,7 +658,7 @@ const SHOTS: Shot[] = [
     prefs: { countries: [] },
     take: async (page) => {
       await day(page, '2026-03-16');
-      await seen(page, "You're not following any countries or players yet.");
+      await seen(page, 'Pick a country or star a player to see their lines here each morning.');
       await switchTo(page, 'Search');
       await search(page, 'porzingis');
       await seen(page, 'Kristaps Porzingis');
@@ -448,7 +667,8 @@ const SHOTS: Shot[] = [
         .getByRole('checkbox', { name: 'Favorite Kristaps Porzingis', checked: true })
         .waitFor();
       await switchTo(page, 'Today');
-      await seen(page, 'Monday, March 16', 'Porzingis');
+      // The summary comes with the day's rows, its heading and plate: not just the name.
+      await seen(page, 'Monday, March 16', 'Porzingis', 'of your favorites played');
     },
   },
   {
@@ -459,26 +679,34 @@ const SHOTS: Shot[] = [
       await seen(page, 'Monday, March 16', 'Silovs', 'Porzingis');
       await switchTo(page, 'Search');
       await search(page, 'silovs');
+      // Hide is on the player page, not the search row.
+      await page.getByRole('button', { name: 'Open Arturs Silovs' }).click();
       await page.getByRole('checkbox', { name: 'Hide Arturs Silovs' }).click();
       await page.getByRole('checkbox', { name: 'Hide Arturs Silovs', checked: true }).waitFor();
+      await back(page);
       await switchTo(page, 'Today');
       // The date first: while Today is still aria-hidden, "gone" would pass on no match at all.
       // Once it's on screen, keepPreviousData holds the old day until the refetch lands.
       await seen(page, 'Monday, March 16');
       await gone(page, 'Silovs');
       await seen(page, 'Porzingis');
+      // Leaving Search cleared the term.
       await switchTo(page, 'Search');
+      await search(page, 'silovs');
+      await page.getByRole('button', { name: 'Open Arturs Silovs' }).click();
       await page.getByRole('checkbox', { name: 'Hide Arturs Silovs' }).click();
       await page.getByRole('checkbox', { name: 'Hide Arturs Silovs', checked: false }).waitFor();
+      await back(page);
       await switchTo(page, 'Today');
       await seen(page, 'Monday, March 16', 'Silovs', 'Porzingis');
+      await steady(page, /Arturs Silovs/);
     },
   },
   {
     name: 'player-skater',
     take: async (page) => {
       await player(page, RUST);
-      await seen(page, 'Regular season 2025-26', 'TOI/GP', 'Mon, Mar 16', 'PIT 7 – 2 COL, Final');
+      await seen(page, 'Regular season 2025–26', 'TOI/GP', 'Mon, Mar 16', '7–2 @ COL');
     },
   },
   {
@@ -494,26 +722,27 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await player(page, FLAGG);
       // 1473 points in 70 games: the per-game value, not the total.
-      await seen(page, '3P%', '21.0', 'GS 137 – 131 DAL');
+      await seen(page, '3P%', '21.0', '131–137 OT vs GS');
     },
   },
   {
     name: 'player-override',
     take: async (page) => {
       await player(page, EMBIID);
-      await seen(page, '(override)', 'No season stats yet.', 'No games yet.');
+      await shown(page, 'Plays for United States', true).first().waitFor();
+      await seen(page, 'No season stats yet.', 'No games yet.');
     },
   },
   {
     name: 'player-not-found',
     take: async (page) => {
       await player(page, 'nhl-1');
-      await seen(page, 'No such player.');
+      await seen(page, 'No such player');
     },
     // A malformed ID never reaches the API.
     after: async (page) => {
       await player(page, 'abc');
-      await seen(page, 'No such player.');
+      await seen(page, 'No such player');
     },
   },
   {
@@ -521,7 +750,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await page.context().route(`${API}/v1/players/**`, (r) => r.abort());
       await player(page, RUST);
-      await seen(page, "Can't reach the server");
+      await seen(page, 'Can’t reach the server');
     },
   },
   {
@@ -530,9 +759,9 @@ const SHOTS: Shot[] = [
       await tab(page, 'Search');
       await search(page, 'porzingis');
       await page.getByRole('button', { name: 'Open Kristaps Porzingis' }).click();
-      await seen(page, 'Liepaja, LVA', 'Mon, Mar 23', 'GS 137 – 131 DAL, Final/OT');
+      await seen(page, 'Liepaja, Latvia', 'Mon, Mar 23', '137–131 OT @ DAL');
     },
-    // Back keeps the search; another tab clears it.
+    // Back from the player keeps the search; leaving Search clears it.
     after: async (page) => {
       const query = (value: string) =>
         page.waitForFunction(
@@ -541,7 +770,7 @@ const SHOTS: Shot[] = [
               ?.value === v,
           value,
         );
-      await page.getByLabel(BACK, { exact: true }).click();
+      await back(page);
       await query('porzingis');
       await switchTo(page, 'Today');
       await switchTo(page, 'Search');
@@ -554,11 +783,13 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await player(page, MERZLIKINS);
       await seen(page, '3.40');
+      await titled(page, /^Elvis Merz.ikins · Our Players$/);
       await page.getByLabel(BACK, { exact: true }).waitFor();
     },
     after: async (page) => {
       await page.getByLabel(BACK, { exact: true }).click();
       await seen(page, 'Other games');
+      await titled(page, /^Our Players$/);
     },
   },
   {
@@ -569,8 +800,10 @@ const SHOTS: Shot[] = [
       await column(page, 'SO');
       await seen(page, 'Not in lineup');
       await page
-        .getByRole('button', { name: /^Elvis Merzlikins, CBJ, .*, your player$/ })
+        .getByRole('button', { name: /^Elvis Merzlikins, Blue Jackets, .*, your player$/ })
         .waitFor();
+      // The box's stats draw once it is measured (Gudbranson's TOI; stat cells are aria-hidden).
+      await page.getByText('19:50', { exact: true }).first().waitFor();
     },
   },
   {
@@ -579,13 +812,17 @@ const SHOTS: Shot[] = [
       await game(page, 'nba-401810899');
       await seen(page, 'Q4', 'Final/OT');
       await page.getByRole('button', { name: /^Kristaps Porzingis, .*, your player$/ }).waitFor();
+      // The box's stats draw once it is measured (Porzingis's FG, aria-hidden; the card says "FG 7–17").
+      await page.getByText('7–17', { exact: true }).first().waitFor();
     },
   },
   {
     name: 'game-regulation',
     take: async (page) => {
       await game(page, 'nhl-2025021067');
-      await seen(page, 'PIT 7 – 2 COL', 'Silovs');
+      // The score is the plate's heading now; the bar above it has no title.
+      await page.getByRole('heading', { name: /Penguins 7–2 Avalanche/ }).waitFor();
+      await seen(page, 'Silovs');
     },
   },
   {
@@ -600,7 +837,8 @@ const SHOTS: Shot[] = [
     name: 'game-upcoming',
     take: async (page) => {
       await game(page, 'nhl-2026020119');
-      await seen(page, 'Not started', 'Silovs');
+      await seen(page, 'Your players', 'Silovs', 'No box score yet.');
+      await page.getByRole('button', { name: /^Arturs Silovs, .*Last season/ }).waitFor();
     },
     // No period scores yet, so no table.
     after: async (page) => {
@@ -611,11 +849,11 @@ const SHOTS: Shot[] = [
     name: 'game-not-found',
     take: async (page) => {
       await game(page, 'nhl-1');
-      await seen(page, 'No such game.');
+      await seen(page, 'No such game');
     },
     after: async (page) => {
       await game(page, 'abc');
-      await seen(page, 'No such game.');
+      await seen(page, 'No such game');
     },
   },
   {
@@ -623,21 +861,30 @@ const SHOTS: Shot[] = [
     name: 'flow-today-to-game',
     take: async (page) => {
       await day(page, '2026-01-17');
-      await page.getByRole('button', { name: /CBJ .* PIT, .*open game$/ }).click();
+      await page.getByRole('button', { name: /Blue Jackets .* Penguins, .*open game$/ }).click();
       await column(page, 'SO');
+      // The click leaves the pointer over Merzlikins's row on the game: move off it, or the shot shows its hover tint.
+      await page.mouse.move(0, 0);
     },
   },
   {
     name: 'flow-game-to-player',
     take: async (page) => {
       await game(page, CBJ_PIT);
-      await page.getByRole('button', { name: /^Elvis Merzlikins, / }).click();
+      // .first(): Your players, above the box score's marked row for him.
+      await page
+        .getByRole('button', { name: /^Elvis Merzlikins, / })
+        .first()
+        .click();
       await seen(page, '3.40');
+      // The pointer lands on the player page's Last game header: move off it, or the shot shows its hover tint.
+      await page.mouse.move(0, 0);
     },
     // Back on the game, the box score is still there: no skeleton while it refetches.
     after: async (page) => {
       await page.getByLabel(BACK, { exact: true }).last().click();
       await column(page, 'SO');
+      await titled(page, /^CBJ \d+–\d+ PIT · Our Players$/);
       if ((await page.getByRole('progressbar', { name: 'Loading' }).count()) > 0) {
         throw new Error('a skeleton after going back');
       }
@@ -648,9 +895,12 @@ const SHOTS: Shot[] = [
     name: 'flow-log-to-game',
     take: async (page) => {
       await player(page, PORZINGIS);
-      await page.getByRole('button', { name: /GS 137 – 131 DAL.*open game$/ }).click();
-      await shown(page, 'Final/OT', true).first().waitFor();
-      await column(page, 'OT');
+      // A Recent games row, not the Last game card above it.
+      await page.getByRole('button', { name: /^Mon, Mar 16, .* at Wizards, .*open game$/ }).click();
+      await seen(page, 'Mon, Mar 16');
+      await titled(page, /WSH · Our Players$/);
+      // The click leaves the pointer over a "Your players" row: move off it, or the shot shows its hover tint.
+      await page.mouse.move(0, 0);
     },
   },
   {
@@ -674,7 +924,9 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await page.context().route(`${API}/**`, (r) => r.abort());
       await tab(page, 'Settings');
-      await page.getByText("Can't reach the server").waitFor();
+      // shown(): Today stays mounted (aria-hidden) under Settings and shows the same error first, so only
+      // Settings' own copy counts: Countries' error with its Try again, the spinner gone.
+      await seen(page, 'Can’t reach the server', 'Try again');
     },
   },
 ];
@@ -692,8 +944,8 @@ const STORE_SHOTS: { name: string; scroll?: (page: Page) => Promise<void> }[] = 
         .evaluate((el) => el.scrollIntoView({ block: 'end' })),
   },
   { name: 'player-skater' },
-  // No search-results: the seed lacks most rosters, so its "No team" would misrepresent real players.
-  // Unscrolled, so Latvia shows ticked. The country list is its own 5.67-row scroller, so a row is always cut.
+  // No search-results: the seed lacks most rosters, so its teamless rows would misrepresent real players.
+  // Unscrolled, so Latvia shows ticked.
   { name: 'settings' },
 ];
 const STORE_VIEWPORT = { width: 360, height: 720 };
@@ -720,6 +972,8 @@ async function capture(
     timezoneId: 'Europe/Riga',
     locale: 'en-GB',
   });
+  // The API's fixed clock, so date-relative text ("Last night") matches the seed; time still runs.
+  await context.clock.install({ time: SEED_NOW });
   try {
     if (shot.prefs) {
       const state = { ...DEFAULT_PREFS, ...shot.prefs };
@@ -728,8 +982,19 @@ async function capture(
         JSON.stringify({ state, version: 1 }),
       );
     }
+    // Scroll events don't bubble: listen in the capture phase, for any scroller (daysSettled).
+    await context.addInitScript(() =>
+      document.addEventListener(
+        'scroll',
+        () => {
+          (window as unknown as { lastScroll: number }).lastScroll = performance.now();
+        },
+        true,
+      ),
+    );
     const page = await context.newPage();
     await shot.take(page);
+    await daysSettled(page);
     // Finishes CSS transitions (a switch just toggled would be caught mid-slide).
     await page.screenshot({ path: file, animations: 'disabled' });
     await shot.after?.(page);
@@ -821,11 +1086,21 @@ async function main(): Promise<void> {
     }
   }
   console.log(`wrote ${written.length} screenshots:\n${written.join('\n')}`);
+  // S18's critics drive this seeded build through the Playwright MCP; Ctrl-C (SIGINT) stops it.
+  if (process.argv.includes('--serve')) {
+    await browser?.close();
+    browser = undefined;
+    console.log(`serving ${WEB} (API ${API}) until Ctrl-C`);
+    await new Promise(() => {});
+  }
 }
 
-process.once('SIGINT', () => {
-  void cleanup().finally(() => process.exit(130));
-});
+// SIGTERM too: a backgrounded `--serve` is stopped with kill, and the API child is in its own group.
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    void cleanup().finally(() => process.exit(signal === 'SIGTERM' ? 143 : 130));
+  });
+}
 
 // No top-level await: apps/mobile isn't "type": "module", so tsx runs this as CommonJS.
 void main()

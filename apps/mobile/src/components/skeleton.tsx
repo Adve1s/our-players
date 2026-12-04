@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Platform, View } from 'react-native';
+import { type ReactNode, useEffect, useRef } from 'react';
+import { Animated, Platform, Text, type TextStyle, View } from 'react-native';
 import { useReducedMotion, useTheme } from '../theme';
 
-// Today, the player page and the game page all load as two game-box shapes: a plate over three rows.
-export function Skeleton() {
+// A placeholder's opacity: a slow pulse, held still under reduce motion.
+export function usePulse(): Animated.Value {
   const t = useTheme();
   const reduced = useReducedMotion();
   const pulse = useRef(new Animated.Value(1)).current;
@@ -26,40 +26,164 @@ export function Skeleton() {
     anim.start();
     return () => anim.stop();
   }, [reduced, pulse, t.motion.pulse, t.opacity.dimmed]);
-  const line = (width: `${number}%`) => (
+  return pulse;
+}
+
+// A placeholder bar, as tall as a line of small text by default.
+export function Bar({ width, height }: { width: number | `${number}%`; height?: number }) {
+  const t = useTheme();
+  return (
     <View
       style={{
-        height: t.space.md,
+        height: height ?? t.space.md,
         width,
         backgroundColor: t.colors.border,
         borderRadius: t.radius.full,
       }}
     />
   );
+}
+
+// Today loads as two game-box shapes, a plate over three rows. The game page as its own: the plate, then
+// a section printed on the page (a heading and ruled rows), as the box score arrives. The player page:
+// the hero's chip, name, role and facts line on the page, a box of rows (Last game), then two rows of the
+// season grid on the page. A game page given its `plate` (from a cached day) shows it still, in the
+// block's place, and pulses only the bars below.
+export function Skeleton({
+  shape = 'games',
+  plate,
+}: {
+  shape?: 'games' | 'player' | 'game';
+  plate?: ReactNode;
+}) {
+  const t = useTheme();
+  const pulse = usePulse();
+  const line = (width: `${number}%`, height?: number) => <Bar width={width} height={height} />;
+  const box = {
+    backgroundColor: t.colors.surface,
+    borderRadius: t.radius.sheet,
+    overflow: 'hidden',
+  } as const;
+  const rows = (
+    <View style={{ padding: t.space.lg, gap: t.space.lg }}>
+      {line('70%')}
+      {line('85%')}
+      {line('55%')}
+    </View>
+  );
+  // Lines of the type they stand for, so the shape holds its height at any font size.
+  const strut = (type: TextStyle, max?: number) => (
+    <Text maxFontSizeMultiplier={max} style={type}>
+      {' '}
+    </Text>
+  );
+  // The box score's place: a heading bar over three ruled rows.
+  const section = (
+    <View style={{ paddingHorizontal: t.space.xs, gap: t.space.sm }}>
+      {line('30%', t.space.lg)}
+      <View>
+        {(['70%', '85%', '55%'] as const).map((w, i) => (
+          <View
+            key={w}
+            style={{
+              minHeight: t.layout.target,
+              justifyContent: 'center',
+              borderTopWidth: i === 0 ? 0 : t.layout.hairline,
+              borderTopColor: t.colors.rule,
+            }}
+          >
+            {line(w)}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+  const loading = {
+    accessible: true,
+    accessibilityRole: 'progressbar',
+    accessibilityLabel: 'Loading',
+  } as const;
+  if (shape === 'game' && plate)
+    return (
+      <View style={[t.column, { padding: t.layout.gutter, gap: t.space.xl }]}>
+        {plate}
+        <Animated.View {...loading} style={{ opacity: pulse }}>
+          {section}
+        </Animated.View>
+      </View>
+    );
   return (
     <Animated.View
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel="Loading"
-      style={[t.column, { padding: t.space.lg, gap: t.space.md, opacity: pulse }]}
+      {...loading}
+      style={[
+        t.column,
+        {
+          padding: t.layout.gutter,
+          gap: shape === 'game' ? t.space.xl : t.space.md,
+          opacity: pulse,
+        },
+      ]}
     >
-      {[0, 1].map((i) => (
-        <View
-          key={i}
-          style={{
-            backgroundColor: t.colors.surface,
-            borderRadius: t.radius.sheet,
-            overflow: 'hidden',
-          }}
-        >
-          <View style={{ height: t.layout.target + t.space.xl, backgroundColor: t.colors.plate }} />
-          <View style={{ padding: t.space.lg, gap: t.space.lg }}>
-            {line('70%')}
-            {line('85%')}
+      {shape === 'player' ? (
+        <>
+          <View style={{ paddingHorizontal: t.space.xs, gap: t.space.sm }}>
+            {line('20%')}
+            {line('60%', t.space.xl)}
+            {line('45%')}
             {line('55%')}
           </View>
-        </View>
-      ))}
+          <View style={box}>{rows}</View>
+          <View
+            style={{
+              marginTop: t.space.xl - t.space.md,
+              paddingHorizontal: t.space.xs,
+              gap: t.space.xl,
+            }}
+          >
+            {line('90%', t.space.lg)}
+            {line('90%', t.space.lg)}
+          </View>
+        </>
+      ) : shape === 'game' ? (
+        <>
+          {/* The plate's height: its score line over the team names, then the date line. */}
+          <View
+            aria-hidden
+            importantForAccessibility="no-hide-descendants"
+            style={[
+              box,
+              { backgroundColor: t.colors.plate, paddingVertical: t.space.sm, gap: t.space.sm },
+            ]}
+          >
+            <View>
+              {strut(t.type.scoreLarge, t.layout.scoreMaxScale)}
+              {strut(t.type.meta)}
+            </View>
+            {strut(t.type.meta)}
+          </View>
+          {section}
+        </>
+      ) : (
+        [0, 1].map((i) => (
+          <View key={i} style={box}>
+            {/* As tall as a card's side header (status over league), at any font size, so nothing shifts. */}
+            <View
+              aria-hidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                paddingVertical: t.space.sm,
+                backgroundColor: t.colors.plate,
+                borderBottomWidth: t.layout.hairline,
+                borderBottomColor: t.colors.border,
+              }}
+            >
+              <Text style={t.type.bodyStrong}> </Text>
+              <Text style={t.type.meta}> </Text>
+            </View>
+            {rows}
+          </View>
+        ))
+      )}
     </Animated.View>
   );
 }

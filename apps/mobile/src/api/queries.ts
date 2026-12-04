@@ -1,5 +1,13 @@
 import { ApiError, type League, type PublicId } from '@our-players/shared';
-import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  onlineManager,
+  queryOptions,
+  useQueries,
+  useQuery,
+} from '@tanstack/react-query';
+import { useSyncExternalStore } from 'react';
+import { type Preview, previewState } from '../lib/season-preview';
 import { type StoredPrefs, toPrefs } from '../state/prefs';
 import { api } from './client';
 
@@ -28,6 +36,21 @@ export const dayQuery = (date: string | null, prefs: StoredPrefs) =>
 
 export const useDay = (date: string | null, prefs: StoredPrefs) => useQuery(dayQuery(date, prefs));
 
+const isOnline = () => onlineManager.isOnline();
+
+// The online state as a subscription, so a screen re-renders when it changes.
+export const useOnline = () => useSyncExternalStore(onlineManager.subscribe, isOnline);
+
+// The dock's days, for their dots: each day's own response under the day's key (the shown day is
+// the same request), never another day's as a placeholder, so a dot only ever comes from its day.
+// `fetch` false (offline, or Today covered by Settings, so a tick doesn't load the week) reads only
+// what's cached.
+export const dockDayQueries = (days: string[], prefs: StoredPrefs, fetch: boolean) =>
+  days.map((d) => ({ ...dayQuery(d, prefs), placeholderData: undefined, enabled: fetch }));
+
+export const useDockDays = (days: string[], prefs: StoredPrefs, fetch: boolean) =>
+  useQueries({ queries: dockDayQueries(days, prefs, fetch) });
+
 export const searchQuery = (term: string | null, leagues: League[]) =>
   queryOptions({
     queryKey: ['search', term, leagues],
@@ -43,6 +66,16 @@ export const searchQuery = (term: string | null, leagues: League[]) =>
 export const useSearch = (term: string | null, leagues: League[]) =>
   useQuery(searchQuery(term, leagues));
 
+// The no-match retry with a shorter term keeps no placeholder: an earlier retry's players would stand
+// under the new term's caption until it lands.
+export const fallbackSearchQuery = (term: string | null, leagues: League[]) => ({
+  ...searchQuery(term, leagues),
+  placeholderData: undefined,
+});
+
+export const useFallbackSearch = (term: string | null, leagues: League[]) =>
+  useQuery(fallbackSearchQuery(term, leagues));
+
 // Callers pass sorted IDs, so equal lists give equal keys.
 export const usePlayers = (ids: PublicId[]) =>
   useQuery({
@@ -52,14 +85,36 @@ export const usePlayers = (ids: PublicId[]) =>
     placeholderData: keepPreviousData,
   });
 
-// The endpoint takes no prefs: the page shows the player whatever is followed.
-export const usePlayer = (id: PublicId | null) =>
-  useQuery({
+// The endpoint takes no prefs: the page shows the player whatever is followed. Search rows read the same
+// query, so a tap on a row opens his page from cache.
+export const playerQuery = (id: PublicId | null) =>
+  queryOptions({
     queryKey: ['player', id],
     // biome-ignore lint/style/noNonNullAssertion: `enabled` keeps this from running without an ID.
     queryFn: () => api.player(id!),
     enabled: id !== null,
   });
+
+export const usePlayer = (id: PublicId | null) => useQuery(playerQuery(id));
+
+// Search rows' last games: callers pass at most LAST_GAMES_MAX IDs (lib/search-line). `fetch` false (an
+// earlier term's rows, still on screen) reads only what's cached.
+export const lastGameQueries = (ids: PublicId[], fetch: boolean) =>
+  ids.map((id) => ({ ...playerQuery(id), enabled: fetch }));
+
+export const useLastGames = (ids: PublicId[], fetch: boolean) =>
+  useQueries({ queries: lastGameQueries(ids, fetch) });
+
+// Upcoming rows' seasons by player, from the same pages (lib/season-preview picks at most LAST_GAMES_MAX),
+// so a tap on a row opens his page from cache.
+// `fetch` false (offline, or the screen covered) reads only what's cached.
+export function useSeasonPreviews(
+  ids: PublicId[],
+  fetch = true,
+): Partial<Record<PublicId, Preview>> {
+  const queries = useLastGames(ids, fetch);
+  return Object.fromEntries(ids.map((id, i) => [id, queries[i] ? previewState(queries[i]) : null]));
+}
 
 export const useGame = (id: PublicId | null, prefs: StoredPrefs) =>
   useQuery({

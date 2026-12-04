@@ -1,8 +1,9 @@
 import type { DayResponse } from '@our-players/shared';
 import { onlineManager, QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
-import { dayQuery } from '../src/api/queries';
+import { dayQuery, dockDayQueries } from '../src/api/queries';
 import { refreshBanner } from '../src/lib/day-message';
+import { neighbours } from '../src/lib/day-swipe';
 import { dayLabel } from '../src/lib/format';
 import { DEFAULT_PREFS } from '../src/state/prefs';
 
@@ -91,6 +92,49 @@ describe('dayQuery', () => {
   });
 });
 
+// One dock day's options; the list has one entry per day asked.
+function dockOf(date: string, online: boolean) {
+  const [options] = dockDayQueries([date], DEFAULT_PREFS, online);
+  if (!options) throw new Error('no options');
+  return options;
+}
+
+describe('dockDayQueries', () => {
+  it('shares the day key, so the shown day and a dock day are one request', () => {
+    expect(dockOf(A, true).queryKey).toEqual(dayQuery(A, DEFAULT_PREFS).queryKey);
+  });
+
+  it('never shows another day while its own loads, so a dot is only ever its own day', async () => {
+    const qc = client();
+    const observer = new QueryObserver(qc, { ...dockOf(A, true), queryFn: async () => dayOf(A) });
+    const unsubscribe = observer.subscribe(() => {});
+    await settled(observer);
+    observer.setOptions({ ...dockOf(B, true), queryFn: never });
+    const result = observer.getCurrentResult();
+    unsubscribe();
+    expect(result.data).toBeUndefined();
+    expect(result.isPlaceholderData).toBe(false);
+  });
+
+  it('offline, reads only what is cached', async () => {
+    const qc = client();
+    const { unsubscribe } = await showingA(qc);
+    const queryFn = vi.fn(async () => dayOf(B));
+    const cached = new QueryObserver(qc, { ...dockOf(A, false), queryFn });
+    const missing = new QueryObserver(qc, { ...dockOf(B, false), queryFn });
+    const stopCached = cached.subscribe(() => {});
+    const stopMissing = missing.subscribe(() => {});
+    // A mounted observer would have started its fetch by the next macrotask.
+    await new Promise((done) => setTimeout(done, 0));
+    expect(cached.getCurrentResult().data?.gameDate).toBe(A);
+    expect(missing.getCurrentResult().data).toBeUndefined();
+    expect(queryFn).not.toHaveBeenCalled();
+    stopCached();
+    stopMissing();
+    unsubscribe();
+  });
+});
+
 describe('refreshBanner', () => {
   it('no banner when meta failed its first load and the day is fresh', async () => {
     const qc = client();
@@ -109,7 +153,7 @@ describe('refreshBanner', () => {
     expect(refreshBanner(meta, day, A, A)).toBeNull();
   });
 
-  it('a failed refetch of shown data says the data is saved', async () => {
+  it('a failed refetch of shown data says the data is saved and offers a retry', async () => {
     const qc = client();
     let up = true;
     const observer = new QueryObserver(qc, {
@@ -126,8 +170,8 @@ describe('refreshBanner', () => {
     up = false;
     const day = await settled(observer);
     expect(refreshBanner(meta, day, A, A)).toEqual({
-      text: "Couldn't refresh — showing saved data.",
-      retry: false,
+      text: 'Couldn’t refresh — showing saved data.',
+      retry: true,
     });
   });
 
@@ -139,7 +183,7 @@ describe('refreshBanner', () => {
     const day = await settled(observer);
     unsubscribe();
     expect(refreshBanner(meta, day, B, A)).toEqual({
-      text: `Couldn't load ${dayLabel(B)}.`,
+      text: `Couldn’t load ${dayLabel(B)}.`,
       retry: true,
     });
   });
@@ -154,7 +198,7 @@ describe('refreshBanner', () => {
     });
     unsubscribe();
     expect(refreshBanner(meta, day, B, A)).toEqual({
-      text: `You're offline — couldn't open ${dayLabel(B)}.`,
+      text: `You’re offline — couldn’t open ${dayLabel(B)}.`,
       retry: false,
     });
   });
@@ -187,7 +231,7 @@ describe('refreshBanner', () => {
     const day = await settled(observer);
     unsubscribe();
     expect(refreshBanner(meta, day, A, A)).toEqual({
-      text: "Couldn't refresh — showing saved data.",
+      text: 'Couldn’t refresh — showing saved data.',
       retry: true,
     });
   });
@@ -205,7 +249,7 @@ describe('refreshBanner', () => {
     });
     unsubscribe();
     expect(refreshBanner(meta, day, A, A)).toEqual({
-      text: "You're offline — showing saved data.",
+      text: 'You’re offline — showing saved data.',
       retry: false,
     });
   });
@@ -239,8 +283,73 @@ describe('refreshBanner', () => {
     unsubscribe();
     expect(meta.isRefetchError).toBe(true);
     expect(refreshBanner(meta, day, B, A)).toEqual({
-      text: `Couldn't load ${dayLabel(B)}.`,
+      text: `Couldn’t load ${dayLabel(B)}.`,
       retry: true,
     });
+  });
+});
+
+describe('neighbours', () => {
+  it('the days either side of a settled day', async () => {
+    const qc = client();
+    const { observer, unsubscribe } = await showingA(qc);
+    const result = observer.getCurrentResult();
+    unsubscribe();
+    expect(neighbours(result, true)).toEqual(['2026-03-15', B]);
+  });
+
+  it('none while offline', async () => {
+    const qc = client();
+    const { observer, unsubscribe } = await showingA(qc);
+    const result = observer.getCurrentResult();
+    unsubscribe();
+    expect(neighbours(result, false)).toEqual([]);
+  });
+
+  it('none while the next day loads under the old one', async () => {
+    const qc = client();
+    const { observer, unsubscribe } = await showingA(qc);
+    observer.setOptions({ ...dayQuery(B, DEFAULT_PREFS), queryFn: never });
+    const result = observer.getCurrentResult();
+    unsubscribe();
+    expect(neighbours(result, true)).toEqual([]);
+  });
+
+  it('none after a step fails', async () => {
+    const qc = client();
+    const { observer, unsubscribe } = await showingA(qc);
+    observer.setOptions({ ...dayQuery(B, DEFAULT_PREFS), queryFn: failing });
+    const result = await settled(observer);
+    unsubscribe();
+    expect(neighbours(result, true)).toEqual([]);
+  });
+
+  it('none after a refresh of the shown day fails', async () => {
+    const qc = client();
+    let up = true;
+    const observer = new QueryObserver(qc, {
+      ...dayQuery(A, DEFAULT_PREFS),
+      queryFn: async () => {
+        if (!up) throw new Error('server down');
+        return dayOf(A);
+      },
+    });
+    const unsubscribe = observer.subscribe(() => {});
+    await settled(observer);
+    up = false;
+    const result = await settled(observer);
+    unsubscribe();
+    expect(neighbours(result, true)).toEqual([]);
+  });
+
+  it('a prefetched neighbour shows at once, not under the old day', async () => {
+    const qc = client();
+    const { observer, unsubscribe } = await showingA(qc);
+    await qc.query({ ...dayQuery(B, DEFAULT_PREFS), queryFn: async () => dayOf(B) });
+    observer.setOptions({ ...dayQuery(B, DEFAULT_PREFS), queryFn: never });
+    const result = observer.getCurrentResult();
+    unsubscribe();
+    expect(result.data?.gameDate).toBe(B);
+    expect(result.isPlaceholderData).toBe(false);
   });
 });

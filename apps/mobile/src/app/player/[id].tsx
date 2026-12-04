@@ -6,188 +6,422 @@ import {
   type SeasonStatsEntry,
 } from '@our-players/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import type { ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import Head from 'expo-router/head';
+import { type ReactNode, useState } from 'react';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePlayer } from '../../api/queries';
+import { useBarEdge } from '../../components/bar-edge';
 import { Caption } from '../../components/caption';
-import { Card } from '../../components/card';
-import { DayMessageCard } from '../../components/day-message';
-import { ErrorState } from '../../components/error-state';
+import { Section } from '../../components/card';
+import { PageMessage } from '../../components/day-message';
+import { DotLine } from '../../components/dot-line';
+import { ErrorPage } from '../../components/error-state';
+import { FlagChip } from '../../components/flag-chip';
 import { MarkToggles } from '../../components/mark-button';
+import { TeamStripe } from '../../components/matchup';
+import { Measure } from '../../components/measure';
+import { NormalRows } from '../../components/normal-rows';
+import { Notice } from '../../components/notice';
+import { PlayerLine, TileGrid } from '../../components/player-line';
+import { ResultTag } from '../../components/result-tag';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable } from '../../components/stat-table';
-import { dayLabel, pageId, rowLabel, rowText } from '../../lib/format';
+import { errorMessage } from '../../lib/errors';
+import { pageId, rowLabel, rowNote, rowText } from '../../lib/format';
+import { laidOut } from '../../lib/laid-out';
 import {
-  bioRows,
-  logCaption,
-  playerSubtitle,
+  baseline,
+  capHeight,
+  factCells,
+  jerseyFits,
+  type LogResult,
+  logLead,
+  logResult,
+  logResultLabel,
+  normalNote,
+  normalRows,
+  playerRole,
   seasonCells,
   seasonHeading,
 } from '../../lib/player-page';
+import { lastTeam, logDay, logSeasons } from '../../lib/search-line';
 import { columns, todayGroups, values } from '../../lib/stat-table';
-import { useTheme } from '../../theme';
+import { withTeamNames } from '../../lib/team-names';
+import { markOf } from '../../state/prefs';
+import { usePrefs } from '../../state/prefs-store';
+import { useHeaderInset, useTheme } from '../../theme';
 
+// The hero sits on the page, not in a box: flag chip, name, "Right wing, Penguins", then the facts
+// in one muted line ("Age 33 · Born Pontiac, United States"), so the Last game comes up a card sooner.
+// Beside the first three his number, large, after his team's stripe: what a fan knows him by without a
+// photo. Its ink ends on the name's line, so the facts run the full width under both. When the name's
+// longest word wouldn't fit beside it, the number goes back into the role line ("#17 Right wing,
+// Penguins") and the hero is one column.
 function Bio({ player }: { player: PlayerResponse }) {
   const t = useTheme();
-  return (
-    <View
-      style={{
-        backgroundColor: t.colors.surface,
-        borderRadius: t.radius.sheet,
-        overflow: 'hidden',
-      }}
-    >
-      <View style={{ backgroundColor: t.colors.plate, padding: t.space.lg }}>
-        <Text accessibilityRole="header" style={{ color: t.colors.onPlate, ...t.type.title }}>
-          {`${player.firstName} ${player.lastName}`}
-        </Text>
-        <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>
-          {playerSubtitle(player)}
-        </Text>
-      </View>
-      <View style={{ padding: t.space.lg, gap: t.space.xs }}>
-        {bioRows(player, localDate(new Date())).map((row) => (
-          // The labels line up at a third of the width; a label too long for it at a large
-          // font scale pushes its value along, and a value too long wraps under it.
+  const facts = factCells(player, localDate(new Date())).map((f) => `${f.label} ${f.value}`);
+  const name = `${player.firstName} ${player.lastName}`;
+  const words = name.split(' ');
+  // The row's room and height (chip, name and role; the column takes none), each name word's width and
+  // the column's size, measured unwrapped.
+  const [hero, setHero] = useState<{ width: number; height: number } | null>(null);
+  const [w, setW] = useState<Record<string, number>>({});
+  const [col, setCol] = useState<{ width: number; height: number } | undefined>(undefined);
+  const on = (key: string) =>
+    laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
+  const gap = t.space.md;
+  // The figures' baseline sits on the hero's second line's: the name's first with a chip, else the role
+  // line. That line's top (measured) plus its baseline is also where the column's ink ends.
+  const { fontScale } = useWindowDimensions();
+  const [lineY, setLineY] = useState<number | null>(null);
+  const onLine = laidOut(({ y }) => setLineY((p) => (p === y ? p : y)));
+  const chip = player.nationality !== null;
+  const inkEnd =
+    lineY === null ? null : lineY + baseline(chip ? t.type.title : t.type.body, fontScale);
+  const jersey =
+    player.jersey !== null &&
+    jerseyFits(
+      words.map((_, i) => w[i]),
+      col && inkEnd !== null ? { width: col.width, height: inkEnd } : col,
+      hero,
+      gap,
+      // Clear of the facts line under the row, else of the hidden note, md under the hero.
+      facts.length > 0 ? 0 : t.space.sm,
+    );
+  const role = playerRole(player, !jersey);
+  const team = player.team?.abbrev ?? lastTeam(player);
+  const column =
+    player.jersey === null ? null : (
+      // A drawn number, so an image to the screen reader, read after the role line, as the fallback's
+      // "#17" is, and before the facts (web drops a label on a plain view).
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={`Number ${player.jersey}`}
+        style={{ flexDirection: 'row', gap: t.space.sm }}
+      >
+        {team ? (
+          // The stripe runs the figures' ink, not their line box.
           <View
-            key={row.label}
-            accessible
-            style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.md }}
+            style={{
+              flexDirection: 'row',
+              marginTop: baseline(t.type.jersey, fontScale) - capHeight(t.type.jersey, fontScale),
+              height: capHeight(t.type.jersey, fontScale),
+            }}
           >
-            <Text style={{ minWidth: '30%', color: t.colors.textMuted, ...t.type.body }}>
-              {row.label}
-            </Text>
-            <Text style={{ flexShrink: 1, color: t.colors.text, ...t.type.body }}>{row.value}</Text>
+            <TeamStripe league={player.league} abbrev={team} />
           </View>
-        ))}
+        ) : null}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+          <Text style={{ color: t.colors.textMuted, ...t.type.jerseyHash }}>#</Text>
+          <Text style={{ color: t.colors.textMuted, ...t.type.jersey }}>{player.jersey}</Text>
+        </View>
       </View>
+    );
+  return (
+    <View style={{ paddingHorizontal: t.space.xs, gap: t.space.xs }}>
+      <View
+        onLayout={laidOut(({ width, height }) => setHero({ width, height }))}
+        style={{ flexDirection: 'row', gap }}
+      >
+        <View style={{ flex: 1, minWidth: 0, gap: t.space.xs }}>
+          {player.nationality ? <FlagChip code={player.nationality} /> : null}
+          <Text
+            accessibilityRole="header"
+            onLayout={chip ? onLine : undefined}
+            style={{ color: t.colors.text, ...t.type.title }}
+          >
+            {name}
+          </Text>
+          <Text
+            onLayout={chip ? undefined : onLine}
+            style={{ color: t.colors.textMuted, ...t.type.body }}
+          >
+            {role}
+          </Text>
+        </View>
+        {jersey ? (
+          // No height in the row, so the Last game never moves; its ink ends on the second line's baseline.
+          <View
+            style={{
+              flexShrink: 0,
+              height: 0,
+              overflow: 'visible',
+              marginTop: inkEnd === null ? 0 : inkEnd - baseline(t.type.jersey, fontScale),
+            }}
+          >
+            {column}
+          </View>
+        ) : null}
+        {column ? (
+          <Measure>
+            {words.map((word, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a name can repeat a word.
+              <Text key={i} onLayout={on(String(i))} style={t.type.title}>
+                {word}
+              </Text>
+            ))}
+            <View onLayout={laidOut(({ width, height }) => setCol({ width, height }))}>
+              {column}
+            </View>
+          </Measure>
+        ) : null}
+      </View>
+      {facts.length > 0 ? (
+        // One stop, a comma where the line has a dot.
+        <View accessible accessibilityLabel={facts.join(', ')}>
+          <DotLine text={facts.join(' · ')} style={{ color: t.colors.textMuted, ...t.type.meta }} />
+        </View>
+      ) : null}
     </View>
   );
 }
 
+// The season in the same tiles and columns as the last game above it, one step smaller.
 function Season({ entry }: { entry: SeasonStatsEntry }) {
-  const t = useTheme();
   return (
-    <Card title={seasonHeading(entry)}>
-      {/* Four per row; a value too wide for its quarter at a large font scale takes more room and
-          wraps the rest, so a 360 px phone never clips it. */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: t.space.md }}>
-        {seasonCells(entry).map((cell) => (
-          <View
-            key={cell.label}
-            accessible
-            style={{ minWidth: '25%', paddingRight: t.space.md, gap: t.space.xs }}
-          >
-            <Text style={{ color: t.colors.textMuted, ...t.type.label }}>{cell.label}</Text>
-            <Text
-              style={{ color: t.colors.text, fontVariant: ['tabular-nums'], ...t.type.heading }}
-            >
-              {cell.value}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </Card>
+    <Section title={seasonHeading(entry)} flat>
+      <TileGrid kind={entry.kind} tiles={seasonCells(entry)} small accessible />
+    </Section>
   );
 }
 
-function RecentGames({ player }: { player: PlayerResponse }) {
+// Under the hero while he's hidden, so the state and its way back are on the page, not only in the
+// header's pill.
+function HiddenNote({ player, unfavorited }: { player: PlayerResponse; unfavorited: boolean }) {
+  const toggleHidden = usePrefs((s) => s.toggleHidden);
+  return (
+    <Notice
+      icon="eye-off-outline"
+      text={
+        unfavorited
+          ? 'Removed from favorites and hidden from Today and game pages.'
+          : 'Hidden from Today and game pages.'
+      }
+      action={{
+        label: 'Unhide',
+        accessibilityLabel: `Unhide ${player.firstName} ${player.lastName}`,
+        onPress: () => toggleHidden(player.id),
+      }}
+    />
+  );
+}
+
+// The log entry is a day row without the player, so the day row's label words it the same way; over
+// the normal rows, which say the line themselves, it stops at the game.
+function logLabel(entry: GameLogEntry, player: PlayerResponse, brief = false): string {
+  // Spoken with the teams in words; the caption on screen keeps the code beside the score.
+  const game = withTeamNames(entry.game);
+  const head = `${logDay(game.gameDate, localDate(new Date()))}, ${logResultLabel(logResult({ ...entry, game }))}`;
+  if (brief) return `${head}, open game`;
+  const label = rowLabel({ ...entry, player }, game.status, game[entry.side].abbrev);
+  return `${head}, ${label}, open game`;
+}
+
+// "W 4–3 SO vs PIT" under the day as a muted caption, the result first in the small tag Today's cards use.
+function ResultCaption({ mark, text }: LogResult) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
+      {mark ? <ResultTag mark={mark} small /> : null}
+      {/* "vs CBJ" stays together, so a narrow name column breaks "3–4 SO" / "vs CBJ", not after "vs". */}
+      <Text style={{ flexShrink: 1, color: t.colors.textMuted, ...t.type.meta }}>
+        {text.replace(/(vs|@) /, '$1\u00A0')}
+      </Text>
+    </View>
+  );
+}
+
+// The newest game against his season (bars around his average) when there's a season of the same type
+// to compare with; otherwise in large tiles, as on Today. The rest of the log follows under Recent games.
+function LastGame({
+  entry,
+  player,
+  seasons,
+}: {
+  entry: GameLogEntry;
+  player: PlayerResponse;
+  seasons: SeasonStatsEntry[];
+}) {
+  const t = useTheme();
+  const normal = normalRows(entry, seasons);
+  const note = normal && entry.type === 'line' ? normalNote(entry.line) : null;
+  return (
+    <Section title="Last game">
+      {/* The card's padding already spaces the row from its edges, and its gap from the rows below. */}
+      <View style={{ marginVertical: -t.space.md }}>
+        <PlayerLine
+          title={logDay(entry.game.gameDate, localDate(new Date()))}
+          caption={<ResultCaption {...logResult(entry)} />}
+          line={!normal && entry.type === 'line' ? entry.line : null}
+          note={rowNote({ ...entry, player }, entry.game.status)}
+          label={logLabel(entry, player, normal !== null)}
+          onPress={() => router.push(`/game/${entry.game.id}`)}
+          chevron
+        />
+      </View>
+      {normal ? <NormalRows {...normal} /> : null}
+      {note ? (
+        // One stop, spelled out: the screen reader can't say "+/−" or "3PT".
+        <View accessible accessibilityLabel={note.label}>
+          <DotLine
+            text={note.text}
+            style={{ color: t.colors.textMuted, fontVariant: ['tabular-nums'], ...t.type.meta }}
+          />
+        </View>
+      ) : null}
+    </Section>
+  );
+}
+
+function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntry[] }) {
   const t = useTheme();
   const row = (entry: GameLogEntry) => {
-    const caption = logCaption(entry);
-    // The log entry is a day row without the player, so the day row's label words it the same way.
-    const dayRow = { ...entry, player };
-    const label = rowLabel(dayRow, entry.game.status, entry.game[entry.side].abbrev);
+    const { day, where, ...result } = logLead(entry);
     return {
       key: entry.game.id,
+      // "Jan 17 @ CBJ" over "L 3–4 SO": the opponent in muted meta keeps the longest ("Dec 28 @ UTAH") on
+      // one line in the 104 dp lead, so every row is two lines; if it wraps, "@ CBJ" moves whole.
       lead: (
         <>
           <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
-            {dayLabel(entry.game.gameDate)}
+            {`${day} `}
+            <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
+              {where.replace(' ', '\u00A0')}
+            </Text>
           </Text>
-          <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{caption}</Text>
+          <ResultCaption {...result} />
         </>
       ),
       values: entry.type === 'line' ? values(entry.line, 'today') : null,
-      text: rowText(dayRow, entry.game.status)[0],
-      label: `${dayLabel(entry.game.gameDate)}, ${caption}, ${label}, open game`,
+      text: rowText({ ...entry, player }, entry.game.status)[0],
+      label: logLabel(entry, player),
       onPress: () => router.push(`/game/${entry.game.id}`),
     };
   };
   return (
-    <Card title="Recent games">
-      {player.gameLog.length > 0 ? (
-        // One table per run of the same kind, as on Today; no gap between them.
-        <View>
-          {todayGroups(player.gameLog).map((group) => (
-            <StatTable
-              key={group.rows[0]?.game.id}
-              columns={group.kind ? columns(group.kind, 'today') : null}
-              rows={group.rows.map(row)}
-            />
-          ))}
-        </View>
-      ) : (
-        <Caption>No games yet.</Caption>
+    <Section
+      flat
+      title="Recent games"
+      aside={logSeasons(
+        log.map((e) => e.game.gameDate),
+        localDate(new Date()),
       )}
-    </Card>
+    >
+      {/* One table per run of the same kind (a DNP joins its run), so one header; no gap between them. */}
+      <View>
+        {todayGroups(log).map((group) => (
+          <StatTable
+            key={group.rows[0]?.game.id}
+            columns={group.kind ? columns(group.kind, 'today') : null}
+            rows={group.rows.map(row)}
+            chevron
+          />
+        ))}
+      </View>
+    </Section>
   );
 }
 
 export default function PlayerPage() {
   const t = useTheme();
+  const inset = useHeaderInset();
   const { id: raw } = useLocalSearchParams<{ id?: string | string[] }>();
+  const insets = useSafeAreaInsets();
   const id = pageId(raw);
   const q = usePlayer(id);
   const p = q.data;
+  const hidden = usePrefs((s) => id !== null && markOf(s, id) === 'hidden');
+  // Set on each hide: whether that hide also cleared his star.
+  const [unfavorited, setUnfavorited] = useState(false);
+  const { edge, onScroll } = useBarEdge();
 
   let body: ReactNode;
   if (p) {
+    const [last, ...older] = p.gameLog;
     body = (
-      <ScrollView>
-        <View style={[t.column, { padding: t.space.md, gap: t.space.md }]}>
-          <Bio player={p} />
+      <ScrollView scrollEventThrottle={16} onScroll={onScroll}>
+        {/* space.xl between sections, as on Settings; the hidden note belongs to the hero above it. */}
+        <View
+          style={[
+            t.column,
+            // Android draws edge to edge: the last row scrolls clear of the navigation bar.
+            {
+              padding: t.layout.gutter,
+              paddingBottom: t.layout.gutter + insets.bottom,
+              gap: t.space.xl,
+            },
+          ]}
+        >
+          <View style={{ gap: t.space.md }}>
+            <Bio player={p} />
+            {hidden ? <HiddenNote player={p} unfavorited={unfavorited} /> : null}
+          </View>
+          {last ? <LastGame entry={last} player={p} seasons={p.seasonStats} /> : null}
           {p.seasonStats.length > 0 ? (
             p.seasonStats.map((e) => <Season key={`${e.seasonType}-${e.season}`} entry={e} />)
           ) : (
-            <Card>
+            // Titled like a season with stats, so it isn't the one box without a heading.
+            <Section title="Season" flat>
               <Caption>No season stats yet.</Caption>
-            </Card>
+            </Section>
           )}
-          <RecentGames player={p} />
+          {/* Always titled, so the page has the same sections for every player. */}
+          {older.length > 0 ? (
+            <RecentGames player={p} log={older} />
+          ) : (
+            <Section title="Recent games" flat>
+              <Caption>{last ? 'No other games yet.' : 'No games yet.'}</Caption>
+            </Section>
+          )}
         </View>
       </ScrollView>
     );
   } else if (id === null || (q.error instanceof ApiError && q.error.status === 404)) {
     // Trying again can't make the player exist.
     body = (
-      <View style={[t.column, { padding: t.space.md }]}>
-        <DayMessageCard text="No such player." />
-      </View>
+      <PageMessage
+        bottom={insets.bottom}
+        text="No such player."
+        actions={[{ label: 'Go to Today', onPress: () => router.navigate('/') }]}
+      />
     );
   } else if (q.isError || q.fetchStatus === 'paused') {
     // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
-    body = <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
+    body = (
+      <ErrorPage
+        message={errorMessage(q.error)}
+        onRetry={() => void q.refetch()}
+        bottom={insets.bottom}
+      />
+    );
   } else {
-    body = <Skeleton />;
+    body = <Skeleton shape="player" />;
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.background }}>
       <Stack.Screen
         options={{
-          // The title names the page for the web tab and screen readers; the header shows only the toggles.
+          // The hero's name is the page's one h1, so the header draws no (empty) heading of its own,
+          // only the toggles.
           title: p ? `${p.firstName} ${p.lastName}` : 'Player',
-          headerTitle: '',
+          headerTitle: () => null,
+          headerShadowVisible: edge,
           headerRight: p
             ? () => (
-                <View style={{ flexDirection: 'row' }}>
-                  <MarkToggles player={p} />
+                <View style={{ flexDirection: 'row', marginRight: inset }}>
+                  <MarkToggles player={p} onHide={setUnfavorited} />
                 </View>
               )
             : undefined,
         }}
       />
+      {/* The web tab's name; Expo Router leaves document.title alone, so Head sets it. */}
+      <Head>
+        <title>{p ? `${p.firstName} ${p.lastName} · Our Players` : 'Our Players'}</title>
+      </Head>
       {body}
     </View>
   );

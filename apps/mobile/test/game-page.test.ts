@@ -2,10 +2,13 @@ import type { BoxScoreRow, GameResponse } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import {
   boxSections,
-  gameWhen,
+  cachedGame,
+  compactScore,
   type PeriodTable,
+  pastPlate,
   periodTable,
   periodTableLabel,
+  plateFits,
 } from '../src/lib/game-page';
 
 const hockey: GameResponse = {
@@ -35,9 +38,9 @@ describe('periodTableLabel', () => {
         { abbrev: 'PIT', cells: ['0', '2', '1', '0', '0', '3'] },
       ],
     };
-    expect(periodTableLabel(table)).toBe(
-      'CBJ, period 1: 1, period 2: 1, period 3: 1, OT: 0, SO: 1, total: 4; ' +
-        'PIT, period 1: 0, period 2: 2, period 3: 1, OT: 0, SO: 0, total: 3',
+    expect(periodTableLabel(table, 'NHL')).toBe(
+      'Blue Jackets, period 1: 1, period 2: 1, period 3: 1, OT: 0, SO: 1, total: 4; ' +
+        'Penguins, period 1: 0, period 2: 2, period 3: 1, OT: 0, SO: 0, total: 3',
     );
   });
 
@@ -46,7 +49,9 @@ describe('periodTableLabel', () => {
       labels: ['Q1', 'Q2', 'Q3', 'Q4', 'T'],
       rows: [{ abbrev: 'DAL', cells: ['30', '25', '28', '27', '110'] }],
     };
-    expect(periodTableLabel(table)).toBe('DAL, Q1: 30, Q2: 25, Q3: 28, Q4: 27, total: 110');
+    expect(periodTableLabel(table, 'NBA')).toBe(
+      'Mavericks, Q1: 30, Q2: 25, Q3: 28, Q4: 27, total: 110',
+    );
   });
 });
 
@@ -204,8 +209,119 @@ describe('boxSections', () => {
   });
 });
 
-describe('gameWhen', () => {
-  it('a start on the next local day shows its weekday', () => {
-    expect(gameWhen(hockey, 'en-GB', 'Europe/Riga')).toBe('Mon, Mar 16, Tue 01:00');
+describe('plateFits', () => {
+  // GS–DAL: abbreviations 36 and 46 dp, the scores "137" and "131" 66 dp, "Final/OT" over "NBA" 61 dp.
+  const sides = [36, 66, 46, 66];
+
+  it('keeps the status between the scores where both sides and the gaps fit', () => {
+    expect(plateFits(264, 61, sides, 8)).toBe(true);
+  });
+
+  it('moves the status off the row when the widest side twice, the status and two gaps overflow it', () => {
+    expect(plateFits(190, 61, sides, 8)).toBe(false);
+  });
+
+  it('fits a row exactly as wide as it needs', () => {
+    expect(plateFits(209, 61, sides, 8)).toBe(true);
+  });
+
+  it("sizes both sides by the wider one, as the plate's sides share the row equally", () => {
+    expect(plateFits(190, 61, [36, 22, 46, 66], 8)).toBe(false);
+  });
+
+  it('fits before the row is measured', () => {
+    expect(plateFits(null, 61, sides, 8)).toBe(true);
+  });
+});
+
+describe('compactScore', () => {
+  it('gives each side its abbreviation by its score, the loser muted', () => {
+    expect(
+      compactScore({ away: { abbrev: 'GS', score: 137 }, home: { abbrev: 'DAL', score: 131 } }),
+    ).toEqual([
+      { text: 'GS 137', muted: false },
+      { text: '131 DAL', muted: true },
+    ]);
+  });
+
+  it('mutes the away side when it lost', () => {
+    expect(compactScore(hockey)).toEqual([
+      { text: 'PIT 7', muted: false },
+      { text: '2 COL', muted: true },
+    ]);
+    expect(
+      compactScore({ away: { abbrev: 'CBJ', score: 3 }, home: { abbrev: 'PIT', score: 4 } }),
+    ).toEqual([
+      { text: 'CBJ 3', muted: true },
+      { text: '4 PIT', muted: false },
+    ]);
+  });
+
+  it('leaves both sides bright on a tie', () => {
+    expect(
+      compactScore({ away: { abbrev: 'CBJ', score: 2 }, home: { abbrev: 'PIT', score: 2 } }),
+    ).toEqual([
+      { text: 'CBJ 2', muted: false },
+      { text: '2 PIT', muted: false },
+    ]);
+  });
+
+  it('has nothing to show for a game without scores', () => {
+    expect(
+      compactScore({ away: { abbrev: 'CBJ', score: null }, home: { abbrev: 'PIT', score: null } }),
+    ).toBeNull();
+  });
+});
+
+describe('pastPlate', () => {
+  it('is false until the plate is measured', () => {
+    expect(pastPlate(500, null)).toBe(false);
+  });
+
+  it('is false while any of the plate is still below the header', () => {
+    expect(pastPlate(0, 120)).toBe(false);
+    expect(pastPlate(119, 120)).toBe(false);
+  });
+
+  it('is true once the plate bottom has scrolled under the header', () => {
+    expect(pastPlate(120, 120)).toBe(true);
+    expect(pastPlate(900, 120)).toBe(true);
+  });
+});
+
+describe('cachedGame', () => {
+  const day = (ids: string[]) => ({
+    gameDate: '2026-03-16',
+    prevGameDate: null,
+    nextGameDate: null,
+    games: ids.map((id) => ({ ...hockey, id, rows: [] })),
+  });
+  // A cached day query's state, as the query cache holds it.
+  const cached = (data: ReturnType<typeof day> | undefined) => ({ data, dataUpdatedAt: 1 });
+
+  it("finds the game in whichever cached day holds it, so the plate shows before the game's own request", () => {
+    const found = cachedGame(
+      [cached(undefined), cached(day(['nhl-1'])), cached(day(['nhl-2', hockey.id]))],
+      hockey.id,
+    );
+    expect(found?.id).toBe(hockey.id);
+    expect(found?.away).toEqual({ abbrev: 'PIT', score: 7 });
+  });
+
+  it('takes the game from the newest cached day when several hold it', () => {
+    const at = (d: ReturnType<typeof day>, n: number, score: number) => ({
+      data: { ...d, games: d.games.map((g) => ({ ...g, away: { abbrev: 'PIT', score } })) },
+      dataUpdatedAt: n,
+    });
+    const older = at(day([hockey.id]), 100, 3);
+    const newer = at(day([hockey.id]), 200, 7);
+    expect(cachedGame([newer, older], hockey.id)?.away.score).toBe(7);
+    expect(cachedGame([older, newer], hockey.id)?.away.score).toBe(7);
+  });
+
+  it('gives nothing when no cached day has the game', () => {
+    expect(cachedGame([cached(day(['nhl-1'])), cached(undefined)], hockey.id)).toBeNull();
+    expect(cachedGame([], hockey.id)).toBeNull();
+    expect(cachedGame([cached(day([hockey.id]))], null)).toBeNull();
   });
 });

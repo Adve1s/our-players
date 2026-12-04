@@ -1,0 +1,1 @@
+InstrumentSansCondensed-Bold.ttf: Instrument Sans Condensed Bold (static, SIL OFL 1.1, licence in OFL.txt), unmodified from https://github.com/Instrument/instrument-sans/blob/7fa22308a3d0c94ee2b3cd537a1196b65db34a3e/fonts/ttf/InstrumentSansCondensed-Bold.ttf (sha256 7477c41eccfa591b1cff2c71a912d77096ff82fcfa463f5cce8645f1a9a880c6).
