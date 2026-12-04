@@ -629,3 +629,7 @@ One entry per session, newest last, at most ~12 lines. Format:
 ### Second review fixes for PR #36 — 2026-12-05 — PR #36 (`s18-design-loop`)
 - The second `/code-review` left 6 comments, all fixed (`f00a925`): Today moves past the latest game day only once none of its games is SCHEDULED or LIVE, so a night still in play stays "Tonight" and its unstarted players don't read as "played" (and Tonight doesn't point at the next day meanwhile; the time-zone caption can't show twice); a future all-postponed day says "will play"; Today's "No games yet." page is a section (one h1); the Last game comparison only uses the game's own season; the "Following …" chip speaks country names; the screenshot script exits 143 on SIGTERM.
 - Verify: 91 files, 2577 tests (`--maxWorkers=2`); screenshots unchanged apart from 132-pixel render noise on dark-scheduled-night.
+
+### Third review fixes for PR #36 — 2026-12-05 — PR #36 (`s18-design-loop`)
+- The third `/code-review` left 4 nits, all fixed (`1d88c0a`): Tonight's "N more games" no longer counts a game whose other side is shown; Search rows speak the team/position and the "hidden" tag; Today's tense keeps the last known latest night while that day refetches under new prefs (`latestNight`); the box rows' hidden Pressables carry the row label.
+- Verify: 91 files, 2580 tests (`--maxWorkers=2`); all 102 shots byte-identical.
