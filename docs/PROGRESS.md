@@ -620,3 +620,8 @@ One entry per session, newest last, at most ~12 lines. Format:
 - Final review (round 60 and round 100): approve-with-fixes; fixed nightSummary's copied selection rule (round 60) and Tonight's device-date game day (rule 8), dead tab-bar tokens, focused-only dock loads (round 100).
 - Owner: desktop and phone check passed (2026-12-04), keep.
 - Verify: 91 files, 2561 tests (`--maxWorkers=2`).
+
+### Review fixes for PR #36 — 2026-12-04 — PR #36 (`s18-design-loop`)
+- `/code-review` left 4 comments, all fixed (`35209f9`): Today's tense ("Last night"/"played" vs "Tonight"/"play") counts from Tonight's game day once the device date is past the latest game day (`tenseDay`, rule 8), so after midnight in Riga the not-yet-started night no longer reads as played; a second Search fallback no longer shows the previous fallback's players (no placeholder); the neighbour prefetch and season previews load only while Today is focused; `nightSummary` filters with `isShown` (rule 7).
+- Left: the latest day while its games are still live reads "Last night" once the device date is past it (as before; changing it would put two "Tonight" days on screen).
+- Verify: 91 files, 2571 tests (`--maxWorkers=2`); screenshots byte-identical.
