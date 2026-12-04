@@ -81,6 +81,12 @@ export const tonightDate = (
     ? next
     : null;
 
+// The game day Today's words count from ("Tonight", "Last night", "played"): Tonight's day once the device's
+// date is past the latest (after midnight in Riga the US night ahead is still tonight; rule 8), else the
+// device's date.
+export const tenseDay = (latest: string | null, localToday: string, next: string | null): string =>
+  (latest === null ? null : tonightDate(latest, latest, localToday, next)) ?? localToday;
+
 const CAP = 5;
 
 // Up to five rows whole; past that four, and the games left over counted once each.

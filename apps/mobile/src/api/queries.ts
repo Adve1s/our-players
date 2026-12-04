@@ -66,6 +66,16 @@ export const searchQuery = (term: string | null, leagues: League[]) =>
 export const useSearch = (term: string | null, leagues: League[]) =>
   useQuery(searchQuery(term, leagues));
 
+// The no-match retry with a shorter term keeps no placeholder: an earlier retry's players would stand
+// under the new term's caption until it lands.
+export const fallbackSearchQuery = (term: string | null, leagues: League[]) => ({
+  ...searchQuery(term, leagues),
+  placeholderData: undefined,
+});
+
+export const useFallbackSearch = (term: string | null, leagues: League[]) =>
+  useQuery(fallbackSearchQuery(term, leagues));
+
 // Callers pass sorted IDs, so equal lists give equal keys.
 export const usePlayers = (ids: PublicId[]) =>
   useQuery({
@@ -97,8 +107,12 @@ export const useLastGames = (ids: PublicId[], fetch: boolean) =>
 
 // Upcoming rows' seasons by player, from the same pages (lib/season-preview picks at most LAST_GAMES_MAX),
 // so a tap on a row opens his page from cache.
-export function useSeasonPreviews(ids: PublicId[]): Partial<Record<PublicId, Preview>> {
-  const queries = useLastGames(ids, true);
+// `fetch` false (offline, or the screen covered) reads only what's cached.
+export function useSeasonPreviews(
+  ids: PublicId[],
+  fetch = true,
+): Partial<Record<PublicId, Preview>> {
+  const queries = useLastGames(ids, fetch);
   return Object.fromEntries(ids.map((id, i) => [id, queries[i] ? previewState(queries[i]) : null]));
 }
 

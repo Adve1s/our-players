@@ -1,7 +1,7 @@
 import type { PlayerSummary } from '@our-players/shared';
 import { onlineManager, QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, describe, expect, it } from 'vitest';
-import { lastGameQueries, playerQuery, searchQuery } from '../src/api/queries';
+import { fallbackSearchQuery, lastGameQueries, playerQuery, searchQuery } from '../src/api/queries';
 import { searchView } from '../src/lib/players';
 
 // Real observers over a fake fetch, so the flags the screen reads are TanStack's own.
@@ -93,6 +93,20 @@ describe('searchView', () => {
     const result = observer.getCurrentResult();
     unsubscribe();
     expect(searchView('porz', result)).toBe('loading');
+  });
+
+  it("a second fallback loads rather than list the first fallback's players under its caption", async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const observer = new QueryObserver(qc, {
+      ...fallbackSearchQuery('merz', ['NBA']),
+      queryFn: async () => ({ players: [porzingis] }),
+    });
+    const unsubscribe = observer.subscribe(() => {});
+    await observer.refetch();
+    observer.setOptions({ ...fallbackSearchQuery('silo', ['NBA']), queryFn: never });
+    const result = observer.getCurrentResult();
+    unsubscribe();
+    expect(searchView('silo', result)).toBe('loading');
   });
 
   it('empty once the new term resolves with nothing', async () => {

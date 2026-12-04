@@ -241,7 +241,7 @@ export function rowNote(row: PlayerRow, status: GameStatus): string | null {
 
 const EYEBROWS: Record<number, string> = { [-1]: 'Last night', 0: 'Tonight', 1: 'Tomorrow' };
 
-// today is the device's local date; a game day is a US date, so "last night" is the day before it.
+// today is the game day Today counts from (lib/tonight tenseDay), so "last night" is the day before it.
 export function dayEyebrow(gameDate: string, today: string): string | null {
   const days = Math.round((utc(gameDate).getTime() - utc(today).getTime()) / 86_400_000);
   return EYEBROWS[days] ?? null;

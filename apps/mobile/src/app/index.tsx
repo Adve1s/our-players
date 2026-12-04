@@ -58,7 +58,7 @@ import { laidOut } from '../lib/laid-out';
 import { loadingSummary, nightSummary, otherPrefs } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
 import { bySide, sideHeader } from '../lib/side';
-import { tonightCap, tonightDate as tonightOf, tonightRows } from '../lib/tonight';
+import { tenseDay, tonightCap, tonightDate as tonightOf, tonightRows } from '../lib/tonight';
 import type { StoredPrefs } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
@@ -131,15 +131,23 @@ export default function Today() {
   }, [day.data, day.isPlaceholderData, leagues, countries, favorites, hidden]);
   // shortcut: reads a ref during render (React forbids it; the React Compiler already skips Today), keep the last day in state if Today is ever made compilable.
   const data = day.data ?? (day.isLoadingError ? last.current : undefined);
+  const online = useOnline();
+  const focused = useIsFocused();
   // Upcoming rows show their season going in, from the player pages (none on a day with too many).
-  const seasons = useSeasonPreviews(previewIds(data?.games ?? []));
+  const seasons = useSeasonPreviews(previewIds(data?.games ?? []), online && focused);
   // On the latest game day once the device's date is past it, tonight's games (the league's next game
   // day) under last night's: the dock's own query for that day (same key, no placeholder, offline or
   // under Settings from cache), so no extra request.
   const localToday = localDate(new Date());
-  const online = useOnline();
-  const focused = useIsFocused();
   const tonightDate = data ? tonightOf(data.gameDate, latest, localToday, data.nextGameDate) : null;
+  // Every day's "Last night" / "Tonight" / "played" counts from Tonight's day (the latest day's next), so
+  // a day still to start never reads as last night after local midnight: the latest day's own query.
+  const [latestDay] = useDockDays(
+    latest === null ? [] : [latest],
+    { leagues, countries, favorites, hidden },
+    online && focused,
+  );
+  const tense = tenseDay(latest, localToday, latestDay?.data?.nextGameDate ?? null);
   const [tonight] = useDockDays(
     tonightDate === null ? [] : [tonightDate],
     { leagues, countries, favorites, hidden },
@@ -148,7 +156,7 @@ export default function Today() {
   // Once a day has settled, the days either side load in the background (our API, same key as the
   // day's own), so most swipes and steps open from cache.
   const queryClient = useQueryClient();
-  const [before, after] = neighbours(day, online);
+  const [before, after] = neighbours(day, online && focused);
   useEffect(() => {
     for (const d of [before, after])
       if (d)
@@ -333,9 +341,9 @@ export default function Today() {
     </Pressable>
   );
   // Without a day yet there is no date to name, so the title is just "Today". The eyebrow is relative
-  // to the device's date ("Last night"), and the chips say whose night this is.
+  // to Tonight's game day ("Last night"), and the chips say whose night this is.
   const header = (d: string | null) => {
-    const eyebrow = d === null ? null : dayEyebrow(d, localDate(new Date()));
+    const eyebrow = d === null ? null : dayEyebrow(d, tense);
     return (
       <View
         style={[
@@ -533,7 +541,7 @@ export default function Today() {
   const stale = otherPrefs(day.isPlaceholderData, settled, prefs);
   const summary = stale
     ? loadingSummary(prefs)
-    : nightSummary(data, counts.data?.countries, prefs, today, hiddenPlayers.data?.players);
+    : nightSummary(data, counts.data?.countries, prefs, tense, hiddenPlayers.data?.players);
   const message: DayMessage | null = dayMessage(
     data,
     latest,
@@ -552,7 +560,7 @@ export default function Today() {
   const banner = refreshBanner(meta, day, asked, data.gameDate);
   // Tonight's starts, and those of a day under a "Tonight" eyebrow, drop the weekday within a day of now.
   const now = Date.now();
-  const near = dayEyebrow(data.gameDate, today) === 'Tonight' ? now : undefined;
+  const near = dayEyebrow(data.gameDate, tense) === 'Tonight' ? now : undefined;
   const tonightList = tonightCap(
     tonightRows(tonight?.data, today, latest, data.gameDate, undefined, undefined, now, favorites),
   );

@@ -3,7 +3,7 @@ import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLastGames, usePlayers, useSearch } from '../api/queries';
+import { useFallbackSearch, useLastGames, usePlayers, useSearch } from '../api/queries';
 import { BackButton } from '../components/back-button';
 import { Caption } from '../components/caption';
 import { Card, Section } from '../components/card';
@@ -133,7 +133,7 @@ export default function Search() {
   const view = searchView(term, result);
   // No match: once more with the term's first letters (the same search query, so its cache is shared).
   const fallback = view === 'empty' ? fallbackTerm(term) : null;
-  const retry = useSearch(fallback, leagues);
+  const retry = useFallbackSearch(fallback, leagues);
   const retryView = fallback === null ? null : searchView(fallback, retry);
   const shown = view === 'results' ? result : retryView === 'results' ? retry : null;
   const players = shown ? searchOrder(shown.data?.players ?? [], countries) : [];

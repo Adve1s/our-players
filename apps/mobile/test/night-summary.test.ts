@@ -6,6 +6,7 @@ import type {
 } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import { loadingSummary, nightSummary, otherPrefs } from '../src/lib/night-summary';
+import { tenseDay } from '../src/lib/tonight';
 import type { StoredPrefs } from '../src/state/prefs';
 
 const TODAY = '2026-03-24';
@@ -423,6 +424,47 @@ describe('nightSummary', () => {
       TODAY,
     );
     expect(text(s)).toBe('None of the 7 players from Latvia will play. 1 favorite will.');
+  });
+
+  it('just past midnight in Riga, last night played and the US night ahead plays tonight', () => {
+    // 00:30 in Riga on Mar 25: Mar 23 is the latest game day, Mar 24's games are still to start.
+    const day = tenseDay('2026-03-23', '2026-03-25', '2026-03-24');
+    const last = nightSummary(
+      { gameDate: '2026-03-23', games: [game([line('nba-1', 'LVA')])] },
+      COUNTS,
+      prefs({ leagues: ['NBA'] }),
+      day,
+    );
+    expect(text(last)).toBe('1 player from Latvia played.');
+    const tonight = nightSummary(
+      {
+        gameDate: '2026-03-24',
+        games: [
+          nhlGame([upcoming('nhl-1', 'LVA'), upcoming('nhl-2', 'LVA')], {
+            gameDate: '2026-03-24',
+            status: 'SCHEDULED',
+          }),
+        ],
+      },
+      COUNTS,
+      prefs({ leagues: ['NHL'] }),
+      day,
+    );
+    expect(text(tonight)).toBe('2 of 6 players from Latvia play tonight.');
+  });
+
+  it('on a US evening the night under way plays tonight', () => {
+    const day = tenseDay('2026-03-24', '2026-03-24', '2026-03-25');
+    const s = nightSummary(
+      {
+        gameDate: '2026-03-24',
+        games: [nhlGame([upcoming('nhl-1', 'LVA')], { gameDate: '2026-03-24', status: 'LIVE' })],
+      },
+      COUNTS,
+      prefs({ leagues: ['NHL'] }),
+      day,
+    );
+    expect(text(s)).toBe('1 of 6 players from Latvia plays tonight.');
   });
 
   it('following nobody has no summary', () => {

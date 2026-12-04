@@ -51,7 +51,8 @@ export function otherPrefs(
 // are in the leagues on, plus the favorites from elsewhere. A row waiting for stats counts (the game is
 // played, the box score not in yet); a DNP, a scratch or a postponed game's row doesn't. Hidden players
 // leave N as well, so hiding the one who played reads "None of the 6", not "None of the 7". `countries`
-// or, with someone hidden, `hiddenPlayers` undefined (not loaded, or failed) drops "of N".
+// or, with someone hidden, `hiddenPlayers` undefined (not loaded, or failed) drops "of N". `today` is the
+// game day the tense counts from (lib/tonight tenseDay), not the device's date.
 export function nightSummary(
   day: Pick<DayResponse, 'gameDate' | 'games'>,
   countries: CountriesResponse['countries'] | undefined,
@@ -59,9 +60,14 @@ export function nightSummary(
   today: string,
   hiddenPlayers?: readonly Pick<PlayerSummary, 'id' | 'league' | 'nationality' | 'active'>[],
 ): NightSummary | null {
-  const followed = new Set<string>(prefs.countries);
-  const favorites = new Set(prefs.favorites);
-  if (followed.size === 0 && favorites.size === 0) return null;
+  const shownBy = {
+    leagues: new Set(prefs.leagues),
+    countries: new Set(prefs.countries),
+    favorites: new Set(prefs.favorites),
+    hidden: new Set(prefs.hidden),
+  };
+  const followed = shownBy.countries;
+  if (followed.size === 0 && shownBy.favorites.size === 0) return null;
   const past = day.gameDate < today || day.games.every((g) => OVER.has(g.status));
   // A later day names no date: the title has it, and its starts can fall on the next local day.
   const later = !past && day.gameDate !== today;
@@ -71,9 +77,13 @@ export function nightSummary(
     g.status === 'POSTPONED' || g.status === 'CANCELLED'
       ? []
       : g.rows.filter(
-          // The server already leaves hidden players out; this covers a placeholder day shown while it reloads.
+          // The server already applies the rule; this covers a placeholder day shown while it reloads.
           (r) =>
-            (r.type === 'line' || r.type === 'upcoming') && !prefs.hidden.includes(r.player.id),
+            (r.type === 'line' || r.type === 'upcoming') &&
+            isShown(
+              { publicId: r.player.id, league: g.league, nationality: r.player.nationality },
+              shownBy,
+            ),
         ),
   );
   // A league on with nothing that day, so "1 of 7" over an NBA-only night doesn't read as the NHL ones sitting out.
@@ -86,7 +96,7 @@ export function nightSummary(
           .join('');
 
   if (followed.size === 0) {
-    const m = rows.filter((r) => favorites.has(r.player.id)).length;
+    const m = rows.length;
     return m === 0
       ? { lead: 'None', rest: ` of your favorites ${verb(2)}${when}.${missing}` }
       : { lead: `${m}`, rest: ` of your favorites ${verb(m)}${when}.${missing}` };
@@ -95,14 +105,14 @@ export function nightSummary(
   const home = (r: PlayerRow) =>
     r.player.nationality !== null && followed.has(r.player.nationality);
   const m = rows.filter(home).length;
-  const f = rows.filter((r) => !home(r) && favorites.has(r.player.id)).length;
+  // A shown row not from a followed country is a favorite.
+  const f = rows.length - m;
   const from = countriesText(prefs.countries);
   // The counts are of active players, so only a hidden active one the country rule would show comes off
   // (the shared rule with no favorites and nothing hidden); the ID check skips a list still showing someone
   // just unhidden.
   const byCountry = {
-    leagues: new Set(prefs.leagues),
-    countries: new Set(prefs.countries),
+    ...shownBy,
     favorites: new Set<PlayerSummary['id']>(),
     hidden: new Set<PlayerSummary['id']>(),
   };
@@ -112,7 +122,7 @@ export function nightSummary(
       : hiddenPlayers?.filter(
           (p) =>
             p.active &&
-            prefs.hidden.includes(p.id) &&
+            shownBy.hidden.has(p.id) &&
             isShown({ publicId: p.id, league: p.league, nationality: p.nationality }, byCountry),
         ).length;
   const total =

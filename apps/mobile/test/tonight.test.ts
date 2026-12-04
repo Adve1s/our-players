@@ -5,9 +5,11 @@ import {
   type PlayerRow,
 } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
+import { dayEyebrow } from '../src/lib/format';
 import {
   leadFits,
   namesShown,
+  tenseDay,
   tonightCap,
   tonightDate,
   tonightRows,
@@ -333,5 +335,41 @@ describe('tonightCap', () => {
   it('counts a game once when both its sides are left over', () => {
     const list = [...many(4), { gameId: 'x' }, { gameId: 'x' }];
     expect(tonightCap(list)).toEqual({ shown: many(4), more: 1 });
+  });
+});
+
+// The day Today's words ("Tonight", "Last night") count from is the US night ahead, as Tonight's, not the device's date.
+describe('tenseDay', () => {
+  it('just past midnight in Riga, before the next US night starts, is that night', () => {
+    const today = localDate(new Date('2026-03-24T22:30:00Z'), 'Europe/Riga');
+    expect(today).toBe('2026-03-25');
+    const day = tenseDay('2026-03-23', today, '2026-03-24');
+    expect(day).toBe('2026-03-24');
+    expect(dayEyebrow('2026-03-23', day)).toBe('Last night');
+    expect(dayEyebrow('2026-03-24', day)).toBe('Tonight');
+    expect(dayEyebrow('2026-03-25', day)).toBe('Tomorrow');
+  });
+
+  it('on a US evening with the night under way is the device date', () => {
+    const today = localDate(new Date('2026-03-25T02:00:00Z'), 'America/New_York');
+    expect(today).toBe('2026-03-24');
+    const day = tenseDay('2026-03-24', today, '2026-03-25');
+    expect(day).toBe('2026-03-24');
+    expect(dayEyebrow('2026-03-24', day)).toBe('Tonight');
+    expect(dayEyebrow('2026-03-23', day)).toBe('Last night');
+  });
+
+  it('at the screenshot clock (Riga, midday) is the device date', () => {
+    const today = localDate(new Date('2026-03-24T12:00:00Z'), 'Europe/Riga');
+    expect(tenseDay('2026-03-23', today, '2026-03-24')).toBe('2026-03-24');
+  });
+
+  it.each([
+    ['there is no latest game day', null, '2026-03-25', null],
+    ['the next game day is not known', '2026-03-23', '2026-03-25', null],
+    ['the next game day is after today (a break)', '2026-03-23', '2026-03-25', '2026-03-27'],
+    ['today is still the latest game day', '2026-03-25', '2026-03-25', '2026-03-26'],
+  ])('is the device date when %s', (_, latest, today, next) => {
+    expect(tenseDay(latest, today, next)).toBe(today);
   });
 });
