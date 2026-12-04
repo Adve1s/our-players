@@ -68,7 +68,10 @@ export function nightSummary(
   };
   const followed = shownBy.countries;
   if (followed.size === 0 && shownBy.favorites.size === 0) return null;
-  const past = day.gameDate < today || day.games.every((g) => OVER.has(g.status));
+  // A day of postponements only isn't played: on it or later, one final game has to be among them.
+  const past =
+    day.gameDate < today ||
+    (day.games.every((g) => OVER.has(g.status)) && day.games.some((g) => g.status === 'FINAL'));
   // A later day names no date: the title has it, and its starts can fall on the next local day.
   const later = !past && day.gameDate !== today;
   const when = past || later ? '' : ' tonight';

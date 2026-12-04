@@ -790,6 +790,12 @@ describe('normalRows', () => {
     expect(pick(normalRows(even, [goalie])?.rows, 'SV%')?.share).toBeCloseTo(0.5, 3);
   });
 
+  // The API sends only the current season: early in a new one, last spring's game isn't part of it.
+  it('gives the plain tiles when his last game is from another season than the entry', () => {
+    const next: SeasonStatsEntry = { ...rustSeason, season: '2026-27' };
+    expect(normalRows(rust, [next])).toBeNull();
+  });
+
   it('leaves out SV% when the game or the season has none', () => {
     const noShots = keeper({ savePct: null });
     expect(normalRows(noShots, [goalie])?.rows.map((r) => r.stat)).toEqual(['SV', 'GA']);

@@ -65,27 +65,43 @@ export function tonightRows(
     );
 }
 
+type GameStatus = Pick<DayResponse['games'][number], 'status'>;
+// Meta's latest is a day once its first game starts, so its night can still be in play.
+const inPlay = (games: readonly GameStatus[]) =>
+  games.some((g) => g.status === 'SCHEDULED' || g.status === 'LIVE');
+
 // Which US game day is "tonight": the shown latest day's next one, once the device's date is past the
-// latest (a local date only gates it; rule 8). A next day after the device's date is a break, not tonight.
+// latest (a local date only gates it; rule 8) and none of the latest day's games (`latestGames`) is still
+// to start or under way. A next day after the device's date is a break, not tonight.
 export const tonightDate = (
   selected: string,
   latest: string | null,
   localToday: string,
   next: string | null,
+  latestGames: readonly GameStatus[] = [],
 ): string | null =>
   latest !== null &&
   selected === latest &&
   localToday > latest &&
   next !== null &&
-  next <= localToday
+  next <= localToday &&
+  !inPlay(latestGames)
     ? next
     : null;
 
-// The game day Today's words count from ("Tonight", "Last night", "played"): Tonight's day once the device's
-// date is past the latest (after midnight in Riga the US night ahead is still tonight; rule 8), else the
-// device's date.
-export const tenseDay = (latest: string | null, localToday: string, next: string | null): string =>
-  (latest === null ? null : tonightDate(latest, latest, localToday, next)) ?? localToday;
+// The game day Today's words count from ("Tonight", "Last night", "played"): the latest while its night is
+// still in play past the device's midnight, else Tonight's day once the device's date is past the latest
+// (after midnight in Riga the US night ahead is still tonight; rule 8), else the device's date.
+export function tenseDay(
+  latest: string | null,
+  localToday: string,
+  next: string | null,
+  latestGames: readonly GameStatus[] = [],
+): string {
+  if (latest === null) return localToday;
+  if (localToday > latest && inPlay(latestGames)) return latest;
+  return tonightDate(latest, latest, localToday, next) ?? localToday;
+}
 
 const CAP = 5;
 

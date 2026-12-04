@@ -1094,7 +1094,7 @@ async function main(): Promise<void> {
 // SIGTERM too: a backgrounded `--serve` is stopped with kill, and the API child is in its own group.
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
-    void cleanup().finally(() => process.exit(130));
+    void cleanup().finally(() => process.exit(signal === 'SIGTERM' ? 143 : 130));
   });
 }
 

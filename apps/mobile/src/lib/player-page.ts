@@ -10,6 +10,7 @@ import { CAP_EM, layout, space } from '../tokens';
 import { countryLabel } from './countries';
 import { DECISIONS, monthDay, PLUS_MINUS, plusMinus, spokenToi, statusLabel } from './format';
 import { positionName } from './players';
+import { seasonOf } from './search-line';
 import { shootingLine } from './stat-table';
 import { teamName } from './team-names';
 
@@ -379,7 +380,7 @@ function normalStats(line: LineStats, season: SeasonStatsEntry): Stat[] | null {
 }
 
 // The last game's numbers against his season of the same type ("vs 2025–26 avg"); null (the plain tiles)
-// for a DNP, no such season entry, one of another kind, or a season without games.
+// for a DNP, no such season entry, one of another kind or season, or a season without games.
 export function normalRows(
   entry: GameLogEntry,
   seasons: SeasonStatsEntry[],
@@ -388,7 +389,9 @@ export function normalRows(
   const season = seasons.find(
     (s) => s.seasonType === entry.game.seasonType && s.kind === entry.line.kind,
   );
-  if (!season || season.stats.gamesPlayed === 0) return null;
+  // The API sends only the current season, which last spring's game isn't part of early in a new one.
+  if (!season || season.stats.gamesPlayed === 0 || season.season !== seasonOf(entry.game.gameDate))
+    return null;
   const stats = normalStats(entry.line, season);
   if (!stats) return null;
   const heading =

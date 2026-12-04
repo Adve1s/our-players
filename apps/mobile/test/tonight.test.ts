@@ -240,6 +240,35 @@ describe('tonightDate', () => {
   });
 });
 
+// Meta's latest game day is a day once its first game starts: while any of its games is still to start
+// or under way, that night is still tonight, so neither Tonight nor the tense moves on to the next day.
+describe('a latest night still in play', () => {
+  const inPlay = [{ status: 'LIVE' as const }, { status: 'SCHEDULED' as const }];
+  const over = [{ status: 'FINAL' as const }, { status: 'FINAL' as const }];
+
+  it('at 02:30 in Riga, with a game live and one to start, is still tonight', () => {
+    const today = localDate(new Date('2026-12-04T00:30:00Z'), 'Europe/Riga');
+    expect(today).toBe('2026-12-04');
+    expect(tonightDate('2026-12-03', '2026-12-03', today, '2026-12-04', inPlay)).toBeNull();
+    const day = tenseDay('2026-12-03', today, '2026-12-04', inPlay);
+    expect(day).toBe('2026-12-03');
+    expect(dayEyebrow('2026-12-03', day)).toBe('Tonight');
+  });
+
+  it('at 07:00 in Riga, with every game final, moves on to the next night', () => {
+    const today = localDate(new Date('2026-12-04T05:00:00Z'), 'Europe/Riga');
+    expect(tonightDate('2026-12-03', '2026-12-03', today, '2026-12-04', over)).toBe('2026-12-04');
+    const day = tenseDay('2026-12-03', today, '2026-12-04', over);
+    expect(day).toBe('2026-12-04');
+    expect(dayEyebrow('2026-12-03', day)).toBe('Last night');
+  });
+
+  it('keeps the screenshot clock (Riga, midday) on the device date', () => {
+    const today = localDate(new Date('2026-03-24T12:00:00Z'), 'Europe/Riga');
+    expect(tenseDay('2026-03-23', today, '2026-03-24', over)).toBe('2026-03-24');
+  });
+});
+
 describe('tonightRows near now', () => {
   it('shows a start within the day bare and still says its weekday', () => {
     const [row] = tonightRows(

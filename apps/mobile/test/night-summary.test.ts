@@ -209,6 +209,24 @@ describe('nightSummary', () => {
     expect(text(s)).toBe('1 of 7 players from Latvia plays tonight.');
   });
 
+  // A postponed game isn't played, so a later day with nothing else isn't in the past.
+  it('a later day with every game postponed says who will play', () => {
+    const gameDate = '2026-10-16';
+    const s = nightSummary(
+      {
+        gameDate,
+        games: [
+          nhlGame([upcoming('nhl-1', 'LVA')], { gameDate, status: 'POSTPONED' }),
+          game([], { gameDate, status: 'CANCELLED' }),
+        ],
+      },
+      COUNTS,
+      prefs(),
+      TODAY,
+    );
+    expect(text(s)).toBe('None of the 7 players from Latvia will play.');
+  });
+
   it('a later day reads "will play", for one player too', () => {
     const gameDate = '2026-10-16';
     const s = nightSummary(
@@ -451,6 +469,17 @@ describe('nightSummary', () => {
       day,
     );
     expect(text(tonight)).toBe('2 of 6 players from Latvia play tonight.');
+  });
+
+  it('at 02:30 in Riga, a night still in play plays tonight, its finished game counting', () => {
+    const games = [
+      nhlGame([line('nhl-1', 'LVA')], { gameDate: PAST, status: 'LIVE' }),
+      game([upcoming('nba-1', 'LVA')], { gameDate: PAST, status: 'SCHEDULED' }),
+      nhlGame([line('nhl-2', 'LVA')], { id: 'nhl-2025021127', gameDate: PAST }),
+    ];
+    const day = tenseDay(PAST, '2026-03-25', TODAY, games);
+    const s = nightSummary({ gameDate: PAST, games }, COUNTS, prefs(), day);
+    expect(text(s)).toBe('3 of 7 players from Latvia play tonight.');
   });
 
   it('on a US evening the night under way plays tonight', () => {

@@ -41,6 +41,7 @@ import { OtherGames } from '../components/other-games';
 import { Skeleton } from '../components/skeleton';
 import { TonalButton } from '../components/tonal-button';
 import { Tonight } from '../components/tonight';
+import { countryLabel } from '../lib/countries';
 import { type DayMessage, dayMessage, refreshBanner } from '../lib/day-message';
 import { neighbours, swipeClaims, swipeFollow, swipeStep } from '../lib/day-swipe';
 import { errorMessage } from '../lib/errors';
@@ -135,19 +136,27 @@ export default function Today() {
   const focused = useIsFocused();
   // Upcoming rows show their season going in, from the player pages (none on a day with too many).
   const seasons = useSeasonPreviews(previewIds(data?.games ?? []), online && focused);
-  // On the latest game day once the device's date is past it, tonight's games (the league's next game
-  // day) under last night's: the dock's own query for that day (same key, no placeholder, offline or
-  // under Settings from cache), so no extra request.
+  // On the latest game day once the device's date is past it and its games are over, tonight's games
+  // (the league's next game day) under last night's: the dock's own query for that day (same key, no
+  // placeholder, offline or under Settings from cache), so no extra request.
   const localToday = localDate(new Date());
-  const tonightDate = data ? tonightOf(data.gameDate, latest, localToday, data.nextGameDate) : null;
-  // Every day's "Last night" / "Tonight" / "played" counts from Tonight's day (the latest day's next), so
-  // a day still to start never reads as last night after local midnight: the latest day's own query.
+  const tonightDate = data
+    ? tonightOf(data.gameDate, latest, localToday, data.nextGameDate, data.games)
+    : null;
+  // Every day's "Last night" / "Tonight" / "played" counts from Tonight's day (the latest day's next), or
+  // the latest while its night is in play, so a day still to start never reads as last night after local
+  // midnight: the latest day's own query.
   const [latestDay] = useDockDays(
     latest === null ? [] : [latest],
     { leagues, countries, favorites, hidden },
     online && focused,
   );
-  const tense = tenseDay(latest, localToday, latestDay?.data?.nextGameDate ?? null);
+  const tense = tenseDay(
+    latest,
+    localToday,
+    latestDay?.data?.nextGameDate ?? null,
+    latestDay?.data?.games,
+  );
   const [tonight] = useDockDays(
     tonightDate === null ? [] : [tonightDate],
     { leagues, countries, favorites, hidden },
@@ -379,7 +388,7 @@ export default function Today() {
         </View>
         {countries.length > 0
           ? follows(
-              `Following ${countries.join(', ')}`,
+              `Following ${countries.map(countryLabel).join(', ')}`,
               countries.map((c) => <FlagChip key={c} code={c} />),
             )
           : favorites.length > 0
@@ -499,7 +508,7 @@ export default function Today() {
       page(date, date === null ? null : <DayStrip date={date} disabled={false} onGo={go} />, child);
     if (date === null) {
       // Meta is in but no selected league has a game day.
-      if (meta.data) return bare(<PageMessage text="No games yet." />);
+      if (meta.data) return bare(<PageMessage text="No games yet." section />);
       if (meta.isError || offline) return bare(failed(meta.error));
       return bare(<Skeleton />);
     }
@@ -633,7 +642,8 @@ export default function Today() {
           {message ? steps : yours}
         </View>
       </View>
-      {/* A night stays on its US game day, so a start can fall on the next local day ("Sat 04:00"). */}
+      {/* A night stays on its US game day, so a start can fall on the next local day ("Sat 04:00"). Tonight
+          has its own line: it only shows once none of this day's games is still to start (lib/tonight). */}
       {data.games.some((g) => g.status === 'SCHEDULED') ? (
         <Text style={{ paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.meta }}>
           Start times are in your time zone.
