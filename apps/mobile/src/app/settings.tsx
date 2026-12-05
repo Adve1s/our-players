@@ -39,7 +39,7 @@ import { usePrefs } from '../state/prefs-store';
 import { pressTint, useTheme } from '../theme';
 
 const LEAGUES: League[] = ['NHL', 'NBA'];
-// Settings' short country list: besides the selected ones, this many with the most players.
+// Settings' short country list: besides the selected ones, the first this many others (A–Z).
 const COUNTRY_PREVIEW = 6;
 
 function CountryItem({ row, onPress }: { row: CountryRow; onPress: () => void }) {
@@ -286,7 +286,7 @@ export default function Settings() {
   };
   // Without data (loading, error) this still lists the selected countries, so they can be unticked.
   const rows = countryRows(data?.countries ?? [], countries, query, leagues);
-  // In the page's own scroll, not a box of its own: the selected and the biggest few, then Show all,
+  // In the page's own scroll, not a box of its own: the selected and the first few, then Show all,
   // which turns into Show fewer (production has 20–40 countries). A search looks through every country.
   const searching = query.trim() !== '';
   const preview = countryPreview(rows, COUNTRY_PREVIEW);

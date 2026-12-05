@@ -58,17 +58,11 @@ export function countryRows(
     );
 }
 
-// Settings' short list: the selected countries and the n others with the most players, in list order.
+// Settings' short list: the selected countries and the first n others, in list order (owner, 2026-12-05:
+// plain A–Z, so Show all only adds rows after them).
 export function countryPreview(rows: CountryRow[], n: number): CountryRow[] {
-  const top = new Set(
-    rows
-      .filter((r) => !r.selected)
-      .map((r, i) => ({ r, i }))
-      .sort((a, b) => total(b.r) - total(a.r) || a.i - b.i)
-      .slice(0, n)
-      .map(({ r }) => r),
-  );
-  return rows.filter((r) => r.selected || top.has(r));
+  const first = new Set(rows.filter((r) => !r.selected).slice(0, n));
+  return rows.filter((r) => r.selected || first.has(r));
 }
 
 export type Pin = { key: string; rows: CountryRow[] };
