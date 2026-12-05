@@ -79,11 +79,13 @@ function Bio({ player }: { player: PlayerResponse }) {
   const chip = player.nationality !== null;
   const inkEnd =
     lineY === null ? null : lineY + baseline(chip ? t.type.title : t.type.body, fontScale);
+  // Until the column is measured the role line carries the number ("#17 Center"), so it never goes missing.
   const jersey =
     player.jersey !== null &&
+    col !== undefined &&
     jerseyFits(
       words.map((_, i) => w[i]),
-      col && inkEnd !== null ? { width: col.width, height: inkEnd } : col,
+      inkEnd !== null ? { width: col.width, height: inkEnd } : col,
       hero,
       gap,
       // Clear of the facts line under the row, else of the hidden note, md under the hero.
@@ -141,17 +143,20 @@ function Bio({ player }: { player: PlayerResponse }) {
             {role}
           </Text>
         </View>
-        {jersey ? (
-          // No height in the row, so the Last game never moves; its ink ends on the second line's baseline.
-          <View
-            style={{
-              flexShrink: 0,
-              height: 0,
-              overflow: 'visible',
-              marginTop: inkEnd === null ? 0 : inkEnd - baseline(t.type.jersey, fontScale),
-            }}
-          >
-            {column}
+        {jersey && col ? (
+          // The column's width in the row but no height, so the Last game never moves; its ink ends on
+          // the second line's baseline. Absolute, not under a 0-high box: Android would measure the
+          // figures 0 px high and never draw them.
+          <View style={{ flexShrink: 0, width: col.width }}>
+            <View
+              style={{
+                position: 'absolute',
+                right: 0,
+                top: inkEnd === null ? 0 : inkEnd - baseline(t.type.jersey, fontScale),
+              }}
+            >
+              {column}
+            </View>
           </View>
         ) : null}
         {column ? (
