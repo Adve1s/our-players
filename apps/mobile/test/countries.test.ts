@@ -86,16 +86,17 @@ describe('countryPreview', () => {
     BOTH,
   );
 
-  // In list order, so Show all only adds rows between them and none moves.
-  it('keeps the selected countries, then the n with the most players, in list order', () => {
-    expect(countryPreview(rows, 3).map((r) => r.code)).toEqual(['LVA', 'CAN', 'SWE', 'USA']);
+  // In list order, so Show all only adds rows after them and none moves (owner, 2026-12-05: A–Z,
+  // not the biggest; United States has the most players but waits for Show all).
+  it('keeps the selected countries, then the first n others in list order', () => {
+    expect(countryPreview(rows, 3).map((r) => r.code)).toEqual(['LVA', 'CAN', 'CIV', 'SWE']);
   });
 
   it('shows everything when there are no more than n others', () => {
     expect(countryPreview(rows, 5)).toEqual(rows);
   });
 
-  it('breaks a tie in player count by the list order (display name)', () => {
+  it('follows the list order (display name), not the code', () => {
     const tied = countryRows(
       [
         { code: 'SWE', counts: { NHL: 5 } },
