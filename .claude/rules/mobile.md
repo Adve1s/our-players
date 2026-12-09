@@ -14,3 +14,4 @@ paths:
 - Must work on Android and web: no native-only module without a web fallback. Before calling UI work done, run `pnpm screenshots` and look at the images.
 - No league or team logos and no player photos (VISION §4.6). Show the country code next to any flag emoji.
 - Touchable elements get an `accessibilityLabel`; text respects the system font scale. State goes in `aria-*` props (`aria-checked`, `aria-disabled`, …), not `accessibilityState`: react-native-web 0.21 ignores the latter, and RN maps `aria-*` for Android too.
+- Never put text (or anything measured) under a `height: 0` box: on Android, Yoga gives it "at most 0" height, so text draws 0 px high and `laidOut` drops its size; web never shows this. Hide with `Measure` (zero-height clip over an absolute box); take no row height with an absolute child (`test/android-zero-height.test.ts`).

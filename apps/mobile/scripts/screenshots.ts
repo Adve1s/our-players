@@ -223,7 +223,7 @@ async function search(page: Page, term: string): Promise<void> {
 
 async function lists(page: Page): Promise<void> {
   await tab(page, 'Settings');
-  await page.getByText('Sweden').waitFor();
+  await page.getByText('Canada').waitFor();
   await shown(page, 'Favorites', true).evaluate((el) => el.scrollIntoView({ block: 'start' }));
 }
 
@@ -569,15 +569,15 @@ const SHOTS: Shot[] = [
     name: 'settings',
     take: async (page) => {
       await tab(page, 'Settings');
-      // Sweden comes only from /v1/countries (Latvia shows before it loads, being selected).
-      await page.getByText('Sweden').waitFor();
+      // Canada comes only from /v1/countries (Latvia shows before it loads, being selected).
+      await page.getByText('Canada').waitFor();
     },
   },
   {
     name: 'settings-one-league',
     take: async (page) => {
       await tab(page, 'Settings');
-      await page.getByText('Sweden').waitFor();
+      await page.getByText('Canada').waitFor();
       // NBA off leaves NHL as the last league, so its switch is the disabled one.
       await page.getByRole('switch', { name: 'NBA' }).click();
       await page.getByText('At least one league stays on.').waitFor();
@@ -589,7 +589,7 @@ const SHOTS: Shot[] = [
     name: 'settings-search',
     take: async (page) => {
       await tab(page, 'Settings');
-      await page.getByText('Sweden').waitFor();
+      await page.getByText('Canada').waitFor();
       await page.getByLabel('Search countries').fill('sw');
       await page.getByText('Canada').waitFor({ state: 'hidden' });
       await page.getByText('Switzerland').waitFor();
@@ -600,7 +600,7 @@ const SHOTS: Shot[] = [
     name: 'settings-show-fewer',
     take: async (page) => {
       await tab(page, 'Settings');
-      await page.getByText('Sweden').waitFor();
+      await page.getByText('Canada').waitFor();
       await page.getByRole('button', { name: /^Show all \d+ countries$/ }).click();
       await page.getByRole('button', { name: 'Show fewer countries' }).scrollIntoViewIfNeeded();
       await page.mouse.move(0, 0);
@@ -610,7 +610,7 @@ const SHOTS: Shot[] = [
     name: 'settings-about',
     take: async (page) => {
       await tab(page, 'Settings');
-      await page.getByText('Sweden').waitFor();
+      await page.getByText('Canada').waitFor();
       await page.getByRole('link', { name: 'Privacy policy' }).waitFor();
       await page.getByRole('link', { name: 'Add to Home Screen' }).scrollIntoViewIfNeeded();
     },
@@ -914,7 +914,7 @@ const SHOTS: Shot[] = [
     name: 'settings-install-link',
     take: async (page) => {
       await tab(page, 'Settings');
-      await page.getByText('Sweden').waitFor();
+      await page.getByText('Canada').waitFor();
       await page.getByRole('link', { name: 'Add to Home Screen' }).click();
       await seen(page, 'iPhone or iPad');
     },
