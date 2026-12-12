@@ -108,6 +108,8 @@ export function GameCard({
             flexDirection: 'row',
             flexWrap: 'wrap',
             alignItems: 'center',
+            // A wrapping row packs its line to the top: this centres it in the band's minHeight.
+            alignContent: 'center',
             justifyContent: 'space-between',
             columnGap: t.space.md,
             minHeight: t.layout.target,
