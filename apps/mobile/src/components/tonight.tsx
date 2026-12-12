@@ -2,9 +2,10 @@ import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { laidOut } from '../lib/laid-out';
-import { leadFits, namesShown, type TonightRow, trustedRoom } from '../lib/tonight';
+import { leadFits, namesShown, type TonightRow, tonightCap, trustedRoom } from '../lib/tonight';
 import { pressTint, type Theme, useTheme } from '../theme';
 import { SectionHeading } from './card';
+import { LinkRow } from './link-row';
 import { TeamStripe } from './matchup';
 import { Measure } from './measure';
 
@@ -39,24 +40,18 @@ function Names({ t, names, starred }: { t: Theme; names: string[]; starred: numb
 
 // Who plays tonight, printed on the page under last night's lines: a row per side with your players,
 // their names first (one line, "+N" for those cut), the team's line under them and the start time at the
-// right edge. `more` games past the cap send the pager to tonight, as a dock day does.
-export function Tonight({
-  rows,
-  more,
-  moreLabel,
-  onMore,
-}: {
-  rows: TonightRow[];
-  more: number;
-  moreLabel: string;
-  onMore: () => void;
-}) {
+// right edge. Past the cap, "N more games tonight" opens the rest in place (it once changed the day,
+// which surprised, and Back then left the app) and turns into Show fewer.
+export function Tonight({ rows: all }: { rows: TonightRow[] }) {
   const t = useTheme();
+  const [open, setOpen] = useState(false);
+  const capped = tonightCap(all);
+  const rows = open ? all : capped.shown;
+  const more = capped.more;
   // A row's press tint reaches past the text by space.sm, as Other games' tiles do; the content stays
   // on the heading's text edge, and the stripe's own margin is taken back so it starts there too.
   const reach = { marginHorizontal: -t.space.sm, paddingHorizontal: t.space.sm } as const;
   const rule = <View style={{ height: t.layout.hairline, backgroundColor: t.colors.rule }} />;
-  const moreText = `${more} more ${more === 1 ? 'game' : 'games'} tonight`;
   // A big country's names stay one line: the whole names that fit the line's laid-out width (not the
   // window's, which a zoomed web page doesn't shrink), then "+N" for the rest. Every name list and "+N"
   // a row may show is measured unwrapped below, keyed by its text.
@@ -168,20 +163,11 @@ export function Tonight({
         {more > 0 ? (
           <>
             {rule}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${moreText}, show ${moreLabel}`}
-              onPress={onMore}
-              style={(state) => ({
-                ...reach,
-                minHeight: t.layout.target,
-                justifyContent: 'center',
-                borderRadius: t.radius.control,
-                backgroundColor: pressTint(t, state),
-              })}
-            >
-              <Text style={{ color: t.colors.textMuted, ...t.type.body }}>{moreText}</Text>
-            </Pressable>
+            <LinkRow
+              label={open ? 'Show fewer' : `${more} more ${more === 1 ? 'game' : 'games'} tonight`}
+              expanded={open}
+              onPress={() => setOpen((o) => !o)}
+            />
           </>
         ) : null}
       </View>

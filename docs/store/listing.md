@@ -61,4 +61,4 @@ All of these are in `docs/store/graphics/`, ready to upload.
 
 Leave the tablet and other device slots empty. Success: the console accepts each file with no size warning, and the listing's preview shows the screenshots in this order.
 
-To make them again: `pnpm screenshots --store` for the screenshots and `pnpm --filter @our-players/mobile store-graphics` for the icon and feature graphic, from the repo root.
+To make them again: `pnpm screenshots --store` for the screenshots (needs the internet: `04-settings` takes its country list from production, since the seed has only 10 countries) and `pnpm --filter @our-players/mobile store-graphics` for the icon and feature graphic, from the repo root.

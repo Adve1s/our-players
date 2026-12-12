@@ -49,7 +49,6 @@ import {
   dateParam,
   dateParamFor,
   dayEyebrow,
-  dayLabel,
   dayTitle,
   latestDate,
   stripStep,
@@ -59,13 +58,7 @@ import { laidOut } from '../lib/laid-out';
 import { loadingSummary, nightSummary, otherPrefs } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
 import { bySide, sideHeader } from '../lib/side';
-import {
-  latestNight,
-  tenseDay,
-  tonightCap,
-  tonightDate as tonightOf,
-  tonightRows,
-} from '../lib/tonight';
+import { latestNight, tenseDay, tonightDate as tonightOf, tonightRows } from '../lib/tonight';
 import type { StoredPrefs } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
@@ -579,8 +572,15 @@ export default function Today() {
   // Tonight's starts, and those of a day under a "Tonight" eyebrow, drop the weekday within a day of now.
   const now = Date.now();
   const near = dayEyebrow(data.gameDate, tense) === 'Tonight' ? now : undefined;
-  const tonightList = tonightCap(
-    tonightRows(tonight?.data, today, latest, data.gameDate, undefined, undefined, now, favorites),
+  const tonightList = tonightRows(
+    tonight?.data,
+    today,
+    latest,
+    data.gameDate,
+    undefined,
+    undefined,
+    now,
+    favorites,
   );
 
   const muted = { paddingHorizontal: t.space.xs, color: t.colors.textMuted, ...t.type.body };
@@ -653,14 +653,7 @@ export default function Today() {
           {message ? steps : yours}
         </View>
       </View>
-      {tonightList.shown.length > 0 && tonightDate !== null ? (
-        <Tonight
-          rows={tonightList.shown}
-          more={tonightList.more}
-          moreLabel={dayLabel(tonightDate)}
-          onMore={() => dockGo(tonightDate)}
-        />
-      ) : null}
+      {tonightList.length > 0 && tonightDate !== null ? <Tonight rows={tonightList} /> : null}
       {others.length > 0 ? <OtherGames key={data.gameDate} games={others} now={near} /> : null}
     </View>,
   );

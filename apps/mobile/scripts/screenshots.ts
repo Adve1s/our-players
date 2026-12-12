@@ -555,8 +555,8 @@ const SHOTS: Shot[] = [
     name: 'settings',
     take: async (page) => {
       await tab(page, 'Settings');
-      // Canada comes only from /v1/countries (Latvia shows before it loads, being selected).
-      await page.getByText('Canada').waitFor();
+      // Show all comes only with /v1/countries (Latvia shows before it loads, being selected).
+      await page.getByText(/^Show all \d+ countries$/).waitFor();
     },
   },
   {
@@ -919,7 +919,11 @@ const SHOTS: Shot[] = [
 
 // The Play listing's phone screenshots. 360x720 @3x is 1080x2160, exactly at Play's 2:1 limit.
 // `scroll` ends the image on a row's edge instead of mid-row.
-const STORE_SHOTS: { name: string; scroll?: (page: Page) => Promise<void> }[] = [
+const STORE_SHOTS: {
+  name: string;
+  setup?: (page: Page) => Promise<void>;
+  scroll?: (page: Page) => Promise<void>;
+}[] = [
   { name: 'night-mixed' },
   // Not game-hockey: at this width its table cuts TOI mid-digit and shows no player of ours.
   {
@@ -931,9 +935,27 @@ const STORE_SHOTS: { name: string; scroll?: (page: Page) => Promise<void> }[] = 
   },
   { name: 'player-skater' },
   // No search-results: the seed lacks most rosters, so its teamless rows would misrepresent real players.
-  // Unscrolled, so Latvia shows ticked.
-  { name: 'settings' },
+  // Unscrolled, so Latvia shows ticked. The seed has 10 countries, so its A–Z short list (Canada second)
+  // isn't the app's: the country list comes from production.
+  { name: 'settings', setup: liveCountries },
 ];
+
+// Production's /v1/countries for the page's query. Node fetches it (production's CORS only allows the
+// web app's origin) and the reply is let through to the local page.
+const PRODUCTION_API = 'https://api.ourplayers.adveis.dev';
+async function liveCountries(page: Page): Promise<void> {
+  await page.route('**/v1/countries?*', async (route) => {
+    const { pathname, search } = new URL(route.request().url());
+    const res = await fetch(`${PRODUCTION_API}${pathname}${search}`);
+    if (!res.ok) throw new Error(`production ${pathname} answered ${res.status}`);
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: await res.text(),
+    });
+  });
+}
 const STORE_VIEWPORT = { width: 360, height: 720 };
 
 type Capture = {
@@ -1032,10 +1054,11 @@ async function main(): Promise<void> {
     // Every file here gets uploaded, so a renamed or dropped shot must not leave its old image behind.
     rmSync(storeDir, { recursive: true, force: true });
     mkdirSync(storeDir, { recursive: true });
-    for (const [i, { name, scroll }] of STORE_SHOTS.entries()) {
+    for (const [i, { name, setup, scroll }] of STORE_SHOTS.entries()) {
       const shot = SHOTS.find((s) => s.name === name);
       if (!shot) throw new Error(`no shot named ${name}`);
       const take = async (page: Page) => {
+        await setup?.(page);
         await shot.take(page);
         await scroll?.(page);
       };
