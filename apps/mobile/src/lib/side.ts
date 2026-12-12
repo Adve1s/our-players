@@ -5,8 +5,8 @@ import { teamName, withTeamNames } from './team-names';
 
 type Side = 'away' | 'home';
 
-// Your players grouped by the team they played for, away first, so each side of a game gets its own
-// header; a side without your players has no group.
+// Your players grouped by the team they played for, away first: one group gives the card a band written
+// from that side, two give it a label per side; a side without your players has no group.
 export function bySide<R extends { side: Side }>(rows: readonly R[]): { side: Side; rows: R[] }[] {
   return (['away', 'home'] as const)
     .map((side) => ({ side, rows: rows.filter((r) => r.side === side) }))

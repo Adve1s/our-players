@@ -560,8 +560,12 @@ export default function Today() {
     today,
   );
   const shown = data.games.filter((g) => g.rows.length > 0);
-  // On a day mixing finals and later games, untagged cards keep the tag's room.
-  const tagSlot = shown.some((g) => bySide(g.rows).some(({ side }) => sideHeader(g, side).mark));
+  // On a day mixing finals and later games, untagged cards keep the tag's room. Only a one-sided card
+  // shows a tag in its band: a two-sided one carries its results in the side labels.
+  const tagSlot = shown.some((g) => {
+    const [only, ...rest] = bySide(g.rows);
+    return only !== undefined && rest.length === 0 && sideHeader(g, only.side).mark !== null;
+  });
   const others = data.games.filter((g) => g.rows.length === 0);
   const actions = {
     prev: () => data.prevGameDate && go(data.prevGameDate),
@@ -592,7 +596,6 @@ export default function Today() {
         ))}
       </View>
     ) : null;
-  // One box per side with your players, so a game with them on both sides reads as two nights.
   // One box per game; with your players on both sides it splits into the two teams inside.
   const yours = shown.map((g) => (
     <GameCard

@@ -947,7 +947,12 @@ async function liveCountries(page: Page): Promise<void> {
   await page.route('**/v1/countries?*', async (route) => {
     const { pathname, search } = new URL(route.request().url());
     const res = await fetch(`${PRODUCTION_API}${pathname}${search}`);
-    if (!res.ok) throw new Error(`production ${pathname} answered ${res.status}`);
+    // A throw here only shows later as a wait timeout, so say why first.
+    if (!res.ok) {
+      console.error(`production ${pathname} answered ${res.status}`);
+      await route.abort();
+      return;
+    }
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
