@@ -104,6 +104,9 @@ export default function RootLayout() {
             // Android keeps the toolbar's own, already 56 dp wide and as tall as the bar.
             headerLeft:
               Platform.OS === 'web' ? () => <BackButton glyphX={inset + t.space.lg} /> : undefined,
+            // Android drops its back arrow when a function headerTitle renders null (the player page;
+            // the game page while loading) unless this forces it. The web header ignores it.
+            headerBackVisible: true,
             // Web never animates a push; Android's slide is dropped under reduced motion.
             animation: reduced ? 'none' : 'default',
           }}

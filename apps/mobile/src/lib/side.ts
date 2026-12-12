@@ -5,8 +5,8 @@ import { teamName, withTeamNames } from './team-names';
 
 type Side = 'away' | 'home';
 
-// Your players grouped by the team they played for, away first, so each side of a game gets its own
-// header; a side without your players has no group.
+// Your players grouped by the team they played for, away first: one group gives the card a band written
+// from that side, two give it a label per side; a side without your players has no group.
 export function bySide<R extends { side: Side }>(rows: readonly R[]): { side: Side; rows: R[] }[] {
   return (['away', 'home'] as const)
     .map((side) => ({ side, rows: rows.filter((r) => r.side === side) }))
@@ -49,4 +49,16 @@ export function sideHeader(
     // Spoken in words ("Win, Penguins 7–2 at Avalanche"): read aloud, a code is spelt out letter by letter.
     label: `${logResultLabel({ mark, text: `${teamName(game.league, team)} ${sideResult({ game: withTeamNames(game), side }).text}` })}, ${status}, ${game.league}`,
   };
+}
+
+// A Today card with your players on both sides: the game once, away first ("CBJ 4–3 SO @ PIT"), as
+// Other games writes it. No result: each side's label inside the card carries its own W or L.
+export function gameHeader(
+  game: Game,
+  locale?: string,
+  timeZone?: string,
+  now?: number,
+): SideHeader {
+  const away = sideHeader(game, 'away', locale, timeZone, now);
+  return { ...away, mark: null, label: away.label.replace(/^(Win|Loss), /, '') };
 }

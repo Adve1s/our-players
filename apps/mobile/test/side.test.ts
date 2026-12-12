@@ -1,6 +1,6 @@
 import type { DayGameResponse, PlayerRow } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { bySide, type SideHeader, sideHeader } from '../src/lib/side';
+import { bySide, gameHeader, type SideHeader, sideHeader } from '../src/lib/side';
 
 // CBJ 4–3 PIT in a shootout, 2026-01-17: your players on both sides.
 const game: DayGameResponse = {
@@ -163,3 +163,30 @@ const PLAYER: PlayerRow['player'] = {
   lastName: 'Silovs',
   nationality: 'LVA',
 };
+
+// Your players on both sides: one card, the game written once, away first, like Other games; each side's
+// label inside the card carries its own W or L, so the header has none.
+describe('gameHeader', () => {
+  it('writes a two-sided final away first, with no result', () => {
+    expect(gameHeader(game, 'en-GB', 'Europe/Riga')).toEqual({
+      mark: null,
+      team: 'CBJ',
+      line: '4–3 SO @ PIT',
+      status: 'Final',
+      label: 'Blue Jackets 4–3 SO at Penguins, Final, NHL',
+    });
+  });
+
+  it('keeps a game still to come as it was', () => {
+    const later = {
+      ...game,
+      status: 'SCHEDULED' as const,
+      endedIn: null,
+      away: { abbrev: 'CBJ', score: null },
+      home: { abbrev: 'PIT', score: null },
+    };
+    expect(gameHeader(later, 'en-GB', 'Europe/Riga')).toEqual(
+      sideHeader(later, 'away', 'en-GB', 'Europe/Riga'),
+    );
+  });
+});

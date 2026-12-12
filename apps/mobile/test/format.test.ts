@@ -7,7 +7,6 @@ import type {
 } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import {
-  boxName,
   boxNote,
   dateParam,
   dateParamFor,
@@ -23,7 +22,6 @@ import {
   rowNote,
   rowText,
   scoreText,
-  sharedSurnames,
   shortName,
   spokenToi,
   startTime,
@@ -495,37 +493,6 @@ describe('shortName', () => {
     ['', 'Nene', 'Nene'],
   ])('%s %s reads %s', (first, last, short) => {
     expect(shortName(first, last)).toBe(short);
-  });
-});
-
-// The box score measures "E. Gudbranson" and its room; the name it shows follows.
-describe('boxName', () => {
-  it('keeps the initial before anything is measured', () => {
-    expect(boxName('Erik', 'Gudbranson', null, null)).toBe('E. Gudbranson');
-  });
-
-  it('keeps the initial when the name fits', () => {
-    expect(boxName('Erik', 'Gudbranson', 80, 83)).toBe('E. Gudbranson');
-  });
-
-  it('drops the initial when the name would be cut', () => {
-    expect(boxName('Erik', 'Gudbranson', 96, 83)).toBe('Gudbranson');
-  });
-
-  it('keeps the initial when a teammate in the table shares the surname', () => {
-    expect(boxName('Elias', 'Lindholm', 96, 83, true)).toBe('E. Lindholm');
-  });
-});
-
-// Two Lindholms in one box: each keeps its initial.
-describe('sharedSurnames', () => {
-  it('names the surnames more than one player in the table has', () => {
-    const rows = [{ lastName: 'Lindholm' }, { lastName: 'Pastrnak' }, { lastName: 'Lindholm' }];
-    expect([...sharedSurnames(rows)]).toEqual(['Lindholm']);
-  });
-
-  it('is empty when every surname is unique', () => {
-    expect(sharedSurnames([{ lastName: 'Lindholm' }, { lastName: 'Pastrnak' }]).size).toBe(0);
   });
 });
 

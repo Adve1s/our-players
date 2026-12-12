@@ -10,7 +10,7 @@ import { type QueryState, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGame, useSeasonPreviews } from '../../api/queries';
 import { useBarEdge } from '../../components/bar-edge';
@@ -19,7 +19,6 @@ import { Section, SectionHeading } from '../../components/card';
 import { FlatMessage, PageMessage } from '../../components/day-message';
 import { ErrorPage } from '../../components/error-state';
 import { TeamStripe } from '../../components/matchup';
-import { Measure } from '../../components/measure';
 import { PeriodTableView } from '../../components/period-table';
 import { Plate } from '../../components/plate';
 import { GameRowLine } from '../../components/player-line';
@@ -27,16 +26,7 @@ import { ResultTag } from '../../components/result-tag';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable, type StatTableRow } from '../../components/stat-table';
 import { errorMessage } from '../../lib/errors';
-import {
-  boxName,
-  boxNote,
-  pageId,
-  rowLabel,
-  scoreText,
-  sharedSurnames,
-  shortName,
-  statusLabel,
-} from '../../lib/format';
+import { boxNote, pageId, rowLabel, scoreText, shortName, statusLabel } from '../../lib/format';
 import { boxSections, cachedGame, compactScore, pastPlate, periodTable } from '../../lib/game-page';
 import { laidOut } from '../../lib/laid-out';
 import { sideResult } from '../../lib/player-page';
@@ -58,42 +48,27 @@ const GROUP_TITLES: Record<LineKind, string> = {
 // DNP and not-in-lineup rows close the box under their own name, so a skater there never reads as a goalie.
 const TEXT_TITLE = 'Did not play';
 
-// A box row's name: "E. Gudbranson", or "Gudbranson" where that would be cut (never when a teammate
-// shares the surname). Its full width is measured once beside it, out of sight and out of the
-// accessibility tree.
+// A box row's name: "E. Gudbranson", ending in "…" where the column is too narrow ("T. van Riems…"):
+// the initial stays, so a cut name never reads as a surname with its front missing. The row's label and
+// the player page give the full name.
 function BoxName({
   first,
   last,
   lines,
   strong,
-  shared,
 }: {
   first: string;
   last: string;
   lines: number;
   strong: boolean;
-  shared: boolean;
 }) {
   const t = useTheme();
-  const [room, setRoom] = useState<number | null>(null);
-  const [need, setNeed] = useState<number | null>(null);
   // Regular, so the numbers lead the table; your players' names semibold, with the row's wash and bar.
   const style = { color: t.colors.text, ...(strong ? t.type.bodyStrong : t.type.body) };
-  // Two lines hold any name, so only a one-line row may need the surname alone.
-  const measure = lines === 1 && !shared && need === null;
   return (
-    <View onLayout={laidOut((l) => setRoom(l.width))}>
-      <Text numberOfLines={lines} style={style}>
-        {lines === 1 ? boxName(first, last, need, room, shared) : shortName(first, last)}
-      </Text>
-      {measure ? (
-        <Measure>
-          <Text style={style} onLayout={laidOut((l) => setNeed(l.width))}>
-            {shortName(first, last)}
-          </Text>
-        </Measure>
-      ) : null}
-    </View>
+    <Text numberOfLines={lines} style={style}>
+      {shortName(first, last)}
+    </Text>
   );
 }
 
@@ -206,7 +181,6 @@ function PlateBlock({
 
 export default function GamePage() {
   const t = useTheme();
-  const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { id: raw } = useLocalSearchParams<{ id?: string | string[] }>();
   const id = pageId(raw);
@@ -239,19 +213,16 @@ export default function GamePage() {
   if (g) {
     const table = periodTable(g);
     const sections = upcoming ? [] : boxSections(g);
-    // One line per name, initial and surname (the surname alone where that would be cut); the label still
-    // says the full name. Your player's name may take a second line on a narrow phone rather than lose its end.
-    const tableRow = (row: BoxScoreRow, team: string, shared: Set<string>): StatTableRow => ({
+    // One line per name, initial and surname; the label still says the full name. Your player's name may
+    // take a second line on a narrow phone rather than lose its end.
+    const tableRow = (row: BoxScoreRow, team: string): StatTableRow => ({
       key: row.player.id,
       lead: (
         <BoxName
-          // Remeasured when the system font size changes.
-          key={fontScale}
           first={row.player.firstName}
           last={row.player.lastName}
           lines={row.shown ? 2 : 1}
           strong={row.shown}
-          shared={shared.has(row.player.lastName)}
         />
       ),
       values: row.type === 'line' ? values(row.line, 'box') : null,
@@ -329,7 +300,6 @@ export default function GamePage() {
           ) : null}
           {/* A box's heading stands alone, so it names the team; the table's rows keep to players. */}
           {sections.map((s) => {
-            const shared = sharedSurnames(s.rows.map((r) => r.player));
             const team = teamName(g.league, s.abbrev);
             return (
               <View key={s.side} style={{ gap: t.space.sm }}>
@@ -341,7 +311,7 @@ export default function GamePage() {
                       key={group.kind ?? 'text'}
                       scroll
                       columns={group.kind ? columns(group.kind, 'box') : null}
-                      rows={group.rows.map((row) => tableRow(row, team, shared))}
+                      rows={group.rows.map((row) => tableRow(row, team))}
                       title={group.kind ? GROUP_TITLES[group.kind] : TEXT_TITLE}
                       ruled={i > 0}
                     />

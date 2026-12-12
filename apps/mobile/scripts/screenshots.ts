@@ -303,8 +303,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await tonightScheduled(page);
       await day(page);
-      // "of 7" only once /v1/countries is in.
-      await seen(page, 'Other games (9)', 'Porzingis', '1 of 7 players from Latvia played.');
+      await seen(page, 'Other games (9)', 'Porzingis');
       await tonightShown(page);
     },
   },
@@ -314,14 +313,7 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [RUST] },
     take: async (page) => {
       await day(page, '2026-03-16');
-      await seen(
-        page,
-        'Other games (8)',
-        'Silovs',
-        'Rust',
-        'Porzingis',
-        '2 of 7 players from Latvia played. Plus 1 favorite.',
-      );
+      await seen(page, 'Other games (8)', 'Silovs', 'Rust', 'Porzingis');
     },
     // The Latest cell answers to the words it shows, for voice control.
     after: async (page) => {
@@ -347,7 +339,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await tonightScheduled(page);
       await day(page, '2026-03-23');
-      await seen(page, "DNP — Coach's decision", '1 of 7 players from Latvia played.');
+      await seen(page, "DNP — Coach's decision");
       await tonightShown(page);
     },
   },
@@ -364,13 +356,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-10-16');
       // No "Not started" under the name: the plate's start time says it.
-      await seen(
-        page,
-        'Rust',
-        'Sat 04:00',
-        'Start times are in your time zone.',
-        '1 of 7 players from Latvia will play. Plus 1 favorite.',
-      );
+      await seen(page, 'Rust', 'Sat 04:00');
       // With their seasons loaded (in each row's label; the season line inside the button isn't read).
       // October: the numbers are last season's, and each label says so.
       for (const name of ['Bryan Rust', 'Arturs Silovs'])
@@ -569,8 +555,8 @@ const SHOTS: Shot[] = [
     name: 'settings',
     take: async (page) => {
       await tab(page, 'Settings');
-      // Canada comes only from /v1/countries (Latvia shows before it loads, being selected).
-      await page.getByText('Canada').waitFor();
+      // Show all comes only with /v1/countries (Latvia shows before it loads, being selected).
+      await page.getByText(/^Show all \d+ countries$/).waitFor();
     },
   },
   {
@@ -667,8 +653,8 @@ const SHOTS: Shot[] = [
         .getByRole('checkbox', { name: 'Favorite Kristaps Porzingis', checked: true })
         .waitFor();
       await switchTo(page, 'Today');
-      // The summary comes with the day's rows, its heading and plate: not just the name.
-      await seen(page, 'Monday, March 16', 'Porzingis', 'of your favorites played');
+      // The card's own line comes with the day's rows, its heading and plate: not just the name.
+      await seen(page, 'Monday, March 16', 'Your players', 'Porzingis', '125–117');
     },
   },
   {
@@ -933,7 +919,11 @@ const SHOTS: Shot[] = [
 
 // The Play listing's phone screenshots. 360x720 @3x is 1080x2160, exactly at Play's 2:1 limit.
 // `scroll` ends the image on a row's edge instead of mid-row.
-const STORE_SHOTS: { name: string; scroll?: (page: Page) => Promise<void> }[] = [
+const STORE_SHOTS: {
+  name: string;
+  setup?: (page: Page) => Promise<void>;
+  scroll?: (page: Page) => Promise<void>;
+}[] = [
   { name: 'night-mixed' },
   // Not game-hockey: at this width its table cuts TOI mid-digit and shows no player of ours.
   {
@@ -945,9 +935,32 @@ const STORE_SHOTS: { name: string; scroll?: (page: Page) => Promise<void> }[] = 
   },
   { name: 'player-skater' },
   // No search-results: the seed lacks most rosters, so its teamless rows would misrepresent real players.
-  // Unscrolled, so Latvia shows ticked.
-  { name: 'settings' },
+  // Unscrolled, so Latvia shows ticked. The seed has 10 countries, so its A–Z short list (Canada second)
+  // isn't the app's: the country list comes from production.
+  { name: 'settings', setup: liveCountries },
 ];
+
+// Production's /v1/countries for the page's query. Node fetches it (production's CORS only allows the
+// web app's origin) and the reply is let through to the local page.
+const PRODUCTION_API = 'https://api.ourplayers.adveis.dev';
+async function liveCountries(page: Page): Promise<void> {
+  await page.route('**/v1/countries?*', async (route) => {
+    const { pathname, search } = new URL(route.request().url());
+    const res = await fetch(`${PRODUCTION_API}${pathname}${search}`);
+    // A throw here only shows later as a wait timeout, so say why first.
+    if (!res.ok) {
+      console.error(`production ${pathname} answered ${res.status}`);
+      await route.abort();
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: await res.text(),
+    });
+  });
+}
 const STORE_VIEWPORT = { width: 360, height: 720 };
 
 type Capture = {
@@ -1046,10 +1059,11 @@ async function main(): Promise<void> {
     // Every file here gets uploaded, so a renamed or dropped shot must not leave its old image behind.
     rmSync(storeDir, { recursive: true, force: true });
     mkdirSync(storeDir, { recursive: true });
-    for (const [i, { name, scroll }] of STORE_SHOTS.entries()) {
+    for (const [i, { name, setup, scroll }] of STORE_SHOTS.entries()) {
       const shot = SHOTS.find((s) => s.name === name);
       if (!shot) throw new Error(`no shot named ${name}`);
       const take = async (page: Page) => {
+        await setup?.(page);
         await shot.take(page);
         await scroll?.(page);
       };
