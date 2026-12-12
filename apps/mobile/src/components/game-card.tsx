@@ -163,7 +163,19 @@ export function GameCard({
         {sides.map(({ side, rows: sideRows }, g) => {
           const before = sides.slice(0, g).reduce((n, s) => n + s.rows.length, 0);
           return (
-            <View key={side} style={g > 0 ? { marginTop: t.space.lg } : undefined}>
+            <View key={side}>
+              {/* Edge to edge, as under the band, so it reads as the next team, not the next player
+                  (their lines are inset). */}
+              {g > 0 ? (
+                <View
+                  style={{
+                    marginTop: t.space.lg,
+                    marginHorizontal: -t.space.lg,
+                    height: t.layout.hairline,
+                    backgroundColor: t.colors.border,
+                  }}
+                />
+              ) : null}
               {one ? null : <SideLabel game={game} side={side} />}
               {sideRows.map((row, i) => (
                 <GameRowLine
