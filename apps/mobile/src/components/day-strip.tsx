@@ -131,7 +131,8 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
           >
             {days.map((d, i) => {
               const selected = d === date;
-              const color = selected ? t.colors.accent : t.colors.text;
+              // Only the selected day is amber; the rest stay gray, so the dock doesn't compete with the page.
+              const color = selected ? t.colors.accent : t.colors.textMuted;
               // A day disabled under focus can drop it to <body> on web: the focused day stays
               // enabled while the next day loads, and its press and steps wait instead.
               const off = disabled && !(web && selected);
@@ -206,7 +207,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
                   />
                   <Text
                     style={{
-                      color: selected ? color : t.colors.textMuted,
+                      color,
                       paddingTop: t.space.xs,
                       ...t.type.label,
                     }}
@@ -223,14 +224,14 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
                   >
                     {Number(d.slice(8))}
                   </Text>
-                  {/* Amber, as everything that's yours: this night has your players. */}
+                  {/* This night has your players: amber on the selected day, gray on the rest (most nights have a dot). */}
                   <View
                     style={{
                       width: t.layout.dayDot,
                       height: t.layout.dayDot,
                       marginBottom: t.layout.dayDotGap,
                       borderRadius: t.radius.full,
-                      backgroundColor: hasOurPlayers(ours) ? t.colors.accent : undefined,
+                      backgroundColor: hasOurPlayers(ours) ? color : undefined,
                     }}
                   />
                 </Pressable>

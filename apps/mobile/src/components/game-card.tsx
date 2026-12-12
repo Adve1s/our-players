@@ -75,16 +75,10 @@ export function GameCard({
   // keeps them on its line at 320 dp.
   const status = (
     <View style={{ alignItems: 'flex-end' }}>
-      {/* A tagged final's "Final" only repeats the tag, so it steps back like Other games' status. */}
-      <Text
-        style={
-          header.mark
-            ? { color: t.colors.onPlateMuted, ...t.type.body }
-            : { color: t.colors.onPlate, ...t.type.bodyStrong }
-        }
-      >
-        {header.status}
-      </Text>
+      {/* A W/L tag only shows on a final, so a tagged card's "Final" would say it twice. */}
+      {header.mark ? null : (
+        <Text style={{ color: t.colors.onPlate, ...t.type.bodyStrong }}>{header.status}</Text>
+      )}
       <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>{game.league}</Text>
     </View>
   );
@@ -131,11 +125,17 @@ export function GameCard({
               // The status under the matchup at its left edge, where a wrapped stack would sit alone.
               <View style={{ flexShrink: 1 }}>
                 {matchup}
-                <DotLine
-                  text={`${header.status} · ${game.league}`}
-                  lead={header.mark ? undefined : { color: t.colors.onPlate, ...t.type.bodyStrong }}
-                  style={{ color: t.colors.onPlateMuted, ...t.type.meta }}
-                />
+                {header.mark ? (
+                  <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>
+                    {game.league}
+                  </Text>
+                ) : (
+                  <DotLine
+                    text={`${header.status} · ${game.league}`}
+                    lead={{ color: t.colors.onPlate, ...t.type.bodyStrong }}
+                    style={{ color: t.colors.onPlateMuted, ...t.type.meta }}
+                  />
+                )}
               </View>
             )}
           </View>

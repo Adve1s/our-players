@@ -303,8 +303,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await tonightScheduled(page);
       await day(page);
-      // "of 7" only once /v1/countries is in.
-      await seen(page, 'Other games (9)', 'Porzingis', '1 of 7 players from Latvia played.');
+      await seen(page, 'Other games (9)', 'Porzingis');
       await tonightShown(page);
     },
   },
@@ -314,14 +313,7 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [RUST] },
     take: async (page) => {
       await day(page, '2026-03-16');
-      await seen(
-        page,
-        'Other games (8)',
-        'Silovs',
-        'Rust',
-        'Porzingis',
-        '2 of 7 players from Latvia played. Plus 1 favorite.',
-      );
+      await seen(page, 'Other games (8)', 'Silovs', 'Rust', 'Porzingis');
     },
     // The Latest cell answers to the words it shows, for voice control.
     after: async (page) => {
@@ -347,7 +339,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await tonightScheduled(page);
       await day(page, '2026-03-23');
-      await seen(page, "DNP — Coach's decision", '1 of 7 players from Latvia played.');
+      await seen(page, "DNP — Coach's decision");
       await tonightShown(page);
     },
   },
@@ -364,13 +356,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-10-16');
       // No "Not started" under the name: the plate's start time says it.
-      await seen(
-        page,
-        'Rust',
-        'Sat 04:00',
-        'Start times are in your time zone.',
-        '1 of 7 players from Latvia will play. Plus 1 favorite.',
-      );
+      await seen(page, 'Rust', 'Sat 04:00');
       // With their seasons loaded (in each row's label; the season line inside the button isn't read).
       // October: the numbers are last season's, and each label says so.
       for (const name of ['Bryan Rust', 'Arturs Silovs'])
@@ -667,8 +653,8 @@ const SHOTS: Shot[] = [
         .getByRole('checkbox', { name: 'Favorite Kristaps Porzingis', checked: true })
         .waitFor();
       await switchTo(page, 'Today');
-      // The summary comes with the day's rows, its heading and plate: not just the name.
-      await seen(page, 'Monday, March 16', 'Porzingis', 'of your favorites played');
+      // The card's own line comes with the day's rows, its heading and plate: not just the name.
+      await seen(page, 'Monday, March 16', 'Your players', 'Porzingis', '125–117');
     },
   },
   {

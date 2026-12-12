@@ -4,7 +4,6 @@ import { Pressable, Text, View } from 'react-native';
 import { laidOut } from '../lib/laid-out';
 import { leadFits, namesShown, type TonightRow, trustedRoom } from '../lib/tonight';
 import { pressTint, type Theme, useTheme } from '../theme';
-import { Caption } from './caption';
 import { SectionHeading } from './card';
 import { TeamStripe } from './matchup';
 import { Measure } from './measure';
@@ -154,7 +153,8 @@ export function Tonight({
                     style={{
                       color: t.colors.text,
                       fontVariant: ['tabular-nums'],
-                      ...t.type.bodyStrong,
+                      // Regular, so the names stay the one bold column you scan down.
+                      ...t.type.body,
                     }}
                   >
                     {r.status}
@@ -184,9 +184,6 @@ export function Tonight({
             </Pressable>
           </>
         ) : null}
-        <View style={{ paddingTop: t.space.xs }}>
-          <Caption>Start times are in your time zone.</Caption>
-        </View>
       </View>
       <Measure>
         {[...names].map(([text, { list, starred }]) => (
