@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { lineRows } from '../lib/dot-line';
 import { laidOut } from '../lib/laid-out';
+import { sideResult } from '../lib/player-page';
 import { cardPreviews, type Preview } from '../lib/season-preview';
-import { sideHeader } from '../lib/side';
+import { gameHeader, sideHeader } from '../lib/side';
+import { teamName } from '../lib/team-names';
 import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
 import { TeamStripe } from './matchup';
@@ -13,30 +15,34 @@ import { Measure } from './measure';
 import { GameRowLine } from './player-line';
 import { ResultTag } from './result-tag';
 
-// Today's box for one side of a game with your players: a plate band written from that side
+// Today's box for a game with your players: with them on one side, a plate band written from that side
 // ("W ▌PIT 7–2 @ COL") over their rows, so a glance says whether your team won, and the players'
-// numbers stay the largest thing on the screen. A game with your players on both sides gets two.
+// numbers stay the largest thing on the screen. With them on both sides, one box still (two read as two
+// games): the band writes the game once, away first, and each side's rows sit under a small label with
+// its own result ("W ▌Blue Jackets").
 // `tagSlot`: another card that day has a tag, so an untagged one keeps its width and the stripes line up.
 // `seasons`: upcoming rows' season previews by player, worded for this card (cardPreviews).
 // `now`: the day is under a "Tonight" eyebrow, so a start within a day of it shows without its weekday.
 export function GameCard({
   game,
-  side,
-  rows,
+  sides,
   tagSlot = false,
   seasons,
   now,
 }: {
   game: DayGameResponse;
-  side: 'away' | 'home';
-  rows: PlayerRow[];
+  sides: { side: 'away' | 'home'; rows: PlayerRow[] }[];
   tagSlot?: boolean;
   seasons?: Partial<Record<PublicId, Preview>>;
   now?: number;
 }) {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
-  const header = sideHeader(game, side, undefined, undefined, now);
+  const one = sides.length === 1 ? sides[0] : undefined;
+  const header = one
+    ? sideHeader(game, one.side, undefined, undefined, now)
+    : gameHeader(game, undefined, undefined, now);
+  const rows = sides.flatMap((s) => s.rows);
   const previews = cardPreviews(
     game.gameDate,
     rows.map((r) => seasons?.[r.player.id] ?? null),
@@ -60,14 +66,15 @@ export function GameCard({
   } as const;
   const tag = header.mark ? (
     <ResultTag mark={header.mark} onPlate />
-  ) : tagSlot ? (
+  ) : tagSlot && one ? (
     <View style={{ width: t.layout.tag * Math.max(1, fontScale) }} />
   ) : null;
   // "GS 137–131 OT" and "@ DAL" each stay whole, so a narrow card breaks the matchup only before "@".
   const line = header.line.replace(/ /g, '\u00A0').replace(/\u00A0(?=(@|vs)\u00A0)/, ' ');
   const matchup = (
     <Text style={{ flexShrink: 1, color: t.colors.onPlate, ...t.type.heading }}>
-      <Text style={t.type.headingBold}>{header.team}</Text>
+      {/* Bold is "your team": a two-sided card's away team isn't more yours than the home team. */}
+      <Text style={one ? t.type.headingBold : undefined}>{header.team}</Text>
       {`\u00A0${line}`}
     </Text>
   );
@@ -120,7 +127,7 @@ export function GameCard({
         >
           <View style={lead}>
             {tag}
-            <TeamStripe league={game.league} abbrev={header.team} />
+            {one ? <TeamStripe league={game.league} abbrev={header.team} /> : null}
             {inline ? (
               matchup
             ) : (
@@ -145,7 +152,7 @@ export function GameCard({
           <Measure>
             <View onLayout={on('lead')} style={lead}>
               {tag}
-              <TeamStripe league={game.league} abbrev={header.team} />
+              {one ? <TeamStripe league={game.league} abbrev={header.team} /> : null}
               {matchup}
             </View>
             <View onLayout={on('status')}>{status}</View>
@@ -153,16 +160,52 @@ export function GameCard({
         </Pressable>
       </View>
       <View style={{ paddingHorizontal: t.space.lg }}>
-        {rows.map((row, i) => (
-          <GameRowLine
-            key={row.player.id}
-            row={row}
-            game={game}
-            divider={i > 0}
-            season={previews[i]}
-          />
-        ))}
+        {sides.map(({ side, rows: sideRows }, g) => {
+          const before = sides.slice(0, g).reduce((n, s) => n + s.rows.length, 0);
+          return (
+            <View key={side} style={g > 0 ? { marginTop: t.space.lg } : undefined}>
+              {one ? null : <SideLabel game={game} side={side} />}
+              {sideRows.map((row, i) => (
+                <GameRowLine
+                  key={row.player.id}
+                  row={row}
+                  game={game}
+                  divider={i > 0}
+                  season={previews[before + i]}
+                />
+              ))}
+            </View>
+          );
+        })}
       </View>
+    </View>
+  );
+}
+
+// A side's label in a two-sided card: its result, stripe and team in words, small and muted, so the
+// players' names and numbers under it still lead.
+function SideLabel({ game, side }: { game: DayGameResponse; side: 'away' | 'home' }) {
+  const t = useTheme();
+  const abbrev = game[side].abbrev;
+  const team = teamName(game.league, abbrev);
+  const { mark } = sideResult({ game, side });
+  return (
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={[mark === 'W' ? 'Win' : mark === 'L' ? 'Loss' : null, team]
+        .filter(Boolean)
+        .join(', ')}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: t.space.sm,
+        paddingTop: t.space.md,
+      }}
+    >
+      {mark ? <ResultTag mark={mark} /> : null}
+      <TeamStripe league={game.league} abbrev={abbrev} />
+      <Text style={{ flexShrink: 1, color: t.colors.textMuted, ...t.type.body }}>{team}</Text>
     </View>
   );
 }

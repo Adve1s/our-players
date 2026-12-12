@@ -50,3 +50,15 @@ export function sideHeader(
     label: `${logResultLabel({ mark, text: `${teamName(game.league, team)} ${sideResult({ game: withTeamNames(game), side }).text}` })}, ${status}, ${game.league}`,
   };
 }
+
+// A Today card with your players on both sides: the game once, away first ("CBJ 4–3 SO @ PIT"), as
+// Other games writes it. No result: each side's label inside the card carries its own W or L.
+export function gameHeader(
+  game: Game,
+  locale?: string,
+  timeZone?: string,
+  now?: number,
+): SideHeader {
+  const away = sideHeader(game, 'away', locale, timeZone, now);
+  return { ...away, mark: null, label: away.label.replace(/^(Win|Loss), /, '') };
+}

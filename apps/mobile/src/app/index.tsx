@@ -593,19 +593,17 @@ export default function Today() {
       </View>
     ) : null;
   // One box per side with your players, so a game with them on both sides reads as two nights.
-  const yours = shown.flatMap((g) =>
-    bySide(g.rows).map(({ side, rows }) => (
-      <GameCard
-        key={`${g.id}-${side}`}
-        game={g}
-        side={side}
-        rows={rows}
-        tagSlot={tagSlot}
-        seasons={seasons}
-        now={near}
-      />
-    )),
-  );
+  // One box per game; with your players on both sides it splits into the two teams inside.
+  const yours = shown.map((g) => (
+    <GameCard
+      key={g.id}
+      game={g}
+      sides={bySide(g.rows)}
+      tagSlot={tagSlot}
+      seasons={seasons}
+      now={near}
+    />
+  ));
 
   return page(
     data.gameDate,
