@@ -197,7 +197,7 @@ The new fields on existing responses are optional, with a comment saying why: a 
 
 **Rules:**
 - Teams match by external ID when given, else by abbreviation within the league. Any unknown team throws `unknown team <league>/<abbrev>` before anything is written.
-- `freezeUpcoming` touches games with status `SCHEDULED`, `start_time_utc > now` and type not `PRE`. For each side: a standings row of the **game's season** with games played gives record and place; with 0 games, 0-0 and `place: null`. No row of that season: 0-0 with `place: null` if the game is `REG` and the team has no started regular-season game of that season stored, otherwise unchanged.
+- `freezeUpcoming` touches games with status `SCHEDULED`, `start_time_utc > now` and type not `PRE`. For each side: a standings row of the **game's season** with games played gives record and place; with 0 games, 0-0 and `place: null`. No row of that season: 0-0 with `place: null` if the game is `REG` and the team has no started regular-season game of that season stored, otherwise null: a 0-0 written before the opener is cleared once it isn't true.
 - `fillPast` touches `FINAL`, non-`PRE` games of that date. A matching record of the same season is written, except when it has no place and the stored W-L-OTL is equal: then the stored value stays. No record, NHL: with an empty list, 0-0-0 with `place: null` if the game is `REG` and the team has no earlier regular-season game of that season stored, otherwise unchanged; with a non-empty list, throw `no past record for NHL/<abbrev>` before writing anything (a table always has every team). No record, NBA: unchanged.
 - 0-0 means `otLosses: 0` in the NHL and `null` in the NBA. "Started" and "earlier" ignore postponed and cancelled games. Only changed rows are written.
 
@@ -215,7 +215,7 @@ The new fields on existing responses are optional, with a comment saying why: a 
 | a preseason game | null |
 | a playoff game | the stored regular-season record and place |
 | stored rows are last season's, a new-season opener | 0-0-0, `place: null`, not last season's record |
-| no row of this season, but a started game is stored | unchanged |
+| two games frozen at 0-0, then the opener starts with no row of this season | the second game goes back to null, the opener keeps 0-0 |
 | a row of this season with 0 games played | 0-0-0, `place: null` |
 | a game goes POSTPONED, then SCHEDULED at a later date | the newer record |
 | `upsertGames` runs again over a frozen game | both columns unchanged |
