@@ -18,10 +18,10 @@ internet ──443/80──▶ caddy (TLS, Let's Encrypt) ──▶ api:3001 (Ho
 
 - **Host:** Linode Nanode 1 GB, Frankfurt, Ubuntu 24.04, Docker Engine with the compose plugin.
 - **`/opt/our-players` on the host:** `compose.yaml` and `Caddyfile` (copied from the repo's `deploy/` by `deploy/deploy.sh`) and `.env` (secrets; it exists only on the host and is never committed).
-- **Compose project `our-players`:** services `db`, `api`, `caddy`; volumes `our-players_pgdata` (the database), `our-players_caddy_data` (TLS certificates), `our-players_caddy_config`.
+- **Compose project `our-players`:** services `db`, `api`, `caddy`; volumes `our-players_pgdata` (the database), `our-players_caddy_data` (TLS certificates), `our-players_caddy_config`. Caddy also serves other projects' sites on this host (section 11).
 - **The API image** `localhost/our-players-api:<git-short-sha>` is built on your computer and streamed to the host over ssh (no registry). Old images stay on the host for rollbacks.
 - **Migrations** run on every API start (and before every job), so a deploy that brings a migration applies it by itself.
-- **Logs:** Docker keeps up to 5 × 10 MB per service. The API's request log (path, status, ms; no query string, no IP) is the access log. Caddy writes no access log; its error log has query strings and client IPs filtered out.
+- **Logs:** Docker keeps up to 5 × 10 MB per service. The API's request log (path, status, ms; no query string, no IP) is the access log. Caddy writes no access log; its error log has query strings and client IPs filtered out. Failed requests (`http.log.error`) are logged without the reason, because it can quote the client's address: a 502 there means the API didn't answer or the visitor's connection broke, so look at `docker compose ps` and the API log.
 - **On the host, every script runs inside the API container:** `docker compose run --rm api tsx scripts/<script>.ts …`. In production the server refuses to start without `CORS_ORIGINS` and `DATABASE_URL`, and `docker compose run` passes both.
 - **Long manual jobs** (a `backfill` of more than one day, `season-stats`): run `docker compose stop api` first and `docker compose up -d --wait` after. The job lock is per process, so the scheduler inside the running API could start the same job alongside yours. Short jobs can run with the API up.
 
@@ -202,7 +202,7 @@ It builds and ships the image as in 2.8, then on the host runs `docker compose u
 
 The API is unavailable for roughly 10–40 s while the new container starts and migrates; a running job tick gets up to 2 minutes to finish first. The scheduler catches up on anything it missed.
 
-If it fails: on the host, `cd /opt/our-players && docker compose ps && docker compose logs --tail 100 api`, then roll back (section 4) if the new version doesn't start.
+If it fails: on the host, `cd /opt/our-players && docker compose ps && docker compose logs --tail 100 api`, then roll back (section 4) if the new version doesn't start. If `caddy reload` names a file in `/etc/caddy/sites`, see section 11.
 
 ## 4. Rollback
 
@@ -251,7 +251,7 @@ tmux new -s rebuild -c /opt/our-players
 docker compose down
 docker volume rm our-players_pgdata
 ```
-(Don't use `docker compose down -v`: it would also delete Caddy's certificates, and Let's Encrypt limits how often they can be issued again.)
+(Don't use `docker compose down -v`: it would also delete Caddy's certificates, and Let's Encrypt limits how often they can be issued again.) `shared-caddy Resource is still in use` is fine: another project's container is on that network (section 11).
 
 **Step 1: start the database alone.**
 ```bash
@@ -521,3 +521,31 @@ curl -sS -i -H 'Origin: https://evil.example' https://api.ourplayers.adveis.dev/
 Success: the deep link gives `200 text/html…` (the app's `index.html`); the manifest `200 application/json`; the first CORS call `200` with `access-control-allow-origin: https://ourplayers.adveis.dev`; the second `200` with no `access-control-allow-origin` header (the browser blocks the read). Then open the site in a browser: Today loads.
 
 If the token stops working (a failed run with an authentication error), section 6 "Cloudflare" covers rolling it.
+
+## 11. Other sites behind this Caddy
+
+This Caddy holds the host's ports 80 and 443, so it also serves other projects' sites. Only `mal-assistant` uses this now.
+
+- **Network `shared-caddy`:** created by this compose file. The other project's compose file declares it as `external: true`, and only the container Caddy proxies to joins it. `api` and `db` aren't on it, so other projects can't reach them.
+- **Service names must be unique on that network.** A second service called `api` would get some of this API's requests.
+- **Site files:** Caddy loads `/opt/mal-assistant/caddy/*.caddy` (`/etc/caddy/sites` in the container). The other project's deploy writes them; ours never touches that folder. Write hostnames out in full: Caddy sees only this project's environment variables.
+
+A site file looks like this:
+```
+example.adveis.dev {
+	reverse_proxy mal-assistant:8080
+}
+```
+
+After changing one, **on the host:**
+```bash
+cd /opt/our-players
+docker compose exec -T caddy caddy validate --config /etc/caddy/Caddyfile
+docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+```
+Success: `Valid configuration`, and the reload exits without an error.
+
+**A broken site file** fails the reload, and Caddy keeps running with the old config. But if Caddy restarts while the file is broken (a reboot, a deploy that recreates it), it doesn't start and our API is down too. `docker compose logs --tail 20 caddy` names the file and line. Move the file out of the folder, then:
+```bash
+docker compose up -d --wait
+```

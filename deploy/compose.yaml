@@ -65,11 +65,21 @@ services:
       API_HOST: ${API_HOST:?set API_HOST in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # mal-assistant's site files; that project owns the folder (docs/DEPLOY.md, section 11).
+      - /opt/mal-assistant/caddy:/etc/caddy/sites:ro
       - caddy_data:/data
       - caddy_config:/config
+    networks:
+      - default
+      - shared-caddy
     depends_on:
       - api
     logging: *logging
+
+networks:
+  # Other projects' containers join this one to be reachable from Caddy; api and db stay off it.
+  shared-caddy:
+    name: shared-caddy
 
 volumes:
   pgdata:
