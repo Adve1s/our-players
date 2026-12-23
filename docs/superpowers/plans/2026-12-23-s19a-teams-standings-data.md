@@ -106,7 +106,7 @@ The new fields on existing responses are optional, with a comment saying why: a 
 
 **Interfaces:**
 - Consumes: `Standing`, `PastRecord` (T1).
-- Produces: `nhlUrls.standings(date: string)` (`'now'` or `YYYY-MM-DD`) · `mapStandings(raw: unknown): { standings: Standing[]; warnings: string[] }` · `fetchStandings(client, date = 'now')` · `fetchRecordsBefore(client, date: string): Promise<PastRecord[]>` (the standings of `addDays(date, -1)`; `place` null at 0 games played)
+- Produces: `nhlUrls.standings(date: string)` (`'now'` or `YYYY-MM-DD`) · `mapStandings(raw: unknown): { standings: Standing[]; warnings: string[] }` · `fetchStandings(client, date = 'now')` · `fetchRecordsBefore(client, date: string): Promise<{ records: PastRecord[]; warnings: string[] }>` (the standings of `addDays(date, -1)`; `place` null at 0 games played)
 
 - [ ] **Step 1: Add the URL and endpoint, record the four fixtures:** `pnpm fixtures:record nhl standings <id>` each. Expected: four files with `.meta.json`. Commit them with the tests.
 - [ ] **Step 2: Failing tests:**
@@ -125,7 +125,7 @@ The new fields on existing responses are optional, with a comment saying why: a 
 // 2026-09-30, ANA: gamesPlayed 0, streak null, scoredPerGame null, allowedPerGame null
 // a gameTypeId other than 2 (changed in memory): standings [] and one warning
 // an unknown conferenceName (changed in memory) throws, naming "nhl standings" and the value
-// fetchRecordsBefore('2026-01-17') requests standings/2026-01-16; CBJ is
+// fetchRecordsBefore('2026-01-17') requests standings/2026-01-16; its records' CBJ is
 //   { season: '2025-26', teamExternalId: null, teamAbbrev: 'CBJ',
 //     standing: { wins: 21, losses: 19, otLosses: 7, place: { conference: 'EAST', rank: 15 } } }
 ```
@@ -146,8 +146,8 @@ The new fields on existing responses are optional, with a comment saying why: a 
 
 **Interfaces:**
 - Consumes: `Standing`, `PastRecord` (T1); T2's functions for `ADAPTERS`.
-- Produces: `espnUrls.standings(endYear?: string)` (`https://site.api.espn.com/apis/v2/sports/basketball/nba/standings?level=2`, plus `&season=` when given) · `mapStandings` and `fetchStandings(client)` with T2's result shape · `mapRecordsBefore(raw: unknown): PastRecord[]` · `fetchRecordsBefore(client, date)` (reads the scoreboard of `date`)
-- `LeagueAdapter` gains `standings(client): Promise<{ standings: Standing[]; warnings: string[] }>` and `recordsBefore(client, date): Promise<PastRecord[]>` for both leagues.
+- Produces: `espnUrls.standings(endYear?: string)` (`https://site.api.espn.com/apis/v2/sports/basketball/nba/standings?level=2`, plus `&season=` when given) · `mapStandings` and `fetchStandings(client)` with T2's result shape · `mapRecordsBefore(raw: unknown): { records: PastRecord[]; warnings: string[] }` · `fetchRecordsBefore(client, date)` (reads the scoreboard of `date`)
+- `LeagueAdapter` gains `standings(client): Promise<{ standings: Standing[]; warnings: string[] }>` and `recordsBefore(client, date): Promise<{ records: PastRecord[]; warnings: string[] }>` for both leagues.
 
 - [ ] **Step 1: Add the URL and endpoint (its id is the end year), record the three fixtures.**
 - [ ] **Step 2: Failing tests:**
@@ -245,7 +245,7 @@ The new fields on existing responses are optional, with a comment saying why: a 
 **Rules:**
 - **Job:** fetch, log warnings, `upsertStandings` when there are rows, then always `freezeUpcoming`. A failed fetch or upsert calls `run.fail` and still freezes. Counts: `standings`, `gamesFrozen`.
 - **Decision:** reason `'never run'` with no earlier run; `'daily 09:00'` by the existing `dailyDue`; `'games finished'` when a FINAL game has `finalAt > lastRun − STANDINGS_SETTLE_MS`. One decision at most, in that order. It comes after `results` and before `roster`.
-- **Backfill:** after each `ingestDay`, `fillPast` with `recordsBefore(day)`. A failure calls `run.fail('records <day>: …')` and the loop goes on. Count: `recordsFilled`.
+- **Backfill:** after each `ingestDay`, `fillPast` with `recordsBefore(day)`, its warnings logged. A failure calls `run.fail('records <day>: …')` and the loop goes on. Count: `recordsFilled`.
 - **Health:** `<league>: no successful standings run in 50 h`, the same limit as `schedule`, but only `succeeded` runs count: a failed fetch ends `partial`, and must not look healthy.
 
 - [ ] **Step 1: Failing tests:**
