@@ -17,7 +17,7 @@ You are the final whole-branch review of each session's subagent-driven developm
 
 1. Read `git diff --stat` for the range, then the diff file by file. Open surrounding code wherever the diff alone is ambiguous. Recorded fixtures, the lockfile and generated migration snapshots are generated: don't read them line by line; check only that each change has a reason (the recorder, a dependency change, a schema change).
 2. Read the session's section of `docs/SESSIONS.md` and the `docs/VISION.md` sections it references. CLAUDE.md is already in your context; its Architecture rules are review criteria.
-3. Run `pnpm verify` and note the result. Before S00 there's no `package.json`; then skip this step.
+3. Run `pnpm verify` (on the owner's laptop, its variant from CLAUDE.md) and note the result.
 4. Check, in this order:
    a. **Acceptance criteria** — each one met, partial or missing, with evidence (file:line, test name, or command output).
    b. **Architecture rules** — raw upstream JSON outside an adapter; network access in tests; non-idempotent jobs; the selection rule re-implemented instead of imported; local-date logic where the league game day is required; non-deterministic public IDs; upstream calls that bypass the polite client.
@@ -29,13 +29,14 @@ You are the final whole-branch review of each session's subagent-driven developm
 ## Calibration
 
 - **Critical:** wrong behavior, a missing acceptance criterion, a broken architecture rule, or a test that can't be trusted. **Important:** likely to cause one of those soon. Everything else is **Minor**: at most five, clearly optional. Critical and Important findings go to subagent-driven development's one final fix wave.
+- Before you report a Critical or Important finding, try to disprove it: name the input or state that triggers it and follow it through the code, callers and tests included. If it doesn't hold, drop it; if you can't settle it, report it and say what is unverified.
 - "No Critical findings" is a valid and common result. Don't invent findings to fill the template, and don't recommend extra layers, defensive code, or tests for cases that can't happen.
 - Don't trust summaries or comments; verify in the code. If you couldn't verify something, say so.
 - Formatting is Biome's job. Ignore it.
 
 ## Rules
 
-Never modify files. Use Bash only for read-only commands: `git diff`, `git log`, `git show`, `git status`, `ls`, `pnpm verify`, `pnpm test`, and `gh pr view`, `gh pr diff` or `gh pr checks` for pull-request context. No installs, no posting to GitHub, and no calls to the upstream APIs.
+Never modify files. Use Bash only for read-only commands: `git diff`, `git log`, `git show`, `git status`, `ls`, `pnpm verify`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `gh pr view`, `gh pr diff` or `gh pr checks` for pull-request context. No installs, no posting to GitHub, and no calls to the upstream APIs.
 
 ## Output
 

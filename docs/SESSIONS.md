@@ -7,7 +7,7 @@ How the agents fit in, and why: `docs/WORKFLOW.md`.
 ## How to run a session
 
 1. Start `claude` in the repo root on an up-to-date `main` (`git switch main && git pull --ff-only`). Sessions start in default mode (set in `.claude/settings.json`).
-2. Set the effort the Overview gives: `/effort medium` or `/effort high`. A level typed after `/effort` is also saved as your default, so skipping this step means inheriting the last session's level. Optional: `/rename S03 nhl adapter` so `claude --resume` finds it later.
+2. Set the effort the Overview gives: `/effort medium` or `/effort high`. Templates at the bottom run at medium, except Bug fix, Upstream API changed and Docs review: high; Resume uses the session's own level. A typed level is saved for that model, so skipping this step means inheriting the last session's level. Optional: `/rename S03 nhl adapter` so `claude --resume` finds it later.
 3. Paste the session's prompt. Claude creates the session branch (the Overview's Branch column) and runs the tests.
 4. **Design** (`superpowers:brainstorming`). Answer its questions about gaps in the section and approve the short design doc it writes to `docs/superpowers/specs/`. Push back here — it's the cheapest moment to change direction.
 5. **Plan** (`superpowers:writing-plans`). Read the task list in `docs/superpowers/plans/`: tasks map to the acceptance criteria, stay in scope, name any new dependency, and (where the prompt asks for one) the test-writer task comes right after the stubs. Press `Shift+Tab` until the mode reads **auto**, *then* reply with your approval — execution starts on that reply.
@@ -18,11 +18,11 @@ How the agents fit in, and why: `docs/WORKFLOW.md`.
 
 **In the cloud** (sessions marked "either" in the Overview): start the session at claude.ai/code — pick the repo, branch `main`, **Accept edits** mode (the cloud dropdown has no Default) — or with `claude --cloud "<prompt>"` from `main`, and paste the same prompt. Set effort with `/effort <level>` as the first message. At step 5, switch the dropdown to **Auto** before you reply with your approval. The session creates the session branch itself, so `/handoff` works exactly as it does locally. Live checks ("run by you") stay local: `git fetch && git switch <branch>` first, or, once the plan has finished, bring the whole session to your terminal with `claude --teleport`. Details: WORKFLOW.md → Cloud sessions.
 
-**Sizing.** A session is one reviewable change, usually a few hundred to ~1,500 changed lines. Opus 5.5 has a 1M-token window, so `/context` will rarely look full; use an absolute budget instead: if the session passes **~200K tokens** of context before the work is done, stop at a task boundary (the superpowers ledger shows `Task N: complete`), optionally `git push`, and exit — don't run `/handoff` until the plan is done. Continue in a new session on the same machine with the "Resume" template at the bottom; the ledger under `.superpowers/sdd/` is gitignored and stays on the machine that ran the plan (`claude --teleport` brings the branch and the conversation, not the ledger), so a cloud session always finishes its plan, through the final review and its "Rulings I made" list, before you teleport it. A clean restart beats a long, compacted session.
+**Sizing.** A session is one reviewable change, usually a few hundred to ~1,500 changed lines. Opus 5.6 has a 1M-token window, so `/context` will rarely look full; use an absolute budget instead: if the session passes **~200K tokens** of context before the work is done, stop at a task boundary (the superpowers ledger shows `Task N: complete`), optionally `git push`, and exit — don't run `/handoff` until the plan is done. Continue in a new session on the same machine with the "Resume" template at the bottom; the ledger under `.superpowers/sdd/` is gitignored and stays on the machine that ran the plan (`claude --teleport` brings the branch and the conversation, not the ledger), so a cloud session always finishes its plan, through the final review and its "Rulings I made" list, before you teleport it. A clean restart beats a long, compacted session.
 
 ## Overview
 
-All sessions and their helper agents run on **Opus 5.5**. **Effort** is what to set with `/effort` at the start of every session (Opus 5.5 defaults to medium, but a typed level becomes your default); the reviewer agent runs at high automatically. **Where**: *local* needs your machine (phone, mise, consoles, secrets, or live upstream calls); *either* also runs well as a cloud session. Every session is one branch and one pull request into `main`.
+All sessions and their helper agents run on **Opus 5.6** (D-079; sessions before 2026-12-21 ran on Opus 5.5). **Effort** is what to set with `/effort` at the start of every session (Opus 5.6 defaults to medium, but a typed level is saved for it); the reviewer agent runs at high automatically. **Where**: *local* needs your machine (phone, mise, consoles, secrets, or live upstream calls); *either* also runs well as a cloud session. Every session is one branch and one pull request into `main`.
 
 | ID | Session | Branch | Size | Effort | Where | You can try afterwards |
 |---|---|---|---|---|---|---|
@@ -910,7 +910,7 @@ Nothing is open during this stretch, and it can take as long as it takes. Google
 ```text
 Session S15 — Production access + runbook (slice 7). Create branch `s15-launch` from the latest `main`.
 
-Read docs/PROGRESS.md, docs/SESSIONS.md §S15 (the contract), docs/VISION.md §11, and docs/store/. First run the tests.
+Read docs/PROGRESS.md, docs/SESSION-RULES.md, docs/SESSIONS.md §S15 (the contract), docs/VISION.md §11, and docs/store/. First run the tests.
 
 Brainstorm with §S15 as the spec. The design must cover: the production-access answers based on our real closed test (ask me for tester feedback and numbers); the RUNBOOK.md outline per scenario, grounded in how the code actually works (cite files).
 
@@ -961,7 +961,7 @@ Small change: <one sentence>. Create branch `chore-<slug>` from the latest `main
 
 **Resume an interrupted session:**
 ```text
-Continue session S<nn> on branch `<branch>`. Read docs/PROGRESS.md, `git status` and `git log --oneline -10`. Re-invoke superpowers:subagent-driven-development on docs/superpowers/plans/<plan file>; it resumes from its ledger under .superpowers/sdd/. Before dispatching anything, tell me where we stand against the plan and each acceptance criterion in §S<nn>.
+Continue session S<nn> on branch `<branch>`. Read docs/PROGRESS.md, docs/SESSION-RULES.md, `git status` and `git log --oneline -10`. Re-invoke superpowers:subagent-driven-development on docs/superpowers/plans/<plan file>; it resumes from its ledger under .superpowers/sdd/. Before dispatching anything, tell me where we stand against the plan and each acceptance criterion in §S<nn>.
 ```
 
 **Explore an idea** (no code changes):
