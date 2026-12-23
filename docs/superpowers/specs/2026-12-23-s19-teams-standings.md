@@ -1,6 +1,6 @@
 # S19: teams and standings (design)
 
-Covers both sessions: **S19a** (data and API, branch `s19-teams`) and **S19b** (screens, branch `s19b-team-screens`). Status: waiting for the owner's approval.
+Covers both sessions: **S19a** (data and API, branch `s19-teams`) and **S19b** (screens, branch `s19b-team-screens`). Status: approved by the owner 2026-12-23.
 
 ## Why
 
@@ -19,7 +19,8 @@ Someone looking at a player's line or a score also wants to know who the teams a
 5. **Standings** are a playoff picture, one conference at a time, as the NHL's own app does it.
 6. **Way in:** a third icon at the top of Today, and a tap on the place on a team page, which opens the right conference with the team highlighted.
 7. **Team page:** header, Season, Next games (up to 3), Last games (5), Roster with stats, best scorers first, your players first and marked.
-8. **Freezing is approach A** below. Two PRs: data first, then screens.
+8. **A team's first game shows 0-0**, so every game has the same structure and the record fills in over the season.
+9. **Freezing is approach A** below. Two PRs: data first, then screens.
 
 ## Approaches
 
@@ -52,7 +53,7 @@ NBA place is ESPN's `playoffSeed`. ESPN describes it as a projection, but on 202
 1. Fetch and map the current standings; upsert them. The NHL answer names teams by abbreviation only, so they are matched on that, and an unknown one fails loudly. An empty answer or one that isn't the regular season keeps the stored rows and logs a warning (off-season, preseason, perhaps the playoffs).
 2. Always, from the stored rows: write each team's record and place onto its games that are `SCHEDULED`, start in the future, belong to the same season and aren't preseason. A started game no longer matches, which is what freezes it.
 
-Playoff games get the final regular-season record and place this way, whatever the source answers by then. A team with no games played yet writes nothing: a 0-0 record says nothing.
+Playoff games get the final regular-season record and place this way, whatever the source answers by then. A team's first regular-season game gets 0-0 (0-0-0 in the NHL) and no place, even while the source still answers with last season or nothing: only when no row of the new season is stored for the team and no earlier regular-season game of that season either.
 
 **When it runs** (in `decide.ts`, after `schedule`, so new games get records in the same tick): if it has never run; daily at 09:00 UTC; and on every 10-minute tick while a game went final after the last run or less than 30 minutes before it. The 30 minutes give the source time to count the result. The daily jobs alone would leave the standings a night behind at breakfast in Riga.
 
@@ -65,9 +66,9 @@ Playoff games get the final regular-season record and place this way, whatever t
 - **NHL:** the standings of the day before, with the place.
 - **NBA:** the scoreboard's record minus that game's result (a playoff game's record is already the regular-season one, so nothing is subtracted). No place: no past NBA standings were found.
 
-It overwrites, so rerunning a range repairs it, except that an NBA game whose stored record comes out the same keeps its place, which can't be fetched again. A record of no games is left empty here too. That is one extra request per league per day covered, about 3–4 minutes for the season so far, run once on production after the deploy.
+It overwrites, so rerunning a range repairs it, except that an NBA game whose stored record comes out the same keeps its place, which can't be fetched again. The NHL's answer for the day before opening day is empty, so a regular-season game with no earlier one stored for the team gets 0-0-0. That is one extra request per league per day covered, about 3–4 minutes for the season so far, run once on production after the deploy.
 
-**Known gaps, both shown as no record rather than a wrong one:** a team's first game, and NHL playoff games filled in after the fact. **To check while building:** the NBA Cup final doesn't count in the record, so subtracting would be off by one for that game. If the source marks it, skip it; if not, note it in `docs/sources/espn-nba.md`.
+**Known gap, shown as no record rather than a wrong one:** NHL playoff games filled in after the fact. **To check while building:** the NBA Cup final doesn't count in the record, so subtracting would be off by one for that game. If the source marks it, skip it; if not, note it in `docs/sources/espn-nba.md`.
 
 ### API (contract in `packages/shared`)
 
@@ -121,7 +122,7 @@ Roster      Skaters GP G A PTS · Goalies GP W GAA SV%
 
 NBA: Season shows W, L, PF/G, PA/G, L10, STREAK. The roster has one table with GP, PTS, REB, AST per game. Your players come first and are marked, as in the box score; then by points (NBA: points per game), goalies by games played, players without stats last. The roster is whoever the source lists today and says nothing about injuries.
 
-**Missing data:** no record means no line, never "0-0" or a dash. Both pages handle loading, error, offline and not-found as the player page does.
+**Missing data:** an unknown record means no line, never a dash. 0-0 shows only when it is true: a team's first game. Both pages handle loading, error, offline and not-found as the player page does.
 
 ## Out of scope
 
@@ -138,7 +139,7 @@ NBA: Season shows W, L, PF/G, PA/G, L10, STREAK. The roster has one table with G
 1. Mapper tests over newly recorded fixtures assert hand-read values for one NHL and one NBA team, including a wild-card team; an off-season or preseason answer stores nothing.
 2. Running `standings` twice changes nothing the second time. A scheduled game gets both records; once its start has passed, a later run with new standings leaves them unchanged. After an empty answer, a scheduled playoff game still gets the stored record.
 3. `decide` tests: runs when never run, daily, after a final and within 30 minutes of it; not otherwise.
-4. `backfill` over a fixture day gives an NHL game the records and places of the day before, and an NBA win and loss each the record without that game. Preseason games and a team's first game get none, and a rerun keeps an NBA place already stored.
+4. `backfill` over a fixture day gives an NHL game the records and places of the day before, and an NBA win and loss each the record without that game. Preseason games get none, a team's first game gets 0-0 (0-0-0 in the NHL) without a place, and a rerun keeps an NBA place already stored.
 5. `/v1/standings/{league}` and `/v1/teams/{teamId}` pass their contract schemas over seeded data; the roster marks shown players through `selection.ts`; an unknown team is a 404. Days, games and players carry the new fields.
 6. `/v1/days/{date}` stays under 150 ms p95 (`pnpm latency`).
 7. Typecheck, lint and all tests are green.
@@ -155,7 +156,7 @@ NBA: Season shows W, L, PF/G, PA/G, L10, STREAK. The roster has one table with G
 
 ## Calls made while writing this
 
-- From the reviewer's questions: playoff games are filled from the stored standings, a refill keeps NBA places, a team's first game shows no record, and a game in progress heads Next games.
+- From the reviewer's questions: playoff games are filled from the stored standings, a refill keeps NBA places, and a game in progress heads Next games.
 - The 30-minute window after a final, the 50-hour health rule, up to 3 next and 5 last games, and the roster's sort order.
 - Per-game goals and points come from the source's own totals or averages, not our game logs (rule 5).
 - S19b is its own session with its own plan; this document is its design.

@@ -943,7 +943,7 @@ S19 is one design in two pull requests: data first, then screens. It doesn't wai
 1. Mapper tests over newly recorded fixtures assert hand-read values for one NHL and one NBA team, including a wild-card team; an off-season or preseason answer stores nothing.
 2. Running `standings` twice changes nothing the second time. A scheduled game gets both records; once its start has passed, a later run with new standings leaves them unchanged. After an empty answer, a scheduled playoff game still gets the stored record.
 3. `decide` tests: runs when never run, daily, after a final and within 30 minutes of it; not otherwise.
-4. `backfill` over a fixture day gives an NHL game the records and places of the day before, and an NBA win and loss each the record without that game. Preseason games and a team's first game get none, and a rerun keeps an NBA place already stored.
+4. `backfill` over a fixture day gives an NHL game the records and places of the day before, and an NBA win and loss each the record without that game. Preseason games get none, a team's first game gets 0-0 (0-0-0 in the NHL) without a place, and a rerun keeps an NBA place already stored.
 5. `/v1/standings/{league}` and `/v1/teams/{teamId}` pass their contract schemas over seeded data; the roster marks shown players through `selection.ts`; an unknown team is a 404. Days, games and players carry the new fields.
 6. `/v1/days/{date}` stays under 150 ms p95 (`pnpm latency`).
 7. Typecheck, lint and all tests are green.
