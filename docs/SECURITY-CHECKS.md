@@ -27,13 +27,13 @@ All **on your computer**, from the repo root. `trivy`, `gitleaks` and `zizmor` a
 pnpm audit
 pnpm --filter @our-players/server audit --prod --audit-level moderate
 ```
-Success: the first ends with `All found vulnerabilities were already reviewed and decided to be ignored` and `5 ignored: 4 moderate | 1 high` (6 before the S11 re-run) (the accepted D1 and D3 advisories, section 5), or with no vulnerabilities; the second prints `No known vulnerabilities found`. A new line of severity high or critical, or any advisory in the second, is a new finding.
+Success: the first ends with `All found vulnerabilities were already reviewed and decided to be ignored` and `6 ignored: 5 moderate | 1 high` (the accepted D1 and D3 advisories, section 5), or with no vulnerabilities; the second prints `No known vulnerabilities found`. A new line of severity high or critical, or any advisory in the second, is a new finding.
 
 **Repo files** (lockfile, Dockerfile, secrets):
 ```bash
 trivy fs --scanners vuln,secret,misconfig --skip-dirs '**/node_modules,apps/mobile/dist,apps/server/.data' --skip-files '**/.env' .
 ```
-Success: `pnpm-lock.yaml` shows only the accepted D1/D3 packages (section 5): deepmerge and uuid (D1), and minimatch or glob (D3) once trivy's database lists them, `Dockerfile` only `DS-0026` (no `HEALTHCHECK`, accepted X3), and no secrets.
+Success: `pnpm-lock.yaml` shows only the accepted D1/D3 packages (section 5): uuid (D1), minimatch and glob (D3), and plist 3 (`CVE-2026-124078`, a false alarm: GitHub's advisory covers only plist 5.0.0), `Dockerfile` only `DS-0026` (no `HEALTHCHECK`, accepted X3), and no secrets.
 
 **Secrets in the git history:**
 ```bash
@@ -67,7 +67,7 @@ Success: the `Report Summary` shows `debian` with 0 CRITICAL and only HIGH rows 
 gh api 'repos/{owner}/{repo}/dependabot/alerts?state=open' --jq length
 gh api 'repos/{owner}/{repo}/code-scanning/alerts?state=open' --jq '[.[] | {number, rule: .rule.id, path: .most_recent_instance.location.path}]'
 ```
-Success: `0` and `[]`. Dependabot only sees `package.json` ranges (it can't read the pnpm 12 lockfile, P1), so `0` here says little: `pnpm audit` is the real check.
+Success: `6` (the accepted D1 and D3 advisories, section 5; `0` once they are dismissed on GitHub) and `[]`. Dependabot has read the pnpm lockfile since 2026-11-23 (it couldn't in S16, P1), but it can miss an advisory that `pnpm audit` lists, so run both.
 
 ## 3. Claude Security
 
@@ -253,11 +253,11 @@ These show up in a re-run on purpose. Anything else is new.
 
 | ID | What a re-run shows | Why it's accepted |
 | --- | --- | --- |
-| D1 | `pnpm audit`: 4 ignored, zod 3 (`GHSA-mrhx-c7xc-m3w5`), uuid 7 (`GHSA-w5hq-g745-h8pq`), esbuild 0.18 (`GHSA-67mh-4wv8-2f99`), deepmerge (`GHSA-gcqx-w48m-w2h4`); `trivy fs` lists deepmerge and uuid in `pnpm-lock.yaml`. | All inside `@expo/cli`/`@expo/config`/`drizzle-kit`: build and dev tools on your computer and in CI. None reaches the server (`--prod` audit is clean) or the web bundle; the fixes need a major bump inside Expo or drizzle-kit. Listed with reasons in `pnpm-workspace.yaml` `audit.ignore`. Re-check on each Expo SDK upgrade. |
-| D3 | `pnpm audit`: 2 more ignored, both moderate: minimatch 10 (`GHSA-g3hv-75wg-m249`), glob 13 (`GHSA-3g3m-2fjr-6pw4`). | Inside Expo's build tooling (`@expo/config-plugins`, `@expo/metro-config`, `@expo/config`), on your computer and in CI only; no path via wrangler or the server. The fixes need a major bump inside Expo. Listed with reasons in `audit.ignore`. Re-check on each Expo SDK upgrade. |
+| D1 | `pnpm audit`: 3 ignored, zod 3 (`GHSA-mrhx-c7xc-m3w5`), uuid 7 (`GHSA-w5hq-g745-h8pq`), esbuild 0.18 (`GHSA-67mh-4wv8-2f99`); `trivy fs` lists uuid in `pnpm-lock.yaml`. | All inside `@expo/cli`/`@expo/config`/`drizzle-kit`: build and dev tools on your computer and in CI. None reaches the server (`--prod` audit is clean) or the web bundle; the fixes need a major bump inside Expo or drizzle-kit. Listed with reasons in `pnpm-workspace.yaml` `audit.ignore`. Re-check on each Expo SDK upgrade. |
+| D3 | `pnpm audit`: 3 more ignored, all moderate: minimatch 10 (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`), glob 13 (`GHSA-qxr8-q827-836c`). | Inside Expo's build tooling (`@expo/config-plugins`, `@expo/metro-config`, `@expo/config`), on your computer and in CI only; no path via wrangler or the server. The fixes need a major bump inside Expo. Listed with reasons in `audit.ignore`. Re-check on each Expo SDK upgrade. |
 | I1 remainder | `trivy image`: about 40 HIGH Debian 13 CVEs, none with a fix. | Local-only bugs in OS libraries (util-linux, ncurses, perl…) the API never calls; the container runs as `node` with no way in except HTTP through Caddy. `deploy.sh --pull` picks up Debian fixes on the next deploy. Re-scan monthly. |
 | X2 | Host: a few packages upgradable. | Unattended-upgrades applies security updates daily but never reboots for a new kernel: section 6 does that monthly. |
-| X3 | Dockerfile without `HEALTHCHECK`; zizmor `concurrency-limits` and `anonymous-definition`; a 404 echoes the request path; Caddy's error log keeps request headers; `android:allowBackup="true"`; Dependabot security updates off. | `compose.yaml` has the health check; overlapping CI runs are harmless; workflow names are cosmetic; the 404 body is JSON, so the echo can't run as script; the error log had no IPs or query strings (section 4.3); the backup holds only preferences and restores to the same Google account; Dependabot can't read the lockfile anyway (P1, the weekly Audit covers it). |
+| X3 | Dockerfile without `HEALTHCHECK`; zizmor `concurrency-limits` and `anonymous-definition`; a 404 echoes the request path; Caddy's error log keeps request headers; `android:allowBackup="true"`; Dependabot security updates off. | `compose.yaml` has the health check; overlapping CI runs are harmless; workflow names are cosmetic; the 404 body is JSON, so the echo can't run as script; the error log had no IPs or query strings (section 4.3); the backup holds only preferences and restores to the same Google account; Dependabot alerts and the weekly Audit report problems, and updates are made by hand. |
 
 **Last full re-run (S11, 2026-11-23):** §2: `pnpm audit` found new `hono`/`@hono/node-server` advisories (one can crash the API on a dropped connection; the weekly Audit workflow was red from 2026-11-16) and `node-forge` ones → fixed (`f56ddfd`), then `5 ignored`, server `--prod` clean; `trivy fs` only the accepted D1/D3 and DS-0026; gitleaks none; zizmor 0 medium/high; API image 0 critical, 51 HIGH Debian, one fixable (`zlib1g`, the Node base image hasn't been rebuilt yet: re-check at the post-merge deploy). §4.1 all pass (rate limit `120 200`/`5 429`). §4.2 Observatory A+, bundle clean. §4.3 all pass, ports 22/80/443 only, all four log counts `0`. §4.4 on the AAB: package, targetSdk 36, `INTERNET` + the androidx receiver permission only. §4.5 all pass; 2FA on all five (Linode via its Google login); Cloudflare token unchanged. §4.6 pass.
 
