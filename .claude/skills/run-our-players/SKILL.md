@@ -1,6 +1,6 @@
 ---
 name: run-our-players
-description: Start, run, smoke-test and drive the Our Players read API (apps/server, Hono on :3001 over PGlite). Use when asked to run or start the server, curl or hit a /v1 endpoint, check CORS, try a route change against real or fixture data, or stop the dev server and release the PGlite lock. The mobile app (apps/mobile) is not covered until S08.
+description: Start, run, smoke-test and drive the Our Players read API (apps/server, Hono on :3001 over PGlite). Use when asked to run or start the server, curl or hit a /v1 endpoint, check CORS, try a route change against real or fixture data, or stop the dev server and release the PGlite lock. Does not cover the mobile app (apps/mobile); use `pnpm screenshots` for that.
 ---
 
 The API is a Node server with a `curl`-able HTTP surface. Agents drive it two ways: `driver.ts` (the real app in memory over fixture data, offline) and `smoke.sh` (the real server on the dev DB, started, checked and stopped). Paths are relative to the repo root.

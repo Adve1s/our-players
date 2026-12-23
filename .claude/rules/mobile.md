@@ -5,6 +5,7 @@ paths:
 
 # Mobile app rules
 
+- `docs/app-notes.md` has the app's structure, query keys, offline states and Android/web traps: read the part about what you're changing.
 - Routes live in `apps/mobile/src/app/` (Expo Router); components in `src/components/`, API hooks in `src/api/`, preferences in `src/state/`, pure helpers in `src/lib/` (tested with Vitest).
 - Route files under `src/app/` use `export default` (Expo Router requires it), an exception to CLAUDE.md's named exports like tool config files (`vitest.config.ts`).
 - Server data only through TanStack Query hooks whose query keys include every preference the request sends (`usePlayer`, `useMeta` send none); components never call `fetch` directly.

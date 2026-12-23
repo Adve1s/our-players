@@ -21,7 +21,7 @@ The delegation message should name the module(s) and exported signatures to test
 - Assert specific fields, not snapshots of whole objects. No mocks of the unit under test. No network: load fixtures through the existing test helpers.
 - Cover every example and edge case the spec names, and at least one realistic fixture case per stat kind and per game status present in the fixtures. For adapter mappers, also test that malformed input (mutate a copy inside the test) throws an error naming the source and endpoint.
 - Run the tests. They must fail because of "not implemented" or a wrong value — never because of syntax, import or type errors. Fix your tests until that's true.
-- If the spec is ambiguous or contradicts a fixture, don't guess: mark that case `it.todo` with a comment, finish the rest, and report status BLOCKED with the question. CLAUDE.md makes this a stop, so the owner answers it, not the controller.
+- If the spec is ambiguous or contradicts a fixture, don't guess: mark that case `it.todo` with a comment, finish the rest, and report status BLOCKED with the question. `docs/SESSION-RULES.md` makes this a stop, so the owner answers it, not the controller.
 - Commit only the test files and helpers, as one `test: …` commit (when the owner's answer to a spec question turns an `it.todo` into a test, that is one more `test: …` commit). It is the red-phase exception to "`pnpm verify` green before every commit": the only failures may be your new tests.
 
 ## Output

@@ -41,6 +41,21 @@ pnpm verify         # typecheck + lint + tests
 
 If `pnpm` then fails with "No version is set for shim: pnpm", run `corepack enable && mise reshim`. The local database starts empty: fill a day with `pnpm job backfill --league nhl --from <date> --to <date>` (stop the dev server first; the database allows one process at a time).
 
+## More commands
+
+Run from the repo root; stop the dev server before any that use the dev database.
+
+- `pnpm job <name> [--league nhl|nba] [--date YYYY-MM-DD] [--from --to]` — run one ingestion job now (S04a+)
+- `pnpm recap --date YYYY-MM-DD [--countries LVA]` — terminal morning recap from the DB (S04a+)
+- `pnpm latency --date YYYY-MM-DD [--countries LVA]` — the in-process p95 of 100 day requests on the dev DB; stop the dev server first
+- `pnpm inspect <source> <endpoint> <fixture-id>` — print the normalized result of a fixture (S03+)
+- `pnpm fixtures:record <source> <endpoint> <id-or-date> [--as <name>]` — record a raw upstream response (S01+); `--as` saves it under another file name
+- `pnpm db:generate` (new migration after schema change) · `pnpm db:migrate` · `pnpm db:reset` (local only)
+- `pnpm build:web` — static web export to `apps/mobile/dist/`; API URL from `EXPO_PUBLIC_API_URL` (env or `apps/mobile/.env`; `http://localhost:3001` when neither sets it)
+- `pnpm serve:web` — serve that export on :8090 over the LAN with the SPA fallback
+- `pnpm screenshots` — capture the web build's key screens to `apps/mobile/.screenshots/` (S08+); `--serve` then keeps the seeded build on :8091 (API :3101) until Ctrl-C (S18); `--store` writes the Play listing's phone screenshots to `docs/store/graphics/screenshots/`; `pnpm --filter @our-players/mobile store-graphics` writes its icon and feature graphic
+- `deploy/deploy.sh <ssh-target> [--ship-only]` — build the API image locally, ship it over ssh to the host and restart the stack; clean tree only (S10b, `docs/DEPLOY.md`)
+
 ## Run the app
 
 Start the API first (`pnpm dev:server`), then `pnpm dev:mobile`.

@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
 
+# Some React Native libraries break with isolated installs.
 nodeLinker: hoisted
 
 # esbuild (via tsx) verifies its platform binary in a postinstall script.
@@ -12,6 +13,8 @@ allowBuilds:
 
 # pnpm 12's default (minutes), explicit so a pnpm change can't drop it. Setting it explicitly also turns on
 # pnpm 12's minimumReleaseAgeStrict: refuse a too-new version instead of falling back to an older one.
+# If a fresh release fails the install, wait or ask the owner; an exact-version minimumReleaseAgeExclude entry
+# needs a dated `shortcut:` comment.
 minimumReleaseAge: 1440
 
 overrides:
