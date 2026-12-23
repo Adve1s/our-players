@@ -271,9 +271,10 @@ If it prints `reboot needed`, run `reboot`, wait a minute and `ssh root@<server-
 ```bash
 cd /opt/our-players
 docker compose pull db caddy
+docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
 docker compose up -d --wait --force-recreate db caddy
 docker compose images db caddy
 docker compose ps
 curl -fsS "https://$(grep '^API_HOST=' .env | cut -d= -f2)/health"; echo
 ```
-Success: `docker compose images` shows `caddy` `2` and `postgres` `17` (never `<none>`, which means the container still runs the old image), `db`, `api`, `caddy` `Up` (`api` and `db` `(healthy)`) and `{"ok":true,…}`. `--force-recreate` because a plain `up -d` left Caddy on the old image in S16; the API is down for about 20 seconds while Postgres restarts. `postgres:17` only moves within 17.x, so the data volume stays compatible. Then prune old images if the disk passes ~80% (`docs/DEPLOY.md` §4), and run `trivy image` from section 2 on your computer.
+If `validate` doesn't end with `Valid configuration`, stop: a recreated Caddy wouldn't start (`docs/DEPLOY.md` §11). Success: `docker compose images` shows `caddy` `2` and `postgres` `17` (never `<none>`, which means the container still runs the old image), `db`, `api`, `caddy` `Up` (`api` and `db` `(healthy)`) and `{"ok":true,…}`. `--force-recreate` because a plain `up -d` left Caddy on the old image in S16; the API is down for about 20 seconds while Postgres restarts. `postgres:17` only moves within 17.x, so the data volume stays compatible. Then prune old images if the disk passes ~80% (`docs/DEPLOY.md` §4), and run `trivy image` from section 2 on your computer.

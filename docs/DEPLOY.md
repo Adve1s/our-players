@@ -198,11 +198,11 @@ git switch main
 git pull
 deploy/deploy.sh root@<server-ip>
 ```
-It builds and ships the image as in 2.8, then on the host runs `docker compose up -d --wait` (replaces the API container; the database and its data stay), `caddy reload` (applies a changed `Caddyfile`), `docker compose ps` and a `curl` of `https://$API_HOST/health`. Success: `docker compose ps` lists `db`, `api` and `caddy` as `Up` (`api` and `db` `(healthy)`), then `{"ok":true,…}` and `deployed <sha>`.
+It builds and ships the image as in 2.8, then on the host runs `caddy validate` in a throwaway container (stops here if the config is broken), `docker compose up -d --wait` (replaces the API container; the database and its data stay), `caddy reload` (applies a changed `Caddyfile`), `docker compose ps` and a `curl` of `https://$API_HOST/health`. Success: `docker compose ps` lists `db`, `api` and `caddy` as `Up` (`api` and `db` `(healthy)`), then `{"ok":true,…}` and `deployed <sha>`.
 
 The API is unavailable for roughly 10–40 s while the new container starts and migrates; a running job tick gets up to 2 minutes to finish first. The scheduler catches up on anything it missed.
 
-If it fails: on the host, `cd /opt/our-players && docker compose ps && docker compose logs --tail 100 api`, then roll back (section 4) if the new version doesn't start. If `caddy reload` names a file in `/etc/caddy/sites`, see section 11.
+If it fails: on the host, `cd /opt/our-players && docker compose ps && docker compose logs --tail 100 api`, then roll back (section 4) if the new version doesn't start. If the error names a file in `/etc/caddy/sites`, see section 11.
 
 ## 4. Rollback
 
@@ -529,6 +529,8 @@ This Caddy holds the host's ports 80 and 443, so it also serves other projects' 
 - **Network `shared-caddy`:** created by this compose file. The other project's compose file declares it as `external: true`, and only the container Caddy proxies to joins it. `api` and `db` aren't on it, so other projects can't reach them.
 - **Service names must be unique on that network.** A second service called `api` would get some of this API's requests.
 - **Site files:** Caddy loads `/opt/mal-assistant/caddy/*.caddy` (`/etc/caddy/sites` in the container). The other project's deploy writes them; ours never touches that folder. Write hostnames out in full: Caddy sees only this project's environment variables.
+- **Change files inside the folder; don't replace the folder.** Caddy's mount stays on the old one until its container is recreated.
+- **No `log` directive in a site file:** it would write visitors' addresses and query strings, past the filters in our `Caddyfile`.
 
 A site file looks like this:
 ```
@@ -545,7 +547,12 @@ docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
 ```
 Success: `Valid configuration`, and the reload exits without an error.
 
-**A broken site file** fails the reload, and Caddy keeps running with the old config. But if Caddy restarts while the file is broken (a reboot, a deploy that recreates it), it doesn't start and our API is down too. `docker compose logs --tail 20 caddy` names the file and line. Move the file out of the folder, then:
+**A 502 from one of these sites:** Caddy's log doesn't give the reason (section 1). Ask the container directly; an unknown name means it isn't on `shared-caddy`:
+```bash
+docker compose exec -T caddy wget -qO- http://mal-assistant:8080
+```
+
+**A broken site file** fails the reload, and Caddy keeps running with the old config. But if Caddy restarts while the file is broken (a reboot, for example), it doesn't start and our API is down too. `docker compose logs --tail 20 caddy` names the file and line. Move the file out of the folder, then:
 ```bash
 docker compose up -d --wait
 ```

@@ -49,6 +49,13 @@ if [[ $ship_only -eq 1 ]]; then
   exit 0
 fi
 
+# Other projects' site files are part of Caddy's config, and a recreated Caddy doesn't start with a broken one:
+# check in a throwaway container while the old one still runs.
+ssh "$target" "cd $remote_dir && docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile" || {
+  echo "Caddy's config is invalid, nothing restarted: see docs/DEPLOY.md, section 11" >&2
+  exit 1
+}
+
 # --wait returns once db and api report healthy (or fails if one doesn't). Compose doesn't notice an
 # edited Caddyfile (a bind mount), so Caddy reloads it; that's a no-op when it's unchanged.
 ssh "$target" "cd $remote_dir && docker compose up -d --wait && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile && docker compose ps && curl -fsS --retry 5 --retry-delay 3 --retry-all-errors \"https://\$(grep '^API_HOST=' .env | cut -d= -f2)/health\" && echo"
