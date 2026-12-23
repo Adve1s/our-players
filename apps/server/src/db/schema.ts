@@ -1,6 +1,8 @@
 import {
+  type Conference,
   type CountryCode,
   endedInSchema,
+  type GameStanding,
   gameStatusSchema,
   leagueSchema,
   nationalitySourceSchema,
@@ -12,10 +14,12 @@ import {
   sourceSchema,
   sportSchema,
   statKindSchema,
+  type TeamRecord,
 } from '@our-players/shared';
 import {
   boolean,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -67,6 +71,34 @@ export const teams = pgTable(
   },
   (t) => [unique().on(t.source, t.externalId)],
 );
+
+// The current league table, one row per team; a new season overwrites the last one.
+export const standings = pgTable('standings', {
+  teamId: integer('team_id')
+    .primaryKey()
+    .references(() => teams.id),
+  season: text('season').notNull(),
+  fullName: text('full_name').notNull(),
+  conference: text('conference').notNull().$type<Conference>(),
+  division: text('division'),
+  conferenceRank: integer('conference_rank').notNull(),
+  divisionRank: integer('division_rank'),
+  wildcardRank: integer('wildcard_rank'),
+  gamesPlayed: integer('games_played').notNull(),
+  wins: integer('wins').notNull(),
+  losses: integer('losses').notNull(),
+  otLosses: integer('ot_losses'),
+  points: integer('points'),
+  winPct: doublePrecision('win_pct').notNull(),
+  gamesBehind: doublePrecision('games_behind'),
+  scoredPerGame: doublePrecision('scored_per_game'),
+  allowedPerGame: doublePrecision('allowed_per_game'),
+  lastTen: jsonb('last_ten').$type<TeamRecord>(),
+  streak: text('streak'),
+  home: jsonb('home').$type<TeamRecord>(),
+  away: jsonb('away').$type<TeamRecord>(),
+  updatedAt: updatedAt(),
+});
 
 export const players = pgTable(
   'players',
@@ -135,6 +167,9 @@ export const games = pgTable(
     awayScore: integer('away_score'),
     periodScores: jsonb('period_scores').$type<PeriodScore[]>(),
     endedIn: endedInEnum('ended_in'),
+    // Each team's record from before this game; only db/standings.ts writes them.
+    awayStanding: jsonb('away_standing').$type<GameStanding>(),
+    homeStanding: jsonb('home_standing').$type<GameStanding>(),
     // Ingestion bookkeeping: S04a's jobs set these.
     finalAt: timestamp('final_at', tz),
     boxscoreFetchedAt: timestamp('boxscore_fetched_at', tz),
