@@ -388,10 +388,45 @@ describe('fillPast', () => {
     expect(await sides(final)).toEqual({ home: NHL_ZERO, away: NHL_ZERO });
   });
 
-  it("NHL: last season's record on the team's first game gives 0-0-0", async () => {
+  it.each<[string, PastRecord[]]>([
+    ['lacks a playing team', [past('CBJ', null, CBJ_STORED)]],
+    [
+      "is last season's",
+      [past('CBJ', null, CBJ_STORED, '2025-26'), past('NYI', null, NYI_STORED, '2025-26')],
+    ],
+  ])('NHL: a table that %s throws and writes nothing that day', async (_name, records) => {
+    // Stored first and fully covered by the first table, so an early write would show.
+    const covered: Game = {
+      ...final,
+      publicId: 'nhl-2026020499',
+      externalId: '2026020499',
+      awayTeamExternalId: bos.externalId,
+    };
+    await upsertGames(db, [covered]);
     await upsertGames(db, [final]);
-    await fillPast(db, 'NHL', date, [past('CBJ', null, CBJ_STORED, '2025-26')]);
-    expect(await sides(final)).toEqual({ home: NHL_ZERO, away: NHL_ZERO });
+    await expect(
+      fillPast(db, 'NHL', date, [...records, past('BOS', null, nhlRecord(20, 5, 2, 1))]),
+    ).rejects.toThrow(/^no past record for NHL\/(CBJ|NYI)$/);
+    expect(await sides(covered)).toEqual(EMPTY);
+    expect(await sides(final)).toEqual(EMPTY);
+  });
+
+  it('NHL: a playoff game missing from a filled table throws', async () => {
+    await upsertGames(db, [{ ...final, seasonType: 'POST' }]);
+    await expect(fillPast(db, 'NHL', date, [past('CBJ', null, CBJ_STORED)])).rejects.toThrow(
+      'no past record for NHL/NYI',
+    );
+    expect(await sides(final)).toEqual(EMPTY);
+  });
+
+  it("NBA: a team missing from the day's records keeps its column as it was", async () => {
+    await storeFrozen(nbaFinal, nbaRecord(18, 8, 5), nbaRecord(12, 14, 9));
+    await upsertTeams(db, [{ ...celtics, externalId: '13', abbrev: 'LAL', name: 'Lakers' }]);
+    expect(await fillPast(db, 'NBA', date, [past('LAL', '13', nbaRecord(9, 9, null))])).toBe(0);
+    expect(await sides(nbaFinal)).toEqual({
+      home: nbaRecord(18, 8, 5),
+      away: nbaRecord(12, 14, 9),
+    });
   });
 
   it('NHL: no records after an earlier game leaves that team unchanged', async () => {

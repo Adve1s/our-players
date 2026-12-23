@@ -117,22 +117,23 @@ async function writeGameStandings(
   list: readonly GameRow[],
   standingFor: (game: GameRow, teamId: number, stored: GameStanding | null) => GameStanding | null,
 ): Promise<number> {
-  let written = 0;
-  for (const game of list) {
+  // Every game is worked out before anything is written: one that throws rejects the batch.
+  const changed = list.flatMap((game) => {
     const { homeStanding, awayStanding } = game;
     const next = {
       homeStanding: standingFor(game, game.homeTeamId, homeStanding) ?? homeStanding,
       awayStanding: standingFor(game, game.awayTeamId, awayStanding) ?? awayStanding,
     };
     // Ignores key order, which jsonb does not keep.
-    if (isDeepStrictEqual(next, { homeStanding, awayStanding })) continue;
+    return isDeepStrictEqual(next, { homeStanding, awayStanding }) ? [] : [{ id: game.id, next }];
+  });
+  for (const { id, next } of changed) {
     await db
       .update(games)
       .set({ ...next, updatedAt: sql`now()` })
-      .where(eq(games.id, game.id));
-    written++;
+      .where(eq(games.id, id));
   }
-  return written;
+  return changed.length;
 }
 
 const selectGames = (db: Db, league: League, where: SQL | undefined) =>
@@ -187,11 +188,12 @@ export async function fillPast(
       // The NBA's past records carry no place; a frozen one is still right if the record is.
       return standing.place === null && stored && sameRecord(stored, standing) ? stored : standing;
     }
-    // The NHL has no table of a season before its first day; a gap in the NBA's is unexplained.
+    // Not every NBA game carries records: the Cup final has none.
+    if (league === 'NBA') return null;
+    // An NHL table lists every team, so a gap means a changed abbreviation or the wrong season.
+    if (records.length > 0) throw new Error(`no past record for NHL/${team?.abbrev}`);
     const first = firstStart(teamId, game.season);
     const playedBefore = first !== undefined && first < game.startTimeUtc;
-    return league === 'NHL' && game.seasonType === 'REG' && !playedBefore
-      ? beforeFirstGame(league)
-      : null;
+    return game.seasonType === 'REG' && !playedBefore ? beforeFirstGame(league) : null;
   });
 }
