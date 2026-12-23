@@ -85,6 +85,7 @@ async function storeRun(
 
 async function ranAllDailyJobsToday(league = 'NHL') {
   await storeRun('schedule', '2026-10-18T09:05:00Z', { league });
+  await storeRun('standings', '2026-10-18T09:06:00Z', { league });
   await storeRun('roster', '2026-10-18T10:05:00Z', { league });
   await storeRun('season-stats', '2026-10-18T11:05:00Z', { league });
 }
@@ -195,6 +196,7 @@ describe('tick', () => {
   });
 
   it('a tick logs its decisions and runs them in order', async () => {
+    await storeRun('standings', '2026-10-18T09:06:00Z');
     await storeRun('season-stats', '2026-10-18T11:05:00Z');
     await storeGame('2026020001', TOMORROW, 'SCHEDULED');
     const calls: [string, unknown][] = [];
@@ -244,6 +246,7 @@ describe('tick', () => {
     await upsertTeams(handle.db, [celtics, sixers]);
     await ranAllDailyJobsToday('NHL');
     await storeRun('schedule', '2026-10-18T09:05:00Z', { league: 'NBA' });
+    await storeRun('standings', '2026-10-18T09:06:00Z', { league: 'NBA' });
     await storeRun('season-stats', '2026-10-18T11:05:00Z', { league: 'NBA' });
     await storeGame('2026020001', TOMORROW, 'SCHEDULED');
     await storeGame('401810001', TOMORROW, 'SCHEDULED', {}, nbaGame);
@@ -261,6 +264,7 @@ describe('tick', () => {
   });
 
   it('a rejected runJob is logged and the tick goes on', async () => {
+    await storeRun('standings', '2026-10-18T09:06:00Z');
     await storeRun('season-stats', '2026-10-18T11:05:00Z');
     await storeGame('2026020001', TOMORROW, 'SCHEDULED');
     const names: string[] = [];

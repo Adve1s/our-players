@@ -37,7 +37,7 @@ export type LeagueAdapter = {
   roster(client: Client, team: Team): Promise<{ players: Player[]; warnings: string[] }>;
   seasonStats(client: Client, season: string, seasonType: SeasonType): Promise<SeasonStats[]>;
   standings(client: Client): Promise<{ standings: Standing[]; warnings: string[] }>;
-  // Each team's record going into its game on `date`.
+  // NBA: each team's record going into its game on `date`. NHL: the whole league's table from the day before.
   recordsBefore(
     client: Client,
     date: string,

@@ -3,7 +3,7 @@ import {
   errorResponseSchema,
   healthResponseSchema,
 } from '@our-players/shared';
-import { eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { beforeAll, expect, it } from 'vitest';
 import { createApp } from '../src/api/app';
 import type { Db } from '../src/db/client';
@@ -32,6 +32,8 @@ async function setup() {
   await finishJobRun(handle.db, roster, { status: 'succeeded', counts: {}, error: null });
   const results = await startJobRun(handle.db, 'results', { league: 'NHL' });
   await finishJobRun(handle.db, results, { status: 'failed', counts: {}, error: 'boom' });
+  await run(handle.db, 'standings', 'succeeded');
+  await run(handle.db, 'standings', 'succeeded', 'NBA');
   const lines: string[] = [];
   const app = createApp({
     db: handle.db,
@@ -163,6 +165,19 @@ it('GET /health/data answers 503 when only the NBA schedule keeps failing', asyn
   const message = errorResponseSchema.parse(await res.json()).error.message;
   expect(message).toContain('NBA: no successful schedule run in 50 h');
   expect(message).not.toContain('NHL');
+});
+
+it('GET /health/data does not count a partial standings run as a success', async () => {
+  const { app, handle } = await dataSetup();
+  await handle.db
+    .update(jobRuns)
+    .set({ status: 'partial' })
+    .where(and(eq(jobRuns.job, 'standings'), eq(sql`${jobRuns.args}->>'league'`, 'NHL')));
+  const res = await app.request('/health/data');
+  expect(res.status).toBe(503);
+  const message = errorResponseSchema.parse(await res.json()).error.message;
+  expect(message).toContain('NHL: no successful standings run in 50 h');
+  expect(message).not.toContain('NBA');
 });
 
 it('GET /health/data answers 503 UNAVAILABLE when the database is closed', async () => {

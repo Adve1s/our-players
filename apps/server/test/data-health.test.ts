@@ -11,6 +11,7 @@ const base: DataHealthInput = {
   games: [],
   resultsRuns: {},
   lastScheduleSuccess: { NHL: ago(HOUR), NBA: ago(HOUR) },
+  lastStandingsSuccess: { NHL: ago(HOUR), NBA: ago(HOUR) },
 };
 
 const game = (status: GameStatus, startedAgo: number, boxscoreFetchedAt: Date | null = null) => ({
@@ -105,11 +106,26 @@ describe('the schedule', () => {
   });
 });
 
+describe('the standings', () => {
+  const nhl = 'NHL: no successful standings run in 50 h';
+  const nba = 'NBA: no successful standings run in 50 h';
+
+  it.each<[string, DataHealthInput['lastStandingsSuccess'], string[]]>([
+    ['are stale when they never succeeded', { NBA: ago(HOUR) }, [nhl]],
+    ['are fresh at exactly 50 h', { NHL: ago(50 * HOUR), NBA: ago(HOUR) }, []],
+    ['are stale at 50 h 1 min', { NHL: ago(50 * HOUR + MIN), NBA: ago(HOUR) }, [nhl]],
+    ['are checked per league', { NHL: ago(HOUR), NBA: ago(60 * HOUR) }, [nba]],
+  ])('%s', (_, lastStandingsSuccess, expected) => {
+    expect(staleReasons(now, { ...base, lastStandingsSuccess })).toEqual(expected);
+  });
+});
+
 it('reports every rule that fires', () => {
   const reasons = staleReasons(now, {
     games: [game('LIVE', 5 * HOUR)],
     resultsRuns: { NHL: ['failed', 'failed', 'failed'] },
     lastScheduleSuccess: { NBA: ago(HOUR) },
+    lastStandingsSuccess: base.lastStandingsSuccess,
   });
   expect(reasons).toHaveLength(3);
 });
