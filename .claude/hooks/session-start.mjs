@@ -9,7 +9,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-const MAX_STATE_LINES = 40;
+// Claude Code caps hook output at 10,000 characters and swaps anything longer for a 2,000-character preview.
+const MAX_STATE_CHARS = 8000;
 
 function git(args) {
   try {
@@ -31,7 +32,10 @@ function currentState(markdown) {
   const rest = lines.slice(start + 1);
   const end = rest.findIndex((line) => /^##\s/.test(line));
   const section = (end === -1 ? rest : rest.slice(0, end)).join('\n').trim();
-  return section ? section.split('\n').slice(0, MAX_STATE_LINES).join('\n') : null;
+  if (section.length <= MAX_STATE_CHARS) return section || null;
+  const cut = section.lastIndexOf('\n', MAX_STATE_CHARS);
+  const shown = section.slice(0, cut > 0 ? cut : MAX_STATE_CHARS);
+  return `${shown}\n[Cut here: read the rest of "Current state" in docs/PROGRESS.md.]`;
 }
 
 const parts = [];
