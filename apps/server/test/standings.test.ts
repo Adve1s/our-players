@@ -178,6 +178,12 @@ describe('upsertStandings', () => {
     expect(await db.select().from(standings)).toEqual([]);
   });
 
+  it('an abbreviation two stored teams share throws and stores no row', async () => {
+    await upsertTeams(db, [{ ...nyi, externalId: '99' }]);
+    await expect(upsertStandings(db, 'NHL', table)).rejects.toThrow('ambiguous team NHL/NYI');
+    expect(await db.select().from(standings)).toEqual([]);
+  });
+
   it('matches by external ID, not abbreviation, when the source gives one', async () => {
     await upsertStandings(db, 'NBA', [
       row({ teamExternalId: '2', teamAbbrev: 'BSN', fullName: 'Boston Celtics', otLosses: null }),
@@ -281,17 +287,27 @@ describe('freezeUpcoming', () => {
     },
   );
 
-  it('a playoff game without a row of its season stays unchanged', async () => {
+  it('a playoff game without a row of its season has no record', async () => {
     await upsertGames(db, [{ ...upcoming, seasonType: 'POST' }]);
     expect(await freezeUpcoming(db, 'NHL', NOW)).toBe(0);
     expect(await sides(upcoming)).toEqual(EMPTY);
   });
 
-  it('without a row of this season, a team that has started a game stays unchanged', async () => {
-    // CBJ hosted BOS in October, so only NYI is still before its first game.
-    await upsertGames(db, [{ ...nhlGame, awayTeamExternalId: bos.externalId }, upcoming]);
-    await freezeUpcoming(db, 'NHL', NOW);
-    expect(await sides(upcoming)).toEqual({ home: null, away: NHL_ZERO });
+  it('once the opener starts, a team without a row of this season loses its 0-0 on the next game', async () => {
+    const opener: Game = {
+      ...upcoming,
+      publicId: 'nhl-2026020001',
+      externalId: '2026020001',
+      awayTeamExternalId: bos.externalId,
+    };
+    // CBJ's second game; NYI is still before its first.
+    const second: Game = { ...upcoming, startTimeUtc: '2026-12-26T00:00:00.000Z' };
+    await upsertGames(db, [opener, second]);
+    expect(await freezeUpcoming(db, 'NHL', NOW)).toBe(2);
+    expect(await sides(second)).toEqual({ home: NHL_ZERO, away: NHL_ZERO });
+    expect(await freezeUpcoming(db, 'NHL', AFTER_START)).toBe(1);
+    expect(await sides(second)).toEqual({ home: null, away: NHL_ZERO });
+    expect(await sides(opener)).toEqual({ home: NHL_ZERO, away: NHL_ZERO });
   });
 
   it.each<[string, Partial<Game>]>([
@@ -436,9 +452,9 @@ describe('fillPast', () => {
   });
 
   it('NHL: no records on a playoff game leaves it unchanged', async () => {
-    await upsertGames(db, [{ ...final, seasonType: 'POST' }]);
+    await storeFrozen({ ...final, seasonType: 'POST' }, CBJ_STORED, NYI_STORED);
     expect(await fillPast(db, 'NHL', date, [])).toBe(0);
-    expect(await sides(final)).toEqual(EMPTY);
+    expect(await sides(final)).toEqual(FROZEN);
   });
 
   it('NBA: no records leaves the game unchanged', async () => {

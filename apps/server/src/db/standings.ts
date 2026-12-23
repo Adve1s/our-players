@@ -29,8 +29,9 @@ export async function upsertStandings(
   const stored = await leagueTeams(db, league);
   // Every row is checked before anything is written: one unknown team rejects the batch.
   const values = rows.map(({ teamExternalId, teamAbbrev, ...row }) => {
-    const team = stored.find((t) => isTeam(t, { teamExternalId, teamAbbrev }));
+    const [team, other] = stored.filter((t) => isTeam(t, { teamExternalId, teamAbbrev }));
     if (!team) throw new Error(`unknown team ${league}/${teamAbbrev}`);
+    if (other) throw new Error(`ambiguous team ${league}/${teamAbbrev}`);
     return { ...row, teamId: team.id };
   });
   const written = await db
@@ -111,7 +112,7 @@ async function firstStarts(
   return (teamId, season) => starts.get(`${season}/${teamId}`);
 }
 
-// Sets both sides of each game to what `standingFor` gives; null leaves the stored value.
+// Sets both sides of each game to what `standingFor` gives: null clears, `stored` leaves it as it is.
 async function writeGameStandings(
   db: Db,
   list: readonly GameRow[],
@@ -121,8 +122,8 @@ async function writeGameStandings(
   const changed = list.flatMap((game) => {
     const { homeStanding, awayStanding } = game;
     const next = {
-      homeStanding: standingFor(game, game.homeTeamId, homeStanding) ?? homeStanding,
-      awayStanding: standingFor(game, game.awayTeamId, awayStanding) ?? awayStanding,
+      homeStanding: standingFor(game, game.homeTeamId, homeStanding),
+      awayStanding: standingFor(game, game.awayTeamId, awayStanding),
     };
     // Ignores key order, which jsonb does not keep.
     return isDeepStrictEqual(next, { homeStanding, awayStanding }) ? [] : [{ id: game.id, next }];
@@ -159,7 +160,8 @@ export async function freezeUpcoming(db: Db, league: League, now: Date): Promise
       const { wins, losses, otLosses, conference, conferenceRank } = row;
       return { wins, losses, otLosses, place: { conference, rank: conferenceRank } };
     }
-    // The table is still last season's, or missing: only a team yet to play has a known record.
+    // The table is still last season's, or missing: only a team yet to play has a known
+    // record. Null also clears a 0-0 frozen before the team's first game started.
     const first = firstStart(teamId, game.season);
     const started = first !== undefined && first <= now;
     return game.seasonType === 'REG' && !started ? beforeFirstGame(league) : null;
@@ -189,11 +191,11 @@ export async function fillPast(
       return standing.place === null && stored && sameRecord(stored, standing) ? stored : standing;
     }
     // Not every NBA game carries records: the Cup final has none.
-    if (league === 'NBA') return null;
+    if (league === 'NBA') return stored;
     // An NHL table lists every team, so a gap means a changed abbreviation or the wrong season.
     if (records.length > 0) throw new Error(`no past record for NHL/${team?.abbrev}`);
     const first = firstStart(teamId, game.season);
     const playedBefore = first !== undefined && first < game.startTimeUtc;
-    return game.seasonType === 'REG' && !playedBefore ? beforeFirstGame(league) : null;
+    return game.seasonType === 'REG' && !playedBefore ? beforeFirstGame(league) : stored;
   });
 }
