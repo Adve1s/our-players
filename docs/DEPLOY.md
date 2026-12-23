@@ -119,7 +119,7 @@ It builds and ships the image as in 2.8, then on the host runs `docker compose u
 
 The API is unavailable for roughly 10–40 s while the new container starts and migrates; a running job tick gets up to 2 minutes to finish first. The scheduler catches up on anything it missed.
 
-If it fails: on the host, `cd /opt/our-players && docker compose ps && docker compose logs --tail 100 api`, then roll back (section 4) if the new version doesn't start.
+If it fails: on the host, `cd /opt/our-players && docker compose ps && docker compose logs --tail 100 api`, then roll back (section 4) if the new version doesn't start. If `add-site` failed instead, the new API is already running and Caddy still uses the previous site file: fix `deploy/our-players.caddy` and deploy again.
 
 ## 4. Rollback
 

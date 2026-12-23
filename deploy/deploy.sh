@@ -35,10 +35,20 @@ ssh "$target" "test -f $remote_dir/.env" || {
   exit 1
 }
 
-ssh "$target" "test -x $add_site" || {
-  echo "no $add_site on $target: set up the host's Caddy first (docs/DEPLOY.md, section 1)" >&2
+ssh "$target" "grep -q '^API_HOST=.' $remote_dir/.env" || {
+  echo "set API_HOST in $remote_dir/.env on $target" >&2
   exit 1
 }
+ssh "$target" "test -x $add_site && docker network inspect web-our-players >/dev/null" || {
+  echo "the host's Caddy isn't set up on $target: do that first (docs/DEPLOY.md, section 1)" >&2
+  exit 1
+}
+if [[ $ship_only -eq 0 ]]; then
+  ssh "$target" "cd /opt/server && docker compose ps --status running --quiet caddy | grep -q ." || {
+    echo "the host's Caddy isn't running on $target: start it in /opt/server first" >&2
+    exit 1
+  }
+fi
 
 if docker info >/dev/null 2>&1; then tool=docker; else tool=podman; fi
 echo "building $image with $tool"
