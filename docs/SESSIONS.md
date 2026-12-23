@@ -51,7 +51,7 @@ All sessions and their helper agents run on **Opus 5.6** (D-079; sessions before
 | S18 | Design loop (Claude's own redesign) | `s18-design-loop` | L | high | local | Claude's best design, round by round; you keep it, keep part, or drop it |
 | — | Testers join over time (no session) | — | — | — | you | **12+ testers opted in for 14 days** |
 | S15 | Production access + runbook | `s15-launch` | S | medium | local | Public on Google Play |
-| S19a | Teams and standings: data + API | `s19-teams` | L | medium | local | `/v1/standings/nhl`; records frozen on games |
+| S19a | Teams and standings: data + API | `s19-teams` | L | medium | local | `/v1/standings/NHL`; records frozen on games |
 | S19b | Teams and standings: screens | `s19b-team-screens` | L | medium | local | Team pages, standings, records on Today and game pages |
 
 Slices group the sessions on the roadmap; they no longer map to a branch or PR. Everything is built and used locally first; the server bill, the public web app and the Play closed test all start in slice 7 (DECISIONS.md D-048). S10a runs right after S09: it needs nothing from S12–S13, and a provider whose IPs the upstream APIs block is better found before the rest is built. After S14b the order is S16 → S17 → S11 → S18 → S15 (D-062, D-074): S11 runs after S17, so the first upload already has the final icon; S18 runs before testers are recruited, so they meet the look that's kept. S11 was once split into S11a and S11b; D-069 merged them. Finished sessions' sections, log entries, decisions and `docs/superpowers/` keep the old names. Spend the three free `/code-review ultra` runs on the S02a, S04a, S05 and S09 PRs (pick three).

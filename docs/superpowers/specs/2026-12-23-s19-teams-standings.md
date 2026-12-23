@@ -68,13 +68,13 @@ Playoff games get the final regular-season record and place this way, whatever t
 
 It overwrites, so rerunning a range repairs it, except that an NBA game whose stored record comes out the same keeps its place, which can't be fetched again. The NHL's answer for the day before opening day is empty, so a regular-season game with no earlier one stored for the team gets 0-0-0. That is one extra request per league per day covered, about 3–4 minutes for the season so far, run once on production after the deploy.
 
-**Known gap, shown as no record rather than a wrong one:** NHL playoff games filled in after the fact. **To check while building:** the NBA Cup final doesn't count in the record, so subtracting would be off by one for that game. If the source marks it, skip it; if not, note it in `docs/sources/espn-nba.md`.
+**Known gap, shown as no record rather than a wrong one:** NHL playoff games filled in after the fact. The NBA Cup final doesn't count in the record, and ESPN sends no record with it (checked on 2025-12-16), so a refill leaves that game alone.
 
 ### API (contract in `packages/shared`)
 
 - **Every game summary:** each side gains `id` (`nhl-5`, `nba-17`; from source IDs, rule 9) and `standing` (or null).
 - **Player summary:** `team` gains `id`.
-- **`GET /v1/standings/{league}`:** season, `updatedAt` and all teams with their row above. The app does the playoff grouping. No preferences are sent.
+- **`GET /v1/standings/{league}`** (`NHL` or `NBA`, spelled as in `leagues=`)**:** season, `updatedAt` and all teams with their row above. The app does the playoff grouping. No preferences are sent.
 - **`GET /v1/teams/{teamId}?<prefs>`:** team, its standings row (or null), up to 3 next games (one in progress first, then soonest; postponed and cancelled left out), the last 5 final games (newest first, preseason left out once 5 others exist), and the active roster. Each player has jersey, position, this season's regular-season stats (or null) and `shown` from the selection rule. Unknown team: 404.
 
 Everything added to existing responses is additive, so the app version now in testers' hands keeps working.
