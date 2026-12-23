@@ -39,6 +39,8 @@ export const endpoints = {
   'espn-nba': {
     scoreboard: espnUrls.scoreboard,
     summary: espnUrls.summary,
+    // The id is the season's end year.
+    standings: espnUrls.standings,
     roster: espnUrls.roster,
     // The id is ignored; it only names the fixture file.
     teams: espnUrls.teams,

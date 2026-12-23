@@ -15,6 +15,11 @@ const competitor = z.object({
   // Read only for LIVE/FINAL games; a scheduled game shows "0".
   score: z.string().optional(),
   linescores: z.array(z.object({ value: z.int() })).optional(),
+  winner: z.boolean().optional(),
+  // Loose, so an odd record can't fail the games job; mapRecordsBefore checks what it needs.
+  records: z
+    .array(z.object({ type: z.string().optional(), summary: z.string().optional() }))
+    .optional(),
 });
 export const scoreboardEventSchema = z.object({
   id: z.string(),
@@ -24,6 +29,33 @@ export const scoreboardEventSchema = z.object({
   competitions: nonEmpty(z.object({ competitors: z.array(competitor) })),
 });
 export const scoreboardSchema = z.object({ events: z.array(scoreboardEventSchema) });
+
+export const standingsSchema = z.object({
+  // One per conference.
+  children: z.array(
+    z.object({
+      abbreviation: z.string(),
+      standings: z.object({
+        season: z.int(),
+        seasonType: z.int(),
+        entries: z.array(
+          z.object({
+            team: z.object({ id: z.string(), abbreviation: z.string(), displayName: z.string() }),
+            // Numbers come as `value`, records as `summary`; the mapper requires the ones it reads.
+            stats: z.array(
+              z.object({
+                type: z.string(),
+                value: z.number().optional(),
+                displayValue: z.string().optional(),
+                summary: z.string().optional(),
+              }),
+            ),
+          }),
+        ),
+      }),
+    }),
+  ),
+});
 
 const rowFields = {
   starter: z.boolean(),

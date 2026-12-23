@@ -6,8 +6,9 @@ Unofficial, keyless. Verified against fixtures recorded 2026-10-16/17 (S01). Com
 
 | Name | URL | Fixtures |
 |---|---|---|
-| scoreboard | `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=YYYYMMDD` | `espn-nba/scoreboard/2026-03-14.json`, `espn-nba/scoreboard/2026-03-16.json`, `espn-nba/scoreboard/2026-03-23.json`, `espn-nba/scoreboard/2026-03-24.json`, `espn-nba/scoreboard/2026-04-13.json` (empty), `espn-nba/scoreboard/2026-10-10.json` (preseason) |
+| scoreboard | `https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=YYYYMMDD` | `espn-nba/scoreboard/2025-12-16.json` (Cup final), `espn-nba/scoreboard/2026-03-14.json`, `espn-nba/scoreboard/2026-03-16.json`, `espn-nba/scoreboard/2026-03-23.json`, `espn-nba/scoreboard/2026-03-24.json`, `espn-nba/scoreboard/2026-04-13.json` (empty), `espn-nba/scoreboard/2026-04-25.json` (playoffs), `espn-nba/scoreboard/2026-10-10.json` (preseason) |
 | summary | `.../nba/summary?event={eventId}` | `espn-nba/summary/401810839.json`, `espn-nba/summary/401810899.json` (OT), `espn-nba/summary/401898399.json` (preseason) |
+| standings | `https://site.api.espn.com/apis/v2/sports/basketball/nba/standings?level=2` (current season; `&season=2026` for a past one; note `apis/v2`, not `apis/site/v2`) | `espn-nba/standings/2026.json` (2025-26, final) |
 | teams | `.../nba/teams` | `espn-nba/teams/2026-10-18.json` (30 teams; recorded in S05) |
 | roster | `.../nba/teams/{teamId}/roster` | `espn-nba/roster/9.json` (GS) |
 | athlete | `https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/athletes/{id}` | `espn-nba/athlete/3102531.json` (Porziņģis), `espn-nba/athlete/3059318.json` (Embiid), `espn-nba/athlete/3136195.json` (Towns) |
@@ -21,7 +22,7 @@ Unofficial, keyless. Verified against fixtures recorded 2026-10-16/17 (S01). Com
 | Need | Path | Example (fixture) |
 |---|---|---|
 | Event ID | `events[].id` (string) | `"401810899"` (`espn-nba/scoreboard/2026-03-23.json`) |
-| Season / type | `events[].season` `{year, type, slug}`: type 1 = PRE, 2 = REG (3 = POST, not recorded) | `{"year":2026,"type":2,"slug":"regular-season"}`; preseason `{"year":2027,"type":1,"slug":"preseason"}` (`espn-nba/scoreboard/2026-10-10.json`) |
+| Season / type | `events[].season` `{year, type, slug}`: type 1 = PRE, 2 = REG, 3 = POST | `{"year":2026,"type":2,"slug":"regular-season"}`; preseason `{"year":2027,"type":1,"slug":"preseason"}` (`espn-nba/scoreboard/2026-10-10.json`) |
 | Game date | none per event; it is the `dates=` value requested (see Q1). Top-level `day` is `null` | |
 | Start time (UTC) | `events[].date` (scoreboard), `header.competitions[0].date` (summary); minute precision, `Z` | `"2026-03-24T01:30Z"` |
 | Status | `events[].status.type.{name,state,completed}`; summary `header.competitions[0].status.type`, `detail` | `"STATUS_FINAL"`, `"post"`, `true`, `"Final/OT"` (`espn-nba/summary/401810899.json`) |
@@ -35,6 +36,17 @@ Unofficial, keyless. Verified against fixtures recorded 2026-10-16/17 (S01). Com
 | Roster player | `athletes[].{id, displayName, jersey, position.abbreviation, dateOfBirth, birthPlace.{city,state?,country}, citizenship?, status.name, injuries[]}`; `team.{id,abbreviation}` | Porziņģis `"7"`, `"C"`, `{"city":"Liepaja","country":"Latvia"}` (`espn-nba/roster/9.json`) |
 | Athlete | `id`, `displayName`, `jersey`, `position.abbreviation`, `dateOfBirth`, `birthPlace`, `citizenship?`, `active`, `team.$ref` | team `$ref` `.../seasons/2027/teams/9` (`espn-nba/athlete/3102531.json`) |
 | Season stats (per game) | overview `statistics.labels` / `names`, `statistics.splits[].{displayName, stats[]}` | see Q5 |
+
+## Standings and records
+Recorded 2026-12-23.
+
+- **`level=2`** groups the teams by conference: `children[]` (`abbreviation` `"East"` / `"West"`), each with `standings.{season, seasonType, entries[]}`. `level=3` counts games behind from the *division* leader, so we don't use it. There is no division in the answer; it is stored as null.
+- `entries[].stats[]` is found by `type`, never by position. Numbers are in `value` (`wins`, `losses`, `winpercent`, `gamesbehind`, `avgpointsfor`, `avgpointsagainst`), records in `summary` (`home`, `road`, `lasttengames`: `"22-19"`), the streak in `displayValue` (`"L3"`; its `value` is `-3`).
+- **`playoffseed`** is the conference rank. ESPN describes it as a projected seed, but on 2026-12-23 it matched the win-percentage order for all 30 teams. After the play-in it is the final seed: in `espn-nba/standings/2026.json` POR (42-40) is 7th and PHX (45-37) 8th. `entries[]` itself is not in rank order.
+- Home and road wins and losses can add up to less than the total (DET 60-22, home 31-9, road 28-13).
+- An answer without teams, or a `seasonType` other than 2, gives no standings and a warning (neither observed). All 30 recorded teams have every stat; what a team with 0 games lacks is not observed. Only `lasttengames` may be missing (null); any other gap throws.
+- **Records on the scoreboard**: `competitors[].records[]`, the entry with `type` `"total"`. On a regular-season final it includes that game (ATL `"37-31"` after winning on 2026-03-16), so `mapRecordsBefore` takes the result off using `competitors[].winner`. Playoff finals carry the regular-season record unchanged (OKC `"64-18"`, `espn-nba/scoreboard/2026-04-25.json`).
+- **The Cup final carries no `records`** (`espn-nba/scoreboard/2025-12-16.json`, season type 2): it counts for no team's record, so its teams get none.
 
 ## Answers to VISION §9
 

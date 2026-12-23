@@ -2,10 +2,12 @@ import {
   addDays,
   type Game,
   type League,
+  type PastRecord,
   type Player,
   type PublicId,
   type SeasonStats,
   type SeasonType,
+  type Standing,
   type StatLine,
   type Team,
 } from '@our-players/shared';
@@ -34,6 +36,12 @@ export type LeagueAdapter = {
   teams(client: Client, date: string): Promise<{ teams: Team[] }>;
   roster(client: Client, team: Team): Promise<{ players: Player[]; warnings: string[] }>;
   seasonStats(client: Client, season: string, seasonType: SeasonType): Promise<SeasonStats[]>;
+  standings(client: Client): Promise<{ standings: Standing[]; warnings: string[] }>;
+  // Each team's record going into its game on `date`.
+  recordsBefore(
+    client: Client,
+    date: string,
+  ): Promise<{ records: PastRecord[]; warnings: string[] }>;
 };
 
 // ESPN has no week endpoint that keeps the game day, so a week is seven scoreboards.
@@ -62,6 +70,8 @@ export const ADAPTERS: Record<League, LeagueAdapter> = {
       ...(await nhl.fetchSkaterSummary(client, season, seasonType)),
       ...(await nhl.fetchGoalieSummary(client, season, seasonType)),
     ],
+    standings: (client) => nhl.fetchStandings(client),
+    recordsBefore: nhl.fetchRecordsBefore,
   },
   NBA: {
     day: espn.fetchScoreboard,
@@ -72,5 +82,7 @@ export const ADAPTERS: Record<League, LeagueAdapter> = {
     teams: (client) => espn.fetchTeams(client),
     roster: espn.fetchRoster,
     seasonStats: espn.fetchSeasonStats,
+    standings: espn.fetchStandings,
+    recordsBefore: espn.fetchRecordsBefore,
   },
 };
