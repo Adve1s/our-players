@@ -1,5 +1,5 @@
-# GitHub's dependency graph can't read the pnpm 12 lockfile, so Dependabot never alerts on
-# transitive deps (S16 P1). This weekly pnpm audit fills that gap: a red run emails the owner.
+# A second check beside Dependabot's alerts, which missed an advisory pnpm audit had (2026-12-23).
+# It runs weekly and knows the accepted advisories in pnpm-workspace.yaml: a red run emails the owner.
 name: Audit
 
 on:
