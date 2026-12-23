@@ -14,7 +14,7 @@ Data comes from the public NHL and ESPN web APIs. Not affiliated with or endorse
 NHL / ESPN APIs ──(scheduled jobs, ≤1 request/s)──▶ Postgres ◀── Hono API (/v1) ◀── Expo app (Android + web)
 ```
 
-- **Jobs** fetch schedules, results, rosters and season stats on a timer. Users never trigger an upstream call: the API only reads our database.
+- **Jobs** fetch schedules, results, standings, rosters and season stats on a timer. Users never trigger an upstream call: the API only reads our database.
 - **The API** is Hono on Node, behind Caddy on one small Linode in Frankfurt (`docs/DEPLOY.md`).
 - **The app** is one Expo (React Native) codebase for Android and the web. Preferences stay on the device; there are no accounts or ads, and no analytics or tracking services, only a server request log with no IP addresses or query strings (`docs/store/data-safety.md`).
 
@@ -45,7 +45,7 @@ If `pnpm` then fails with "No version is set for shim: pnpm", run `corepack enab
 
 Run from the repo root; stop the dev server before any that use the dev database.
 
-- `pnpm job <name> [--league nhl|nba] [--date YYYY-MM-DD] [--from --to]` — run one ingestion job now (S04a+)
+- `pnpm job <name> [--league nhl|nba] [--date YYYY-MM-DD] [--from --to]` — run one ingestion job now: `schedule`, `results`, `standings`, `roster`, `season-stats` or `backfill` (S04a+)
 - `pnpm recap --date YYYY-MM-DD [--countries LVA]` — terminal morning recap from the DB (S04a+)
 - `pnpm latency --date YYYY-MM-DD [--countries LVA]` — the in-process p95 of 100 day requests on the dev DB; stop the dev server first
 - `pnpm inspect <source> <endpoint> <fixture-id>` — print the normalized result of a fixture (S03+)

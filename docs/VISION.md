@@ -102,11 +102,13 @@ The rule is implemented once, as a pure function in `packages/shared/src/selecti
 | Later feature | What v1 already does so it fits |
 |---|---|
 | Live updates | `games.status` has `LIVE`; ingestion is per game, so a live-polling job is additive; responses carry `updatedAt` for ETag/polling later |
-| Team follow / team pages / team search | `teams` is a first-class table; preferences can gain a `teams` list; the selection rule stays the single place to extend |
+| Team follow / team search | `teams` is a first-class table; preferences can gain a `teams` list; the selection rule stays the single place to extend |
 | More leagues and countries | `leagues` table, one adapter per source, stat lines typed by `kind` per sport |
 | Push notifications | Would need server-side preferences per device; preferences are already a versioned object that can be uploaded later |
 | Accounts with sync | Preferences are a versioned object keyed by stable public IDs, ready to move into `users` / `user_prefs` tables |
 | Dedicated PC web experience | Same API; only layouts change |
+
+Team pages and standings were on this list until S19 (D-081): their data and API came with S19a, their screens are S19b.
 
 ## 6. Architecture
 
@@ -131,15 +133,16 @@ Android app / web app ──── HTTPS GET /v1/... (preferences in the query) 
 |---|---|---|
 | `schedule` | daily 09:00, and at startup if no future games are stored | Upcoming games for the next 7 days, per league |
 | `results` | every 10 min | Only does work if some game has started and isn't final yet: fetch that game day's scoreboard; for each game that became final, fetch its box score once and store every player's stat line. Corrections: re-fetch each final box score at least 6 h after it went final, and once more 24 h after (D-068) |
+| `standings` | daily 09:00, at startup if it has never run, and every 10 min from a game going final until 30 min after | Each league's current table, one request. Then writes both teams' record and place onto every upcoming game except preseason; once a game's start time has passed, they stay as they were (D-081) |
 | `roster` | daily 10:00 | All teams' rosters: players, teams, positions, birth countries; recompute nationalities with the overrides (§7). A player missing from every roster of his league gets no current team and `active = false`, but only when all of that league's rosters were fetched successfully; otherwise no `active` flag changes and the run records the partial failure. He becomes active again when he reappears |
 | `season-stats` | daily 11:00 | Official season stats for rostered players (bulk endpoints where they exist) |
-| `backfill` | manual (CLI) | Schedule + results for a date range — dev data, and the season-to-date at launch |
+| `backfill` | manual (CLI) | Schedule + results for a date range — dev data, and the season-to-date at launch. Also fills in each finished game's records from before it (NBA: without the place) |
 
 09:00 UTC is 05:00 US Eastern and noon in Riga — after every game of the night is final.
 
 Rules: jobs are idempotent; overlapping runs of the same job are prevented; every run writes a `job_runs` row (status, counts, error). A box score may contain a player we haven't seen (call-up between roster syncs): store a stub player and enrich him immediately — never drop a stat line.
 
-Request budget (rough): ~100 scoreboard polls, ~60 box scores, ~65 roster calls, ~10 NHL stats pages and a few hundred NBA athlete-stats calls a day — 15 minutes or so of upstream traffic at 1 request/s, spread over the day.
+Request budget (rough): ~100 scoreboard polls, ~60 box scores, ~65 roster calls, ~10 NHL stats pages, a few dozen standings calls and a few hundred NBA athlete-stats calls a day — 15 minutes or so of upstream traffic at 1 request/s, spread over the day.
 
 ### 6.2 Time and dates
 - Timestamps are stored in UTC.
@@ -187,7 +190,8 @@ Postgres everywhere (PGlite locally and in tests). Drizzle schema in `apps/serve
 | `teams` | `id`, `league`, `source`, `external_id`, `abbrev`, `name` | Unique (`source`, `external_id`) |
 | `players` | `id`, `public_id`, `league`, names, `search_name`, `position`, `position_group`, `current_team_id`, `jersey`, `birth_date`, `birth_city`, `birth_country`, `nationality`, `nationality_source`, `active`, `updated_at` | `public_id` = `<league>-<source id>`; `search_name` = lowercase, diacritics removed; `nationality` (alpha-3 or null) and `nationality_source` (`birth`/`override`) per §7, recomputed by the roster job |
 | `player_external_ids` | `player_id`, `source`, `external_id` | Lets a later backup source map onto the same player |
-| `games` | `id`, `public_id`, `league`, `season` ("2026-27"), `season_type` (PRE/REG/POST), `game_date`, `start_time_utc`, `status`, `home_team_id`, `away_team_id`, scores, `period_scores` (jsonb), `ended_in` (REG/OT/SO), `final_at`, `boxscore_fetched_at`, `corrected_at`, `source`, `external_id` | `status` ∈ SCHEDULED, LIVE, FINAL, POSTPONED, CANCELLED |
+| `games` | `id`, `public_id`, `league`, `season` ("2026-27"), `season_type` (PRE/REG/POST), `game_date`, `start_time_utc`, `status`, `home_team_id`, `away_team_id`, scores, `period_scores` (jsonb), `ended_in` (REG/OT/SO), `final_at`, `boxscore_fetched_at`, `corrected_at`, `away_standing`, `home_standing` (jsonb), `source`, `external_id` | `status` ∈ SCHEDULED, LIVE, FINAL, POSTPONED, CANCELLED. The two standings hold each team's wins, losses, overtime losses and place in its conference before the game; null when unknown |
+| `standings` | `team_id`, `season`, `full_name`, `conference`, `division`, conference/division/wild-card rank, `games_played`, `wins`, `losses`, `ot_losses`, `points`, `win_pct`, `games_behind`, scored and allowed per game, `last_ten`, `streak`, `home`, `away`, `updated_at` | One row per team: the current table only. Division, overtime losses and points are null for the NBA, games behind for the NHL |
 | `stat_lines` | `game_id`, `player_id`, `team_id`, `kind`, `played`, `dnp_reason`, `starter`, `stats` (jsonb), `updated_at` | PK (`game_id`, `player_id`); `kind` ∈ `hockey_skater`, `hockey_goalie`, `basketball_player`; `stats` validated by a zod schema per kind |
 | `season_stats` | `player_id`, `season`, `season_type`, `kind`, `basis` (`totals`/`per_game`), `stats` (jsonb), `fetched_at` | NHL gives totals; ESPN's overview gives per-game averages — stored as given |
 | `job_runs` | `id`, `job`, `args`, `started_at`, `finished_at`, `status`, `counts`, `error` | Observability |
@@ -246,9 +250,13 @@ All responses are JSON validated by zod schemas in `packages/shared/src/contract
 | `GET /v1/players/search?q=&leagues=` | up to 20 player summaries |
 | `GET /v1/players?ids=` | player summaries for a list of IDs (favorites and hidden lists) |
 | `GET /v1/players/{playerId}` | bio, nationality with its source, season stats, last 10 game lines |
+| `GET /v1/standings/{league}` | the league's current table (`NHL` or `NBA`): `season`, `updatedAt` and every team's row; the app does the playoff grouping |
+| `GET /v1/teams/{teamId}?<prefs>` | team, its standings row (or null), up to 3 next games, last 5 final games, and the active roster with season stats and shown players marked |
 | `GET /v1/countries?leagues=` | countries (by sporting nationality) that have active players, with counts per league |
 | `GET /health` | Liveness for the host's health check: 200 when the DB answers, plus the last successful run per job. Never fails because upstream data is stale |
-| `GET /health/data` | Freshness for the uptime monitor: 503 when, during the season, results have gone stale |
+| `GET /health/data` | Freshness for the uptime monitor: 503 when, during the season, results have gone stale, or when a league had no successful `schedule` or `standings` run for 50 h |
+
+In every game, each team also has its `id` (`nhl-5`) and `standing`, its record from before the game (or null). A player's `team` has the `id` too.
 
 Errors: `{ "error": { "code": "BAD_REQUEST", "message": "..." } }`. Day and game responses send `Cache-Control: public, max-age=0, s-maxage=60`: the browser and the phone always ask the server (the app's own cache is TanStack Query), a shared cache (CDN) may keep them 60 s (D-051). Request logs omit query strings, so preferences are never logged — this covers the host's router and reverse-proxy access logs too, not only ours. CORS allows the web app's origin. A per-IP rate limit protects the small host (429 in the error format).
 

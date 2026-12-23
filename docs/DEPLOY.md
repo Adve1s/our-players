@@ -121,6 +121,17 @@ The API is unavailable for roughly 10–40 s while the new container starts and 
 
 If it fails: on the host, `cd /opt/our-players && docker compose ps && docker compose logs --tail 100 api`, then roll back (section 4) if the new version doesn't start. If `add-site` failed instead, the new API is already running and Caddy still uses the previous site file: fix `deploy/our-players.caddy` and deploy again.
 
+**Once, after deploying S19a (standings):** games already played have no team records yet (D-081), so fill them in. Do it during the European day, when no games are on: the API is down for about 5 minutes (one request per second, two per league for each day of the season). **On the host**, inside `tmux`:
+```bash
+cd /opt/our-players
+docker compose stop api
+```
+Run the two season `backfill` commands from section 5, step 3. Success for each: `"status":"succeeded"`, with `recordsFilled` in its counts. Then start the API again:
+```bash
+docker compose up -d --wait
+```
+`/health/data` can answer 503 with `no successful standings run in 50 h` until the first `standings` run has succeeded for both leagues. The scheduler starts one as soon as the API is up.
+
 ## 4. Rollback
 
 The previous images stay on the host. **On the host:**
@@ -182,7 +193,7 @@ Step 2, rosters (all current players, so the backfill finds them):
 docker compose run --rm api tsx scripts/job.ts roster --league nhl
 docker compose run --rm api tsx scripts/job.ts roster --league nba
 ```
-Step 3, every game of the season so far, up to yesterday (UTC):
+Step 3, every game of the season so far, up to yesterday (UTC), with each team's record from before the game:
 ```bash
 docker compose run --rm api tsx scripts/job.ts backfill --league nhl --from 2026-09-29 --to "$(date -u -d yesterday +%F)"
 docker compose run --rm api tsx scripts/job.ts backfill --league nba --from 2026-10-20 --to "$(date -u -d yesterday +%F)"
@@ -199,7 +210,7 @@ Jobs make at most one request per second per upstream host; a late-October rebui
 docker compose up -d --wait
 docker compose ps
 ```
-Success: `db` and `api` `Up (healthy)`. On a new host, now install the site file, **on your computer**: `ssh root@<server-ip> "/opt/server/add-site our-players" < deploy/our-players.caddy`. On startup the scheduler runs a catch-up tick (schedule, results, rosters, season stats).
+Success: `db` and `api` `Up (healthy)`. On a new host, now install the site file, **on your computer**: `ssh root@<server-ip> "/opt/server/add-site our-players" < deploy/our-players.caddy`. On startup the scheduler runs a catch-up tick (schedule, results, standings, rosters, season stats).
 
 **Step 6: totals.** Request count and duration of the rebuild (every job run before the scheduler's first `schedule` run):
 ```bash
@@ -377,7 +388,7 @@ UptimeRobot, free plan (5-minute checks, email alerts). Create two **HTTP(s)** m
 
 | Monitor | URL | Down means |
 | --- | --- | --- |
-| Our Players data | `https://api.ourplayers.adveis.dev/health/data` | The API answers but data is stale: lines are late, `results` keeps failing, or no schedule ran for 50 h. |
+| Our Players data | `https://api.ourplayers.adveis.dev/health/data` | The API answers but data is stale: lines are late, `results` keeps failing, or no `schedule` or `standings` run succeeded for 50 h. |
 | Our Players host | `https://api.ourplayers.adveis.dev/health` | The host, Docker, Caddy, the API or the database is down (or DNS/TLS is broken). |
 
 The first thing to look at:
@@ -386,6 +397,7 @@ The first thing to look at:
   - `<game-id>: started over 4 h ago, no box score yet`: box scores aren't arriving. Is the scheduler running (`docker compose logs api | grep scheduler`)? Are `results` runs failing (the job-runs query in section 7, and `docker compose logs --tail 200 api | grep '"level":"error"'`)? A game stuck upstream alerts for at most 48 h; after 24 h only a catch-up run polls it again (`docker compose restart api`, whose startup tick is one).
   - `<league>: last 3 results runs failed or partial`: the upstream API is down or changed; the runs' `error` column says which (a partial run logs at `info`, so the `"level":"error"` grep above doesn't show it). If it changed shape, the adapter needs a fix (a session with Claude).
   - `<league>: no successful schedule run in 50 h`: that league's daily `schedule` job failed twice; same places to look.
+  - `<league>: no successful standings run in 50 h`: the league's table can't be read, so its standings and the records on new games are out of date; scores and stat lines aren't affected. Only a fully successful run counts (a failed fetch ends `partial`): read the `error` of the `standings` runs in `job_runs`. In the NBA's opening week, a team with no games yet may be the cause (D-081).
 
 These rules live in `apps/server/src/api/data-health.ts`; postponed and cancelled games are skipped. A new ESPN/NHL payload shape shows up as a data-monitor email: read `job_runs.error`.
 
