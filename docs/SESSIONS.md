@@ -51,6 +51,8 @@ All sessions and their helper agents run on **Opus 5.6** (D-079; sessions before
 | S18 | Design loop (Claude's own redesign) | `s18-design-loop` | L | high | local | Claude's best design, round by round; you keep it, keep part, or drop it |
 | — | Testers join over time (no session) | — | — | — | you | **12+ testers opted in for 14 days** |
 | S15 | Production access + runbook | `s15-launch` | S | medium | local | Public on Google Play |
+| S19a | Teams and standings: data + API | `s19-teams` | L | medium | local | `/v1/standings/nhl`; records frozen on games |
+| S19b | Teams and standings: screens | `s19b-team-screens` | L | medium | local | Team pages, standings, records on Today and game pages |
 
 Slices group the sessions on the roadmap; they no longer map to a branch or PR. Everything is built and used locally first; the server bill, the public web app and the Play closed test all start in slice 7 (DECISIONS.md D-048). S10a runs right after S09: it needs nothing from S12–S13, and a provider whose IPs the upstream APIs block is better found before the rest is built. After S14b the order is S16 → S17 → S11 → S18 → S15 (D-062, D-074): S11 runs after S17, so the first upload already has the final icon; S18 runs before testers are recruited, so they meet the look that's kept. S11 was once split into S11a and S11b; D-069 merged them. Finished sessions' sections, log entries, decisions and `docs/superpowers/` keep the old names. Spend the three free `/code-review ultra` runs on the S02a, S04a, S05 and S09 PRs (pick three).
 
@@ -915,6 +917,65 @@ Read docs/PROGRESS.md, docs/SESSION-RULES.md, docs/SESSIONS.md §S15 (the contra
 Brainstorm with §S15 as the spec. The design must cover: the production-access answers based on our real closed test (ask me for tester feedback and numbers); the RUNBOOK.md outline per scenario, grounded in how the code actually works (cite files).
 
 Then plan and write them. Then tell me it's ready for /handoff. After I've merged, walk me through the application and release steps.
+```
+
+---
+
+## Slice 8: Teams and standings
+
+S19 is one design in two pull requests: data first, then screens. It doesn't wait for S15. The design is `docs/superpowers/specs/2026-12-23-s19-teams-standings.md`; both sessions follow it.
+
+**Out of scope (both sessions)**
+- Following teams, team search, team preferences
+- A full-season schedule; standings for a past date
+- Team stats that need another source (power play %, and so on); clinched/eliminated marks; injuries
+- Records in Other games; place on Today
+- Other standings views (division, whole league)
+- Logos; any redesign
+
+### S19a: Teams and standings, data and API
+
+**Goal:** the API can say how good each team was before a game, how the standings look, and who is on a team.
+
+**In scope:** standings adapters for both leagues with fixtures; the `standings` table and the two new `games` columns; the `standings` job, its schedule and its health rule; records for past games in `backfill`; `/v1/standings/{league}`, `/v1/teams/{teamId}` and the new fields on days, games and players; docs (VISION, DEPLOY, `docs/sources/`).
+
+**Acceptance criteria**
+1. Mapper tests over newly recorded fixtures assert hand-read values for one NHL and one NBA team, including a wild-card team; an off-season or preseason answer stores nothing.
+2. Running `standings` twice changes nothing the second time. A scheduled game gets both records; once its start has passed, a later run with new standings leaves them unchanged. After an empty answer, a scheduled playoff game still gets the stored record.
+3. `decide` tests: runs when never run, daily, after a final and within 30 minutes of it; not otherwise.
+4. `backfill` over a fixture day gives an NHL game the records and places of the day before, and an NBA win and loss each the record without that game. Preseason games and a team's first game get none, and a rerun keeps an NBA place already stored.
+5. `/v1/standings/{league}` and `/v1/teams/{teamId}` pass their contract schemas over seeded data; the roster marks shown players through `selection.ts`; an unknown team is a 404. Days, games and players carry the new fields.
+6. `/v1/days/{date}` stays under 150 ms p95 (`pnpm latency`).
+7. Typecheck, lint and all tests are green.
+8. *(run by you, after the merge)* Deploy, run the season backfill, and compare three teams and one old game with nhl.com and espn.com.
+
+**You:** criterion 8, after the merge.
+
+### S19b: Teams and standings, screens
+
+**When:** after S19a is deployed and its season backfill has run.
+
+**Goal:** see both teams' records at a glance, and reach a team or the playoff race in a tap.
+
+**In scope:** `/standings` and `/team/[id]`; the Standings icon on Today; records on your players' cards and Tonight; records, places and team links on the game page; the team link on the player page; the screenshot seed and states.
+
+**Acceptance criteria**
+1. Screenshots in light and dark: standings for both leagues, a team page for both leagues, Today with records on a one-sided card, a two-sided card and Tonight, and the game page with records and places.
+2. The NHL playoff line sits after the 2nd wild card, the NBA lines after 6th and 10th (unit tests on the grouping).
+3. Team links work from the game page, the player page, standings and a deep link on web; the place on a team page opens standings on its conference with the team highlighted.
+4. A game without a record shows no record line; loading, error, offline and not-found states are screenshotted.
+5. Nothing is clipped at 320 dp or at the largest font.
+6. Typecheck, lint and all tests are green.
+7. *(run by you)* Check on your phone.
+
+**You:** criterion 7, before the merge.
+
+```text
+Session S19b: team and standings screens. Create branch `s19b-team-screens` from the latest `main`.
+
+Read docs/PROGRESS.md, docs/SESSION-RULES.md, docs/SESSIONS.md §S19b (the contract), docs/superpowers/specs/2026-12-23-s19-teams-standings.md (the approved design: skip brainstorming unless you find a real gap), docs/app-notes.md, .claude/rules/mobile.md and docs/DECISIONS.md D-076 and D-078. First run the tests.
+
+Write the plan and wait for my approval, then build: build, screenshot, fix, repeat. Prove each criterion, walk me through the phone check, then tell me it's ready for /handoff.
 ```
 
 ---
