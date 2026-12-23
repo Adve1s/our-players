@@ -408,7 +408,7 @@ The first thing to look at:
   - `<league>: no successful schedule run in 50 h`: that league's daily `schedule` job failed twice; same places to look.
   - `<league>: no successful standings run in 50 h`: the league's table can't be read, so its standings and the records on new games are out of date; scores and stat lines aren't affected. Only a fully successful run counts (a failed fetch ends `partial`): read the `error` of the `standings` runs in `job_runs`. In the NBA's opening week, a team with no games yet may be the cause (D-081).
 
-    While the fetch fails, upcoming games keep getting the old table's records, and a game that starts meanwhile keeps the wrong one. Once a `standings` run has succeeded again, repair the played games. The days are US game dates, from the day the runs began to fail to yesterday. **On the host:**
+    While the fetch fails, upcoming games keep getting the old table's records, and a game that starts meanwhile keeps the wrong one. Once a `standings` run has succeeded again, repair the played games. The days are US game dates, from the day the runs began to fail to yesterday. Do it during the European day, when no games are on. **On the host** (inside `tmux` for more than a few days):
     ```bash
     cd /opt/our-players
     docker compose stop api
