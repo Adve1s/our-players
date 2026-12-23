@@ -85,16 +85,10 @@ git switch main && git pull && deploy/deploy.sh root@<server-ip>
 ```
 Success: it ends with `deployed <tag>`, having shown `docker compose ps` and the health check's answer. The API is down for 10–40 s. If it fails, see `docs/DEPLOY.md` §3.
 
-On the host, first deploy after S11 only (`ssh root@<server-ip>`):
+**2. Check the logs.** On the host (`ssh root@<server-ip>`), in `/opt/our-players`, run `docs/SECURITY-CHECKS.md` §4.3's four log greps:
 ```bash
-cd /opt/our-players && docker compose up -d --force-recreate caddy
-```
-This drops older log lines that hold a client address, because the deploy only reloads Caddy. Caddy is down for a few seconds. Success: the output shows the Caddy container started.
-
-**2. Check the logs.** Still on the host, in `/opt/our-players`, run `docs/SECURITY-CHECKS.md` §4.3's four log greps:
-```bash
-docker compose logs --since 48h caddy | grep -v '"logger":"admin.api"' | grep -cE 'remote_ip|client_ip|X-Forwarded-For'
-docker compose logs --since 48h caddy | grep -v '"logger":"admin.api"' | grep -v 'served key authentication' | sed -E 's/"User-Agent":\[[^]]*\]//' | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | grep -vcE '^(127\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)'
+(cd /opt/server && docker compose logs --since 48h caddy) | grep -v '"logger":"admin.api"' | grep -cE 'remote_ip|client_ip|X-Forwarded-For'
+(cd /opt/server && docker compose logs --since 48h caddy) | grep -v '"logger":"admin.api"' | grep -v 'served key authentication' | sed -E 's/"User-Agent":\[[^]]*\]//' | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | grep -vcE '^(127\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)'
 docker compose logs --since 48h api | grep -c '"path":"[^"]*?'
 docker compose logs --since 48h api | grep -c 'Failed query'
 ```

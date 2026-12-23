@@ -1,0 +1,4 @@
+# The API's site file for the Caddy that serves every app on the host (docs/DEPLOY.md, section 1).
+api.ourplayers.adveis.dev {
+	reverse_proxy our-players-api:3001
+}

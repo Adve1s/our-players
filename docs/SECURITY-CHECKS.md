@@ -160,21 +160,21 @@ systemctl is-active unattended-upgrades && apt-config dump APT::Periodic
 stat -c '%a %n' /opt/our-players /opt/our-players/.env /root/.ssh /root/.ssh/authorized_keys
 wc -l < /root/.ssh/authorized_keys
 docker images --format '{{.Repository}}:{{.Tag}} {{.CreatedSince}}'
-docker compose logs --since 48h caddy | grep -v '"logger":"admin.api"' | grep -cE 'remote_ip|client_ip|X-Forwarded-For'
-docker compose logs --since 48h caddy | grep -v '"logger":"admin.api"' | grep -v 'served key authentication' | sed -E 's/"User-Agent":\[[^]]*\]//' | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | grep -vcE '^(127\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)'
+(cd /opt/server && docker compose logs --since 48h caddy) | grep -v '"logger":"admin.api"' | grep -cE 'remote_ip|client_ip|X-Forwarded-For'
+(cd /opt/server && docker compose logs --since 48h caddy) | grep -v '"logger":"admin.api"' | grep -v 'served key authentication' | sed -E 's/"User-Agent":\[[^]]*\]//' | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | grep -vcE '^(127\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)'
 docker compose logs --since 48h api | grep -c '"path":"[^"]*?'
 docker compose logs --since 48h api | grep -c 'Failed query'
 journalctl --disk-usage && du -sh /var/lib/docker/containers
 ```
 Success, line by line:
-- `permitrootlogin without-password` (that's how `sshd -T` prints `prohibit-password`), `passwordauthentication no`, `kbdinteractiveauthentication no`, `pubkeyauthentication yes`, `x11forwarding no` (S1; set up in `docs/DEPLOY.md` §2.3).
+- `permitrootlogin without-password` (that's how `sshd -T` prints `prohibit-password`), `passwordauthentication no`, `kbdinteractiveauthentication no`, `pubkeyauthentication yes`, `x11forwarding no` (S1; set up from the `server` repo's README).
 - `Status: active`, `Default: deny (incoming)`, and `ALLOW IN` only for `22/tcp`, `80/tcp`, `443` (and their `(v6)` twins).
 - The `ss` header line (`Netid State …`, expected), then on public addresses only `sshd` on `:22` and `docker-proxy` on `:80`, `:443` (TCP) and `:443` (UDP, HTTP/3). The filter drops every loopback address, including systemd-resolved on `127.0.0.53:53` and `127.0.0.54:53`.
-- `caddy` lists `80` and `443` published; `api` (`3001/tcp`) and `db` (`5432/tcp`) have no `0.0.0.0:` or `[::]:` mapping.
+- Only `api` and `db` are listed (Caddy, which publishes `80` and `443`, is in `/opt/server`); `api` (`3001/tcp`) and `db` (`5432/tcp`) have no `0.0.0.0:` or `[::]:` mapping.
 - `active`, and `APT::Periodic::Update-Package-Lists "1"` and `APT::Periodic::Unattended-Upgrade "1"`.
 - `755 /opt/our-players`, `600 /opt/our-players/.env`, `700 /root/.ssh`, `600 /root/.ssh/authorized_keys`; `1` key (yours; more means someone else can log in).
 - The API's newest image is your last deploy; `caddy:2` and `postgres:17` were created within the last month (section 6 pulls them).
-- `0`, `0`, `0` and `0`: no client IPs in Caddy's log fields (the `X-Forwarded-For` header included), no raw public IPv4 address anywhere else in Caddy's lines (a failed write to a client that left quotes its address in `error`), no query strings (preferences) in the API's, and no failed-query params in the API's (a Drizzle query error's message carries them). The third and fourth `0` are separate checks: the query-string one looks only at `path`. The `Failed query` check, the raw-address check, and `X-Forwarded-For` in the first, apply after S11's API deploy; before it any of them can be above `0`. The first two commands skip Caddy's `admin.api` lines: each deploy's `caddy reload` logs one with `"remote_ip":"127.0.0.1"` (Caddy reloading itself, not a visitor). The raw-address check also skips what isn't a visitor's address: certificate lines (`served key authentication`, with or without `certificate`: Let's Encrypt's validation servers, as in `docs/DEPLOY.md` §7), `User-Agent` values (a browser's `Chrome/120.0.0.0` looks like an address) and private addresses (the containers' own network). It looks at IPv4 only, because the API has no `AAAA` record (DNS check in section 4.1). To see what it counted, change its last `-vcE` to `-vE`. A count from a `readfrom tcp` line is a hand-made POST cut off mid-body, not the app or site, which send only GET: Caddy's filter can't reach that line's `msg` (`shortcut:` in `deploy/Caddyfile`).
+- `0`, `0`, `0` and `0`: no client IPs in Caddy's log fields (the `X-Forwarded-For` header included), no raw public IPv4 address anywhere else in Caddy's lines (a failed write to a client that left quotes its address in `error`), no query strings (preferences) in the API's, and no failed-query params in the API's (a Drizzle query error's message carries them). The third and fourth `0` are separate checks: the query-string one looks only at `path`. The `Failed query` check, the raw-address check, and `X-Forwarded-For` in the first, apply after S11's API deploy; before it any of them can be above `0`. The first two commands skip Caddy's `admin.api` lines: each deploy's `caddy reload` logs one with `"remote_ip":"127.0.0.1"` (Caddy reloading itself, not a visitor). The raw-address check also skips what isn't a visitor's address: certificate lines (`served key authentication`, with or without `certificate`: Let's Encrypt's validation servers, as in `docs/DEPLOY.md` §7), `User-Agent` values (a browser's `Chrome/120.0.0.0` looks like an address) and private addresses (the containers' own network). It looks at IPv4 only, because the API has no `AAAA` record (DNS check in section 4.1). To see what it counted, change its last `-vcE` to `-vE`.
 - The journal and container logs stay small (S16: 45.5M and 3.2M); Docker rotates container logs at 5 × 10 MB.
 
 ### 4.4 Android
@@ -269,13 +269,13 @@ apt list --upgradable
 apt-get update && apt-get upgrade -y
 test -f /var/run/reboot-required && echo "reboot needed" || echo "no reboot needed"
 ```
-If it prints `reboot needed`, run `reboot`, wait a minute and `ssh root@<server-ip>` again (the containers start on their own). Then refresh Caddy's and Postgres's images (unattended-upgrades never touches containers):
+If it prints `reboot needed`, run `reboot`, wait a minute and `ssh root@<server-ip>` again (the containers start on their own). Then refresh Caddy's image as the `server` repo's README says, and Postgres's (unattended-upgrades never touches containers):
 ```bash
 cd /opt/our-players
-docker compose pull db caddy
-docker compose up -d --wait --force-recreate db caddy
-docker compose images db caddy
+docker compose pull db
+docker compose up -d --wait --force-recreate db
+docker compose images db
 docker compose ps
 curl -fsS "https://$(grep '^API_HOST=' .env | cut -d= -f2)/health"; echo
 ```
-Success: `docker compose images` shows `caddy` `2` and `postgres` `17` (never `<none>`, which means the container still runs the old image), `db`, `api`, `caddy` `Up` (`api` and `db` `(healthy)`) and `{"ok":true,…}`. `--force-recreate` because a plain `up -d` left Caddy on the old image in S16; the API is down for about 20 seconds while Postgres restarts. `postgres:17` only moves within 17.x, so the data volume stays compatible. Then prune old images if the disk passes ~80% (`docs/DEPLOY.md` §4), and run `trivy image` from section 2 on your computer.
+Success: `docker compose images` shows `postgres` `17` (never `<none>`, which means the container still runs the old image), `db` and `api` `Up (healthy)` and `{"ok":true,…}`. `--force-recreate` because a plain `up -d` can leave a container on the old image; the API is down for about 20 seconds while Postgres restarts. `postgres:17` only moves within 17.x, so the data volume stays compatible. Then prune old images if the disk passes ~80% (`docs/DEPLOY.md` §4), and run `trivy image` from section 2 on your computer.
