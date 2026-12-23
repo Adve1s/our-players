@@ -22,17 +22,17 @@ Start with "Current state" and "Known issues" in `docs/PROGRESS.md` (search its 
 10. The app talks only to our `/v1` API, typed by the zod contract in `packages/shared`. `apps/mobile` never imports from `apps/server`.
 
 ## Conventions
-- No `any` (use `unknown` + zod). Named exports. DB names in snake_case.
+- No `any` (use `unknown` + zod). Named exports. Files in kebab-case, DB names in snake_case. Pure functions for logic, side effects at the edges. Comments say why, not what.
 - Inject the clock and the HTTP layer so tests are deterministic; bookkeeping timestamps (`updated_at`, `fetched_at`, `job_runs` times) use the database's `now()` (D-033).
 - Jobs fail loudly (log + `job_runs` row). API errors are `{ "error": { "code", "message" } }`.
 - Before adding a runtime dependency, say why and wait for my approval.
 - Look up framework APIs (Expo, Drizzle, Hono, zod, TanStack Query, Vitest) with context7, or in `node_modules` where it's unreachable.
-- Scripts must run on Arch and on CI's Ubuntu.
+- Code must run on Node 22 and 24, scripts on Arch and on CI's Ubuntu.
 
 ## Testing
 - New logic is red/green: watch the test fail for the right reason, then implement. These rules override ponytail's minimal-test guidance.
 - Never weaken, skip or delete a test to reach green, and never edit a fixture by hand. If a test or fixture looks wrong, stop and tell me.
-- Run the affected tests while you work and the full checks before each commit. Repeat a green full run only if files changed since, or a skill step asks for it.
+- Run the affected tests while you work and the full checks before each commit (a plan's red-phase `test:` commit is the exception). Repeat a green full run only if files changed since, or a skill step asks for it.
 
 ## Workflow
 - A planned session (a section in `docs/SESSIONS.md`): read `docs/SESSION-RULES.md` before the first superpowers skill and again after a compaction; it overrides them. Templates from SESSIONS.md skip the design doc and plan.
@@ -40,5 +40,5 @@ Start with "Current state" and "Known issues" in `docs/PROGRESS.md` (search its 
 - When compacting, keep: the session ID, the plan file path, the SDD ledger path and its `Ruling:` lines, files changed so far, and any failing test names.
 - Superpowers helper agents run with `model: opus`.
 - Small Conventional Commits.
-- Stay in scope; out-of-scope ideas go in the PROGRESS.md parking lot. If the same approach fails twice, stop and explain.
+- Stay in scope; out-of-scope ideas go in the PROGRESS.md parking lot. If the same approach fails twice, stop and explain (while a plan runs, its fix loop applies instead).
 - Show the command and its output when you say something works. When the work is done and the checks are green, say so.

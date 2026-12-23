@@ -640,4 +640,5 @@ One entry per session, newest last, at most ~12 lines. Format:
 - Decisions: D-079.
 - Read these: CLAUDE.md, `docs/SESSION-RULES.md`, `docs/app-notes.md`, `.claude/hooks/session-start.mjs`.
 - Reviewer: approve-with-fixes; fixed both Important findings (the compaction rules back in CLAUDE.md, the effort for Docs review and Resume) and four minors; left two code comments that cite CLAUDE.md for text now in the adapter rules (`packages/shared/src/season.ts:1`, `apps/mobile/test/flags.test.ts:9`).
+- `/code-review` on PR #42: six nits, all fixed.
 - Verify: typecheck, lint, 92 files, 2578 tests (`--maxWorkers=2`).

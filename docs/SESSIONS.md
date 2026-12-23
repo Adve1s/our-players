@@ -910,7 +910,7 @@ Nothing is open during this stretch, and it can take as long as it takes. Google
 ```text
 Session S15 — Production access + runbook (slice 7). Create branch `s15-launch` from the latest `main`.
 
-Read docs/PROGRESS.md, docs/SESSIONS.md §S15 (the contract), docs/VISION.md §11, and docs/store/. First run the tests.
+Read docs/PROGRESS.md, docs/SESSION-RULES.md, docs/SESSIONS.md §S15 (the contract), docs/VISION.md §11, and docs/store/. First run the tests.
 
 Brainstorm with §S15 as the spec. The design must cover: the production-access answers based on our real closed test (ask me for tester feedback and numbers); the RUNBOOK.md outline per scenario, grounded in how the code actually works (cite files).
 
@@ -961,7 +961,7 @@ Small change: <one sentence>. Create branch `chore-<slug>` from the latest `main
 
 **Resume an interrupted session:**
 ```text
-Continue session S<nn> on branch `<branch>`. Read docs/PROGRESS.md, `git status` and `git log --oneline -10`. Re-invoke superpowers:subagent-driven-development on docs/superpowers/plans/<plan file>; it resumes from its ledger under .superpowers/sdd/. Before dispatching anything, tell me where we stand against the plan and each acceptance criterion in §S<nn>.
+Continue session S<nn> on branch `<branch>`. Read docs/PROGRESS.md, docs/SESSION-RULES.md, `git status` and `git log --oneline -10`. Re-invoke superpowers:subagent-driven-development on docs/superpowers/plans/<plan file>; it resumes from its ledger under .superpowers/sdd/. Before dispatching anything, tell me where we stand against the plan and each acceptance criterion in §S<nn>.
 ```
 
 **Explore an idea** (no code changes):

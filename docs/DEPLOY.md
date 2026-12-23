@@ -471,7 +471,7 @@ The first thing to look at:
   - `<league>: last 3 results runs failed or partial`: the upstream API is down or changed; the runs' `error` column says which (a partial run logs at `info`, so the `"level":"error"` grep above doesn't show it). If it changed shape, the adapter needs a fix (a session with Claude).
   - `<league>: no successful schedule run in 50 h`: that league's daily `schedule` job failed twice; same places to look.
 
-The staleness rules live in `apps/server/src/api/data-health.ts`: a game started 4–48 h ago that isn't FINAL with a box score; a league's last 3 results runs (within 48 h) failed or partial; a league with no successful schedule run in 50 h. A new ESPN/NHL payload shape shows up as a data-monitor email: read `job_runs.error`.
+These rules live in `apps/server/src/api/data-health.ts`; postponed and cancelled games are skipped. A new ESPN/NHL payload shape shows up as a data-monitor email: read `job_runs.error`.
 
 ## 9. Production API URL
 
