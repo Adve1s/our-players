@@ -67,7 +67,7 @@ Success: the `Report Summary` shows `debian` with 0 CRITICAL and only HIGH rows 
 gh api 'repos/{owner}/{repo}/dependabot/alerts?state=open' --jq length
 gh api 'repos/{owner}/{repo}/code-scanning/alerts?state=open' --jq '[.[] | {number, rule: .rule.id, path: .most_recent_instance.location.path}]'
 ```
-Success: `6` (the accepted D1 and D3 advisories, section 5; `0` once they are dismissed on GitHub) and `[]`. Dependabot has read the pnpm lockfile since 2026-11-23 (it couldn't in S16, P1), but it can miss an advisory that `pnpm audit` lists, so run both.
+Success: `0` (the accepted D1 and D3 advisories, section 5, are dismissed on GitHub) and `[]`. Dependabot has read the pnpm lockfile since 2026-11-23 (it couldn't in S16, P1), but it can miss an advisory that `pnpm audit` lists, so run both.
 
 ## 3. Claude Security
 
