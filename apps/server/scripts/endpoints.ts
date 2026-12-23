@@ -13,6 +13,7 @@ export const endpoints = {
     schedule: nhlUrls.schedule,
     'schedule-calendar': nhlUrls.scheduleCalendar,
     boxscore: nhlUrls.boxscore,
+    standings: nhlUrls.standings,
     'right-rail': (gameId) => `${NHL}/gamecenter/${e(gameId)}/right-rail`,
     roster: nhlUrls.roster,
     'player-landing': nhlUrls.playerLanding,
