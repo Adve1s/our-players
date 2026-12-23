@@ -150,6 +150,8 @@ Success: `{"ok":true,…}`.
 
 **Migrations only move forward.** The old version starts on the newer schema. That works when the newer migrations only added things or loosened them (new tables, new nullable columns, a dropped NOT NULL), which is true of all of them so far (look at the SQL in `apps/server/drizzle/` between the two commits). `0001_nullable_position` (S10b) lets a player's position be null; an image older than it still serves those rows, but its NBA adapter rejects the box-score shapes S10b fixed again (`docs/sources/espn-nba.md`, Quirks). If a migration renamed or dropped something, roll forward with a fix instead, or do the rebuild (section 5) on the old version.
 
+**Rolled back to a version without standings** (before S19a)? It writes no team records. After deploying the newer version again, wait for a successful `standings` run of each league, then run the `backfill` from section 8 ("no successful standings run in 50 h") for both leagues and the days in between.
+
 **Pruning old images** (each is ~300 MB; the disk is 25 GB). Keep the running tag and the one before it:
 ```bash
 docker images localhost/our-players-api
@@ -311,6 +313,13 @@ curl -sS 'https://api.ourplayers.adveis.dev/v1/players/search?q=kris' | head -c 
 ```
 Success: `{"players":[{"id":…,"firstName":"Kris",…`.
 
+**Standings and a team page's data:**
+```bash
+curl -sS https://api.ourplayers.adveis.dev/v1/standings/NHL | head -c 300; echo
+curl -sS https://api.ourplayers.adveis.dev/v1/teams/nhl-5 | head -c 300; echo
+```
+Success: `{"league":"NHL","season":"2026-27","updatedAt":"…","teams":[{…` with this season and a recent `updatedAt`, then `{"team":{"id":"nhl-5","league":"NHL","abbrev":"PIT","name":"Penguins"},"standing":{…`. `"teams":[]` or `"standing":null` means no `standings` run has succeeded yet.
+
 **Rate limit** (criterion 10). **On your computer** (it waits for the next full minute, because the limit counts per clock minute):
 ```bash
 sleep $((60 - 10#$(date +%S))); for i in $(seq 125); do curl -s -o /dev/null -w '%{http_code}\n' https://api.ourplayers.adveis.dev/v1/meta; done | uniq -c
@@ -398,6 +407,15 @@ The first thing to look at:
   - `<league>: last 3 results runs failed or partial`: the upstream API is down or changed; the runs' `error` column says which (a partial run logs at `info`, so the `"level":"error"` grep above doesn't show it). If it changed shape, the adapter needs a fix (a session with Claude).
   - `<league>: no successful schedule run in 50 h`: that league's daily `schedule` job failed twice; same places to look.
   - `<league>: no successful standings run in 50 h`: the league's table can't be read, so its standings and the records on new games are out of date; scores and stat lines aren't affected. Only a fully successful run counts (a failed fetch ends `partial`): read the `error` of the `standings` runs in `job_runs`. In the NBA's opening week, a team with no games yet may be the cause (D-081).
+
+    While the fetch fails, upcoming games keep getting the old table's records, and a game that starts meanwhile keeps the wrong one. Once a `standings` run has succeeded again, repair the played games. The days are US game dates, from the day the runs began to fail to yesterday. **On the host:**
+    ```bash
+    cd /opt/our-players
+    docker compose stop api
+    docker compose run --rm api tsx scripts/job.ts backfill --league <nhl|nba> --from <first-day> --to <last-day>
+    docker compose up -d --wait
+    ```
+    Success: `"status":"succeeded"`, with `recordsFilled` in its counts (0 when every record was already right). A repaired NBA game has a record but no place (D-081).
 
 These rules live in `apps/server/src/api/data-health.ts`; postponed and cancelled games are skipped. A new ESPN/NHL payload shape shows up as a data-monitor email: read `job_runs.error`.
 
