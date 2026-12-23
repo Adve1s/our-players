@@ -61,7 +61,7 @@ export function toGameSummary(row: GameSummaryRow): GameSummary {
 
 export async function loadGameSummaries(
   db: Db,
-  { where, orderBy, limit }: { where: SQL; orderBy: SQL[]; limit: number },
+  { where, orderBy, limit }: { where: SQL | undefined; orderBy: SQL[]; limit: number },
 ): Promise<GameSummary[]> {
   const rows = await summaryQuery(db)
     .where(where)

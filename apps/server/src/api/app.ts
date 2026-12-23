@@ -3,6 +3,7 @@ import {
   type ErrorResponse,
   gameDateSchema,
   idsQuerySchema,
+  leagueSchema,
   type Prefs,
   prefsQuerySchema,
   publicIdSchema,
@@ -24,6 +25,8 @@ import { loadDay, loadGame } from './day';
 import { loadHealth, loadMeta } from './meta';
 import { loadPlayer, playersByIds, searchPlayers } from './players';
 import { rateLimit } from './rate-limit';
+import { loadStandings } from './standings';
+import { loadTeam } from './teams';
 
 // corsOrigins absent: no browser origin may read /v1. rateLimitPerMinute absent: no limit.
 export type ApiDeps = {
@@ -60,6 +63,8 @@ export function parseQuery(c: Context): Prefs {
 const dateParam = z.object({ gameDate: gameDateSchema });
 const gameParam = z.object({ gameId: publicIdSchema });
 const playerParam = z.object({ playerId: publicIdSchema });
+const leagueParam = z.object({ league: leagueSchema });
+const teamParam = z.object({ teamId: publicIdSchema });
 // Browsers and the app's OkHttp keep nothing (they'd hand the app a stale day); a shared cache (CDN) may keep 60 s (D-051).
 const CACHE_CONTROL = 'public, max-age=0, s-maxage=60';
 
@@ -169,6 +174,21 @@ export function createApp({ db, now, log, corsOrigins = [], rateLimitPerMinute }
     const { playerId } = parse(playerParam, c.req.param());
     const body = await loadPlayer(db, playerId, now());
     if (!body) return errorBody(c, 404, 'NOT_FOUND', `no player ${playerId}`);
+    return c.json(body);
+  });
+
+  app.get('/v1/standings/:league', async (c) => {
+    const { league } = parse(leagueParam, c.req.param());
+    const body = await loadStandings(db, league);
+    c.header('Cache-Control', CACHE_CONTROL);
+    return c.json(body);
+  });
+
+  app.get('/v1/teams/:teamId', async (c) => {
+    const { teamId } = parse(teamParam, c.req.param());
+    const body = await loadTeam(db, teamId, parseQuery(c), now());
+    if (!body) return errorBody(c, 404, 'NOT_FOUND', `no team ${teamId}`);
+    c.header('Cache-Control', CACHE_CONTROL);
     return c.json(body);
   });
 
