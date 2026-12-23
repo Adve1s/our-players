@@ -119,7 +119,7 @@ describe('fetchStandings', () => {
 describe('fetchRecordsBefore', () => {
   it('reads the standings of the day before (CBJ before 2026-01-17)', async () => {
     const client = fakeClient({ [nhlUrls.standings('2026-01-16')]: standings('2026-01-16') });
-    const records = await fetchRecordsBefore(client, '2026-01-17');
+    const { records } = await fetchRecordsBefore(client, '2026-01-17');
     expect(client.requests).toEqual(['https://api-web.nhle.com/v1/standings/2026-01-16']);
     expect(only(records, (r) => r.teamAbbrev === 'CBJ', 'CBJ')).toEqual({
       season: '2025-26',
@@ -131,12 +131,20 @@ describe('fetchRecordsBefore', () => {
 
   it('gives no place to a team with no games played', async () => {
     const client = fakeClient({ [nhlUrls.standings('2026-09-30')]: standings('2026-09-30') });
-    const records = await fetchRecordsBefore(client, '2026-10-01');
+    const { records } = await fetchRecordsBefore(client, '2026-10-01');
     expect(only(records, (r) => r.teamAbbrev === 'ANA', 'ANA').standing).toEqual({
       wins: 0,
       losses: 0,
       otLosses: 0,
       place: null,
+    });
+  });
+
+  it('passes on the warning about an empty table', async () => {
+    const client = fakeClient({ [nhlUrls.standings('2026-09-28')]: standings('2026-09-28') });
+    expect(await fetchRecordsBefore(client, '2026-09-29')).toEqual({
+      records: [],
+      warnings: ['nhl standings: empty list'],
     });
   });
 });

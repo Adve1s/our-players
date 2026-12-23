@@ -55,9 +55,12 @@ export const fetchStandings = async (client: Client, date = 'now') =>
   mapStandings(await getJson(client, 'standings', nhlUrls.standings(date)));
 
 // Each team's record going into the games of `date`: the table as it stood the day before.
-export async function fetchRecordsBefore(client: Client, date: string): Promise<PastRecord[]> {
-  const { standings } = await fetchStandings(client, addDays(date, -1));
-  return standings.map((s) => ({
+export async function fetchRecordsBefore(
+  client: Client,
+  date: string,
+): Promise<{ records: PastRecord[]; warnings: string[] }> {
+  const { standings, warnings } = await fetchStandings(client, addDays(date, -1));
+  const records = standings.map((s) => ({
     season: s.season,
     teamExternalId: s.teamExternalId,
     teamAbbrev: s.teamAbbrev,
@@ -69,6 +72,7 @@ export async function fetchRecordsBefore(client: Client, date: string): Promise<
       place: s.gamesPlayed > 0 ? { conference: s.conference, rank: s.conferenceRank } : null,
     },
   }));
+  return { records, warnings };
 }
 
 // One team, not an abbrev and an ID apart: the roster names no team, so a mismatched pair would
