@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
   countriesResponseSchema,
+  createApiClient,
   dayResponseSchema,
   gameDateSchema,
   gameResponseSchema,
   idsQuerySchema,
+  type Prefs,
   playerSummarySchema,
   prefsQuerySchema,
   searchQuerySchema,
@@ -141,6 +143,21 @@ describe('dayResponseSchema', () => {
       shots: 3,
       toiSeconds: 1200,
     });
+  });
+
+  it('parses a day whose teams have no id or standing', () => {
+    expect(dayResponseSchema.parse(day).games[0]?.away).toEqual({ abbrev: 'CBJ', score: 3 });
+  });
+
+  it('keeps the id and standing of a team', () => {
+    const away = {
+      abbrev: 'CBJ',
+      score: 3,
+      id: 'nhl-29',
+      standing: { wins: 21, losses: 19, otLosses: 7, place: { conference: 'EAST', rank: 15 } },
+    };
+    const parsed = dayResponseSchema.parse({ ...day, games: [{ ...day.games[0], away }] });
+    expect(parsed.games[0]?.away).toEqual(away);
   });
 });
 
@@ -307,5 +324,43 @@ describe('gameResponseSchema', () => {
   it('gameResponseSchema rejects a row without shown', () => {
     expect(gameResponseSchema.safeParse(response({ shown: true })).success).toBe(true);
     expect(gameResponseSchema.safeParse(response({})).success).toBe(false);
+  });
+});
+
+describe('createApiClient', () => {
+  // Answers with a body that fits the endpoint and records the URL asked for.
+  const recorder = (body: unknown) => {
+    const urls: string[] = [];
+    const client = createApiClient('http://api', async (url) => {
+      urls.push(url);
+      return { ok: true, status: 200, json: async () => body };
+    });
+    return { client, urls };
+  };
+
+  it('asks for the standings of a league', async () => {
+    const { client, urls } = recorder({ league: 'NHL', season: null, updatedAt: null, teams: [] });
+    await client.standings('NHL');
+    expect(urls).toEqual(['http://api/v1/standings/NHL']);
+  });
+
+  it('asks for a team with all four preference keys', async () => {
+    const { client, urls } = recorder({
+      team: { id: 'nhl-5', league: 'NHL', abbrev: 'PIT', name: 'Penguins' },
+      standing: null,
+      nextGames: [],
+      lastGames: [],
+      roster: [],
+    });
+    const prefs: Prefs = {
+      leagues: new Set(['NHL']),
+      countries: new Set(['LVA']),
+      favorites: new Set(['nhl-8478402']),
+      hidden: new Set(),
+    };
+    await client.team('nhl-5', prefs);
+    expect(urls).toEqual([
+      'http://api/v1/teams/nhl-5?leagues=NHL&countries=LVA&fav=nhl-8478402&hide=',
+    ]);
   });
 });
