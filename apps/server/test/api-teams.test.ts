@@ -17,6 +17,7 @@ import { upsertGames } from '../src/db/games';
 import { upsertPlayers } from '../src/db/players';
 import { players } from '../src/db/schema';
 import { upsertSeasonStats } from '../src/db/season-stats';
+import { upsertStandings } from '../src/db/standings';
 import { upsertTeams } from '../src/db/teams';
 import { createLogger } from '../src/jobs/runner';
 import { RUST, SILOVS, seedApiDb, seedStandings } from './api-seed';
@@ -192,6 +193,41 @@ describe('GET /v1/teams/:teamId on hand-made data', () => {
       lastGames: [],
       roster: [],
     });
+  });
+
+  it('a standings row still from last season says so', async () => {
+    await upsertGames(handle.db, [pre('1', '2026-09-20T23:00:00.000Z')]);
+    await upsertStandings(handle.db, 'NHL', [
+      {
+        season: '2025-26',
+        teamExternalId: null,
+        teamAbbrev: 'CBJ',
+        fullName: 'Columbus Blue Jackets',
+        conference: 'EAST',
+        division: 'Metropolitan',
+        conferenceRank: 9,
+        divisionRank: 5,
+        wildcardRank: 3,
+        gamesPlayed: 82,
+        wins: 40,
+        losses: 30,
+        otLosses: 12,
+        points: 92,
+        winPct: 0.561,
+        gamesBehind: null,
+        scoredPerGame: 3.1,
+        allowedPerGame: 3,
+        lastTen: null,
+        streak: null,
+        home: null,
+        away: null,
+      },
+    ]);
+
+    const { standing, lastGames } = await team('nhl-29', '2026-09-21T12:00:00Z');
+
+    expect(lastGames.map((g) => g.id)).toEqual(['nhl-1']); // the new season has begun
+    expect(standing?.season).toBe('2025-26');
   });
 
   it('next games: LIVE first, then by start, at most 3', async () => {

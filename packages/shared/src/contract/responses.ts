@@ -229,7 +229,7 @@ export const countriesResponseSchema = z.object({
 export type CountriesResponse = z.infer<typeof countriesResponseSchema>;
 
 export const standingRowSchema = standingSchema
-  .omit({ season: true, teamExternalId: true, teamAbbrev: true, fullName: true })
+  .omit({ teamExternalId: true, teamAbbrev: true, fullName: true })
   .extend({
     team: z.object({
       id: publicIdSchema,
