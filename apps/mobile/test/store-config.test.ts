@@ -86,13 +86,9 @@ describe('privacy page', () => {
   it("says the log is read only for the service's health, the form's Analytics purpose", () => {
     expect(html.replace(/\s+/g, ' ')).toContain("service's health");
   });
-  it.each([
-    'request>remote_ip delete',
-    'request>client_ip delete',
-    'request>headers>X-Forwarded-For delete',
-    'error regexp "->[^ ]+" ""',
-  ])('backs "no IP in a log" with the proxy log filter: %s', (rule) => {
-    expect(read('../../../deploy/Caddyfile')).toContain(rule);
+  // The filters that keep addresses out of Caddy's own log are in the `server` repo, checked there by check-logs.
+  it('backs "no IP in a log": our Caddy site file turns on no access log', () => {
+    expect(read('../../../deploy/our-players.caddy')).not.toMatch(/^\s*log\b/m);
   });
   it('claims only what the host is configured to do', () => {
     const compose = read('../../../deploy/compose.yaml');

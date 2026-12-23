@@ -13,7 +13,7 @@ What to put in the Play Console's Data safety form, and the evidence for each an
 | Question | Answer | Why |
 |---|---|---|
 | Does your app collect or share any of the required user data types? | **Yes** | The app sends preferences and search text to our server, and the server logs each request's path, status and duration. |
-| Is all of the user data collected by your app encrypted in transit? | **Yes** | HTTPS only: the build's API URL is `https://` (`apps/mobile/eas.json`), and Caddy redirects HTTP to HTTPS (`deploy/Caddyfile`, which sets up HTTPS by default). |
+| Is all of the user data collected by your app encrypted in transit? | **Yes** | HTTPS only: the build's API URL is `https://` (`apps/mobile/eas.json`), and the host's Caddy redirects HTTP to HTTPS (its default). |
 | Do you provide a way for users to request that their data is deleted? | **No** | There's no account and nothing links to a person, so nobody could act on a request. Logs rotate by size, so there's no fixed time limit to offer either. |
 
 The policy also offers to delete emails people send to the support address. That sits outside the app, and those emails aren't data the app collects, so the form's deletion answer stays "No".
@@ -39,7 +39,7 @@ Tick these four and nothing else. For each one, the form then asks the questions
 
 - **`apps/server/src/api/app.ts`** logs `c.req.path`, which has no query string.
 - **This session's first log fix:** the API's error log no longer holds query parameters. A failed database query's message carried them, so it now logs only the error code.
-- **`deploy/Caddyfile`** strips the query from Caddy's logs and deletes client addresses from them.
+- **The host's Caddy** (`Caddyfile` in the owner's `server` repo) strips the query from Caddy's logs and deletes client addresses from them.
 - **This session's second log fix:** Caddy's filter also drops `X-Forwarded-For`, a header that holds the client address, and cuts the client address from `error`, where a failed write to a client that left quotes it.
 - **`deploy/compose.yaml`** caps logs at 5 × 10 MB per service.
 - **`apps/server/src/api/rate-limit.ts`** holds the IP address in memory only. Later traffic or a restart clears it, and it isn't saved to disk or written to a log.

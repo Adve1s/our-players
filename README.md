@@ -25,7 +25,7 @@ NHL / ESPN APIs ──(scheduled jobs, ≤1 request/s)──▶ Postgres ◀─�
 | `apps/server` | API, ingestion jobs, CLI scripts, Drizzle schema and migrations, one adapter per upstream source |
 | `apps/mobile` | Expo Router app (Android + web), its web build and the store graphics scripts |
 | `packages/shared` | Domain types, the API contract (zod) and pure logic, such as the player selection rule |
-| `deploy/` | Docker Compose stack, Caddyfile and `deploy.sh` |
+| `deploy/` | Docker Compose stack, Caddy site file and `deploy.sh` |
 | `docs/` | Product, plan, progress, decisions, deploy and security runbooks, Play Store documents |
 
 ## Quick start

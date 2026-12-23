@@ -12,16 +12,17 @@ The API lives at `https://api.ourplayers.adveis.dev` and the web app at `https:/
 ## 1. What runs where
 
 ```
-internet ──443/80──▶ caddy (TLS, Let's Encrypt) ──▶ api:3001 (Hono + scheduler, tsx) ──▶ db:5432 (postgres:17)
-                     only these ports published      not published                       not published, volume pgdata
+internet ──443/80──▶ the host's Caddy (TLS) ──▶ api:3001 (Hono + scheduler, tsx) ──▶ db:5432 (postgres:17)
+                     its own project            not published                       not published, volume pgdata
 ```
 
 - **Host:** Linode Nanode 1 GB, Frankfurt, Ubuntu 24.04, Docker Engine with the compose plugin.
-- **`/opt/our-players` on the host:** `compose.yaml` and `Caddyfile` (copied from the repo's `deploy/` by `deploy/deploy.sh`) and `.env` (secrets; it exists only on the host and is never committed).
-- **Compose project `our-players`:** services `db`, `api`, `caddy`; volumes `our-players_pgdata` (the database), `our-players_caddy_data` (TLS certificates), `our-players_caddy_config`.
+- **`/opt/our-players` on the host:** `compose.yaml` (copied from the repo's `deploy/` by `deploy/deploy.sh`) and `.env` (secrets; it exists only on the host and is never committed).
+- **Compose project `our-players`:** services `db`, `api`; volume `our-players_pgdata` (the database).
+- **The host's Caddy** holds ports 80 and 443 for every app on the host and gets the TLS certificates. It's a separate Compose project in `/opt/server`, kept in the owner's private `server` repo. It reaches only the API, as `our-players-api` on the network `web-our-players`, which that project creates. `deploy.sh` installs our site file, `deploy/our-players.caddy`, with `/opt/server/add-site`.
 - **The API image** `localhost/our-players-api:<git-short-sha>` is built on your computer and streamed to the host over ssh (no registry). Old images stay on the host for rollbacks.
 - **Migrations** run on every API start (and before every job), so a deploy that brings a migration applies it by itself.
-- **Logs:** Docker keeps up to 5 × 10 MB per service. The API's request log (path, status, ms; no query string, no IP) is the access log. Caddy writes no access log; its error log has query strings and client IPs filtered out.
+- **Logs:** Docker keeps up to 5 × 10 MB per service. The API's request log (path, status, ms; no query string, no IP) is the access log. Caddy writes no access log; its error log has query strings and client IPs filtered out, and gives no reason for a failed request (a 502), so look at the API's log.
 - **On the host, every script runs inside the API container:** `docker compose run --rm api tsx scripts/<script>.ts …`. In production the server refuses to start without `CORS_ORIGINS` and `DATABASE_URL`, and `docker compose run` passes both.
 - **Long manual jobs** (a `backfill` of more than one day, `season-stats`): run `docker compose stop api` first and `docker compose up -d --wait` after. The job lock is per process, so the scheduler inside the running API could start the same job alongside yours. Short jobs can run with the API up.
 
@@ -29,7 +30,7 @@ internet ──443/80──▶ caddy (TLS, Let's Encrypt) ──▶ api:3001 (Ho
 
 | Key | Value | Notes |
 | --- | --- | --- |
-| `API_HOST` | `api.ourplayers.adveis.dev` | Caddy gets the certificate for this name. |
+| `API_HOST` | `api.ourplayers.adveis.dev` | Used by the health checks. Caddy's copy is in `deploy/our-players.caddy`; change both together. |
 | `POSTGRES_PASSWORD` | `openssl rand -hex 24` | **Hex only:** compose puts it into `DATABASE_URL` unescaped, so `@`, `/` or `:` would break the URL. |
 | `CORS_ORIGINS` | `https://ourplayers.adveis.dev` | Browser origins allowed to read `/v1`: the web app's address (section 10). Comma-separated. |
 | `API_TAG` | git short SHA | `deploy.sh` writes it. |
@@ -41,100 +42,16 @@ internet ──443/80──▶ caddy (TLS, Let's Encrypt) ──▶ api:3001 (Ho
 ### 2.1 Consoles
 
 1. **Domain:** `adveis.dev`, registered at Cloudflare (Domains → Registrations), auto-renew on.
-2. **SSH key** (skip if `ls ~/.ssh/id_ed25519.pub` already prints a file). **On your computer:**
-   ```bash
-   ssh-keygen -t ed25519
-   cat ~/.ssh/id_ed25519.pub
-   ```
-   Press Enter for the default file; a passphrase is recommended. The second command prints the public key to paste into Linode.
-3. **Linode:** create a Linode: Nanode 1 GB, region Frankfurt, image Ubuntu 24.04 LTS, a strong root password (saved in your password manager), and your SSH public key under "SSH Keys". Note its IPv4 address: that's `<server-ip>`.
-4. **Cloudflare DNS:** adveis.dev → DNS → Records → Add record: type `A`, name `api.ourplayers`, IPv4 address `<server-ip>`, proxy status **DNS only** (grey cloud). Caddy gets its own certificate, and behind Cloudflare's proxy every visitor would share Cloudflare's addresses in the rate limit. Optionally an `AAAA` record with the Linode's IPv6 address, also DNS only. Check **on your computer**:
+2. **Linode:** create it as the `server` repo's README says. Note its IPv4 address: that's `<server-ip>`.
+3. **Cloudflare DNS:** adveis.dev → DNS → Records → Add record: type `A`, name `api.ourplayers`, IPv4 address `<server-ip>`, proxy status **DNS only** (grey cloud). Caddy gets its own certificate, and behind Cloudflare's proxy every visitor would share Cloudflare's addresses in the rate limit. Optionally an `AAAA` record with the Linode's IPv6 address, also DNS only. Check **on your computer**:
    ```bash
    getent hosts api.ourplayers.adveis.dev
    ```
    Success: it prints `<server-ip>` (or the IPv6 address). If it prints nothing, wait a few minutes for DNS.
 
-### 2.2 Log in and update
+### 2.2–2.6 The server
 
-**On your computer:**
-```bash
-ssh root@<server-ip>
-```
-The first time it asks to trust the host key: type `yes`. Success: a `root@…:~#` prompt. Everything in 2.2–2.7 runs in that session.
-
-**On the host:**
-```bash
-apt-get update && apt-get upgrade -y
-apt-get install -y tmux
-test -f /var/run/reboot-required && echo "reboot needed" || echo "no reboot needed"
-```
-If a dialog asks about a changed configuration file, keep the installed version (the default). If the last line prints `reboot needed`, run `reboot`, wait a minute and `ssh root@<server-ip>` again.
-
-### 2.3 SSH with keys only
-
-Why: the root password stays usable from the Linode web console (Lish) for emergencies, but nobody can guess it over SSH. Root may log in with a key only, and X11 forwarding (a remote desktop window over SSH, never needed here) is off (S16 S1). **On the host:**
-```bash
-printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\nX11Forwarding no\n' > /etc/ssh/sshd_config.d/00-keys-only.conf
-sshd -t && systemctl reload ssh
-sshd -T | grep -E '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin|x11forwarding)'
-```
-Success: the last command prints `passwordauthentication no`, `kbdinteractiveauthentication no`, `permitrootlogin without-password` (how `sshd -T` prints `prohibit-password`) and `x11forwarding no`. Keep this session open and check from a **second terminal on your computer**:
-```bash
-ssh root@<server-ip> echo key login works
-```
-Success: it prints `key login works` without asking for a password. (If it fails, fix it from the still-open session: `rm /etc/ssh/sshd_config.d/00-keys-only.conf && systemctl reload ssh`.) Then prove a password is refused, from the same second terminal:
-```bash
-ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password root@<server-ip>
-```
-Success: `root@<server-ip>: Permission denied (publickey).` with no password prompt. Paste it.
-
-### 2.4 Swap (1 GB)
-
-Why: 1 GB of RAM is tight for Postgres + Node; swap keeps a memory spike from killing a container. **On the host:**
-```bash
-fallocate -l 1G /swapfile
-chmod 600 /swapfile
-mkswap /swapfile
-swapon /swapfile
-echo '/swapfile none swap sw 0 0' >> /etc/fstab
-free -h
-```
-Success: the `Swap:` row of `free -h` shows at least `1.0Gi` total (Linode may already add a small swap disk; the two add up).
-
-### 2.5 Firewall
-
-**On the host:**
-```bash
-ufw allow 22/tcp
-ufw allow 80/tcp
-ufw allow 443
-ufw --force enable
-ufw status
-```
-Success: `Status: active` and `ALLOW` rows for `22/tcp`, `80/tcp` and `443` (plus their `(v6)` twins). 443 is open for TCP and UDP (HTTP/3). Note: Docker opens published container ports past `ufw`. That's why only Caddy publishes ports; `db` and `api` are reachable only inside the compose network.
-
-### 2.6 Docker Engine and the compose plugin
-
-From Docker's apt repository (Docker's install guide for Ubuntu). **On the host:**
-```bash
-apt-get install -y ca-certificates curl
-install -m 0755 -d /etc/apt/keyrings
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-chmod a+r /etc/apt/keyrings/docker.asc
-tee /etc/apt/sources.list.d/docker.sources <<EOF
-Types: deb
-URIs: https://download.docker.com/linux/ubuntu
-Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
-Components: stable
-Architectures: $(dpkg --print-architecture)
-Signed-By: /etc/apt/keyrings/docker.asc
-EOF
-apt-get update
-apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-docker run --rm hello-world
-docker compose version
-```
-Success: `Hello from Docker!` and `Docker Compose version v2.…` (or later).
+The Linode itself (updates, SSH with keys only, swap, firewall, Docker) and the Caddy in front of every app are set up from the owner's private `server` repo: do its README's "Set up a new server" up to and including `./deploy.sh`. Then log in for 2.7 with `ssh root@<server-ip>`.
 
 ### 2.7 The app directory and `.env`
 
@@ -164,7 +81,7 @@ Success: the first `grep` shows your `API_HOST` and `CORS_ORIGINS` (no `<` `>` l
 ```bash
 deploy/deploy.sh root@<server-ip> --ship-only
 ```
-It builds the image (with `docker`, or `podman` if Docker isn't usable), streams it to the host, copies `compose.yaml` and `Caddyfile`, and sets `API_TAG`. The first run takes several minutes. It opens several SSH connections: if your key has a passphrase, run `ssh-add` once first so you type it only once. Success: it ends with `API_TAG=<sha>` and `shipped <sha> (--ship-only: nothing restarted)`. A warning that the branch isn't `main` is fine for the very first deploy.
+It builds the image (with `docker`, or `podman` if Docker isn't usable), streams it to the host, copies `compose.yaml`, and sets `API_TAG`. The first run takes several minutes. It opens several SSH connections: if your key has a passphrase, run `ssh-add` once first so you type it only once. Success: it ends with `API_TAG=<sha>` and `shipped <sha> (--ship-only: nothing restarted)`. A warning that the branch isn't `main` is fine for the very first deploy.
 
 ### 2.9 The probe (both upstream APIs reachable from the host)
 
@@ -186,7 +103,7 @@ Run section 5, "Rebuild from scratch", steps 1–5 (it ends by starting everythi
 curl -fsS https://api.ourplayers.adveis.dev/health; echo
 curl -sS -m 5 http://<server-ip>:3001/health; echo "exit=$?"
 ```
-Success: the first prints `{"ok":true,…}`. The second must fail (`exit=7` or `exit=28`): port 3001 isn't reachable from outside. If the first fails with a certificate error, Caddy may still be getting its certificate: wait a minute and retry, and check `docker compose logs caddy | grep -i certif` on the host.
+Success: the first prints `{"ok":true,…}`. The second must fail (`exit=7` or `exit=28`): port 3001 isn't reachable from outside. If the first fails with a certificate error, Caddy may still be getting its certificate: wait a minute and retry, and check `cd /opt/server && docker compose logs caddy | grep -i certif` on the host.
 
 Then run the post-deploy checks in section 7 (health, meta, the access-log line, Caddy without client IPs, search, the rate limit) and set up monitoring (section 8).
 
@@ -198,11 +115,11 @@ git switch main
 git pull
 deploy/deploy.sh root@<server-ip>
 ```
-It builds and ships the image as in 2.8, then on the host runs `docker compose up -d --wait` (replaces the API container; the database and its data stay), `caddy reload` (applies a changed `Caddyfile`), `docker compose ps` and a `curl` of `https://$API_HOST/health`. Success: `docker compose ps` lists `db`, `api` and `caddy` as `Up` (`api` and `db` `(healthy)`), then `{"ok":true,…}` and `deployed <sha>`.
+It builds and ships the image as in 2.8, then on the host runs `docker compose up -d --wait` (replaces the API container; the database and its data stay), `docker compose ps`, `/opt/server/add-site` (installs our site file; Caddy keeps the old one if it rejects it) and a `curl` of `https://$API_HOST/health`. Success: `docker compose ps` lists `db` and `api` as `Up (healthy)`, then `{"ok":true,…}` and `deployed <sha>`.
 
 The API is unavailable for roughly 10–40 s while the new container starts and migrates; a running job tick gets up to 2 minutes to finish first. The scheduler catches up on anything it missed.
 
-If it fails: on the host, `cd /opt/our-players && docker compose ps && docker compose logs --tail 100 api`, then roll back (section 4) if the new version doesn't start.
+If it fails: on the host, `cd /opt/our-players && docker compose ps && docker compose logs --tail 100 api`, then roll back (section 4) if the new version doesn't start. If `add-site` failed instead, the new API is already running and Caddy still uses the previous site file: fix `deploy/our-players.caddy` and deploy again.
 
 ## 4. Rollback
 
@@ -251,7 +168,6 @@ tmux new -s rebuild -c /opt/our-players
 docker compose down
 docker volume rm our-players_pgdata
 ```
-(Don't use `docker compose down -v`: it would also delete Caddy's certificates, and Let's Encrypt limits how often they can be issued again.)
 
 **Step 1: start the database alone.**
 ```bash
@@ -283,7 +199,7 @@ Jobs make at most one request per second per upstream host; a late-October rebui
 docker compose up -d --wait
 docker compose ps
 ```
-Success: `db`, `api`, `caddy` `Up`; `api` and `db` `(healthy)`. On startup the scheduler runs a catch-up tick (schedule, results, rosters, season stats).
+Success: `db` and `api` `Up (healthy)`. On a new host, now install the site file, **on your computer**: `ssh root@<server-ip> "/opt/server/add-site our-players" < deploy/our-players.caddy`. On startup the scheduler runs a catch-up tick (schedule, results, rosters, season stats).
 
 **Step 6: totals.** Request count and duration of the rebuild (every job run before the scheduler's first `schedule` run):
 ```bash
@@ -347,7 +263,7 @@ All **on the host** after `cd /opt/our-players`, unless marked otherwise. Securi
 docker compose ps
 docker compose logs --tail 100 api
 ```
-`ps`: three services `Up`, `api` and `db` `(healthy)`. Follow the API log live with `docker compose logs -f api` (`Ctrl-c` to stop).
+`ps`: two services, `api` and `db`, `Up (healthy)`. Follow the API log live with `docker compose logs -f api` (`Ctrl-c` to stop).
 
 **Health** (criterion 2):
 ```bash
@@ -374,7 +290,7 @@ Success: a line like `{"level":"info","msg":"request","method":"GET","path":"/v1
 
 **No client IPs in Caddy's logs:**
 ```bash
-docker compose logs caddy | grep -E '([0-9]{1,3}\.){3}[0-9]{1,3}' | grep -v '127\.0\.0\.1'
+(cd /opt/server && docker compose logs caddy) | grep -E '([0-9]{1,3}\.){3}[0-9]{1,3}' | grep -v '127\.0\.0\.1'
 ```
 Success: no line about a client request (e.g. no TLS handshake error with a visitor's address). Caddy's own admin endpoint (`127.0.0.1:2019`) is filtered out above. Certificate lines are fine: `served key authentication certificate` with `"challenge":"tls-alpn-01"` and a `remote` address are Let's Encrypt's validation servers checking the name (several at once, when a certificate is issued or renewed); a `request` with `remote_ip` or `client_ip` isn't, so tell Claude.
 
@@ -465,7 +381,7 @@ UptimeRobot, free plan (5-minute checks, email alerts). Create two **HTTP(s)** m
 | Our Players host | `https://api.ourplayers.adveis.dev/health` | The host, Docker, Caddy, the API or the database is down (or DNS/TLS is broken). |
 
 The first thing to look at:
-- **Both down:** `ssh root@<server-ip>`, then `cd /opt/our-players && docker compose ps && docker compose logs --tail 100 api caddy`. If SSH doesn't answer, look at the Linode in the Linode console (running? CPU/memory graphs) and use its web console (Lish).
+- **Both down:** `ssh root@<server-ip>`, then `cd /opt/our-players && docker compose ps && docker compose logs --tail 100 api`, and the same for `caddy` in `/opt/server`. If SSH doesn't answer, look at the Linode in the Linode console (running? CPU/memory graphs) and use its web console (Lish).
 - **Only data down:** `curl -sS https://api.ourplayers.adveis.dev/health/data` names the reasons:
   - `<game-id>: started over 4 h ago, no box score yet`: box scores aren't arriving. Is the scheduler running (`docker compose logs api | grep scheduler`)? Are `results` runs failing (the job-runs query in section 7, and `docker compose logs --tail 200 api | grep '"level":"error"'`)? A game stuck upstream alerts for at most 48 h; after 24 h only a catch-up run polls it again (`docker compose restart api`, whose startup tick is one).
   - `<league>: last 3 results runs failed or partial`: the upstream API is down or changed; the runs' `error` column says which (a partial run logs at `info`, so the `"level":"error"` grep above doesn't show it). If it changed shape, the adapter needs a fix (a session with Claude).
