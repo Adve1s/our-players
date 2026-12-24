@@ -1,0 +1,589 @@
+{
+  "season": "20252026",
+  "gameType": 3,
+  "skaters": [
+    {
+      "playerId": 8471215,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8471215.png",
+      "firstName": {
+        "default": "Evgeni",
+        "cs": "Jevgenij",
+        "fi": "Jevgeni",
+        "sk": "Jevgenij"
+      },
+      "lastName": {
+        "default": "Malkin"
+      },
+      "positionCode": "C",
+      "gamesPlayed": 6,
+      "goals": 2,
+      "assists": 1,
+      "points": 3,
+      "plusMinus": 0,
+      "penaltyMinutes": 6,
+      "powerPlayGoals": 1,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 8,
+      "shootingPctg": 0.25,
+      "avgTimeOnIcePerGame": 1076,
+      "avgShiftsPerGame": 21.8333,
+      "faceoffWinPctg": 0.333333
+    },
+    {
+      "playerId": 8471675,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8471675.png",
+      "firstName": {
+        "default": "Sidney"
+      },
+      "lastName": {
+        "default": "Crosby"
+      },
+      "positionCode": "C",
+      "gamesPlayed": 6,
+      "goals": 1,
+      "assists": 4,
+      "points": 5,
+      "plusMinus": -1,
+      "penaltyMinutes": 6,
+      "powerPlayGoals": 1,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 19,
+      "shootingPctg": 0.052632,
+      "avgTimeOnIcePerGame": 1257.1667,
+      "avgShiftsPerGame": 24.6667,
+      "faceoffWinPctg": 0.469697
+    },
+    {
+      "playerId": 8471724,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8471724.png",
+      "firstName": {
+        "default": "Kris"
+      },
+      "lastName": {
+        "default": "Letang"
+      },
+      "positionCode": "D",
+      "gamesPlayed": 6,
+      "goals": 2,
+      "assists": 0,
+      "points": 2,
+      "plusMinus": -2,
+      "penaltyMinutes": 20,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 2,
+      "overtimeGoals": 0,
+      "shots": 11,
+      "shootingPctg": 0.181818,
+      "avgTimeOnIcePerGame": 1429.6667,
+      "avgShiftsPerGame": 27.5,
+      "faceoffWinPctg": 0
+    },
+    {
+      "playerId": 8474578,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8474578.png",
+      "firstName": {
+        "default": "Erik"
+      },
+      "lastName": {
+        "default": "Karlsson"
+      },
+      "positionCode": "D",
+      "gamesPlayed": 6,
+      "goals": 1,
+      "assists": 2,
+      "points": 3,
+      "plusMinus": -4,
+      "penaltyMinutes": 10,
+      "powerPlayGoals": 1,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 13,
+      "shootingPctg": 0.076923,
+      "avgTimeOnIcePerGame": 1717.1667,
+      "avgShiftsPerGame": 30.3333,
+      "faceoffWinPctg": 0
+    },
+    {
+      "playerId": 8475810,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8475810.png",
+      "firstName": {
+        "default": "Bryan"
+      },
+      "lastName": {
+        "default": "Rust"
+      },
+      "positionCode": "R",
+      "gamesPlayed": 6,
+      "goals": 1,
+      "assists": 1,
+      "points": 2,
+      "plusMinus": -2,
+      "penaltyMinutes": 4,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 15,
+      "shootingPctg": 0.066667,
+      "avgTimeOnIcePerGame": 1243.5,
+      "avgShiftsPerGame": 26,
+      "faceoffWinPctg": 1
+    },
+    {
+      "playerId": 8476483,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8476483.png",
+      "firstName": {
+        "default": "Rickard"
+      },
+      "lastName": {
+        "default": "Rakell"
+      },
+      "positionCode": "R",
+      "gamesPlayed": 6,
+      "goals": 1,
+      "assists": 3,
+      "points": 4,
+      "plusMinus": 1,
+      "penaltyMinutes": 0,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 16,
+      "shootingPctg": 0.0625,
+      "avgTimeOnIcePerGame": 1224.8333,
+      "avgShiftsPerGame": 24.5,
+      "faceoffWinPctg": 0.384615
+    },
+    {
+      "playerId": 8477365,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8477365.png",
+      "firstName": {
+        "default": "Connor"
+      },
+      "lastName": {
+        "default": "Clifton"
+      },
+      "positionCode": "D",
+      "gamesPlayed": 3,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "plusMinus": -3,
+      "penaltyMinutes": 0,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 1,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 709.6667,
+      "avgShiftsPerGame": 16.3333,
+      "faceoffWinPctg": 0
+    },
+    {
+      "playerId": 8477511,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8477511.png",
+      "firstName": {
+        "default": "Anthony"
+      },
+      "lastName": {
+        "default": "Mantha"
+      },
+      "positionCode": "R",
+      "gamesPlayed": 6,
+      "goals": 0,
+      "assists": 1,
+      "points": 1,
+      "plusMinus": -5,
+      "penaltyMinutes": 20,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 8,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 818.3333,
+      "avgShiftsPerGame": 18.8333,
+      "faceoffWinPctg": 0
+    },
+    {
+      "playerId": 8478438,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8478438.png",
+      "firstName": {
+        "default": "Tommy"
+      },
+      "lastName": {
+        "default": "Novak"
+      },
+      "positionCode": "C",
+      "gamesPlayed": 6,
+      "goals": 0,
+      "assists": 2,
+      "points": 2,
+      "plusMinus": -4,
+      "penaltyMinutes": 0,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 7,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 838.3333,
+      "avgShiftsPerGame": 21.1667,
+      "faceoffWinPctg": 0.52
+    },
+    {
+      "playerId": 8478450,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8478450.png",
+      "firstName": {
+        "default": "Parker"
+      },
+      "lastName": {
+        "default": "Wotherspoon"
+      },
+      "positionCode": "D",
+      "gamesPlayed": 6,
+      "goals": 0,
+      "assists": 1,
+      "points": 1,
+      "plusMinus": -2,
+      "penaltyMinutes": 12,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 4,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 1326.1667,
+      "avgShiftsPerGame": 25.6667,
+      "faceoffWinPctg": 0
+    },
+    {
+      "playerId": 8478569,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8478569.png",
+      "firstName": {
+        "default": "Noel"
+      },
+      "lastName": {
+        "default": "Acciari"
+      },
+      "positionCode": "C",
+      "gamesPlayed": 6,
+      "goals": 0,
+      "assists": 1,
+      "points": 1,
+      "plusMinus": -1,
+      "penaltyMinutes": 12,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 8,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 839.8333,
+      "avgShiftsPerGame": 20.3333,
+      "faceoffWinPctg": 0.610169
+    },
+    {
+      "playerId": 8478854,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8478854.png",
+      "firstName": {
+        "default": "Ryan"
+      },
+      "lastName": {
+        "default": "Shea"
+      },
+      "positionCode": "D",
+      "gamesPlayed": 6,
+      "goals": 0,
+      "assists": 1,
+      "points": 1,
+      "plusMinus": 0,
+      "penaltyMinutes": 2,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 5,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 1010.1667,
+      "avgShiftsPerGame": 22.3333,
+      "faceoffWinPctg": 0
+    },
+    {
+      "playerId": 8479398,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8479398.png",
+      "firstName": {
+        "default": "Samuel"
+      },
+      "lastName": {
+        "default": "Girard"
+      },
+      "positionCode": "D",
+      "gamesPlayed": 6,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "plusMinus": -1,
+      "penaltyMinutes": 4,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 5,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 1190.1667,
+      "avgShiftsPerGame": 23.6667,
+      "faceoffWinPctg": 0
+    },
+    {
+      "playerId": 8479638,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8479638.png",
+      "firstName": {
+        "default": "Justin"
+      },
+      "lastName": {
+        "default": "Brazeau"
+      },
+      "positionCode": "R",
+      "gamesPlayed": 1,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "plusMinus": 0,
+      "penaltyMinutes": 0,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 0,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 504,
+      "avgShiftsPerGame": 14,
+      "faceoffWinPctg": 0
+    },
+    {
+      "playerId": 8480980,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8480980.png",
+      "firstName": {
+        "default": "Connor"
+      },
+      "lastName": {
+        "default": "Dewar"
+      },
+      "positionCode": "C",
+      "gamesPlayed": 6,
+      "goals": 2,
+      "assists": 0,
+      "points": 2,
+      "plusMinus": 0,
+      "penaltyMinutes": 2,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 9,
+      "shootingPctg": 0.222222,
+      "avgTimeOnIcePerGame": 829.1667,
+      "avgShiftsPerGame": 20.3333,
+      "faceoffWinPctg": 1
+    },
+    {
+      "playerId": 8481481,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8481481.png",
+      "firstName": {
+        "default": "Blake"
+      },
+      "lastName": {
+        "default": "Lizotte"
+      },
+      "positionCode": "C",
+      "gamesPlayed": 6,
+      "goals": 0,
+      "assists": 2,
+      "points": 2,
+      "plusMinus": 0,
+      "penaltyMinutes": 2,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 3,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 851.6667,
+      "avgShiftsPerGame": 21,
+      "faceoffWinPctg": 0.388889
+    },
+    {
+      "playerId": 8481725,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8481725.png",
+      "firstName": {
+        "default": "Elmer"
+      },
+      "lastName": {
+        "default": "Soderblom",
+        "sv": "Söderblom"
+      },
+      "positionCode": "L",
+      "gamesPlayed": 5,
+      "goals": 1,
+      "assists": 0,
+      "points": 1,
+      "plusMinus": -1,
+      "penaltyMinutes": 0,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 10,
+      "shootingPctg": 0.1,
+      "avgTimeOnIcePerGame": 644.8,
+      "avgShiftsPerGame": 16,
+      "faceoffWinPctg": 0
+    },
+    {
+      "playerId": 8482470,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8482470.png",
+      "firstName": {
+        "default": "Ilya"
+      },
+      "lastName": {
+        "default": "Solovyov"
+      },
+      "positionCode": "D",
+      "gamesPlayed": 3,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "plusMinus": 0,
+      "penaltyMinutes": 0,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 0,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 430,
+      "avgShiftsPerGame": 10.6667,
+      "faceoffWinPctg": 0
+    },
+    {
+      "playerId": 8482475,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8482475.png",
+      "firstName": {
+        "default": "Egor"
+      },
+      "lastName": {
+        "default": "Chinakhov",
+        "cs": "Činachov",
+        "fi": "Tshinahov",
+        "sk": "Činachov"
+      },
+      "positionCode": "R",
+      "gamesPlayed": 6,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "plusMinus": -4,
+      "penaltyMinutes": 0,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 8,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 864.5,
+      "avgShiftsPerGame": 21.6667,
+      "faceoffWinPctg": 0
+    },
+    {
+      "playerId": 8485414,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8485414.png",
+      "firstName": {
+        "default": "Ben"
+      },
+      "lastName": {
+        "default": "Kindel"
+      },
+      "positionCode": "C",
+      "gamesPlayed": 6,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "plusMinus": -4,
+      "penaltyMinutes": 0,
+      "powerPlayGoals": 0,
+      "shorthandedGoals": 0,
+      "gameWinningGoals": 0,
+      "overtimeGoals": 0,
+      "shots": 9,
+      "shootingPctg": 0,
+      "avgTimeOnIcePerGame": 786.5,
+      "avgShiftsPerGame": 18.5,
+      "faceoffWinPctg": 0.346154
+    }
+  ],
+  "goalies": [
+    {
+      "playerId": 8479973,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8479973.png",
+      "firstName": {
+        "default": "Stuart"
+      },
+      "lastName": {
+        "default": "Skinner"
+      },
+      "gamesPlayed": 3,
+      "gamesStarted": 3,
+      "wins": 0,
+      "losses": 3,
+      "overtimeLosses": 0,
+      "goalsAgainstAverage": 3.082192,
+      "savePercentage": 0.873239,
+      "shotsAgainst": 71,
+      "saves": 62,
+      "goalsAgainst": 9,
+      "shutouts": 0,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "penaltyMinutes": 0,
+      "timeOnIce": 10512
+    },
+    {
+      "playerId": 8481668,
+      "headshot": "https://assets.nhle.com/mugs/nhl/20252026/PIT/8481668.png",
+      "firstName": {
+        "default": "Arturs"
+      },
+      "lastName": {
+        "default": "Silovs",
+        "cs": "Šilovs",
+        "sk": "Šilovs"
+      },
+      "gamesPlayed": 3,
+      "gamesStarted": 3,
+      "wins": 2,
+      "losses": 1,
+      "overtimeLosses": 0,
+      "goalsAgainstAverage": 1.520784,
+      "savePercentage": 0.939024,
+      "shotsAgainst": 82,
+      "saves": 77,
+      "goalsAgainst": 5,
+      "shutouts": 0,
+      "goals": 0,
+      "assists": 0,
+      "points": 0,
+      "penaltyMinutes": 0,
+      "timeOnIce": 11836
+    }
+  ]
+}
