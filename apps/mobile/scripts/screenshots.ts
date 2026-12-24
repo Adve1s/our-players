@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline';
 import {
   type DayGameResponse,
   dayResponseSchema,
+  type League,
   standingsResponseSchema,
   type TeamResponse,
   teamResponseSchema,
@@ -320,6 +321,7 @@ const SCHEDULED_GAMES: DayGameResponse[] = [
 
 // The seed stores Mar 24 as final, though at its clock (12:00Z) the night's games are still to start:
 // the morning shots get them as scheduled, so Today's Tonight section has them as it would that morning.
+// Stored as final they have no records either: theirs are the seeded table's.
 const TONIGHT_DATE = '2026-03-24';
 async function tonightScheduled(page: Page): Promise<void> {
   await page.context().route(
@@ -327,12 +329,21 @@ async function tonightScheduled(page: Page): Promise<void> {
     async (route) => {
       const response = await route.fetch();
       const real = dayResponseSchema.parse(await response.json());
+      const table = standingsResponseSchema.parse(
+        await (await fetch(`${API}/v1/standings/NHL`)).json(),
+      );
+      const standing = (league: League, abbrev: string) => {
+        const row = table.teams.find((r) => league === 'NHL' && r.team.abbrev === abbrev);
+        if (!row) return null;
+        const { wins, losses, otLosses, conference, conferenceRank: rank } = row;
+        return { wins, losses, otLosses, place: { conference, rank } };
+      };
       const games = real.games.map((g) => ({
         ...g,
         status: 'SCHEDULED' as const,
         endedIn: null,
-        away: { ...g.away, score: null },
-        home: { ...g.home, score: null },
+        away: { ...g.away, score: null, standing: standing(g.league, g.away.abbrev) },
+        home: { ...g.home, score: null, standing: standing(g.league, g.home.abbrev) },
         rows: g.rows.map(({ side, player }) => ({ type: 'upcoming' as const, side, player })),
       }));
       await route.fulfill({ response, json: dayResponseSchema.parse({ ...real, games }) });
@@ -439,8 +450,9 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await tonightScheduled(page);
       await day(page);
-      await seen(page, 'Other games (9)', 'Porzingis');
+      await seen(page, 'Other games (9)', 'Porzingis', 'GS 33-38', 'DAL 23-48');
       await tonightShown(page);
+      await seen(page, 'PIT 35-19-16 vs COL 46-13-10');
     },
   },
   {
@@ -449,7 +461,14 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [RUST] },
     take: async (page) => {
       await day(page, '2026-03-16');
-      await seen(page, 'Other games (8)', 'Silovs', 'Rust', 'Porzingis');
+      // The NHL card's game has no records, so only the NBA card shows them.
+      await seen(page, 'Other games (8)', 'Silovs', 'Rust', 'Porzingis', 'GS 32-35', 'WSH 16-50');
+      await page
+        .getByRole('button', {
+          name: 'Win, Penguins 7–2 at Avalanche, Final, NHL, open game',
+          exact: true,
+        })
+        .waitFor();
     },
     // The Latest cell answers to the words it shows, for voice control.
     after: async (page) => {
@@ -483,7 +502,7 @@ const SHOTS: Shot[] = [
     name: 'not-in-lineup',
     take: async (page) => {
       await day(page, '2026-01-17');
-      await seen(page, 'Not in lineup', 'Merzlikins', 'Silovs');
+      await seen(page, 'Not in lineup', 'Merzlikins', 'Silovs', 'CBJ 21-19-7', 'PIT 22-14-10');
     },
   },
   {
@@ -492,7 +511,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-10-16');
       // No "Not started" under the name: the plate's start time says it.
-      await seen(page, 'Rust', 'Sat 04:00');
+      await seen(page, 'Rust', 'Sat 04:00', 'PIT 0-0-0');
       // With their seasons loaded (in each row's label; the season line inside the button isn't read).
       // October: the numbers are last season's, and each label says so.
       for (const name of ['Bryan Rust', 'Arturs Silovs'])
@@ -934,7 +953,7 @@ const SHOTS: Shot[] = [
     name: 'game-basketball',
     take: async (page) => {
       await game(page, 'nba-401810899');
-      await seen(page, 'Q4', 'Final/OT');
+      await seen(page, 'Q4', 'Final/OT', '33-38');
       await page.getByRole('button', { name: /^Kristaps Porzingis, .*, your player$/ }).waitFor();
       // The box's stats draw once it is measured (Porzingis's FG, aria-hidden; the card says "FG 7–17").
       await page.getByText('7–17', { exact: true }).first().waitFor();
@@ -966,7 +985,7 @@ const SHOTS: Shot[] = [
     name: 'game-upcoming',
     take: async (page) => {
       await game(page, 'nhl-2026020119');
-      await seen(page, 'Your players', 'Silovs', 'No box score yet.');
+      await seen(page, 'Your players', 'Silovs', 'No box score yet.', '0-0-0');
       await page.getByRole('button', { name: /^Arturs Silovs, .*Last season/ }).waitFor();
     },
     // No period scores yet, so no table.

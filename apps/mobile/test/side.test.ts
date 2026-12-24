@@ -1,6 +1,6 @@
 import type { DayGameResponse, PlayerRow } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { bySide, gameHeader, type SideHeader, sideHeader } from '../src/lib/side';
+import { bySide, gameHeader, matchupBreaks, type SideHeader, sideHeader } from '../src/lib/side';
 
 // CBJ 4–3 PIT in a shootout, 2026-01-17: your players on both sides.
 const game: DayGameResponse = {
@@ -188,5 +188,44 @@ describe('gameHeader', () => {
     expect(gameHeader(later, 'en-GB', 'Europe/Riga')).toEqual(
       sideHeader(later, 'away', 'en-GB', 'Europe/Riga'),
     );
+  });
+});
+
+// The card's line of records is read with its header, in the order it is written.
+describe('a header’s label with records', () => {
+  const recorded: DayGameResponse = {
+    ...game,
+    away: { ...game.away, standing: { wins: 18, losses: 21, otLosses: 7, place: null } },
+    home: { ...game.home, standing: { wins: 23, losses: 14, otLosses: 10, place: null } },
+  };
+  const CBJ = 'Blue Jackets 18 wins, 21 losses, 7 overtime losses';
+  const PIT = 'Penguins 23 wins, 14 losses, 10 overtime losses';
+
+  it('says your team’s first', () => {
+    expect(sideHeader(recorded, 'home').label).toBe(
+      `Loss, Penguins 3–4 SO vs Blue Jackets, Final, NHL, ${PIT}, ${CBJ}`,
+    );
+  });
+
+  it('says the away team’s first on a two-sided card', () => {
+    expect(gameHeader(recorded).label).toBe(
+      `Blue Jackets 4–3 SO at Penguins, Final, NHL, ${CBJ}, ${PIT}`,
+    );
+  });
+
+  it('leaves out a side whose record is not known', () => {
+    expect(sideHeader({ ...recorded, home: game.home }, 'home').label).toBe(
+      `Loss, Penguins 3–4 SO vs Blue Jackets, Final, NHL, ${CBJ}`,
+    );
+  });
+});
+
+describe('matchupBreaks', () => {
+  it.each([
+    ['PIT 35-18-15 vs COL 44-13-9', ['PIT\u00A035-18-15', 'vs\u00A0COL\u00A044-13-9']],
+    ['GS 137–131 OT @ DAL', ['GS\u00A0137–131\u00A0OT', '@\u00A0DAL']],
+    ['PIT @ COL', ['PIT', '@\u00A0COL']],
+  ])('lets "%s" break only before the opponent', (text, parts) => {
+    expect(matchupBreaks(text).split(' ')).toEqual(parts);
   });
 });

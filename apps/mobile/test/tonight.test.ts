@@ -164,6 +164,60 @@ describe('tonightRows', () => {
   });
 });
 
+// Both records are from before the game: Pittsburgh's and Colorado's of 2026-03-24.
+describe('tonightRows with records', () => {
+  const PIT = { wins: 35, losses: 18, otLosses: 15, place: null };
+  const COL = { wins: 44, losses: 13, otLosses: 9, place: null };
+  const withRecords = (
+    away: typeof PIT | null,
+    home: typeof PIT | null,
+    patch: Partial<DayGameResponse> = {},
+  ) =>
+    rows(
+      dayOf([
+        {
+          ...pitCol,
+          rows: [SILOVS, up('2', 'home', 'Nathan', 'MacKinnon')],
+          away: { abbrev: 'PIT', score: null, standing: away },
+          home: { abbrev: 'COL', score: null, standing: home },
+          ...patch,
+        },
+      ]),
+    );
+
+  it('writes each team’s record after its code, from your side', () => {
+    expect(withRecords(PIT, COL).map((r) => `${r.team} ${r.line}`)).toEqual([
+      'PIT 35-18-15 @ COL 44-13-9',
+      'COL 44-13-9 vs PIT 35-18-15',
+    ]);
+  });
+
+  it.each([
+    ['yours', null, COL, '@ COL 44-13-9'],
+    ['the other', PIT, null, '35-18-15 @ COL'],
+    ['either', null, null, '@ COL'],
+  ])('leaves out %s when it is not known', (_, away, home, line) => {
+    expect(withRecords(away, home)[0]?.line).toBe(line);
+  });
+
+  it('says the records in words, your team first', () => {
+    expect(withRecords(PIT, COL).map((r) => r.label)).toEqual([
+      'Tonight: Arturs Silovs. Penguins at Avalanche, Wednesday 01:00, NHL, Penguins 35 wins, 18 losses, 15 overtime losses, Avalanche 44 wins, 13 losses, 9 overtime losses, open game',
+      'Tonight: Nathan MacKinnon. Avalanche versus Penguins, Wednesday 01:00, NHL, Avalanche 44 wins, 13 losses, 9 overtime losses, Penguins 35 wins, 18 losses, 15 overtime losses, open game',
+    ]);
+  });
+
+  it('keeps a live game’s score line and label without records', () => {
+    const [row] = withRecords(PIT, COL, {
+      status: 'LIVE',
+      away: { abbrev: 'PIT', score: 2, standing: PIT },
+      home: { abbrev: 'COL', score: 1, standing: COL },
+    });
+    expect(row?.line).toBe('2–1 @ COL');
+    expect(row?.label).toBe('Tonight: Arturs Silovs. Penguins at Avalanche, Live, NHL, open game');
+  });
+});
+
 describe('tonightRows with favorites', () => {
   const pit = game('nhl-10', 'PIT', 'COL', '2026-03-24T23:00:00Z', [
     up('20', 'away', 'Sidney', 'Crosby'),

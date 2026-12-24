@@ -1,6 +1,7 @@
 import { type DayGameResponse, finalLabel } from '@our-players/shared';
 import { statusLabel } from './format';
 import { type LogResult, logResultLabel, settled, sideResult } from './player-page';
+import { spokenRecords } from './standings';
 import { teamName, withTeamNames } from './team-names';
 
 type Side = 'away' | 'home';
@@ -26,9 +27,13 @@ type Game = Pick<
   'league' | 'status' | 'endedIn' | 'startTimeUtc' | 'gameDate' | 'away' | 'home'
 >;
 
+// A matchup line that may break only before the opponent ("GS 137–131 OT" and "@ DAL" each stay whole).
+export const matchupBreaks = (line: string): string =>
+  line.replace(/ /g, '\u00A0').replace(/\u00A0(?=(@|vs)\u00A0)/, ' ');
+
 // A Today card's header written from your side: "W PIT 7–2 @ COL", status and league after it. A final's
 // line already names OT or SO, so its status is just "Final". `now`: shown under a "Tonight" eyebrow,
-// where a start within the day drops its weekday; the label keeps it.
+// where a start within the day drops its weekday; the label keeps it, and ends with the teams' records.
 export function sideHeader(
   game: Game,
   side: Side,
@@ -41,13 +46,14 @@ export function sideHeader(
   const said = (at?: number) =>
     settled(game) ? finalLabel(null) : statusLabel(game, locale, timeZone, at);
   const status = said();
+  const records = spokenRecords(game, side);
   return {
     mark,
     team,
     line: text,
     status: said(now),
     // Spoken in words ("Win, Penguins 7–2 at Avalanche"): read aloud, a code is spelt out letter by letter.
-    label: `${logResultLabel({ mark, text: `${teamName(game.league, team)} ${sideResult({ game: withTeamNames(game), side }).text}` })}, ${status}, ${game.league}`,
+    label: `${logResultLabel({ mark, text: `${teamName(game.league, team)} ${sideResult({ game: withTeamNames(game), side }).text}` })}, ${status}, ${game.league}${records ? `, ${records}` : ''}`,
   };
 }
 

@@ -1,6 +1,7 @@
 import type { DayResponse } from '@our-players/shared';
 import { shortName, spokenStart } from './format';
 import { bySide, sideHeader } from './side';
+import { recordText, spokenRecords } from './standings';
 import { teamName } from './team-names';
 
 type Side = 'away' | 'home';
@@ -46,9 +47,13 @@ export function tonightRows(
         const starred = rows.filter((r) => fav(r) === 0).length;
         const names = rows.map((r) => `${r.player.firstName} ${r.player.lastName}`);
         const spoken = names.map((n, i) => (i < starred ? `${n}, favorite` : n));
-        const other = g[side === 'away' ? 'home' : 'away'].abbrev;
-        const when =
-          g.status === 'LIVE' ? header.status : spokenStart(g.startTimeUtc, locale, timeZone);
+        const other = g[side === 'away' ? 'home' : 'away'];
+        // A live game's line is its score; the records would crowd it.
+        const live = g.status === 'LIVE';
+        const record = ({ standing }: typeof other) =>
+          !live && standing ? recordText(standing) : null;
+        const records = live ? null : spokenRecords(g, side);
+        const when = live ? header.status : spokenStart(g.startTimeUtc, locale, timeZone);
         return {
           gameId: g.id,
           side,
@@ -56,10 +61,10 @@ export function tonightRows(
           names,
           starred,
           short: shortName(rows[0]?.player.firstName ?? '', rows[0]?.player.lastName ?? ''),
-          line: header.line,
+          line: [record(g[side]), header.line, record(other)].filter(Boolean).join(' '),
           status: header.status,
           league: g.league,
-          label: `Tonight: ${spoken.join(', ')}. ${teamName(g.league, header.team)} ${side === 'away' ? 'at' : 'versus'} ${teamName(g.league, other)}, ${when}, ${g.league}, open game`,
+          label: `Tonight: ${spoken.join(', ')}. ${teamName(g.league, header.team)} ${side === 'away' ? 'at' : 'versus'} ${teamName(g.league, other.abbrev)}, ${when}, ${g.league}${records ? `, ${records}` : ''}, open game`,
         };
       }),
     );

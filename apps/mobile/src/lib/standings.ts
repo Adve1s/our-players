@@ -51,10 +51,11 @@ export const teamLinkLabel = (league: League, { abbrev, standing }: GameSummary[
     .join(', ');
 
 type Side = 'away' | 'home';
+type Sides = Pick<GameSummary, 'league' | 'away' | 'home'>;
 
 // The known sides' records in reading order; an unknown one is left out, never a dash.
 function knownRecords(
-  game: GameSummary,
+  game: Sides,
   first: Side,
   text: (abbrev: string, standing: GameStanding) => string,
 ): string[] {
@@ -65,10 +66,10 @@ function knownRecords(
   });
 }
 
-export const recordsLine = (game: GameSummary, first: Side = 'away'): string | null =>
+export const recordsLine = (game: Sides, first: Side = 'away'): string | null =>
   knownRecords(game, first, (abbrev, s) => `${abbrev} ${recordText(s)}`).join(' · ') || null;
 
-export const spokenRecords = (game: GameSummary, first: Side = 'away'): string | null =>
+export const spokenRecords = (game: Sides, first: Side = 'away'): string | null =>
   knownRecords(
     game,
     first,

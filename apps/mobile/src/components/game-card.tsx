@@ -6,7 +6,8 @@ import { lineRows } from '../lib/dot-line';
 import { laidOut } from '../lib/laid-out';
 import { sideResult } from '../lib/player-page';
 import { cardPreviews, type Preview } from '../lib/season-preview';
-import { gameHeader, sideHeader } from '../lib/side';
+import { gameHeader, matchupBreaks, sideHeader } from '../lib/side';
+import { recordsLine } from '../lib/standings';
 import { teamName } from '../lib/team-names';
 import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
@@ -19,7 +20,8 @@ import { ResultTag } from './result-tag';
 // ("W ▌PIT 7–2 @ COL") over their rows, so a glance says whether your team won, and the players'
 // numbers stay the largest thing on the screen. With them on both sides, one box still (two read as two
 // games): the band writes the game once, away first, and each side's rows sit under a small label with
-// its own result ("W ▌Blue Jackets").
+// its own result ("W ▌Blue Jackets"). Under the matchup, both teams' records from before the game; a side
+// whose record isn't known is left out.
 // `tagSlot`: another card that day has a tag, so an untagged one keeps its width and the stripes line up.
 // `seasons`: upcoming rows' season previews by player, worded for this card (cardPreviews).
 // `now`: the day is under a "Tonight" eyebrow, so a start within a day of it shows without its weekday.
@@ -48,7 +50,8 @@ export function GameCard({
     rows.map((r) => seasons?.[r.player.id] ?? null),
   );
   // What the matchup and the status stack need, measured unwrapped, and the header's width: when they
-  // don't share a row, the status goes under the matchup as one line.
+  // don't share a row, the status goes under the matchup as one line. The records don't count: on a
+  // narrow card they wrap beside the status, a team a line.
   const [w, setW] = useState<Record<string, number>>({});
   const on = (key: string) =>
     laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
@@ -69,13 +72,12 @@ export function GameCard({
   ) : tagSlot && one ? (
     <View style={{ width: t.layout.tag * Math.max(1, fontScale) }} />
   ) : null;
-  // "GS 137–131 OT" and "@ DAL" each stay whole, so a narrow card breaks the matchup only before "@".
-  const line = header.line.replace(/ /g, '\u00A0').replace(/\u00A0(?=(@|vs)\u00A0)/, ' ');
+  const records = recordsLine(game, one?.side);
   const matchup = (
     <Text style={{ flexShrink: 1, color: t.colors.onPlate, ...t.type.heading }}>
       {/* Bold is "your team": a two-sided card's away team isn't more yours than the home team. */}
       <Text style={one ? t.type.headingBold : undefined}>{header.team}</Text>
-      {`\u00A0${line}`}
+      {`\u00A0${matchupBreaks(header.line)}`}
     </Text>
   );
   // Status over league, as on the game page's plate, so the longest side line ("GS 137–131 OT @ DAL")
@@ -113,10 +115,7 @@ export function GameCard({
           onLayout={on('row')}
           style={(state) => ({
             flexDirection: 'row',
-            flexWrap: 'wrap',
             alignItems: 'center',
-            // A wrapping row packs its line to the top: this centres it in the band's minHeight.
-            alignContent: 'center',
             justifyContent: 'space-between',
             columnGap: t.space.md,
             minHeight: t.layout.target,
@@ -128,25 +127,30 @@ export function GameCard({
           <View style={lead}>
             {tag}
             {one ? <TeamStripe league={game.league} abbrev={header.team} /> : null}
-            {inline ? (
-              matchup
-            ) : (
-              // The status under the matchup at its left edge, where a wrapped stack would sit alone.
-              <View style={{ flexShrink: 1 }}>
-                {matchup}
-                {header.mark ? (
-                  <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>
-                    {game.league}
-                  </Text>
-                ) : (
-                  <DotLine
-                    text={`${header.status} · ${game.league}`}
-                    lead={{ color: t.colors.onPlate, ...t.type.bodyStrong }}
-                    style={{ color: t.colors.onPlateMuted, ...t.type.meta }}
-                  />
-                )}
-              </View>
-            )}
+            {/* The records, and the status when it has no room beside the matchup, stand at the matchup's
+                own left edge. */}
+            <View style={{ flexShrink: 1 }}>
+              {matchup}
+              {inline ? null : header.mark ? (
+                <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>{game.league}</Text>
+              ) : (
+                <DotLine
+                  text={`${header.status} · ${game.league}`}
+                  lead={{ color: t.colors.onPlate, ...t.type.bodyStrong }}
+                  style={{ color: t.colors.onPlateMuted, ...t.type.meta }}
+                />
+              )}
+              {records ? (
+                <DotLine
+                  text={records}
+                  style={{
+                    color: t.colors.onPlateMuted,
+                    fontVariant: ['tabular-nums'],
+                    ...t.type.meta,
+                  }}
+                />
+              ) : null}
+            </View>
           </View>
           {inline ? status : null}
           <Measure>

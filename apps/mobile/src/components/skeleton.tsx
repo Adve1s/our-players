@@ -147,7 +147,7 @@ export function Skeleton({
         </>
       ) : shape === 'game' ? (
         <>
-          {/* The plate's height: its score line over the team names, then the date line. */}
+          {/* The plate's height: its score line over the team names, records and places, then the date line. */}
           <View
             aria-hidden
             importantForAccessibility="no-hide-descendants"
@@ -159,6 +159,8 @@ export function Skeleton({
             <View>
               {strut(t.type.scoreLarge, t.layout.scoreMaxScale)}
               {strut(t.type.meta)}
+              {strut(t.type.meta)}
+              {strut(t.type.meta)}
             </View>
             {strut(t.type.meta)}
           </View>
@@ -169,7 +171,7 @@ export function Skeleton({
       ) : (
         [0, 1].map((i) => (
           <View key={i} style={box}>
-            {/* As tall as a card's side header (status over league), at any font size, so nothing shifts. */}
+            {/* As tall as a card's band (the matchup over the records), at any font size, so nothing shifts. */}
             <View
               aria-hidden
               importantForAccessibility="no-hide-descendants"
@@ -180,7 +182,7 @@ export function Skeleton({
                 borderBottomColor: t.colors.border,
               }}
             >
-              <Text style={t.type.bodyStrong}> </Text>
+              <Text style={t.type.heading}> </Text>
               <Text style={t.type.meta}> </Text>
             </View>
             {rows}
