@@ -40,6 +40,8 @@ type Props = {
 };
 
 const web = Platform.OS === 'web';
+// Android sends an address five requests at a time: a wave leaves one free for a tap.
+const WAVE = 4;
 const ADJUST = [{ name: 'increment' }, { name: 'decrement' }];
 
 // Calendar days around the shown one; the window and its centre move with `date`. Today docks it
@@ -75,24 +77,36 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
   // arriving, the strip measured) re-centres it, so an offset taken before reads the wrong days.
   // Web: a strip covered by another screen reads 0 wide and scrolled to 0; that's no hand scroll.
   const [scrolled, setScrolled] = useState<{ date: string; cell: number; x: number } | null>(null);
+  // Web's scroll events don't say who scrolled: a touch or the wheel since the last centring did.
+  const byHand = useRef(false);
   const settle = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (byHand.current) drag();
     if (e.layoutMeasurement.width > 0) setScrolled({ date, cell, x: e.contentOffset.x });
   };
   const here = scrolled?.date === date && scrolled.cell === cell;
   const inView = visibleDays(days, here ? scrolled.x : start, cell, view);
-  // A finger dragging the strip loads all of it, so the dots are there before a fast scroll reaches them. Not on
-  // opening: most visits never scroll it, and the API allows an address 120 requests a minute.
-  const [dragged, setDragged] = useState<string | null>(null);
-  if (!focused && dragged) setDragged(null);
-  const drag = () => setDragged(date);
-  const load = dragged === date ? nearestFirst(days, inView) : inView;
-  const dock = useDockDays(load, { leagues, countries, favorites, hidden }, online && focused);
-  const dockDay = (d: string) => dock[load.indexOf(d)];
+  // A finger dragging the strip loads the rest of it too, so the dots are there before a fast scroll reaches them.
+  // Not on opening: most visits never scroll it, and the API allows an address 120 requests a minute. `more`: how
+  // many days past those in view, a wave at a time, so a tapped day or game never waits behind the whole strip.
+  const [dragged, setDragged] = useState<{ date: string; more: number } | null>(null);
+  if (dragged && (!focused || dragged.date !== date)) setDragged(null);
+  const drag = () => setDragged((d) => (d?.date === date ? d : { date, more: WAVE }));
+  const prefs = { leagues, countries, favorites, hidden };
+  const load = nearestFirst(days, inView).slice(0, inView.length + (dragged?.more ?? 0));
+  const loading = useDockDays(load, prefs, online && focused);
+  const waveDone = loading.every((q) => q.fetchStatus !== 'fetching');
+  useEffect(() => {
+    if (dragged && waveDone && dragged.more < days.length)
+      setDragged({ ...dragged, more: dragged.more + WAVE });
+  }, [dragged, waveDone, days.length]);
+  // Every day already in the cache shows its dot.
+  const dock = useDockDays(days, prefs, false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: on mount only; later moves are measured.
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ x: start, animated: false });
   }, []);
   const centre = () => {
+    byHand.current = false;
     if (width > 0 && mid)
       scroller.current?.scrollTo({ x: mid.x + mid.width / 2 - width / 2, animated: false });
   };
@@ -102,6 +116,9 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
   useEffect(() => {
     if (!disabled) centre();
   }, [date, asked, disabled, width, mid]);
+  const hand = () => {
+    byHand.current = true;
+  };
   // True when the key or action is a step, so the caller can swallow it even while disabled.
   const step = (key: string) => {
     const to = stripStep(date, key);
@@ -133,7 +150,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
             // Web's onScroll fires as a scroll starts and once it has rested; native reports the end.
             onScroll={web ? settle : undefined}
             // react-native-web never calls onScrollBeginDrag (and RN's types have no onWheel).
-            {...(web ? { onTouchMove: drag, onWheel: drag } : { onScrollBeginDrag: drag })}
+            {...(web ? { onTouchMove: hand, onWheel: hand } : { onScrollBeginDrag: drag })}
             onScrollEndDrag={web ? undefined : settle}
             onMomentumScrollEnd={web ? undefined : settle}
           >
@@ -144,7 +161,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
               // A day disabled under focus can drop it to <body> on web: the focused day stays
               // enabled while the next day loads, and its press and steps wait instead.
               const off = disabled && !(web && selected);
-              const query = dockDay(d);
+              const query = dock[i];
               const ours = query?.data;
               const label = `${dayLabel(d)}${ourPlayersSuffix(ours)}`;
               const press = () => !disabled && onGo(d);
