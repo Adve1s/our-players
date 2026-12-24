@@ -12,9 +12,9 @@ import { nhlUrls } from '../src/sources/nhl';
 import { createTestDb } from './db';
 import { cbj, girgensons, merzlikins, NO_OVERRIDES, nhlGame, nyi } from './db-data';
 import { fakeClient } from './fake-client';
-import { loadFixture } from './fixtures';
+import { clubStatsRoutes } from './nhl-club-stats';
 
-// Rows in the recorded 2025-26 regular-season summaries.
+// Players of the recorded 2025-26 regular season, over all clubs.
 const SKATER_ROWS = 940;
 const GOALIE_ROWS = 98;
 
@@ -28,18 +28,11 @@ const regGame = game('2025021127', {
   status: 'FINAL',
 });
 
-// The recorded payloads hold no game type, so the PRE routes serve the REG ones.
-const summaryRoutes = (gameTypeId: 1 | 2) => ({
-  [nhlUrls.summary('skater', '20252026', gameTypeId)]: loadFixture(
-    'nhl',
-    'skater-summary-reg-all',
-    '20252026',
-  ),
-  [nhlUrls.summary('goalie', '20252026', gameTypeId)]: loadFixture(
-    'nhl',
-    'goalie-summary-reg-all',
-    '20252026',
-  ),
+const postGame = game('2025030111', {
+  season: '2025-26',
+  seasonType: 'POST',
+  startTimeUtc: '2026-04-18T23:00:00.000Z',
+  status: 'FINAL',
 });
 
 // The Date read back has millisecond resolution, so a rewrite must land on a later clock.
@@ -62,7 +55,7 @@ beforeEach(async () => {
   await upsertTeams(handle.db, [cbj, nyi]);
   await upsertPlayers(handle.db, [girgensons, merzlikins], NO_OVERRIDES);
   logs = [];
-  client = fakeClient(summaryRoutes(2));
+  client = fakeClient(clubStatsRoutes(2));
   ctx = {
     db: handle.db,
     client,
@@ -76,7 +69,7 @@ afterEach(() => handle.close());
 
 const seasonStatsJobRun = () => runJob(ctx, 'season-stats', seasonStatsJob, { league: 'NHL' });
 
-async function statsOf(publicId: string, seasonType: 'PRE' | 'REG') {
+async function statsOf(publicId: string, seasonType: 'REG' | 'POST') {
   const [row] = await handle.db
     .select({
       season: seasonStats.season,
@@ -114,7 +107,7 @@ it('counts stored rows, skipped players and requests in job_runs', async () => {
   if (result.status === 'skipped') throw new Error('unexpected skip');
   const [run] = await handle.db.select().from(jobRuns).where(eq(jobRuns.id, result.runId));
   expect(run?.status).toBe('succeeded');
-  expect(run?.counts).toEqual({ rows: 2, skipped: SKATER_ROWS + GOALIE_ROWS - 2, requests: 2 });
+  expect(run?.counts).toEqual({ rows: 2, skipped: SKATER_ROWS + GOALIE_ROWS - 2, requests: 33 });
 });
 
 it('a re-run writes no row again', async () => {
@@ -127,24 +120,14 @@ it('a re-run writes no row again', async () => {
   expect((await statsOf(girgensons.publicId, 'REG')).fetchedAt).toEqual(before);
 });
 
-it('fetches each started season type of the season, PRE before REG', async () => {
-  const preGame = game('2025010001', {
-    season: '2025-26',
-    seasonType: 'PRE',
-    startTimeUtc: '2025-09-21T23:00:00.000Z',
-    status: 'FINAL',
-  });
-  await upsertGames(handle.db, [regGame, preGame]);
-  useRoutes({ ...summaryRoutes(1), ...summaryRoutes(2) });
+it('stores the playoffs beside the regular season once a playoff game has started', async () => {
+  await upsertGames(handle.db, [regGame, postGame]);
+  useRoutes(clubStatsRoutes(2, 3));
   const result = await seasonStatsJobRun();
-  expect(result).toMatchObject({ status: 'succeeded', counts: { rows: 4, requests: 4 } });
-  expect(client.requests).toEqual([
-    nhlUrls.summary('skater', '20252026', 1),
-    nhlUrls.summary('goalie', '20252026', 1),
-    nhlUrls.summary('skater', '20252026', 2),
-    nhlUrls.summary('goalie', '20252026', 2),
-  ]);
-  expect((await statsOf(girgensons.publicId, 'PRE')).season).toBe('2025-26');
+  expect(result).toMatchObject({ status: 'succeeded', counts: { rows: 3 } });
+  // Girgensons played 7 playoff games for Tampa Bay; Columbus missed the playoffs.
+  expect((await statsOf(girgensons.publicId, 'POST')).stats).toMatchObject({ gamesPlayed: 7 });
+  expect((await statsOf(girgensons.publicId, 'REG')).stats).toMatchObject({ gamesPlayed: 74 });
 });
 
 it('makes no request when the current season has no started game', async () => {
@@ -166,29 +149,24 @@ it('makes no request when no game is stored', async () => {
   expect(result).toMatchObject({ status: 'succeeded', counts: { requests: 0 } });
 });
 
-it('fails, naming the URL, when a summary fetch fails', async () => {
+it('fails, naming the URL, when one club cannot be fetched', async () => {
   await upsertGames(handle.db, [regGame]);
-  useRoutes({});
+  const url = nhlUrls.clubStats('PIT', '20252026', 2);
+  const { [url]: _, ...others } = clubStatsRoutes(2);
+  useRoutes(others);
   const result = await seasonStatsJobRun();
   expect(result).toMatchObject({ status: 'failed' });
   if (result.status === 'skipped') throw new Error('unexpected skip');
-  expect(result.error).toContain(nhlUrls.summary('skater', '20252026', 2));
+  expect(result.error).toContain(url);
 });
 
-// A season type the source can't serve (e.g. ESPN answering PRE with another season) must not block the others.
-it('stores the REG season when PRE fails, and marks the run partial naming PRE', async () => {
-  const preGame = game('2025010001', {
-    season: '2025-26',
-    seasonType: 'PRE',
-    startTimeUtc: '2025-09-21T23:00:00.000Z',
-    status: 'FINAL',
-  });
-  await upsertGames(handle.db, [regGame, preGame]);
-  useRoutes(summaryRoutes(2));
+// A season type the source can't serve must not block the others.
+it('stores the REG season when POST fails, and marks the run partial naming POST', async () => {
+  await upsertGames(handle.db, [regGame, postGame]);
+  useRoutes(clubStatsRoutes(2));
   const result = await seasonStatsJobRun();
   expect(result).toMatchObject({ status: 'partial' });
   if (result.status === 'skipped') throw new Error('unexpected skip');
-  expect(result.error).toContain('PRE');
-  expect(result.error).toContain(nhlUrls.summary('skater', '20252026', 1));
+  expect(result.error).toContain('POST');
   expect((await statsOf(girgensons.publicId, 'REG')).stats).toMatchObject({ points: 20 });
 });

@@ -1,8 +1,9 @@
-import { type GameStatus, type League, leagueSchema } from '@our-players/shared';
-import { and, between, desc, eq, gte, inArray, max, ne, sql } from 'drizzle-orm';
+import { type GameStatus, type League, leagueSchema, type SeasonType } from '@our-players/shared';
+import { and, between, desc, eq, gte, inArray, lte, max, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
+import { currentSeason } from '../db/games';
 import type { JobStatus } from '../db/job-runs';
-import { games, jobRuns } from '../db/schema';
+import { games, jobRuns, players, seasonStats } from '../db/schema';
 import type { JobName } from '../jobs';
 
 const HOUR = 3_600_000;
@@ -10,6 +11,8 @@ const HOUR = 3_600_000;
 const LINES_LATE_MS = 4 * HOUR;
 const LINES_WINDOW_MS = 48 * HOUR;
 const DAILY_STALE_MS = 50 * HOUR;
+// The daily run after a game, and the next day's if that one failed.
+const STATS_LATE_MS = 54 * HOUR;
 const RESULTS_RUNS = 3;
 
 export type DataHealthInput = {
@@ -25,6 +28,14 @@ export type DataHealthInput = {
   lastScheduleSuccess: Partial<Record<League, Date>>;
   // the same for standings runs, but only status succeeded: a failed fetch still freezes records and ends partial
   lastStandingsSuccess: Partial<Record<League, Date>>;
+  // per league and season type of the current season that has a final game started STATS_LATE_MS ago:
+  // when the newest such game started, and when a stat of that type last changed (null: none stored)
+  seasonStats: {
+    league: League;
+    seasonType: SeasonType;
+    lastGameStart: Date;
+    lastStored: Date | null;
+  }[];
 };
 
 export function staleReasons(now: Date, input: DataHealthInput): string[] {
@@ -56,6 +67,15 @@ export function staleReasons(now: Date, input: DataHealthInput): string[] {
       }
     }
   }
+  // Every game changes somebody's totals, so stats older than a game that long ago have stopped,
+  // whether the job fails or the source repeats itself. Without games there is nothing to miss.
+  for (const { league, seasonType, lastGameStart, lastStored } of input.seasonStats) {
+    if (lastStored !== null && lastStored >= lastGameStart) continue;
+    const since = lastStored
+      ? `not updated since ${lastStored.toISOString().slice(0, 10)}`
+      : 'never stored';
+    reasons.push(`${league}: ${seasonType} season stats ${since}`);
+  }
   return reasons;
 }
 
@@ -77,6 +97,43 @@ async function lastFinished(
     if (parsed.success && row.at) last[parsed.data] = row.at;
   }
   return last;
+}
+
+async function loadSeasonStats(db: Db, now: Date): Promise<DataHealthInput['seasonStats']> {
+  const rows: DataHealthInput['seasonStats'] = [];
+  for (const league of leagueSchema.options) {
+    const season = await currentSeason(db, league, now);
+    if (season === null) continue;
+    // The preseason's stats are never shown, and the NHL has none.
+    for (const seasonType of ['REG', 'POST'] as const) {
+      const [game] = await db
+        .select({ start: max(games.startTimeUtc) })
+        .from(games)
+        .where(
+          and(
+            eq(games.league, league),
+            eq(games.season, season),
+            eq(games.seasonType, seasonType),
+            eq(games.status, 'FINAL'),
+            lte(games.startTimeUtc, new Date(now.getTime() - STATS_LATE_MS)),
+          ),
+        );
+      if (!game?.start) continue;
+      const [stored] = await db
+        .select({ at: max(seasonStats.fetchedAt) })
+        .from(seasonStats)
+        .innerJoin(players, eq(players.id, seasonStats.playerId))
+        .where(
+          and(
+            eq(players.league, league),
+            eq(seasonStats.season, season),
+            eq(seasonStats.seasonType, seasonType),
+          ),
+        );
+      rows.push({ league, seasonType, lastGameStart: game.start, lastStored: stored?.at ?? null });
+    }
+  }
+  return rows;
 }
 
 export async function loadDataHealth(db: Db, now: Date): Promise<string[]> {
@@ -117,5 +174,6 @@ export async function loadDataHealth(db: Db, now: Date): Promise<string[]> {
     // A partial schedule run still stored games, so it counts as a success.
     lastScheduleSuccess: await lastFinished(db, 'schedule', ['succeeded', 'partial']),
     lastStandingsSuccess: await lastFinished(db, 'standings', ['succeeded']),
+    seasonStats: await loadSeasonStats(db, now),
   });
 }

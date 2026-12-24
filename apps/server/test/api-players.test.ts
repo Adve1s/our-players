@@ -292,7 +292,7 @@ describe('GET /v1/players/:playerId', () => {
       points: 20,
       plusMinus: 1,
       shots: 89,
-      toiPerGameSeconds: 886.054,
+      toiPerGameSeconds: 886.0541,
     });
   });
 
@@ -305,7 +305,7 @@ describe('GET /v1/players/:playerId', () => {
       wins: 14,
       losses: 11,
       otLosses: 3,
-      savePct: 0.883,
+      savePct: 0.883005,
       shutouts: 1,
     });
   });

@@ -3,15 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { HttpError, type PoliteResponse } from '../src/http/polite-client';
 import {
   fetchBoxscore,
-  fetchGoalieSummary,
   fetchRoster,
   fetchScheduleCalendar,
   fetchScore,
-  fetchSkaterSummary,
+  fetchSeasonStats,
   nhlUrls,
 } from '../src/sources/nhl/client';
+import { fakeClient } from './fake-client';
 import { loadFixture } from './fixtures';
-import { obj, only } from './json';
+import { list, only } from './json';
 
 const fixtureText = (endpoint: string, id: string) =>
   readFileSync(new URL(`./fixtures/nhl/${endpoint}/${id}.json`, import.meta.url), 'utf8');
@@ -63,40 +63,70 @@ describe('NHL fetchers', () => {
     expect(vilmanis.currentTeamExternalId).toBe('13');
   });
 
-  it('fetchSkaterSummary requests every REG row of 2025-26 and maps them', async () => {
-    const client = serving(fixtureText('skater-summary-lva', '20252026'));
-    const rows = await fetchSkaterSummary(client, '2025-26', 'REG');
-    expect(client.get).toHaveBeenCalledWith(
-      'https://api.nhle.com/stats/rest/en/skater/summary?limit=-1&cayenneExp=seasonId%3D20252026%20and%20gameTypeId%3D2',
-    );
-    expect(rows).toHaveLength(5);
-  });
+  describe('fetchSeasonStats', () => {
+    const calendar = {
+      teams: list(loadFixture('nhl', 'schedule-calendar', '2025-12-01'), 'teams').filter((t) =>
+        ['EDM', 'PIT'].includes(String(t.abbrev)),
+      ),
+    };
+    const club = (id: string) => loadFixture('nhl', 'club-stats', id);
 
-  it('fetchGoalieSummary returns every row when the response is complete', async () => {
-    const raw = loadFixture('nhl', 'goalie-summary-reg', '20252026');
-    const data = obj(raw).data as unknown[];
-    obj(raw).total = data.length;
-    const client = serving(JSON.stringify(raw));
-    const rows = await fetchGoalieSummary(client, '2025-26', 'REG');
-    expect(client.get).toHaveBeenCalledWith(
-      'https://api.nhle.com/stats/rest/en/goalie/summary?limit=-1&cayenneExp=seasonId%3D20252026%20and%20gameTypeId%3D2',
-    );
-    expect(rows).toHaveLength(50);
-  });
+    it("asks every club of that season's calendar and merges a traded player", async () => {
+      const client = fakeClient({
+        [nhlUrls.scheduleCalendar('2025-12-01')]: calendar,
+        [nhlUrls.clubStats('EDM', '20252026', 2)]: club('EDM-20252026-2'),
+        [nhlUrls.clubStats('PIT', '20252026', 2)]: club('PIT-20252026-2'),
+      });
+      const rows = await fetchSeasonStats(client, '2025-26', 'REG');
+      expect(client.requests).toHaveLength(3);
+      expect(client.requests).toContain('https://api-web.nhle.com/v1/club-stats/EDM/20252026/2');
+      const skinner = only(rows, (r) => r.playerPublicId === 'nhl-8479973', 'Skinner');
+      expect(skinner.stats.gamesPlayed).toBe(50);
+    });
 
-  it('fetchGoalieSummary throws when the source returned fewer rows than its total', async () => {
-    const client = serving(fixtureText('goalie-summary-reg', '20252026'));
-    await expect(fetchGoalieSummary(client, '2025-26', 'REG')).rejects.toThrow(
-      'nhl goalie-summary: truncated, 50 of 98 rows',
-    );
-  });
+    it('fails whole when one club fails, so no traded player gets half a total', async () => {
+      const client = fakeClient({
+        [nhlUrls.scheduleCalendar('2025-12-01')]: calendar,
+        [nhlUrls.clubStats('EDM', '20252026', 2)]: club('EDM-20252026-2'),
+      });
+      await expect(fetchSeasonStats(client, '2025-26', 'REG')).rejects.toThrow('club-stats/PIT');
+    });
 
-  it('fetchSkaterSummary rejects a malformed season before any request', async () => {
-    const client = serving(fixtureText('skater-summary-lva', '20252026'));
-    await expect(fetchSkaterSummary(client, '2025-27', 'REG')).rejects.toThrow(
-      /^nhl skater-summary: unknown season "2025-27"/,
-    );
-    expect(client.get).not.toHaveBeenCalled();
+    it('throws when the source answers with another season', async () => {
+      const client = fakeClient({
+        [nhlUrls.scheduleCalendar('2026-12-01')]: calendar,
+        [nhlUrls.clubStats('EDM', '20262027', 2)]: club('EDM-20252026-2'),
+        [nhlUrls.clubStats('PIT', '20262027', 2)]: club('PIT-20252026-2'),
+      });
+      await expect(fetchSeasonStats(client, '2026-27', 'REG')).rejects.toThrow(
+        /asked for \w+ 2026-27 REG, got 2025-26 REG/,
+      );
+    });
+
+    it('throws when no club lists a player', async () => {
+      const client = fakeClient({
+        [nhlUrls.scheduleCalendar('2025-12-01')]: calendar,
+        [nhlUrls.clubStats('EDM', '20252026', 3)]: club('CHI-20252026-3'),
+        [nhlUrls.clubStats('PIT', '20252026', 3)]: club('CHI-20252026-3'),
+      });
+      await expect(fetchSeasonStats(client, '2025-26', 'POST')).rejects.toThrow(
+        'nhl club-stats: no player in any club, 2025-26 POST',
+      );
+    });
+
+    it('asks nothing for the preseason, which the source does not keep', async () => {
+      const client = fakeClient({});
+      expect(await fetchSeasonStats(client, '2025-26', 'PRE')).toEqual([]);
+      expect(client.requests).toEqual([]);
+    });
+
+    it('rejects a malformed season before any request', async () => {
+      const client = fakeClient({});
+      await expect(fetchSeasonStats(client, '2025-27', 'REG')).rejects.toThrow(
+        /^nhl club-stats: unknown season "2025-27"/,
+      );
+      expect(client.requests).toEqual([]);
+    });
   });
 
   it('throws naming source and endpoint when the body is not JSON', async () => {

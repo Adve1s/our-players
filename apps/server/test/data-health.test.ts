@@ -12,6 +12,7 @@ const base: DataHealthInput = {
   resultsRuns: {},
   lastScheduleSuccess: { NHL: ago(HOUR), NBA: ago(HOUR) },
   lastStandingsSuccess: { NHL: ago(HOUR), NBA: ago(HOUR) },
+  seasonStats: [],
 };
 
 const game = (status: GameStatus, startedAgo: number, boxscoreFetchedAt: Date | null = null) => ({
@@ -120,12 +121,41 @@ describe('the standings', () => {
   });
 });
 
+describe('the season stats', () => {
+  const nhl = (lastGameStart: Date, lastStored: Date | null) => ({
+    league: 'NHL' as const,
+    seasonType: 'REG' as const,
+    lastGameStart,
+    lastStored,
+  });
+
+  // lastGameStart: the newest final of that season type that started at least 54 h ago.
+  it.each([
+    ['last changed before that game', ago(60 * HOUR), 'not updated since 2026-10-23'],
+    ['stopped weeks ago', ago(800 * HOUR), 'not updated since 2026-09-22'],
+    ['were never stored', null, 'never stored'],
+  ])('are stale when they %s', (_, lastStored, expected) => {
+    const seasonStats = [nhl(ago(54 * HOUR), lastStored)];
+    expect(staleReasons(now, { ...base, seasonStats })).toEqual([
+      `NHL: REG season stats ${expected}`,
+    ]);
+  });
+
+  it.each([
+    ['were stored after that game', nhl(ago(54 * HOUR), ago(40 * HOUR))],
+    ['are from the day after the last game, months ago', nhl(ago(2000 * HOUR), ago(1990 * HOUR))],
+  ])('are fine when they %s', (_, s) => {
+    expect(staleReasons(now, { ...base, seasonStats: [s] })).toEqual([]);
+  });
+});
+
 it('reports every rule that fires', () => {
   const reasons = staleReasons(now, {
     games: [game('LIVE', 5 * HOUR)],
     resultsRuns: { NHL: ['failed', 'failed', 'failed'] },
     lastScheduleSuccess: { NBA: ago(HOUR) },
     lastStandingsSuccess: base.lastStandingsSuccess,
+    seasonStats: [],
   });
   expect(reasons).toHaveLength(3);
 });

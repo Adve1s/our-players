@@ -12,11 +12,10 @@ import { mapBoxscore } from './boxscore';
 import { mapSchedule, mapScore } from './games';
 import { mapStandings } from './map-standings';
 import { mapPlayerLanding, mapRoster } from './players';
-import { mapGoalieSummary, mapSkaterSummary } from './season-stats';
+import { type ClubStats, mapClubStats, mergeClubStats } from './season-stats';
 import { mapScheduleCalendar } from './teams';
 
 const WEB = 'https://api-web.nhle.com/v1';
-const STATS = 'https://api.nhle.com/stats/rest/en';
 const e = encodeURIComponent;
 
 type GameTypeId = 1 | 2 | 3;
@@ -30,8 +29,8 @@ export const nhlUrls = {
   standings: (date: string) => `${WEB}/standings/${e(date)}`,
   roster: (teamAbbrev: string) => `${WEB}/roster/${e(teamAbbrev)}/current`,
   playerLanding: (playerId: string) => `${WEB}/player/${e(playerId)}/landing`,
-  summary: (kind: 'skater' | 'goalie', seasonId: string, gameTypeId: GameTypeId) =>
-    `${STATS}/${kind}/summary?limit=-1&cayenneExp=${e(`seasonId=${seasonId} and gameTypeId=${gameTypeId}`)}`,
+  clubStats: (teamAbbrev: string, seasonId: string, gameTypeId: GameTypeId | string) =>
+    `${WEB}/club-stats/${e(teamAbbrev)}/${e(seasonId)}/${e(gameTypeId)}`,
 };
 
 type Client = Pick<PoliteClient, 'get'>;
@@ -94,25 +93,32 @@ function toSeasonId(season: string, endpoint: string): string {
   return `${start}${start + 1}`;
 }
 
-async function fetchSummary(
+// One request per club: the stats REST API's league-wide summary refuses every season since
+// 2026-11-19 (D-086). The calendar of a day in mid-season lists that season's clubs.
+export async function fetchSeasonStats(
   client: Client,
-  kind: 'skater' | 'goalie',
   season: string,
   seasonType: SeasonType,
 ): Promise<SeasonStats[]> {
-  const endpoint = `${kind}-summary`;
-  const url = nhlUrls.summary(kind, toSeasonId(season, endpoint), GAME_TYPE_IDS[seasonType]);
-  const map = kind === 'skater' ? mapSkaterSummary : mapGoalieSummary;
-  const { seasonStats, total } = map(await getJson(client, endpoint, url), seasonType);
-  // limit=-1 returned every row in live probes; a short page means it silently stopped doing so.
-  if (seasonStats.length < total) {
-    throw new Error(`nhl ${endpoint}: truncated, ${seasonStats.length} of ${total} rows`);
+  const seasonId = toSeasonId(season, 'club-stats');
+  // The source keeps no preseason player stats: it answers with empty lists.
+  if (seasonType === 'PRE') return [];
+  const { teams } = await fetchScheduleCalendar(client, `${season.slice(0, 4)}-12-01`);
+  const clubs: ClubStats[] = [];
+  // A failed club fails them all: without it a traded player's total would be too low.
+  for (const { abbrev } of teams) {
+    const url = nhlUrls.clubStats(abbrev, seasonId, GAME_TYPE_IDS[seasonType]);
+    const club = mapClubStats(await getJson(client, 'club-stats', url));
+    if (club.season !== season || club.seasonType !== seasonType) {
+      throw new Error(
+        `nhl club-stats: asked for ${abbrev} ${season} ${seasonType}, got ${club.season} ${club.seasonType}`,
+      );
+    }
+    clubs.push(club);
+  }
+  const seasonStats = mergeClubStats(clubs);
+  if (seasonStats.length === 0) {
+    throw new Error(`nhl club-stats: no player in any club, ${season} ${seasonType}`);
   }
   return seasonStats;
 }
-
-export const fetchSkaterSummary = (client: Client, season: string, seasonType: SeasonType) =>
-  fetchSummary(client, 'skater', season, seasonType);
-
-export const fetchGoalieSummary = (client: Client, season: string, seasonType: SeasonType) =>
-  fetchSummary(client, 'goalie', season, seasonType);

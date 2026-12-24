@@ -12,13 +12,13 @@ import {
 } from '../sources/espn-nba';
 import {
   mapBoxscore,
-  mapGoalieSummary,
+  mapClubStats,
   mapPlayerLanding,
   mapRoster,
   mapSchedule,
   mapScheduleCalendar,
   mapScore,
-  mapSkaterSummary,
+  mergeClubStats,
 } from '../sources/nhl';
 
 // Keys are fixture directory names under test/fixtures/nhl.
@@ -29,8 +29,7 @@ const nhl: Record<string, (raw: unknown, id: string) => unknown> = {
   // A roster response doesn't name its team, so the fixture id (e.g. FLA) stands in.
   roster: mapRoster,
   'player-landing': mapPlayerLanding,
-  'skater-summary-reg': (raw) => mapSkaterSummary(raw, 'REG'),
-  'goalie-summary-reg': (raw) => mapGoalieSummary(raw, 'REG'),
+  'club-stats': (raw) => mergeClubStats([mapClubStats(raw)]),
   'schedule-calendar': mapScheduleCalendar,
 };
 
