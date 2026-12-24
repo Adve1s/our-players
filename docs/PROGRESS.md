@@ -4,6 +4,7 @@ Read this first in every session. **Current state** is rewritten at each `/hando
 
 ## Current state
 - **Last session:** S19b, team and standings screens (2026-12-24, branch `s19b-team-screens`, PR into `main`). New: `/standings`, `/team/[id]`, team records on Today's cards and Tonight, records, NBA places and team links on the game page, a team link on the player page (D-082). It touches only the app: no deploy of the API is needed.
+- **Fix session after S19b** (2026-12-24, branch `fix-home-groups-season`, not pushed; D-085): a Home button beside Back, NHL rosters and box scores split into Forwards and Defense, season numbers on upcoming rows in a panel of their own. The box score's split needs an API deploy (`positionGroup` on `/v1/games`); until then it says Skaters. To check on the phone: Home sits right beside Android's own Back arrow and works.
 - **S19b's phone check:** done by the owner on 2026-12-24 in several rounds; what changed is in D-083. TalkBack is built but not checked by hand (the owner's choice); wait for a report.
 - **S19a is merged, deployed and backfilled.** Production runs `659b666`. The 11 NBA games of 2026-12-23 that were left have their records too (checked 2026-12-24 in the production API; no place, as for every backfilled NBA game).
 - **S19a's last criterion is done:** the owner compared records with nba.com on 2026-12-24; nhl.com shows none on a game to compare with. It led to D-084: a finished game now shows records with its result counted.
