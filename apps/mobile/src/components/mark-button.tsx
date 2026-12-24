@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { PublicId } from '@our-players/shared';
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { markOf } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
 import { useTheme } from '../theme';
@@ -62,6 +62,7 @@ export function MarkToggles({
   const mark = usePrefs((s) => markOf(s, player.id));
   const toggleFavorite = usePrefs((s) => s.toggleFavorite);
   const toggleHidden = usePrefs((s) => s.toggleHidden);
+  const { width } = useWindowDimensions();
   const name = `${player.firstName} ${player.lastName}`;
   const hidden = mark === 'hidden';
   return (
@@ -93,11 +94,13 @@ export function MarkToggles({
               size={t.icon.bar}
               color={hidden ? t.colors.text : t.colors.textMuted}
             />
-            <Text
-              style={{ color: hidden ? t.colors.text : t.colors.textMuted, ...t.type.bodyStrong }}
-            >
-              {hidden ? 'Hidden' : 'Hide'}
-            </Text>
+            {width >= t.layout.hideWord ? (
+              <Text
+                style={{ color: hidden ? t.colors.text : t.colors.textMuted, ...t.type.bodyStrong }}
+              >
+                {hidden ? 'Hidden' : 'Hide'}
+              </Text>
+            ) : null}
           </View>
         </MarkButton>
       ) : null}

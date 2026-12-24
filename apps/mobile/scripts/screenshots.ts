@@ -1178,6 +1178,34 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    // Four pages deep, Home closes them all and Today is still on its day.
+    name: 'flow-home',
+    take: async (page) => {
+      await day(page, '2026-01-17');
+      await page
+        .getByRole('button', { name: /Columbus Blue Jackets .* Pittsburgh Penguins, .*open game$/ })
+        .click();
+      await column(page, 'SO');
+      await shown(page, 'Elvis Merzlikins', true).first().click();
+      await seen(page, '3.40');
+      await page
+        .getByRole('link', { name: /Columbus Blue Jackets, open team$/ })
+        .last()
+        .click();
+      await titled(page, /^Columbus Blue Jackets · Our Players$/);
+      await page.getByRole('link', { name: /open standings$/ }).click();
+      await page.getByRole('heading', { name: 'Standings', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Go to Today', exact: true }).last().click();
+      await page.getByRole('heading', { name: 'Saturday, January 17' }).waitFor();
+      if (new URL(page.url()).search !== '?date=2026-01-17') throw new Error(`at ${page.url()}`);
+      await page.mouse.move(0, 0);
+    },
+    after: async (page) => {
+      const left = await page.getByLabel(BACK, { exact: true }).count();
+      if (left > 0) throw new Error(`${left} pages still under Today`);
+    },
+  },
+  {
     // No current team in the seed, so the role line and its link take the team of his last game.
     name: 'flow-player-to-team',
     take: async (page) => {
@@ -1586,6 +1614,7 @@ const NARROW = [
   'game-hockey',
   'game-long-names',
   'today',
+  'upcoming',
   'not-in-lineup',
   'player-skater',
 ];

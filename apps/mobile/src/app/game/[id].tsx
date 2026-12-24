@@ -18,6 +18,7 @@ import { Caption } from '../../components/caption';
 import { Section, SectionHeading } from '../../components/card';
 import { FlatMessage, PageMessage } from '../../components/day-message';
 import { ErrorPage } from '../../components/error-state';
+import { goHome } from '../../components/home-button';
 import { TeamStripe } from '../../components/matchup';
 import { PeriodTableView } from '../../components/period-table';
 import { Plate } from '../../components/plate';
@@ -323,7 +324,7 @@ export default function GamePage() {
       <PageMessage
         bottom={insets.bottom}
         text="No such game."
-        actions={[{ label: 'Go to Today', onPress: () => router.navigate('/') }]}
+        actions={[{ label: 'Go to Today', onPress: goHome }]}
       />
     );
   } else {

@@ -18,6 +18,7 @@ import { AppState, Platform, Text, View } from 'react-native';
 import { retryQuery } from '../api/queries';
 import { BackButton } from '../components/back-button';
 import { ErrorPage } from '../components/error-state';
+import { HomeButton } from '../components/home-button';
 import { usePrefs } from '../state/prefs-store';
 import { useHeaderInset, useReducedMotion, useTheme } from '../theme';
 import { FONTS } from '../tokens';
@@ -102,10 +103,17 @@ export default function RootLayout() {
             // Web's default Back is a 30 px link: Search's 48 dp button instead, the glyph where it was (in
             // the content column on a wide window).
             // Android keeps the toolbar's own, already 56 dp wide and as tall as the bar.
-            headerLeft:
-              Platform.OS === 'web' ? () => <BackButton glyphX={inset + t.space.lg} /> : undefined,
-            // Android drops its back arrow when a function headerTitle renders null (the player page;
-            // the game page while loading) unless this forces it. The web header ignores it.
+            headerLeft: () => (
+              <View style={{ flexDirection: 'row' }}>
+                {Platform.OS === 'web' ? <BackButton glyphX={inset + t.space.lg} /> : null}
+                <HomeButton />
+              </View>
+            ),
+            // Web's bar reckons with one button before the title; the title takes the room that is left (the
+            // score at 200% zoom). Not in the native stack's types, whose platforms ignore it.
+            ...{ headerTitleContainerStyle: { flexShrink: 1 } },
+            // Android drops its back arrow for a headerLeft (Home) unless this forces it. The web header
+            // ignores it.
             headerBackVisible: true,
             // Web never animates a push; Android's slide is dropped under reduced motion.
             animation: reduced ? 'none' : 'default',

@@ -157,6 +157,9 @@ export const layout = {
   statGapMin: 2,
   // A two-line row (a name over its flag and team, a country over its counts): air above and below.
   rowTwoLine: 60,
+  // The narrowest window where the player page's Hide keeps its word; under it (200% zoom) the word would push
+  // Hide's target over Home's.
+  hideWord: 280,
   // A stat tile column's narrowest width at font scale 1: a goalie's "30/33" and its gap fit it.
   statTile: 60,
   // A league switch, drawn by hand so Android and web look alike; the whole row is its target.

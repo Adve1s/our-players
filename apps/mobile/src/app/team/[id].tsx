@@ -18,6 +18,7 @@ import { Section } from '../../components/card';
 import { PageMessage } from '../../components/day-message';
 import { DotLine } from '../../components/dot-line';
 import { ErrorPage } from '../../components/error-state';
+import { goHome } from '../../components/home-button';
 import { TeamStripe } from '../../components/matchup';
 import { Measure } from '../../components/measure';
 import { TileGrid } from '../../components/player-line';
@@ -269,7 +270,7 @@ export default function TeamPage() {
       <PageMessage
         bottom={insets.bottom}
         text="No such team."
-        actions={[{ label: 'Go to Today', onPress: () => router.navigate('/') }]}
+        actions={[{ label: 'Go to Today', onPress: goHome }]}
       />
     );
   } else if (q.isError || q.fetchStatus === 'paused') {
