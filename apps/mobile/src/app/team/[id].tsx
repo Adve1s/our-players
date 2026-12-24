@@ -28,7 +28,7 @@ import { pageId } from '../../lib/format';
 import { seasonHeading } from '../../lib/player-page';
 import { isLastSeason, placeText, recordText, spokenRecord } from '../../lib/standings';
 import type { LineKind } from '../../lib/stat-table';
-import { rosterGroups, rosterLabel, seasonTiles } from '../../lib/team-page';
+import { rosterGroups, rosterLabel, rosterSeason, seasonTiles } from '../../lib/team-page';
 import { usePrefs } from '../../state/prefs-store';
 import { pressTint, useTheme } from '../../theme';
 
@@ -137,7 +137,7 @@ function Hero({
 function Roster({ league, roster }: { league: League; roster: TeamResponse['roster'] }) {
   const t = useTheme();
   return (
-    <Section title="Roster" flat>
+    <Section title="Roster" aside={rosterSeason(roster)} flat>
       {roster.length === 0 ? <Caption>No players yet.</Caption> : null}
       {rosterGroups(league, roster).map((group) => (
         <StatTable
@@ -217,14 +217,14 @@ export default function TeamPage() {
           </Section>
           <Section title="Next games" flat>
             {nextGames.length > 0 ? (
-              <TeamGames games={nextGames} teamId={team.id} />
+              <TeamGames games={nextGames} abbrev={team.abbrev} />
             ) : (
               <Caption>No games in the next week.</Caption>
             )}
           </Section>
           <Section title="Last games" flat>
             {lastGames.length > 0 ? (
-              <TeamGames games={lastGames} teamId={team.id} />
+              <TeamGames games={lastGames} abbrev={team.abbrev} />
             ) : (
               <Caption>No games yet.</Caption>
             )}

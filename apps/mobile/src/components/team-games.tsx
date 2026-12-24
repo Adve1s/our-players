@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { GameSummary, PublicId } from '@our-players/shared';
+import type { GameSummary } from '@our-players/shared';
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { teamGame } from '../lib/team-page';
@@ -9,13 +9,13 @@ import { ResultTag } from './result-tag';
 
 // A team's games: the opponent over the day and its record going in, the start or the result at the right.
 // Each row is one button to its game.
-export function TeamGames({ games, teamId }: { games: GameSummary[]; teamId: PublicId }) {
+export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: string }) {
   const t = useTheme();
   const now = new Date();
   return (
     <View>
       {games.map((g) => {
-        const { day, where, record, mark, status, label } = teamGame(g, teamId, now);
+        const { day, where, record, mark, status, label } = teamGame(g, abbrev, now);
         return (
           <Pressable
             key={g.id}

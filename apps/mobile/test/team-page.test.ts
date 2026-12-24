@@ -6,7 +6,13 @@ import type {
   TeamResponse,
 } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { rosterGroups, rosterLabel, seasonTiles, teamGame } from '../src/lib/team-page';
+import {
+  rosterGroups,
+  rosterLabel,
+  rosterSeason,
+  seasonTiles,
+  teamGame,
+} from '../src/lib/team-page';
 
 const record = (wins: number, losses: number, otLosses: number | null = null) => ({
   wins,
@@ -229,6 +235,17 @@ describe('rosterGroups', () => {
   });
 });
 
+describe('rosterSeason', () => {
+  it('is the season of the first player with stats', () => {
+    const roster = [player('Rookie'), player('Crosby', { seasonStats: skaterStats })];
+    expect(rosterSeason(roster)).toBe('2025–26');
+  });
+
+  it('is left out when nobody has stats', () => {
+    expect(rosterSeason([player('Rookie')])).toBeUndefined();
+  });
+});
+
 describe('rosterLabel', () => {
   const label = (p: Player) => {
     const group = rosterGroups('NHL', [p])[0];
@@ -269,7 +286,7 @@ const scored = (away: number, home: number, over: Partial<GameSummary> = {}) => 
   const g = game({ status: 'FINAL', ...over });
   return { ...g, away: { ...g.away, score: away }, home: { ...g.home, score: home } };
 };
-const seen = (g: GameSummary, team = 'nhl-5') => teamGame(g, team, NOW, 'en-GB', 'Europe/Riga');
+const seen = (g: GameSummary, team = 'PIT') => teamGame(g, team, NOW, 'en-GB', 'Europe/Riga');
 
 describe('teamGame', () => {
   it('away, still to play: the opponent’s record and a start with its local weekday', () => {
@@ -285,7 +302,7 @@ describe('teamGame', () => {
   });
 
   it('home: the other side', () => {
-    expect(seen(game(), 'nhl-12')).toMatchObject({ where: 'vs Penguins', record: '23-12-9' });
+    expect(seen(game(), 'CAR')).toMatchObject({ where: 'vs Penguins', record: '23-12-9' });
   });
 
   it('a start on the game day itself has no weekday', () => {
@@ -299,7 +316,7 @@ describe('teamGame', () => {
       label:
         'Sat, Dec 26, Loss, 3–4 SO at Hurricanes, 27 wins, 6 losses, 3 overtime losses, open game',
     });
-    expect(seen(scored(3, 4, { endedIn: 'SO' }), 'nhl-12')).toMatchObject({
+    expect(seen(scored(3, 4, { endedIn: 'SO' }), 'CAR')).toMatchObject({
       mark: 'W',
       status: '4–3 SO',
     });
@@ -331,5 +348,27 @@ describe('teamGame', () => {
   it('a game without team IDs still reads', () => {
     const g = game({ away: { abbrev: 'PIT', score: null }, home: { abbrev: 'CAR', score: null } });
     expect(seen(g).where).toBe('@ Hurricanes');
+  });
+
+  // An API that was rolled back sends no team IDs.
+  describe('without team IDs', () => {
+    const bare = (over: Partial<GameSummary>, away: number | null, home: number | null) =>
+      game({
+        ...over,
+        away: { abbrev: 'CAR', score: away },
+        home: { abbrev: 'PIT', score: home },
+      });
+
+    it('a home win is still a home win', () => {
+      expect(seen(bare({ status: 'FINAL', endedIn: 'REG' }, 1, 4))).toMatchObject({
+        where: 'vs Hurricanes',
+        mark: 'W',
+        status: '4–1',
+      });
+    });
+
+    it('a home game still to play names the opponent', () => {
+      expect(seen(bare({}, null, null)).where).toBe('vs Hurricanes');
+    });
   });
 });

@@ -2,7 +2,6 @@ import {
   type GameSummary,
   type League,
   localDate,
-  type PublicId,
   type StandingRow,
   type TeamRecord,
   type TeamResponse,
@@ -114,6 +113,10 @@ export function rosterGroups(league: League, roster: TeamResponse['roster']): Ro
   return groups.filter((g) => g.rows.length > 0);
 }
 
+// "2025–26", the season the roster's numbers are from: before a new one starts, last season's.
+export const rosterSeason = (roster: TeamResponse['roster']): string | undefined =>
+  roster.find((p) => p.seasonStats !== null)?.seasonStats?.season.replace('-', '–');
+
 export const rosterLabel = ({ columns }: RosterGroup, { player, values }: RosterRow): string =>
   [
     `${player.firstName} ${player.lastName}`,
@@ -132,15 +135,16 @@ export type TeamGame = {
   label: string;
 };
 
-// A game from one team's side; `record` is the opponent's going in, null where it isn't known.
+// A game from one team's side, by its code: a game's team IDs may be missing (a rolled-back API).
+// `record` is the opponent's going in, null where it isn't known.
 export function teamGame(
   g: GameSummary,
-  teamId: PublicId,
+  abbrev: string,
   now: Date,
   locale?: string,
   timeZone?: string,
 ): TeamGame {
-  const side = g.home.id === teamId ? 'home' : 'away';
+  const side = g.home.abbrev === abbrev ? 'home' : 'away';
   const entry = { game: withTeamNames(g), side } as const;
   const { where, mark, text } = logLead(entry, locale, timeZone);
   const { standing } = g[side === 'home' ? 'away' : 'home'];
