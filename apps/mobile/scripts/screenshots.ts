@@ -1453,51 +1453,62 @@ async function liveCountries(page: Page): Promise<void> {
 const STORE_VIEWPORT = { width: 360, height: 720 };
 
 // These again on a 320 dp phone and at 206 dp, a 412 dp phone's page at 200% zoom; as tall as the others, to show
-// more of the page. The pattern: text that may be cut there.
+// more of the page.
 const NARROW_WIDTHS = [320, 206];
-const NARROW: Record<string, RegExp | null> = {
-  'standings-nhl': null,
-  'standings-nba': null,
-  'team-nhl': null,
-  'team-nba': null,
-  // The box score's names end in "…" by design (D-078).
-  'game-hockey': /^\p{Lu}\. /u,
-  today: null,
-  'not-in-lineup': null,
-  // At 206 dp the last game's time on ice pushes its difference 5 dp into the card's padding: whole, just not in line.
-  'player-skater': /^−2:52$/,
-};
+const NARROW = [
+  'standings-nhl',
+  'standings-nba',
+  'team-nhl',
+  'team-nba',
+  'game-hockey',
+  'today',
+  'not-in-lineup',
+  'player-skater',
+];
 
-// Fails on text that can't be read whole: cut by an ellipsis or a line limit, or outside a box it stands in, the
-// window included. And on a page that scrolls sideways. Only what a sideways scroller of its own holds (a table,
-// Today's dock) may stand past that scroller's sides, and what scrolls down may stand past its end.
-async function nothingCut(page: Page, allowed: RegExp | null): Promise<void> {
+// A line of type stands a little taller than its line height.
+const SLACK = 3;
+
+type Cut = { text: string; how: 'ellipsis' | 'edge' | 'page' };
+const allowedCut = (name: string, width: number, { text, how }: Cut): boolean =>
+  // The box score's names end in "…" by design (D-078).
+  (name === 'game-hockey' && how === 'ellipsis' && /^\p{Lu}\. /u.test(text)) ||
+  // The last game's time on ice pushes its difference 5 dp into the card's padding: whole, just not in line.
+  (name === 'player-skater' && width === 206 && how === 'edge' && text === '−2:52');
+
+// Fails on text that can't be read whole: cut by an ellipsis or a line limit, outside the sides of a box it stands
+// in (the window included), or above or below a box that hides its overflow. And on a page that scrolls sideways.
+// Only what a sideways scroller of its own holds (a table, Today's dock) may stand past that scroller's sides, and
+// what scrolls down may stand past its end.
+// shortcut: blind to a cut of up to SLACK dp off a line's top or bottom, and to text that runs out over or under a
+// box that doesn't hide it (onto its neighbour); look at the images for those.
+async function nothingCut(page: Page, name: string, width: number): Promise<void> {
   // No named function inside (see steady).
-  const cut = await page.evaluate(() => {
-    const found = new Set<string>();
+  const cuts = await page.evaluate((slack) => {
+    const found: Cut[] = [];
     const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
       const text = node.textContent?.trim();
       // An icon is one private-use character; the plate's and the role line's › hang past their text on purpose.
       if (!text || /^\p{Co}$/u.test(text) || !node.parentElement?.checkVisibility()) continue;
       // Word by word: the space a line breaks at may hang past its box.
-      const lines: DOMRect[] = [];
+      let words: { left: number; right: number; top: number; bottom: number }[] = [];
       for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
         const range = document.createRange();
         range.setStart(node, word.index);
         range.setEnd(node, word.index + word[0].length);
-        lines.push(...range.getClientRects());
+        words.push(...range.getClientRects());
       }
       let sideways = false;
       let down = false;
-      const problems: string[] = [];
+      const cut: Cut[] = [];
       for (let box: Element | null = node.parentElement; box; box = box.parentElement) {
         const { overflowX, overflowY, textOverflow } = getComputedStyle(box);
         const { left, right, top, bottom } = box.getBoundingClientRect();
         const hides = overflowY === 'hidden' || overflowY === 'clip';
-        // Measure's copy, which nobody sees.
-        if (hides && top === bottom) {
-          problems.length = 0;
+        // Measure's copy, which nobody sees or hears.
+        if (hides && top === bottom && box.getAttribute('aria-hidden') === 'true') {
+          cut.length = 0;
           break;
         }
         sideways ||= overflowX === 'auto' || overflowX === 'scroll';
@@ -1505,23 +1516,28 @@ async function nothingCut(page: Page, allowed: RegExp | null): Promise<void> {
         const wide = box.scrollWidth > box.clientWidth;
         // A screen's own ScrollView hides what is past its sides, yet a finger or Tab can still shift it.
         if (wide && (box === document.documentElement || overflowY === 'auto'))
-          found.add('the page scrolls sideways');
-        if (
-          (wide && textOverflow === 'ellipsis') ||
-          (!sideways && lines.some((l) => l.left < left - 1 || l.right > right + 1)) ||
-          // By each line's middle: a line of type may stand a little taller than its box.
-          (!down &&
-            hides &&
-            lines.some((l) => l.top + l.bottom < 2 * top || l.top + l.bottom > 2 * bottom))
-        )
-          problems.push(text);
+          cut.push({ text: 'the page scrolls sideways', how: 'page' });
+        const past = words.some((w) => w.left < left - 1 || w.right > right + 1);
+        const over = words.some((w) => w.top < top - slack || w.bottom > bottom + slack);
+        if (textOverflow === 'ellipsis') {
+          if (wide || past || over) cut.push({ text, how: 'ellipsis' });
+          // What it cut is gone: the boxes around it only hold what is left.
+          words = words
+            .map((w) => ({
+              left: Math.max(w.left, left),
+              right: Math.min(w.right, right),
+              top: Math.max(w.top, top),
+              bottom: Math.min(w.bottom, bottom),
+            }))
+            .filter((w) => w.left < w.right && w.top < w.bottom);
+        } else if ((!sideways && past) || (!down && hides && over)) cut.push({ text, how: 'edge' });
       }
-      for (const p of problems) found.add(p);
+      found.push(...cut);
     }
-    return [...found];
-  });
-  const bad = cut.filter((text) => !allowed?.test(text));
-  if (bad.length > 0) throw new Error(`cut at this width: ${bad.join(' | ')}`);
+    return found;
+  }, SLACK);
+  const bad = cuts.filter((c) => !allowedCut(name, width, c)).map((c) => `${c.text} (${c.how})`);
+  if (bad.length > 0) throw new Error(`cut at this width: ${[...new Set(bad)].join(' | ')}`);
 }
 
 type Capture = {
@@ -1658,7 +1674,7 @@ async function main(): Promise<void> {
         );
         written.push(file);
       }
-      for (const [name, allowed] of Object.entries(NARROW)) {
+      for (const name of NARROW) {
         const shot = SHOTS.find((s) => s.name === name);
         if (!shot) throw new Error(`no shot named ${name}`);
         for (const width of NARROW_WIDTHS) {
@@ -1667,7 +1683,7 @@ async function main(): Promise<void> {
             // Its own `after` belongs to the regular run.
             capture(
               b,
-              { ...shot, after: (page) => nothingCut(page, allowed) },
+              { ...shot, after: (page) => nothingCut(page, name, width) },
               { colorScheme, viewport: { width, height: 915 }, deviceScaleFactor: 2, file },
             ),
           );
