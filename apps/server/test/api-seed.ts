@@ -242,3 +242,22 @@ export async function seedStandings(handle: DbHandle): Promise<void> {
   for (const day of NBA_DAYS)
     await runSeedJob(ctx, 'backfill', backfillJob, { league: 'NBA', from: day, to: day });
 }
+
+const WARRIORS = '9';
+
+// The Warriors' recorded roster on top of seedApiDb, so one team has all its players. Every other team's roster is a
+// 404: the run is partial on purpose, and a partial run deactivates nobody. The real overrides, since the job recomputes
+// every nationality.
+export async function seedNbaRoster(handle: DbHandle): Promise<void> {
+  const ctx: JobContext = {
+    db: handle.db,
+    client: fakeClient({
+      [espnUrls.teams()]: loadFixture('espn-nba', 'teams', ROSTER_DAY),
+      [espnUrls.roster(WARRIORS)]: loadFixture('espn-nba', 'roster', WARRIORS),
+    }),
+    now: () => new Date(`${ROSTER_DAY}T12:00:00Z`),
+    log: createLogger(() => {}),
+    overrides: await loadNationalityOverrides(),
+  };
+  await runSeedJob(ctx, 'roster', rosterJob, { league: 'NBA' });
+}

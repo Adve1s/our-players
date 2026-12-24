@@ -301,9 +301,13 @@ export default function Today() {
   // Reached from the dock with Shift+Tab after a scroll, the header comes back into view with it.
   const toTop = () => list.current?.scrollTo({ y: 0, animated: false });
   // The rare pages, pushed over Today so its day and scroll wait underneath. Last in the header's
-  // tree, so reading order is title → chips → Search → Settings, but drawn at the eyebrow line's end.
+  // tree, so reading order is title → chips → Search → Standings → Settings, but drawn at the eyebrow line's end.
   const inset = (t.layout.target - t.icon.bar) / 2;
-  const pageButton = (label: string, icon: 'search-outline' | 'settings-outline', to: Href) => (
+  const pageButton = (
+    label: string,
+    icon: 'search-outline' | 'podium-outline' | 'settings-outline',
+    to: Href,
+  ) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -377,7 +381,7 @@ export default function Today() {
               // The buttons' targets reach up into the header's padding; the line grows to their
               // bottom, so the title starts under them, and its text stops short of the glyphs.
               minHeight: t.layout.target - t.space.lg,
-              marginRight: 2 * t.layout.target - inset,
+              marginRight: 3 * t.layout.target - inset,
               color: t.colors.textMuted,
               ...t.type.bodyStrong,
             }}
@@ -407,6 +411,7 @@ export default function Today() {
           }}
         >
           {pageButton('Search players', 'search-outline', '/search')}
+          {pageButton('Standings', 'podium-outline', '/standings')}
           {pageButton('Settings', 'settings-outline', '/settings')}
         </View>
       </View>

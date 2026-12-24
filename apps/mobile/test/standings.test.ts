@@ -2,10 +2,12 @@ import type { GameStanding, GameSummary, League, StandingRow } from '@our-player
 import { describe, expect, it } from 'vitest';
 import {
   isLastSeason,
+  nicknamesFit,
   placeText,
   playoffNote,
   recordsLine,
   recordText,
+  revealOffset,
   spokenRecord,
   spokenRecords,
   standingLabel,
@@ -393,5 +395,40 @@ describe('standingsParams', () => {
       conference: 'EAST',
       team: null,
     });
+  });
+});
+
+describe('nicknamesFit', () => {
+  // Window width in dp, font scale. "Timberwolves" beside five NBA columns needs almost all of a 412 dp phone.
+  it.each<[League, number, number, boolean]>([
+    ['NHL', 412, 1, true],
+    ['NBA', 412, 1, true],
+    ['NBA', 411.4, 1, true],
+    ['NHL', 393, 1, true],
+    ['NBA', 393, 1, false],
+    ['NHL', 320, 1, false],
+    ['NBA', 320, 1, false],
+    ['NHL', 412, 1.3, false],
+    ['NBA', 412, 1.3, false],
+    ['NBA', 1280, 1.3, true],
+    // The content column stops at 600 dp, however wide the window.
+    ['NBA', 1280, 2, false],
+    // A small font leaves the columns as wide as at 1.
+    ['NBA', 393, 0.85, false],
+  ])('%s names in a %s dp window at font scale %s: %s', (league, width, scale, fits) => {
+    expect(nicknamesFit(league, width, scale)).toBe(fits);
+  });
+});
+
+describe('revealOffset', () => {
+  it.each<[string, number, number, number, number | null]>([
+    ['on screen as it opens', 200, 0, 800, null],
+    ['ending on the bottom edge', 752, 0, 800, null],
+    ['on screen after a scroll', 900, 200, 800, null],
+    ['past the bottom edge', 900, 0, 800, 524],
+    ['cut by the bottom edge', 753, 0, 800, 377],
+    ['above the top edge', 100, 400, 800, 0],
+  ])('a row %s', (_, y, scrolled, height, expected) => {
+    expect(revealOffset({ y, height: 48 }, { y: scrolled, height })).toBe(expected);
   });
 });

@@ -143,6 +143,8 @@ export const layout = {
   statColumnWide: 52,
   // An NHL record ("44-13-10") at type.body.
   statColumnRecord: 72,
+  // A team's place in its standings group: two digits of type.meta.
+  statRank: 17,
   // The fixed name column of a scrolling box score, its inset included.
   statLead: 140,
   // Its narrowest at font scale 1, on a 320 dp phone: an initial and a short surname.

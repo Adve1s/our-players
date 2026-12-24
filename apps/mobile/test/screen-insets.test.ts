@@ -31,13 +31,16 @@ describe('the bottom of each top-level screen', () => {
     expect(read('app/index.tsx')).toContain('paddingBottom: dock ? 0 : insets.bottom');
   });
 
-  it.each(['search', 'settings'])('%s keeps its last row above the navigation bar', (screen) => {
-    const source = read(`app/${screen}.tsx`);
-    const scroll = source.search(/<ScrollView\b/);
-    const pad = source.indexOf('paddingBottom: t.layout.gutter + insets.bottom');
-    expect(scroll).toBeGreaterThan(-1);
-    expect(pad).toBeGreaterThan(scroll);
-  });
+  it.each(['search', 'settings', 'standings'])(
+    '%s keeps its last row above the navigation bar',
+    (screen) => {
+      const source = read(`app/${screen}.tsx`);
+      const scroll = source.search(/<ScrollView\b/);
+      const pad = source.indexOf('paddingBottom: t.layout.gutter + insets.bottom');
+      expect(scroll).toBeGreaterThan(-1);
+      expect(pad).toBeGreaterThan(scroll);
+    },
+  );
 
   it('settings leaves the status bar inset to the stack’s back bar', () => {
     expect(read('app/settings.tsx')).not.toContain('paddingTop: insets.top');

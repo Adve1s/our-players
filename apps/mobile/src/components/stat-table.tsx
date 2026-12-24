@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -62,6 +62,8 @@ export type StatTableRow = {
   label: string;
   onPress: () => void;
   marked?: boolean;
+  // A heavier line above this row (the standings' playoff line).
+  cut?: boolean;
 };
 
 // Side by side, the name keeps at least this share of the width (it wraps); past that the table
@@ -171,9 +173,9 @@ export function StatTable({
     // columns as one merged cell; text rows alone (a box score's group) take the full-width rows below.
     const lines = rows.some((row) => row.values !== null) ? rows : [];
     // Between two washed rows the hairline would vanish into the wash; a line of the page keeps them apart.
-    const rule = (marked?: boolean) => ({
-      borderTopWidth: t.layout.hairline,
-      borderTopColor: marked ? t.colors.background : t.colors.rule,
+    const rule = ({ marked, cut }: Partial<StatTableRow> = {}) => ({
+      borderTopWidth: cut ? 2 * t.layout.hairline : t.layout.hairline,
+      borderTopColor: cut ? t.colors.textMuted : marked ? t.colors.background : t.colors.rule,
     });
     // Your player: the amber bar and a wash across the whole row, so he stands out in a long box.
     const wash = (marked?: boolean) => (marked ? { backgroundColor: t.colors.accentWash } : null);
@@ -240,7 +242,7 @@ export function StatTable({
                   {...shared.handlers(row.key)}
                   onLayout={measure(row.key)}
                   style={[
-                    rule(row.marked),
+                    rule(row),
                     inset(row.marked),
                     {
                       minHeight: t.layout.target,
@@ -295,7 +297,7 @@ export function StatTable({
                         onPress={row.onPress}
                         {...shared.handlers(row.key)}
                         style={[
-                          rule(row.marked),
+                          rule(row),
                           statRow,
                           row.values ? null : { justifyContent: 'flex-start', paddingLeft: pad },
                           wash(row.marked),
@@ -347,7 +349,7 @@ export function StatTable({
                     <View
                       key={row.key}
                       style={[
-                        rule(row.marked),
+                        rule(row),
                         {
                           height: heights[row.key],
                           minHeight: t.layout.target,
@@ -384,7 +386,7 @@ export function StatTable({
                     onPress={row.onPress}
                     {...shared.handlers(row.key)}
                     style={[
-                      rule(row.marked),
+                      rule(row),
                       wash(row.marked),
                       {
                         height: heights[row.key],
@@ -421,7 +423,7 @@ export function StatTable({
             accessibilityLabel={row.label}
             onPress={row.onPress}
             style={(state) => [
-              rule(row.marked),
+              rule(row),
               wash(row.marked),
               { flexDirection: 'row', minHeight: t.layout.target },
               tint(state),
@@ -471,63 +473,78 @@ export function StatTable({
           </View>
         ) : null}
         {rows.map((row) => (
-          <Pressable
-            key={row.key}
-            accessibilityRole="button"
-            accessibilityLabel={row.label}
-            onPress={row.onPress}
-            style={(state) => [
-              {
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: t.space.md,
-                // A name wrapped onto two lines keeps some air above and below.
-                paddingVertical: t.space.xs,
-                minHeight: t.layout.target,
-                // The press tint reaches a little past the text; the content keeps its place.
-                marginHorizontal: -t.space.sm,
-                paddingHorizontal: t.space.sm,
-                borderRadius: t.radius.control,
-              },
-              row.marked && {
-                borderLeftWidth: t.layout.markBar,
-                borderLeftColor: t.colors.accent,
-                paddingLeft: t.space.sm,
-                marginLeft: -(t.space.sm + t.layout.markBar),
-              },
-              tint(state),
-            ]}
-          >
-            {/* A text row lets name and text share the width; a stat row gives the name what the columns leave. */}
-            <View style={row.values ? { flex: 1 } : { flexShrink: 1 }}>{row.lead}</View>
-            {row.values ? (
-              <View style={{ flexDirection: 'row', gap }}>
-                {row.values.map((v, i) =>
-                  cell(i, v, t.colors.text, columns?.[i]?.strong ? t.type.bodyStrong : t.type.body),
-                )}
-              </View>
-            ) : (
-              <Text
-                style={{
-                  flexGrow: 1,
-                  flexShrink: 1,
-                  textAlign: 'right',
-                  color: t.colors.textMuted,
-                  ...t.type.body,
-                }}
-              >
-                {row.text}
-              </Text>
-            )}
-            {chevron ? (
-              <Ionicons
-                name="chevron-forward"
-                size={t.icon.inline}
-                color={t.colors.textMuted}
-                style={{ marginLeft: -t.space.sm }}
+          <Fragment key={row.key}>
+            {/* A line of its own: as the row's border it would bend with the row's rounded corners. */}
+            {row.cut ? (
+              <View
+                style={{ height: 2 * t.layout.hairline, backgroundColor: t.colors.textMuted }}
               />
             ) : null}
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={row.label}
+              onPress={row.onPress}
+              style={(state) => [
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: t.space.md,
+                  // A name wrapped onto two lines keeps some air above and below.
+                  paddingVertical: t.space.xs,
+                  minHeight: t.layout.target,
+                  // The press tint reaches a little past the text; the content keeps its place.
+                  marginHorizontal: -t.space.sm,
+                  paddingHorizontal: t.space.sm,
+                  borderRadius: t.radius.control,
+                },
+                row.marked && {
+                  borderLeftWidth: t.layout.markBar,
+                  borderLeftColor: t.colors.accent,
+                  paddingLeft: t.space.sm,
+                  marginLeft: -(t.space.sm + t.layout.markBar),
+                  // A straight bar: rounded, the border bends into a bracket.
+                  borderTopLeftRadius: 0,
+                  borderBottomLeftRadius: 0,
+                },
+                tint(state),
+              ]}
+            >
+              {/* A text row lets name and text share the width; a stat row gives the name what the columns leave. */}
+              <View style={row.values ? { flex: 1 } : { flexShrink: 1 }}>{row.lead}</View>
+              {row.values ? (
+                <View style={{ flexDirection: 'row', gap }}>
+                  {row.values.map((v, i) =>
+                    cell(
+                      i,
+                      v,
+                      t.colors.text,
+                      columns?.[i]?.strong ? t.type.bodyStrong : t.type.body,
+                    ),
+                  )}
+                </View>
+              ) : (
+                <Text
+                  style={{
+                    flexGrow: 1,
+                    flexShrink: 1,
+                    textAlign: 'right',
+                    color: t.colors.textMuted,
+                    ...t.type.body,
+                  }}
+                >
+                  {row.text}
+                </Text>
+              )}
+              {chevron ? (
+                <Ionicons
+                  name="chevron-forward"
+                  size={t.icon.inline}
+                  color={t.colors.textMuted}
+                  style={{ marginLeft: -t.space.sm }}
+                />
+              ) : null}
+            </Pressable>
+          </Fragment>
         ))}
       </>
     );

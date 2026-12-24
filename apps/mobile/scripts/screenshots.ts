@@ -5,7 +5,11 @@ import { mkdirSync, rmSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
-import { type DayGameResponse, dayResponseSchema } from '@our-players/shared';
+import {
+  type DayGameResponse,
+  dayResponseSchema,
+  standingsResponseSchema,
+} from '@our-players/shared';
 import { type Browser, chromium, type Page } from 'playwright';
 import { DEFAULT_PREFS, type StoredPrefs } from '../src/state/prefs';
 import { layout } from '../src/tokens';
@@ -172,6 +176,20 @@ async function game(page: Page, id: string): Promise<void> {
   await page.goto(`${WEB}/game/${id}`);
 }
 
+async function standings(page: Page, query = ''): Promise<void> {
+  await page.goto(`${WEB}/standings${query}`);
+}
+
+// A team's row, by the start of its label ("Avalanche, 1st in West, …").
+const teamRow = (page: Page, team: string) =>
+  page.getByRole('button', { name: new RegExp(`^${team}, \\d+\\w\\w in (East|West), `) });
+
+// The teams top to bottom, as the rows' labels name them.
+const rowTeams = (page: Page): Promise<string[]> =>
+  page
+    .getByRole('button', { name: / in (East|West), / })
+    .evaluateAll((rows) => rows.map((r) => r.getAttribute('aria-label')?.split(',')[0] ?? ''));
+
 // A file missing from the export comes back as index.html with 200, so the type is the check.
 async function checkManifest(): Promise<void> {
   const get = async (path: string, type: string): Promise<Response> => {
@@ -197,8 +215,12 @@ async function checkManifest(): Promise<void> {
   await get('/apple-touch-icon.png', 'image/png');
 }
 
-// Today's header buttons push Search and Settings; Back returns to Today under them.
-const OPENS = { Search: 'Search players', Settings: 'Settings' } as const;
+// Today's header buttons push Search, Standings and Settings; Back returns to Today under them.
+const OPENS = {
+  Search: 'Search players',
+  Standings: 'Standings',
+  Settings: 'Settings',
+} as const;
 
 async function tab(page: Page, label: keyof typeof OPENS): Promise<void> {
   await page.goto(WEB);
@@ -457,6 +479,8 @@ const SHOTS: Shot[] = [
         throw new Error(`one-line banner is ${line?.height} px, not ${layout.target}`);
       // Narrow like a large font: the wrapped text still keeps air inside its box.
       await page.setViewportSize({ width: 200, height: 915 });
+      // The header above wraps too, and moves the list once it is measured: both boxes from after that.
+      await daysSettled(page);
       const box = await page.getByRole('alert').first().boundingBox();
       const text = await shown(page, 'Couldn’t load Mon, Mar 16.').first().boundingBox();
       if (!box || !text || text.y - box.y < 4 || box.y + box.height - text.y - text.height < 4)
@@ -887,6 +911,129 @@ const SHOTS: Shot[] = [
       await titled(page, /WSH · Our Players$/);
       // The click leaves the pointer over a "Your players" row: move off it, or the shot shows its hover tint.
       await page.mouse.move(0, 0);
+    },
+  },
+  {
+    name: 'standings-nhl',
+    take: async (page) => {
+      await standings(page);
+      await seen(page, 'Atlantic', 'Metropolitan', 'Wild card', '2025–26');
+      await seen(page, 'The top 3 in each division and two wild cards make the playoffs.');
+      await titled(page, /^Standings · Our Players$/);
+    },
+    after: async (page) => {
+      const teams = await rowTeams(page);
+      if (teams.length !== 16) throw new Error(`${teams.length} teams in the East, not 16`);
+    },
+  },
+  {
+    // The rest of the page: the line after the 2nd wild card, and the note under the table.
+    name: 'standings-nhl-end',
+    take: async (page) => {
+      await standings(page);
+      await shown(page, 'The top 3 in each division')
+        .first()
+        .evaluate((el) => el.scrollIntoView({ block: 'end' }));
+    },
+  },
+  {
+    name: 'standings-nba',
+    take: async (page) => {
+      await standings(page, '?league=NBA&conference=WEST');
+      await seen(page, '2025–26');
+      await teamRow(page, 'Thunder').waitFor();
+    },
+  },
+  {
+    name: 'standings-highlight',
+    take: async (page) => {
+      await standings(page, '?league=NBA&conference=WEST&team=nba-9');
+      await teamRow(page, 'Warriors').waitFor();
+    },
+    after: async (page) => {
+      // On a short screen the row starts below the fold, so this one has to scroll to it.
+      await page.setViewportSize({ width: 412, height: 600 });
+      await page.reload();
+      await page.waitForFunction(() => {
+        const row = document.querySelector('[aria-label^="Warriors, "]')?.getBoundingClientRect();
+        return row !== undefined && row.top >= 0 && row.bottom <= window.innerHeight;
+      });
+    },
+  },
+  {
+    // Before the new season's first table: the stored one is last season's.
+    name: 'standings-last-season',
+    take: async (page) => {
+      await page.context().route(
+        (url) => url.pathname === '/v1/standings/NHL',
+        async (route) => {
+          const response = await route.fetch();
+          const real = standingsResponseSchema.parse(await response.json());
+          const json = standingsResponseSchema.parse({
+            ...real,
+            season: '2024-25',
+            teams: real.teams.map((row) => ({ ...row, season: '2024-25' })),
+          });
+          await route.fulfill({ response, json });
+        },
+      );
+      await standings(page);
+      await seen(page, 'Last season’s final table.', '2024–25');
+    },
+  },
+  {
+    name: 'standings-loading',
+    take: async (page) => {
+      // Never answered, so the skeleton stays.
+      await page.context().route(`${API}/v1/standings/**`, () => {});
+      await standings(page);
+      await page.getByRole('progressbar', { name: 'Loading' }).last().waitFor();
+    },
+  },
+  {
+    name: 'standings-api-down',
+    take: async (page) => {
+      await page.context().route(`${API}/v1/standings/**`, (r) => r.abort());
+      await standings(page);
+      await seen(page, 'Can’t reach the server', 'Try again');
+    },
+  },
+  {
+    // Opened online: the web build loads a page's code on its first visit.
+    name: 'standings-offline',
+    take: async (page) => {
+      await standings(page);
+      await teamRow(page, 'Penguins').waitFor();
+      await page.context().setOffline(true);
+      await page.getByRole('radio', { name: 'NBA', exact: true }).click();
+      await seen(page, 'Can’t reach the server', 'Try again');
+      await page.mouse.move(0, 0);
+    },
+  },
+  {
+    name: 'flow-today-to-standings',
+    take: async (page) => {
+      await tab(page, 'Standings');
+      await teamRow(page, 'Penguins').waitFor();
+      await page.getByRole('radio', { name: 'NBA', exact: true }).click();
+      await teamRow(page, 'Celtics').waitFor();
+      await page.getByRole('radio', { name: 'West', exact: true }).click();
+      await teamRow(page, 'Warriors').waitFor();
+      await page.mouse.move(0, 0);
+    },
+    // Back leaves the page in one step, whatever was switched; then a league that fails to load shows the
+    // error and nothing of the league before it.
+    after: async (page) => {
+      await back(page);
+      await seen(page, 'Other games');
+      await page.reload();
+      await page.context().route(`${API}/v1/standings/NBA`, (r) => r.abort());
+      await switchTo(page, 'Standings');
+      await teamRow(page, 'Penguins').waitFor();
+      await page.getByRole('radio', { name: 'NBA', exact: true }).click();
+      await seen(page, 'Can’t reach the server');
+      const left = await rowTeams(page);
+      if (left.length > 0) throw new Error(`rows of the other league: ${left.join(', ')}`);
     },
   },
   {

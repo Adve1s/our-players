@@ -10,9 +10,10 @@ import {
   savePct,
   type TeamRecord,
 } from '@our-players/shared';
+import { layout, space } from '../tokens';
 import { pageId } from './format';
 import { seasonOf } from './search-line';
-import type { Column } from './stat-table';
+import { type Column, columnWidth } from './stat-table';
 import { teamName } from './team-names';
 
 const DASH = '–';
@@ -137,6 +138,29 @@ export const standingsColumns = (league: League): Column[] =>
 
 export const standingValues = (league: League, row: StandingRow): string[] =>
   COLUMNS[league].map((c) => c.value(row));
+
+// The longest word of a nickname at type.body ("Blackhawks", "Timberwolves"): two words may take two lines.
+const NICKNAME: Record<League, number> = { NHL: 81, NBA: 98 };
+// What stands before the name: the place and the stripe, with their gaps.
+export const LEAD_GAP = space.xs / 2;
+const LEAD = layout.statRank + LEAD_GAP + layout.stripe + 2 * space.xs;
+
+// Whether every nickname has room beside the columns; if not, the whole table shows codes. Reckoned from the window
+// rather than measured, so the first frame is already right.
+export function nicknamesFit(league: League, windowWidth: number, fontScale: number): boolean {
+  const widths = COLUMNS[league].map((c) => columnWidth(c.wide, fontScale));
+  const stats = widths.reduce((sum, w) => sum + w, 0) + layout.statGap * (widths.length - 1);
+  const table = Math.min(windowWidth, layout.maxWidth) - 2 * (layout.gutter + space.xs);
+  return table - stats - space.md >= (LEAD + NICKNAME[league]) * Math.max(1, fontScale);
+}
+
+type Span = { y: number; height: number };
+
+// Where to scroll so a row stands mid-screen; null when all of it is already in view.
+export const revealOffset = (row: Span, view: Span): number | null =>
+  row.y >= view.y && row.y + row.height <= view.y + view.height
+    ? null
+    : Math.max(0, row.y - (view.height - row.height) / 2);
 
 // Screen readers can't say "44-20-7" or "GB", so the label spells the row out.
 export const standingLabel = (league: League, row: StandingRow): string =>

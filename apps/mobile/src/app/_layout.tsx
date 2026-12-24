@@ -67,7 +67,7 @@ export default function RootLayout() {
   // A font error falls back to the system font rather than a blank app.
   if (!hydrated || (!fontsLoaded && !fontError)) return null;
 
-  // Settings and Install name themselves in the back bar, beside the arrow: the page's heading, on
+  // Settings, Standings and Install name themselves in the back bar, beside the arrow: the page's heading, on
   // Android too (a native toolbar title isn't one).
   const barTitle = (text: string) => () => (
     <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.heading }}>
@@ -117,6 +117,10 @@ export default function RootLayout() {
           <Stack.Screen
             name="settings"
             options={{ title: 'Settings', headerTitle: barTitle('Settings') }}
+          />
+          <Stack.Screen
+            name="standings"
+            options={{ title: 'Standings', headerTitle: barTitle('Standings') }}
           />
           {/* The bar shows no title in any state: the page's hero or plate is its heading. Each page
               names the web tab with expo-router/head. */}

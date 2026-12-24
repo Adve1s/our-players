@@ -1,17 +1,22 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
-import { players, seasonStats, standings } from '../src/db/schema';
+import { players, seasonStats, standings, teams } from '../src/db/schema';
 import { loadRecap } from '../src/recap';
 import {
   EMBIID,
   GIRGENSONS,
   GUSTAVSEN,
+  LEONS,
   MERZLIKINS,
+  PORZINGIS,
   seedApiDb,
+  seedNbaRoster,
   seedStandings,
   TOWNS,
 } from './api-seed';
+
+const CURRY = 'nba-3975';
 
 let handle: DbHandle;
 
@@ -92,11 +97,36 @@ describe('seedApiDb', () => {
   });
 });
 
+// The two below come last in the file: they add to the database the tests above read.
 describe('seedStandings', () => {
-  // Last in the file: it adds to the database the tests above read.
   it('stores both league tables: 32 NHL and 30 NBA teams', async () => {
     await seedStandings(handle);
 
     expect(await handle.db.select().from(standings)).toHaveLength(62);
   }, 60_000);
+});
+
+describe('seedNbaRoster', () => {
+  it('puts the recorded Warriors on their team, and deactivates nobody for the missing rosters', async () => {
+    const active = () =>
+      handle.db
+        .select({ id: players.publicId })
+        .from(players)
+        .where(and(eq(players.league, 'NBA'), eq(players.active, true)));
+    const before = (await active()).map((p) => p.id);
+
+    await seedNbaRoster(handle);
+
+    const after = (await active()).map((p) => p.id);
+    expect(after).toEqual(expect.arrayContaining(before));
+    const warriors = await handle.db
+      .select({ id: players.publicId })
+      .from(players)
+      .innerJoin(teams, eq(teams.id, players.currentTeamId))
+      .where(and(eq(teams.league, 'NBA'), eq(teams.externalId, '9')));
+    const ids = warriors.map((p) => p.id);
+    expect(ids).toEqual(expect.arrayContaining([CURRY, PORZINGIS, LEONS]));
+    expect(ids).toHaveLength(21);
+    expect((await playerRow(EMBIID)).nationality).toBe('USA');
+  });
 });
