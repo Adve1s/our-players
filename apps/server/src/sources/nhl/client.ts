@@ -1,8 +1,16 @@
-import { type SeasonStats, type SeasonType, seasonLabel, type Team } from '@our-players/shared';
+import {
+  addDays,
+  type PastRecord,
+  type SeasonStats,
+  type SeasonType,
+  seasonLabel,
+  type Team,
+} from '@our-players/shared';
 import type { PoliteClient } from '../../http/polite-client';
 import { getJson as getSourceJson } from '../common';
 import { mapBoxscore } from './boxscore';
 import { mapSchedule, mapScore } from './games';
+import { mapStandings } from './map-standings';
 import { mapPlayerLanding, mapRoster } from './players';
 import { mapGoalieSummary, mapSkaterSummary } from './season-stats';
 import { mapScheduleCalendar } from './teams';
@@ -18,6 +26,8 @@ export const nhlUrls = {
   schedule: (date: string) => `${WEB}/schedule/${e(date)}`,
   scheduleCalendar: (date: string) => `${WEB}/schedule-calendar/${e(date)}`,
   boxscore: (gameId: string) => `${WEB}/gamecenter/${e(gameId)}/boxscore`,
+  // 'now' redirects to today's date.
+  standings: (date: string) => `${WEB}/standings/${e(date)}`,
   roster: (teamAbbrev: string) => `${WEB}/roster/${e(teamAbbrev)}/current`,
   playerLanding: (playerId: string) => `${WEB}/player/${e(playerId)}/landing`,
   summary: (kind: 'skater' | 'goalie', seasonId: string, gameTypeId: GameTypeId) =>
@@ -40,6 +50,30 @@ export const fetchScheduleCalendar = async (client: Client, date: string) =>
 
 export const fetchBoxscore = async (client: Client, gameId: string) =>
   mapBoxscore(await getJson(client, 'boxscore', nhlUrls.boxscore(gameId)));
+
+export const fetchStandings = async (client: Client, date = 'now') =>
+  mapStandings(await getJson(client, 'standings', nhlUrls.standings(date)));
+
+// Each team's record going into the games of `date`: the table as it stood the day before.
+export async function fetchRecordsBefore(
+  client: Client,
+  date: string,
+): Promise<{ records: PastRecord[]; warnings: string[] }> {
+  const { standings, warnings } = await fetchStandings(client, addDays(date, -1));
+  const records = standings.map((s) => ({
+    season: s.season,
+    teamExternalId: s.teamExternalId,
+    teamAbbrev: s.teamAbbrev,
+    standing: {
+      wins: s.wins,
+      losses: s.losses,
+      otLosses: s.otLosses,
+      // Before a team's first game its rank says nothing.
+      place: s.gamesPlayed > 0 ? { conference: s.conference, rank: s.conferenceRank } : null,
+    },
+  }));
+  return { records, warnings };
+}
 
 // One team, not an abbrev and an ID apart: the roster names no team, so a mismatched pair would
 // silently move every player to the wrong team.

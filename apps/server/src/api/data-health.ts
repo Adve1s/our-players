@@ -3,12 +3,13 @@ import { and, between, desc, eq, gte, inArray, max, ne, sql } from 'drizzle-orm'
 import type { Db } from '../db/client';
 import type { JobStatus } from '../db/job-runs';
 import { games, jobRuns } from '../db/schema';
+import type { JobName } from '../jobs';
 
 const HOUR = 3_600_000;
-// Spec values (S10b): a box score this late, or no schedule run for this long, means ingestion stalled.
+// Spec values (S10b): a box score this late, or no schedule or standings run for this long, means ingestion stalled.
 const LINES_LATE_MS = 4 * HOUR;
 const LINES_WINDOW_MS = 48 * HOUR;
-const SCHEDULE_STALE_MS = 50 * HOUR;
+const DAILY_STALE_MS = 50 * HOUR;
 const RESULTS_RUNS = 3;
 
 export type DataHealthInput = {
@@ -22,6 +23,8 @@ export type DataHealthInput = {
   resultsRuns: Partial<Record<League, Exclude<JobStatus, 'running'>[]>>;
   // per league, max finished_at of schedule runs with status succeeded or partial; a missing league never succeeded
   lastScheduleSuccess: Partial<Record<League, Date>>;
+  // the same for standings runs, but only status succeeded: a failed fetch still freezes records and ends partial
+  lastStandingsSuccess: Partial<Record<League, Date>>;
 };
 
 export function staleReasons(now: Date, input: DataHealthInput): string[] {
@@ -41,14 +44,39 @@ export function staleReasons(now: Date, input: DataHealthInput): string[] {
       reasons.push(`${league}: last 3 results runs failed or partial`);
     }
   }
-  // Each league runs its own schedule job, so one league's success can't hide the other's failures.
+  // Each league runs its own jobs, so one league's success can't hide the other's failures.
   for (const league of leagueSchema.options) {
-    const last = input.lastScheduleSuccess[league];
-    if (last === undefined || t - last.getTime() > SCHEDULE_STALE_MS) {
-      reasons.push(`${league}: no successful schedule run in 50 h`);
+    for (const [job, lastSuccess] of [
+      ['schedule', input.lastScheduleSuccess],
+      ['standings', input.lastStandingsSuccess],
+    ] as const) {
+      const last = lastSuccess[league];
+      if (last === undefined || t - last.getTime() > DAILY_STALE_MS) {
+        reasons.push(`${league}: no successful ${job} run in 50 h`);
+      }
     }
   }
   return reasons;
+}
+
+// Per league, when the job last finished with one of the statuses.
+async function lastFinished(
+  db: Db,
+  job: JobName,
+  statuses: JobStatus[],
+): Promise<Partial<Record<League, Date>>> {
+  const league = sql<string>`${jobRuns.args}->>'league'`;
+  const rows = await db
+    .select({ league, at: max(jobRuns.finishedAt) })
+    .from(jobRuns)
+    .where(and(eq(jobRuns.job, job), inArray(jobRuns.status, statuses)))
+    .groupBy(league);
+  const last: Partial<Record<League, Date>> = {};
+  for (const row of rows) {
+    const parsed = leagueSchema.safeParse(row.league);
+    if (parsed.success && row.at) last[parsed.data] = row.at;
+  }
+  return last;
 }
 
 export async function loadDataHealth(db: Db, now: Date): Promise<string[]> {
@@ -83,17 +111,11 @@ export async function loadDataHealth(db: Db, now: Date): Promise<string[]> {
     // The query already left out 'running'; this only narrows the type.
     resultsRuns[league] = rows.flatMap(({ status }) => (status === 'running' ? [] : [status]));
   }
-  // A partial schedule run still stored games, so it counts as a success.
-  const league = sql<string>`${jobRuns.args}->>'league'`;
-  const schedule = await db
-    .select({ league, at: max(jobRuns.finishedAt) })
-    .from(jobRuns)
-    .where(and(eq(jobRuns.job, 'schedule'), inArray(jobRuns.status, ['succeeded', 'partial'])))
-    .groupBy(league);
-  const lastScheduleSuccess: DataHealthInput['lastScheduleSuccess'] = {};
-  for (const row of schedule) {
-    const parsed = leagueSchema.safeParse(row.league);
-    if (parsed.success && row.at) lastScheduleSuccess[parsed.data] = row.at;
-  }
-  return staleReasons(now, { games: windowGames, resultsRuns, lastScheduleSuccess });
+  return staleReasons(now, {
+    games: windowGames,
+    resultsRuns,
+    // A partial schedule run still stored games, so it counts as a success.
+    lastScheduleSuccess: await lastFinished(db, 'schedule', ['succeeded', 'partial']),
+    lastStandingsSuccess: await lastFinished(db, 'standings', ['succeeded']),
+  });
 }

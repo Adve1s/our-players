@@ -3,11 +3,14 @@ import type { PoliteClient } from '../../http/polite-client';
 import { getJson as getSourceJson } from '../common';
 import { mapSummary } from './boxscore';
 import { mapScoreboard } from './games';
+import { mapRecordsBefore } from './map-records';
+import { mapStandings } from './map-standings';
 import { mapAthlete, mapRoster } from './players';
 import { mapByAthlete } from './season-stats';
 import { mapTeams } from './teams';
 
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
+const STANDINGS = 'https://site.api.espn.com/apis/v2/sports/basketball/nba/standings';
 const CORE = 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba';
 const WEB = 'https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba';
 const e = encodeURIComponent;
@@ -19,6 +22,10 @@ export const espnUrls = {
   scoreboard: (date: string) => `${SITE}/scoreboard?dates=${e(date.replaceAll('-', ''))}`,
   summary: (eventId: string) => `${SITE}/summary?event=${e(eventId)}`,
   teams: () => `${SITE}/teams`,
+  // level=2 is by conference; level=3 counts games behind from the division leader.
+  // Without an end year: the current season.
+  standings: (endYear?: string) =>
+    `${STANDINGS}?level=2${endYear === undefined ? '' : `&season=${e(endYear)}`}`,
   roster: (teamId: string) => `${SITE}/teams/${e(teamId)}/roster`,
   athlete: (athleteId: string) => `${CORE}/athletes/${e(athleteId)}`,
   byathlete: (endYear: string, seasonType: SeasonTypeId, page: number) =>
@@ -38,6 +45,13 @@ const getJson = (client: Client, endpoint: string, url: string) =>
 // The scoreboard carries no game day, so the requested date becomes gameDate.
 export const fetchScoreboard = async (client: Client, date: string) =>
   mapScoreboard(await getJson(client, 'scoreboard', espnUrls.scoreboard(date)), date);
+
+export const fetchStandings = async (client: Client) =>
+  mapStandings(await getJson(client, 'standings', espnUrls.standings()));
+
+// Each team's record going into the games of `date`, read from that day's own scoreboard.
+export const fetchRecordsBefore = async (client: Client, date: string) =>
+  mapRecordsBefore(await getJson(client, 'scoreboard', espnUrls.scoreboard(date)));
 
 export const fetchSummary = async (client: Client, eventId: string) =>
   mapSummary(await getJson(client, 'summary', espnUrls.summary(eventId)));

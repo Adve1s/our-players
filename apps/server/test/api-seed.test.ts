@@ -1,9 +1,17 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
-import { players, seasonStats } from '../src/db/schema';
+import { players, seasonStats, standings } from '../src/db/schema';
 import { loadRecap } from '../src/recap';
-import { EMBIID, GIRGENSONS, GUSTAVSEN, MERZLIKINS, seedApiDb, TOWNS } from './api-seed';
+import {
+  EMBIID,
+  GIRGENSONS,
+  GUSTAVSEN,
+  MERZLIKINS,
+  seedApiDb,
+  seedStandings,
+  TOWNS,
+} from './api-seed';
 
 let handle: DbHandle;
 
@@ -82,4 +90,13 @@ describe('seedApiDb', () => {
   ])('stores a 2025-26 regular-season row for %s of kind %s', async (publicId, kind) => {
     expect(await regKinds(publicId)).toEqual([kind]);
   });
+});
+
+describe('seedStandings', () => {
+  // Last in the file: it adds to the database the tests above read.
+  it('stores both league tables: 32 NHL and 30 NBA teams', async () => {
+    await seedStandings(handle);
+
+    expect(await handle.db.select().from(standings)).toHaveLength(62);
+  }, 60_000);
 });

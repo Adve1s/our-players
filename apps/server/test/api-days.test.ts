@@ -6,13 +6,16 @@ import {
   gameResponseSchema,
   type PlayerRow,
 } from '@our-players/shared';
-import { DrizzleQueryError, eq, sql } from 'drizzle-orm';
+import { asc, DrizzleQueryError, eq, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { createApp } from '../src/api/app';
+import { loadGameSummaries } from '../src/api/game-summary';
 import type { DbHandle } from '../src/db/client';
+import { upsertGames } from '../src/db/games';
 import { games, players, statLines } from '../src/db/schema';
+import { upsertTeams } from '../src/db/teams';
 import { createLogger } from '../src/jobs/runner';
 import {
   FREE_AGENT,
@@ -24,8 +27,10 @@ import {
   SILOVS,
   seedApiDb,
   seedMixedNight,
+  seedStandings,
 } from './api-seed';
 import { createTestDb } from './db';
+import { cbj, nhlGame, nyi } from './db-data';
 
 const CACHE = 'public, max-age=0, s-maxage=60';
 
@@ -71,8 +76,8 @@ describe('GET /v1/days/:gameDate', () => {
 
       expect(games.map((g) => g.id)).toEqual(['nhl-2025020760']);
       const g = game(games, 'nhl-2025020760');
-      expect(g.away).toEqual({ abbrev: 'CBJ', score: 4 });
-      expect(g.home).toEqual({ abbrev: 'PIT', score: 3 });
+      expect(g.away).toEqual({ abbrev: 'CBJ', score: 4, id: 'nhl-29', standing: null });
+      expect(g.home).toEqual({ abbrev: 'PIT', score: 3, id: 'nhl-5', standing: null });
       expect(g.rows.map((r) => r.player.id)).toEqual([MERZLIKINS, GIRGENSONS, SILOVS]);
     });
 
@@ -351,6 +356,89 @@ describe('GET /v1/games/:gameId', () => {
 
     expect(body.error.code).toBe('NOT_FOUND');
     expect(body.error.message).not.toContain('no route');
+  });
+});
+
+describe('team IDs and records from before the game', () => {
+  let recorded: DbHandle;
+
+  beforeAll(async () => {
+    recorded = await seedApiDb();
+    await seedStandings(recorded);
+  }, 60_000);
+
+  afterAll(() => recorded.close());
+
+  const CBJ = {
+    abbrev: 'CBJ',
+    score: 4,
+    id: 'nhl-29',
+    standing: { wins: 21, losses: 19, otLosses: 7, place: { conference: 'EAST', rank: 15 } },
+  };
+  const PIT = {
+    abbrev: 'PIT',
+    score: 3,
+    id: 'nhl-5',
+    standing: { wins: 22, losses: 14, otLosses: 10, place: { conference: 'EAST', rank: 8 } },
+  };
+
+  it('/v1/days gives both teams of a game their ID and record', async () => {
+    const { get } = setup(recorded.db);
+    const { body } = await get('/v1/days/2026-01-17', 200, dayResponseSchema);
+
+    const g = game(body.games, 'nhl-2025020760');
+    expect(g.away).toEqual(CBJ);
+    expect(g.home).toEqual(PIT);
+  });
+
+  it('/v1/games gives the same', async () => {
+    const { get } = setup(recorded.db);
+    const { body } = await get('/v1/games/nhl-2025020760', 200, gameResponseSchema);
+
+    expect(body.away).toEqual(CBJ);
+    expect(body.home).toEqual(PIT);
+  });
+
+  it('an NBA record has no overtime losses and no place', async () => {
+    const { get } = setup(recorded.db);
+    const { body } = await get('/v1/games/nba-401810839', 200, gameResponseSchema);
+
+    expect(body.away).toMatchObject({
+      abbrev: 'GS',
+      id: 'nba-9',
+      standing: { wins: 32, losses: 35, otLosses: null, place: null },
+    });
+  });
+
+  it('an unknown record is null, not missing', async () => {
+    const { body } = await setup().get('/v1/games/nhl-2025020760', 200, gameResponseSchema);
+
+    expect([body.away.id, body.away.standing]).toEqual(['nhl-29', null]);
+    expect([body.home.id, body.home.standing]).toEqual(['nhl-5', null]);
+  });
+
+  it('loadGameSummaries filters, orders and limits', async () => {
+    const summaries = await loadGameSummaries(recorded.db, {
+      where: eq(games.league, 'NHL'),
+      orderBy: [asc(games.startTimeUtc), asc(games.publicId)],
+      limit: 1,
+    });
+
+    expect(summaries.map((s) => [s.id, s.away, s.home])).toEqual([['nhl-2025020760', CBJ, PIT]]);
+  });
+
+  it('a stored record the contract rejects answers 500', async () => {
+    const drifted = await createTestDb();
+    try {
+      await upsertTeams(drifted.db, [cbj, nyi]);
+      await upsertGames(drifted.db, [nhlGame]);
+      await drifted.db.execute(sql`update games set home_standing = '{"wins": "21"}'`);
+
+      const path = `/v1/days/${nhlGame.gameDate}`;
+      await setup(drifted.db).get(path, 500, errorResponseSchema);
+    } finally {
+      await drifted.close();
+    }
   });
 });
 

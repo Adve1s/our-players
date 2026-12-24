@@ -9,6 +9,7 @@ import {
   seasonTypeSchema,
 } from '../enums';
 import { publicIdSchema } from '../ids';
+import { gameStandingSchema, standingSchema } from '../standings';
 import {
   basketballPlayerStatsSchema,
   hockeyGoalieStatsSchema,
@@ -44,9 +45,15 @@ export const metaResponseSchema = z.object({
 });
 export type MetaResponse = z.infer<typeof metaResponseSchema>;
 
-const teamScore = z.object({ abbrev: z.string(), score: z.int().nullable() });
+// id and standing are optional: a newer app must still parse an API that was rolled back.
+const teamScore = z.object({
+  abbrev: z.string(),
+  score: z.int().nullable(),
+  id: publicIdSchema.optional(),
+  standing: gameStandingSchema.nullish(),
+});
 
-const gameSummary = z.object({
+export const gameSummarySchema = z.object({
   id: publicIdSchema,
   league: leagueSchema,
   seasonType: seasonTypeSchema,
@@ -57,6 +64,7 @@ const gameSummary = z.object({
   away: teamScore,
   home: teamScore,
 });
+export type GameSummary = z.infer<typeof gameSummarySchema>;
 
 const playerRef = z.object({
   id: publicIdSchema,
@@ -86,7 +94,7 @@ export const playerRowSchema = z.discriminatedUnion('type', [
 ]);
 export type PlayerRow = z.infer<typeof playerRowSchema>;
 
-export const dayGameSchema = gameSummary.extend({ rows: z.array(playerRowSchema) });
+export const dayGameSchema = gameSummarySchema.extend({ rows: z.array(playerRowSchema) });
 export type DayGameResponse = z.infer<typeof dayGameSchema>;
 
 export const dayResponseSchema = z.object({
@@ -101,7 +109,7 @@ export type DayResponse = z.infer<typeof dayResponseSchema>;
 export const boxScoreRowSchema = playerRowSchema.and(z.object({ shown: z.boolean() }));
 export type BoxScoreRow = z.infer<typeof boxScoreRowSchema>;
 
-export const gameResponseSchema = gameSummary.extend({
+export const gameResponseSchema = gameSummarySchema.extend({
   rows: z.array(boxScoreRowSchema),
   // null: a schedule-only game with no box score yet.
   periodScores: z.array(z.object({ period: z.string(), away: z.int(), home: z.int() })).nullable(),
@@ -114,7 +122,10 @@ export const playerSummarySchema = z.object({
   firstName: z.string(),
   lastName: z.string(),
   position: z.string().nullable(),
-  team: z.object({ abbrev: z.string(), name: z.string() }).nullable(), // current team
+  // Current team. id is optional: a newer app must still parse an API that was rolled back.
+  team: z
+    .object({ abbrev: z.string(), name: z.string(), id: publicIdSchema.optional() })
+    .nullable(),
   nationality: countryCodeSchema.nullable(),
   active: z.boolean(),
 });
@@ -183,8 +194,13 @@ export const seasonStatsEntrySchema = z.discriminatedUnion('kind', [
 export type SeasonStatsEntry = z.infer<typeof seasonStatsEntrySchema>;
 
 export const gameLogEntrySchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('line'), game: gameSummary, side, line: lineSchema }),
-  z.object({ type: z.literal('dnp'), game: gameSummary, side, reason: z.string().nullable() }),
+  z.object({ type: z.literal('line'), game: gameSummarySchema, side, line: lineSchema }),
+  z.object({
+    type: z.literal('dnp'),
+    game: gameSummarySchema,
+    side,
+    reason: z.string().nullable(),
+  }),
 ]);
 export type GameLogEntry = z.infer<typeof gameLogEntrySchema>;
 
@@ -211,3 +227,45 @@ export const countriesResponseSchema = z.object({
   ),
 });
 export type CountriesResponse = z.infer<typeof countriesResponseSchema>;
+
+export const standingRowSchema = standingSchema
+  .omit({ teamExternalId: true, teamAbbrev: true, fullName: true })
+  .extend({
+    team: z.object({
+      id: publicIdSchema,
+      abbrev: z.string(),
+      name: z.string(),
+      fullName: z.string(),
+    }),
+  });
+export type StandingRow = z.infer<typeof standingRowSchema>;
+
+export const standingsResponseSchema = z.object({
+  league: leagueSchema,
+  season: z.string().nullable(),
+  updatedAt: z.iso.datetime().nullable(),
+  teams: z.array(standingRowSchema),
+});
+export type StandingsResponse = z.infer<typeof standingsResponseSchema>;
+
+export const teamResponseSchema = z.object({
+  team: z.object({
+    id: publicIdSchema,
+    league: leagueSchema,
+    abbrev: z.string(),
+    name: z.string(),
+  }),
+  standing: standingRowSchema.nullable(),
+  nextGames: z.array(gameSummarySchema),
+  lastGames: z.array(gameSummarySchema),
+  roster: z.array(
+    playerRef.extend({
+      position: z.string().nullable(),
+      positionGroup: positionGroupSchema.nullable(),
+      jersey: z.string().nullable(),
+      shown: z.boolean(),
+      seasonStats: seasonStatsEntrySchema.nullable(),
+    }),
+  ),
+});
+export type TeamResponse = z.infer<typeof teamResponseSchema>;

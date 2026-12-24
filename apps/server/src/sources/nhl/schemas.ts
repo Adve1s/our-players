@@ -169,3 +169,39 @@ export const goalieSummarySchema = z.object({
     }),
   ),
 });
+
+export const standingsSchema = z.object({
+  standings: z.array(
+    z.object({
+      seasonId: z.int(),
+      gameTypeId: z.int(),
+      teamAbbrev: localized,
+      teamName: localized,
+      conferenceName: z.string(),
+      divisionName: z.string(),
+      conferenceSequence: z.int().min(1),
+      divisionSequence: z.int().min(1),
+      wildcardSequence: z.int(),
+      gamesPlayed: z.int(),
+      wins: z.int(),
+      losses: z.int(),
+      otLosses: z.int(),
+      points: z.int(),
+      goalFor: z.int(),
+      goalAgainst: z.int(),
+      l10Wins: z.int(),
+      l10Losses: z.int(),
+      l10OtLosses: z.int(),
+      homeWins: z.int(),
+      homeLosses: z.int(),
+      homeOtLosses: z.int(),
+      roadWins: z.int(),
+      roadLosses: z.int(),
+      roadOtLosses: z.int(),
+      // Absent at 0 games played; the mapper requires them after that.
+      winPctg: z.number().optional(),
+      streakCode: z.string().optional(),
+      streakCount: z.int().optional(),
+    }),
+  ),
+});

@@ -6,6 +6,7 @@ import {
   type SeasonType,
   seasonLabel,
   type Team,
+  type TeamRecord,
 } from '@our-players/shared';
 import type { z } from 'zod';
 import { lookup, parsePayload as parseSourcePayload } from '../common';
@@ -46,6 +47,13 @@ export function position(code: string, where: string): Pick<Player, 'position' |
 
 export function toTeam(t: { id: string; abbreviation: string; name: string }): Team {
   return { league: 'NBA', source: 'espn', externalId: t.id, abbrev: t.abbreviation, name: t.name };
+}
+
+// "37-31" → wins and losses; the NBA has no overtime losses.
+export function winLoss(summary: string, where: string): TeamRecord {
+  const [, wins, losses] = /^(\d+)-(\d+)$/.exec(summary) ?? [];
+  if (!wins || !losses) throw new Error(`${where}: malformed record "${summary}"`);
+  return { wins: Number(wins), losses: Number(losses), otLosses: null };
 }
 
 // Rule 6 takes the birth country as nationality, so an unknown name becomes null plus a warning.

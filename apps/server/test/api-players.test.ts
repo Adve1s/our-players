@@ -25,6 +25,7 @@ import {
   MERZLIKINS,
   PORZINGIS,
   seedApiDb,
+  seedStandings,
   TOWNS,
 } from './api-seed';
 import { createTestDb } from './db';
@@ -138,6 +139,10 @@ describe('GET /v1/players/search', () => {
 
   it('a repeated q → 400 naming q', async () => {
     await badRequest('/v1/players/search?q=porz&q=girgen', 'q');
+  });
+
+  it("a result row carries the team's ID", async () => {
+    expect((await searchFor('girgen'))[0]?.team?.id).toBe('nhl-29');
   });
 
   it('a result row carries league, position, nationality, active and team', async () => {
@@ -311,6 +316,42 @@ describe('GET /v1/players/:playerId', () => {
     expect(gameLog[0]?.type).toBe('line');
     expect(gameLog[0]?.game.id).toBe('nhl-2025020760');
     expect(gameLog[0]?.side).toBe('away');
+  });
+
+  it("Girgensons: his team's ID", async () => {
+    expect((await player(GIRGENSONS)).team?.id).toBe('nhl-29');
+  });
+
+  it('a log entry without known records has null standings, not missing ones', async () => {
+    const entry = (await player(MERZLIKINS)).gameLog[0];
+    expect([entry?.game.away.standing, entry?.game.home.standing]).toEqual([null, null]);
+  });
+
+  describe('with records', () => {
+    let recorded: DbHandle;
+
+    beforeAll(async () => {
+      recorded = await seedApiDb();
+      await seedStandings(recorded);
+    }, 60_000);
+
+    afterAll(() => recorded.close());
+
+    it("Merzļikins: his newest log entry has both teams' IDs and records", async () => {
+      const entry = (await player(MERZLIKINS, recorded.db)).gameLog[0];
+      expect(entry?.game.away).toEqual({
+        abbrev: 'CBJ',
+        score: 4,
+        id: 'nhl-29',
+        standing: { wins: 21, losses: 19, otLosses: 7, place: { conference: 'EAST', rank: 15 } },
+      });
+      expect(entry?.game.home).toEqual({
+        abbrev: 'PIT',
+        score: 3,
+        id: 'nhl-5',
+        standing: { wins: 22, losses: 14, otLosses: 10, place: { conference: 'EAST', rank: 8 } },
+      });
+    });
   });
 
   it("Towns: the current season's regular-season basketball totals", async () => {

@@ -1,11 +1,13 @@
 import type { DbHandle } from '../src/db/client';
 import { upsertPlayers } from '../src/db/players';
 import { upsertTeams } from '../src/db/teams';
+import { backfillJob } from '../src/jobs/backfill';
 import { resultsJob } from '../src/jobs/results';
 import { rosterJob } from '../src/jobs/roster';
 import { createLogger, type Job, type JobArgs, type JobContext, runJob } from '../src/jobs/runner';
 import { scheduleJob } from '../src/jobs/schedule';
 import { seasonStatsJob } from '../src/jobs/season-stats';
+import { standingsJob } from '../src/jobs/standings';
 import { loadNationalityOverrides } from '../src/nationality/overrides';
 import { espnUrls, mapAthlete, mapTeams } from '../src/sources/espn-nba';
 import { nhlUrls } from '../src/sources/nhl';
@@ -214,4 +216,29 @@ export async function seedMixedNight(handle: DbHandle): Promise<void> {
     overrides: NO_OVERRIDES,
   };
   await runSeedJob(ctx, 'results', resultsJob, { league: 'NHL', date: MIXED_DAY });
+}
+
+// The league tables of 2026-03-23 and the records on the stored games, on top of seedApiDb: the standings job freezes
+// the 2026-03-24 week, the backfill fills the past days.
+export async function seedStandings(handle: DbHandle): Promise<void> {
+  const ctx: JobContext = {
+    db: handle.db,
+    client: fakeClient({
+      [nhlUrls.standings('now')]: loadFixture('nhl', 'standings', '2026-03-23'),
+      [espnUrls.standings()]: loadFixture('espn-nba', 'standings', '2026'),
+      [nhlUrls.score(NHL_DAY)]: score(),
+      [nhlUrls.standings('2026-01-16')]: loadFixture('nhl', 'standings', '2026-01-16'),
+      ...Object.fromEntries(
+        NBA_DAYS.map((d) => [espnUrls.scoreboard(d), loadFixture('espn-nba', 'scoreboard', d)]),
+      ),
+    }),
+    now: () => new Date('2026-03-24T12:00:00Z'),
+    log: createLogger(() => {}),
+    overrides: NO_OVERRIDES,
+  };
+  await runSeedJob(ctx, 'standings', standingsJob, { league: 'NHL' });
+  await runSeedJob(ctx, 'standings', standingsJob, { league: 'NBA' });
+  await runSeedJob(ctx, 'backfill', backfillJob, { league: 'NHL', from: NHL_DAY, to: NHL_DAY });
+  for (const day of NBA_DAYS)
+    await runSeedJob(ctx, 'backfill', backfillJob, { league: 'NBA', from: day, to: day });
 }

@@ -7,12 +7,13 @@ import {
   type PlayersResponse,
   type PublicId,
   seasonStatsEntrySchema,
+  teamPublicId,
 } from '@our-players/shared';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client';
 import { currentSeason } from '../db/games';
 import { games, players, seasonStats, statLines, teams } from '../db/schema';
+import { awayTeam, gameSummaryFields, homeTeam, toGameSummary } from './game-summary';
 
 const SEARCH_LIMIT = 20;
 
@@ -24,6 +25,7 @@ const summaryFields = {
   position: players.position,
   nationality: players.nationality,
   active: players.active,
+  teamExternalId: teams.externalId,
   teamAbbrev: teams.abbrev,
   teamName: teams.name,
 };
@@ -43,9 +45,13 @@ function toSummary(row: SummaryRow): PlayerSummary {
     lastName: row.lastName,
     position: row.position,
     team:
-      row.teamAbbrev === null || row.teamName === null
+      row.teamExternalId === null || row.teamAbbrev === null || row.teamName === null
         ? null
-        : { abbrev: row.teamAbbrev, name: row.teamName },
+        : {
+            id: teamPublicId(row.league, row.teamExternalId),
+            abbrev: row.teamAbbrev,
+            name: row.teamName,
+          },
     nationality: row.nationality,
     active: row.active,
   };
@@ -87,8 +93,6 @@ export async function playersByIds(db: Db, ids: readonly PublicId[]): Promise<Pl
 }
 
 const GAME_LOG_LIMIT = 10;
-const homeTeam = alias(teams, 'home_team');
-const awayTeam = alias(teams, 'away_team');
 
 // null: no player with that ID.
 export async function loadPlayer(
@@ -139,18 +143,8 @@ export async function loadPlayer(
       played: statLines.played,
       dnpReason: statLines.dnpReason,
       stats: statLines.stats,
-      gameId: games.publicId,
-      league: games.league,
-      seasonType: games.seasonType,
-      gameDate: games.gameDate,
-      startTimeUtc: games.startTimeUtc,
-      status: games.status,
-      endedIn: games.endedIn,
+      ...gameSummaryFields,
       awayTeamId: games.awayTeamId,
-      awayAbbrev: awayTeam.abbrev,
-      awayScore: games.awayScore,
-      homeAbbrev: homeTeam.abbrev,
-      homeScore: games.homeScore,
     })
     .from(statLines)
     .innerJoin(games, eq(games.id, statLines.gameId))
@@ -161,17 +155,7 @@ export async function loadPlayer(
     .limit(GAME_LOG_LIMIT);
 
   const gameLog = log.map((l): GameLogEntry => {
-    const game = {
-      id: l.gameId,
-      league: l.league,
-      seasonType: l.seasonType,
-      gameDate: l.gameDate,
-      startTimeUtc: l.startTimeUtc.toISOString(),
-      status: l.status,
-      endedIn: l.endedIn,
-      away: { abbrev: l.awayAbbrev, score: l.awayScore },
-      home: { abbrev: l.homeAbbrev, score: l.homeScore },
-    };
+    const game = toGameSummary(l);
     const side = l.teamId === l.awayTeamId ? 'away' : 'home';
     return l.played
       ? { type: 'line', game, side, line: lineSchema.parse({ kind: l.kind, stats: l.stats }) }

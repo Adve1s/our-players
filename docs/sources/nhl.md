@@ -10,6 +10,7 @@ Unofficial, keyless, undocumented. Verified against fixtures recorded 2026-10-16
 | schedule | `https://api-web.nhle.com/v1/schedule/{YYYY-MM-DD}` (7-day `gameWeek`) | `nhl/schedule/2026-03-24.json`, `nhl/schedule/2026-09-25.json` |
 | schedule-calendar | `https://api-web.nhle.com/v1/schedule-calendar/{YYYY-MM-DD}` (`teams[]`: the 32 current-season teams, `id`, `abbrev`, `commonName.default`, `seasonId` per team) | `nhl/schedule-calendar/2026-10-18.json` |
 | boxscore | `https://api-web.nhle.com/v1/gamecenter/{gameId}/boxscore` | `nhl/boxscore/2025020760.json` (SO), `nhl/boxscore/2025021064.json` (OT), `nhl/boxscore/2025021127.json` (REG), `nhl/boxscore/2025021067.json` (REG, PIT@COL 2026-03-16: Šilovs W, Rust; S09 screenshots), `nhl/boxscore/2026010059.json` (preseason, SO) |
+| standings | `https://api-web.nhle.com/v1/standings/{YYYY-MM-DD}`; `standings/now` redirects to today's date | `nhl/standings/2026-01-16.json`, `nhl/standings/2026-03-23.json`, `nhl/standings/2026-09-28.json` (empty), `nhl/standings/2026-09-30.json` (17 teams with no games) |
 | right-rail | `https://api-web.nhle.com/v1/gamecenter/{gameId}/right-rail` | `nhl/right-rail/2025020760.json` |
 | roster | `https://api-web.nhle.com/v1/roster/{teamAbbrev}/current` | `nhl/roster/CBJ.json` (no Latvian), `nhl/roster/FLA.json`, `nhl/roster/PIT.json` |
 | player-landing | `https://api-web.nhle.com/v1/player/{playerId}/landing` | `nhl/player-landing/8476878.json` (Girgensons), `nhl/player-landing/8478007.json` (Merzļikins) |
@@ -38,6 +39,15 @@ The `-lva` variants add `and nationalityCode="LVA"` to `cayenneExp` (URL-encoded
 | Roster player | `roster.{forwards,defensemen,goalies}[]`: `id`, `firstName.default`, `lastName.default`, `sweaterNumber`, `positionCode`, `birthDate`, `birthCity.default`, `birthCountry` | Vilmanis `8483771`, `95`, `"L"`, `"LVA"` (`nhl/roster/FLA.json`) |
 | Landing | `playerId`, `isActive`, `currentTeamAbbrev`, `position`, `sweaterNumber`, `birthDate`, `birthCity.default`, `birthCountry`, `featuredStats`, `last5Games[]`, `seasonTotals[]` | Girgensons `"TBL"`, `"C"`, `28`, `"1994-01-05"`, `"Riga"`, `"LVA"` (`nhl/player-landing/8476878.json`) |
 | Season stats (totals) | `featuredStats.regularSeason.subSeason` (landing) or stats REST `summary` `data[]` with `gameTypeId` in `cayenneExp` (see Q5) | landing (current season, `featuredStats.season`): `gamesPlayed` 7, `goals` 1, `points` 2; summary-lva (2025-26, no `gameTypeId`): Girgensons `gamesPlayed` 81 = 74 regular season + 7 playoffs (landing `seasonTotals` 20252026 `gameTypeId` 2 / 3) |
+
+## Standings
+`standings[]` holds one row per team, as the table stood after the games of that date. Recorded 2026-12-23.
+
+- **No team ID**: match by `teamAbbrev.default`. `teamName.default` is the full name ("Pittsburgh Penguins").
+- Ranks: `conferenceSequence`, `divisionSequence`, `wildcardSequence` (0 for a division's top three, stored as null). `conferenceName` is `"Eastern"` or `"Western"`.
+- `streakCode` is `"W"`, `"L"` or `"OT"`, stored with `streakCount` ("L1", "OT1"). Goals are season totals (`goalFor`, `goalAgainst`).
+- **Teams with 0 games** (`nhl/standings/2026-09-30.json`, 17 of 32) have no `winPctg`, `streakCode` or `streakCount`, nor `pointPctg`, `goalsForPctg`, `goalDifferentialPctg`, `regulationWinPctg`, `regulationPlusOtWinPctg`. They still have ranks (ANA `conferenceSequence` 5). The adapter gives `winPct` 0 and `streak` null, and throws if a team that has played lacks one of the three it uses.
+- **Before the season's first game** the list is empty: `{"wildCardIndicator":true,"standings":[]}` (`nhl/standings/2026-09-28.json`). The adapter returns no standings and a warning; it does the same for a `gameTypeId` other than 2 (not observed).
 
 ## Answers to VISION §9
 

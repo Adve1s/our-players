@@ -7,6 +7,8 @@ import {
   metaResponseSchema,
   playerResponseSchema,
   playersResponseSchema,
+  standingsResponseSchema,
+  teamResponseSchema,
 } from './contract';
 import type { League } from './enums';
 import type { Prefs } from './selection';
@@ -66,6 +68,9 @@ export function createApiClient(baseUrl: string, fetch: FetchLike) {
     players: (ids: readonly string[]) =>
       get('/v1/players', playersResponseSchema, { ids: ids.join(',') }),
     player: (id: string) => get(`/v1/players/${seg(id)}`, playerResponseSchema),
+    standings: (league: League) => get(`/v1/standings/${seg(league)}`, standingsResponseSchema),
+    team: (id: string, prefs: Prefs) =>
+      get(`/v1/teams/${seg(id)}`, teamResponseSchema, prefsQuery(prefs)),
     countries: (leagues: ReadonlySet<League>) =>
       get('/v1/countries', countriesResponseSchema, { leagues: sorted(leagues) }),
   };

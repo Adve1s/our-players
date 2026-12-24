@@ -34,6 +34,7 @@ const RAN_TODAY_NHL: LeagueRuns = {
   schedule: at('2026-10-18T09:05:00Z'),
   roster: at('2026-10-18T10:05:00Z'),
   'season-stats': at('2026-10-18T11:05:00Z'),
+  standings: NOW,
 };
 const RAN_TODAY: SchedulerState['lastRuns'] = { NHL: RAN_TODAY_NHL };
 const state = (games: SchedulerGame[], over: Partial<SchedulerState> = {}): SchedulerState => ({
@@ -348,8 +349,61 @@ describe('decide — daily slots per league', () => {
   });
 });
 
+describe('decide — standings', () => {
+  const RAN = at('2026-10-18T09:05:00Z');
+  const YESTERDAY = at('2026-10-17T23:05:00Z');
+  const finalAt = (finalAt: Date) => game({ finalAt });
+  const due = (reason: string): Decision[] => [{ league: 'NHL', job: 'standings', reason }];
+
+  it.each<[string, Date | undefined, SchedulerGame[], Decision[]]>([
+    ['are due when they never ran', undefined, [], due('never run')],
+    ['are due at the daily slot', YESTERDAY, [], due('daily 09:00')],
+    ['need nothing after a run today with no new final', RAN, [], []],
+    [
+      'are due when a game went final 1 minute after the last run',
+      RAN,
+      [finalAt(ago(-M, RAN))],
+      due('games finished'),
+    ],
+    [
+      'are due when a game went final 29 minutes before the last run',
+      RAN,
+      [finalAt(ago(29 * M, RAN))],
+      due('games finished'),
+    ],
+    [
+      'need nothing when a game went final 30 minutes before the last run',
+      RAN,
+      [finalAt(ago(30 * M, RAN))],
+      [],
+    ],
+    [
+      'get one decision when both the daily slot and a new final ask for them',
+      YESTERDAY,
+      [finalAt(ago(-M, YESTERDAY))],
+      due('daily 09:00'),
+    ],
+    [
+      "ignore another league's new final",
+      RAN,
+      [game({ league: 'NBA', finalAt: ago(-M, RAN) })],
+      [],
+    ],
+  ])('%s', (_name, standings, games, expected) => {
+    const { standings: _, ...others } = RAN_TODAY_NHL;
+    const lastRuns = { NHL: standings ? { ...others, standings } : others };
+    const decisions = decide(NOW, ['NHL'], state(games, { lastRuns }));
+    expect(decisions.filter((d) => d.job === 'standings')).toEqual(expected);
+  });
+
+  it('are due before 09:00 when they never ran', () => {
+    const decisions = decide(at('2026-10-18T08:00:00Z'), ['NHL'], state([], { lastRuns: {} }));
+    expect(decisions).toEqual(due('never run'));
+  });
+});
+
 describe('decide — order', () => {
-  it('orders several due jobs schedule, results, roster, season-stats', () => {
+  it('orders several due jobs schedule, results, standings, roster, season-stats', () => {
     const now = at('2026-10-18T12:00:00Z');
     const live = game({
       status: 'LIVE',
@@ -361,6 +415,7 @@ describe('decide — order', () => {
     expect(decide(now, ['NHL'], { games: [live], lastRuns: {}, startup: true })).toEqual([
       { league: 'NHL', job: 'schedule', reason: 'no future games' },
       { league: 'NHL', job: 'results', reason: 'games in progress' },
+      { league: 'NHL', job: 'standings', reason: 'never run' },
       { league: 'NHL', job: 'roster', reason: 'daily 10:00' },
       { league: 'NHL', job: 'season-stats', reason: 'daily 11:00' },
     ]);

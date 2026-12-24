@@ -49,7 +49,7 @@ export {
   previousGameDay,
   usGameDay,
 } from './game-day';
-export { type PublicId, publicIdSchema } from './ids';
+export { type PublicId, publicIdSchema, teamPublicId } from './ids';
 export type {
   Game,
   PeriodScore,
@@ -61,6 +61,17 @@ export type {
 export { type ResolvedNationality, resolveNationality } from './nationality';
 export { seasonLabel } from './season';
 export { isShown, type Prefs, type SelectablePlayer } from './selection';
+export {
+  type Conference,
+  conferenceSchema,
+  type GameStanding,
+  gameStandingSchema,
+  type PastRecord,
+  type Standing,
+  standingSchema,
+  type TeamRecord,
+  teamRecordSchema,
+} from './standings';
 export {
   type BasketballPlayerStats,
   basketballPlayerStatsSchema,

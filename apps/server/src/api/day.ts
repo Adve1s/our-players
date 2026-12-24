@@ -14,6 +14,7 @@ import {
   type DayGame,
   type DayLine,
   type DayRow,
+  type DayTeam,
   gameDayRows,
 } from '../game-day-rows';
 import { loadRecap } from '../recap';
@@ -64,6 +65,13 @@ export function dayGames(data: Recap, prefs: Prefs): DayGameResponse[] {
   }));
 }
 
+const teamScore = ({ publicId, abbrev, standing }: DayTeam, score: number | null) => ({
+  id: publicId,
+  abbrev,
+  score,
+  standing: standing ?? null,
+});
+
 function summary(game: DayGame) {
   return {
     id: game.publicId,
@@ -73,8 +81,8 @@ function summary(game: DayGame) {
     startTimeUtc: game.startTimeUtc,
     status: game.status,
     endedIn: game.endedIn,
-    away: { abbrev: game.away.abbrev, score: game.awayScore },
-    home: { abbrev: game.home.abbrev, score: game.homeScore },
+    away: teamScore(game.away, game.awayScore),
+    home: teamScore(game.home, game.homeScore),
   };
 }
 

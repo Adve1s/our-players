@@ -20,6 +20,13 @@ describe('parseJobArgs', () => {
     expect(parseJobArgs(['schedule', '--league', 'nba']).args.league).toBe('NBA');
   });
 
+  it('takes the standings job', () => {
+    expect(parseJobArgs(['standings', '--league', 'nba'])).toEqual({
+      name: 'standings',
+      args: { league: 'NBA' },
+    });
+  });
+
   // Only the scheduler's 10-minute ticks need the 24 h bound; a manual run is rare and deliberate.
   it('a manual results run catches up corrections of any age', () => {
     expect(parseJobArgs(['results']).args.catchUp).toBe(true);

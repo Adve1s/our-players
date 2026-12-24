@@ -13,6 +13,7 @@ export const endpoints = {
     schedule: nhlUrls.schedule,
     'schedule-calendar': nhlUrls.scheduleCalendar,
     boxscore: nhlUrls.boxscore,
+    standings: nhlUrls.standings,
     'right-rail': (gameId) => `${NHL}/gamecenter/${e(gameId)}/right-rail`,
     roster: nhlUrls.roster,
     'player-landing': nhlUrls.playerLanding,
@@ -38,6 +39,8 @@ export const endpoints = {
   'espn-nba': {
     scoreboard: espnUrls.scoreboard,
     summary: espnUrls.summary,
+    // The id is the season's end year.
+    standings: espnUrls.standings,
     roster: espnUrls.roster,
     // The id is ignored; it only names the fixture file.
     teams: espnUrls.teams,

@@ -17,7 +17,9 @@ export type SchedulerState = {
 };
 export type Decision = { league: League; job: Exclude<JobName, 'backfill'>; reason: string };
 
-export const DAILY_SLOTS = { schedule: 9, roster: 10, 'season-stats': 11 } as const; // UTC hours
+export const DAILY_SLOTS = { schedule: 9, standings: 9, roster: 10, 'season-stats': 11 } as const; // UTC hours
+// A source's table can lag behind a final, so a game that ended just before a run asks for another one.
+export const STANDINGS_SETTLE_MS = 30 * 60 * 1000;
 
 // Per league, in run order: schedule first so a stale schedule is healed before results runs.
 export function decide(now: Date, leagues: readonly League[], state: SchedulerState): Decision[] {
@@ -44,11 +46,19 @@ export function decide(now: Date, leagues: readonly League[], state: SchedulerSt
     else if (dailyDue(league, 'schedule')) add('schedule', 'daily 09:00');
     const results = resultsReason(t, games, state.startup);
     if (results) add('results', results);
+    const lastStandings = state.lastRuns[league]?.standings;
+    if (lastStandings === undefined) add('standings', 'never run');
+    else if (dailyDue(league, 'standings')) add('standings', 'daily 09:00');
+    else if (finishedAfter(games, lastStandings.getTime() - STANDINGS_SETTLE_MS))
+      add('standings', 'games finished');
     if (dailyDue(league, 'roster')) add('roster', 'daily 10:00');
     if (dailyDue(league, 'season-stats')) add('season-stats', 'daily 11:00');
     return decisions;
   });
 }
+
+const finishedAfter = (games: readonly SchedulerGame[], t: number): boolean =>
+  games.some((g) => g.status === 'FINAL' && g.finalAt !== null && g.finalAt.getTime() > t);
 
 function resultsReason(
   t: number,

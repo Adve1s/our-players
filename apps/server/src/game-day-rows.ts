@@ -1,5 +1,6 @@
 import {
   type EndedIn,
+  type GameStanding,
   type GameStatus,
   isShown,
   type League,
@@ -11,7 +12,12 @@ import {
   type StatLine,
 } from '@our-players/shared';
 
-export type DayTeam = { id: number; abbrev: string };
+export type DayTeam = {
+  id: number;
+  abbrev: string;
+  publicId?: PublicId;
+  standing?: GameStanding | null; // its record from before the game
+};
 export type DayGame = {
   publicId: PublicId;
   league: League;
