@@ -196,17 +196,18 @@ describe('previewState', () => {
 });
 
 describe('cardPreviews', () => {
+  const on = (gameDate: string) => ({ gameDate, seasonType: 'REG' as const });
   const rust = seasonPreview([skater]);
   const silovs = seasonPreview([goalie]);
   const captions = (ps: Preview[]) => ps.map((p) => (typeof p === 'object' && p ? p.caption : p));
 
   it("in October, last season's numbers say so on every row", () => {
-    const ps = cardPreviews('2026-10-16', [rust, silovs]);
+    const ps = cardPreviews(on('2026-10-16'), [rust, silovs]);
     expect(captions(ps)).toEqual(['Last season · 72 GP', 'Last season · 40 GP']);
   });
 
   it('each label names the season too', () => {
-    const ps = cardPreviews('2026-10-16', [rust, silovs]);
+    const ps = cardPreviews(on('2026-10-16'), [rust, silovs]);
     expect(ps.map((p) => (typeof p === 'object' && p ? p.label : p))).toEqual([
       'Last season, 72 GP, 29 G, 36 A, 65 PTS, −3 +/−',
       'Last season, 40 GP, 19 W, 3.07 GAA, .888 SV%, 2 SO',
@@ -218,11 +219,19 @@ describe('cardPreviews', () => {
     ['a game in June, still that season', '2026-06-10', 'This season · 72 GP'],
     ['a season two back, by its name', '2027-10-10', 'Regular season 2025–26 · 72 GP'],
   ])('%s', (_, gameDate, caption) => {
-    expect(captions(cardPreviews(gameDate, [rust]))).toEqual([caption]);
+    expect(captions(cardPreviews(on(gameDate), [rust]))).toEqual([caption]);
+  });
+
+  it('before a playoff game, they are the regular season’s, and say so', () => {
+    const game = { gameDate: '2026-06-10', seasonType: 'POST' as const };
+    expect(captions(cardPreviews(game, [rust, seasonPreview([basketball])]))).toEqual([
+      'Regular season · 72 GP',
+      'Regular season, per game · 50 GP',
+    ]);
   });
 
   it("basketball's numbers are averages, and say so", () => {
-    const [p] = cardPreviews('2026-03-16', [seasonPreview([basketball])]);
+    const [p] = cardPreviews(on('2026-03-16'), [seasonPreview([basketball])]);
     expect(p).toMatchObject({
       caption: 'This season, per game · 50 GP',
       label: 'This season, per game, 50 GP, 20.1 PTS, 7.2 REB, 2.8 AST, 32.0 MIN',
@@ -230,7 +239,7 @@ describe('cardPreviews', () => {
   });
 
   it('loading, seasonless and missing previews stay as they are', () => {
-    expect(cardPreviews('2026-10-16', ['loading', 'none', null])).toEqual([
+    expect(cardPreviews(on('2026-10-16'), ['loading', 'none', null])).toEqual([
       'loading',
       'none',
       null,

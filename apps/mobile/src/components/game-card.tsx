@@ -40,7 +40,7 @@ export function GameCard({
     : gameHeader(game, undefined, undefined, now);
   const rows = sides.flatMap((s) => s.rows);
   const previews = cardPreviews(
-    game.gameDate,
+    game,
     rows.map((r) => seasons?.[r.player.id] ?? null),
   );
   // The band's width and what each lane needs, measured unwrapped: when three lanes don't fit (a large font), the

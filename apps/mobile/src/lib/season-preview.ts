@@ -1,4 +1,10 @@
-import type { GameStatus, PlayerResponse, PublicId, SeasonStatsEntry } from '@our-players/shared';
+import type {
+  GameStatus,
+  GameSummary,
+  PlayerResponse,
+  PublicId,
+  SeasonStatsEntry,
+} from '@our-players/shared';
 import { PLUS_MINUS } from './format';
 import { type Cell, seasonCells, seasonHeading } from './player-page';
 import { LAST_GAMES_MAX, seasonOf } from './search-line';
@@ -50,16 +56,21 @@ export function seasonPreview(seasons: readonly SeasonStatsEntry[]): SeasonPrevi
 }
 
 // A card's previews worded for its game's date: "This season · 4 GP", in October "Last season · 72 GP", with
-// "per game" where the numbers are averages. Every row says it, or early in a season its small totals read as a
+// "per game" where the numbers are averages; before a playoff game "Regular season", which they are. Every row says it, or early in a season its small totals read as a
 // game's line.
-export function cardPreviews(gameDate: string, previews: readonly Preview[]): Preview[] {
+export function cardPreviews(
+  { gameDate, seasonType }: Pick<GameSummary, 'gameDate' | 'seasonType'>,
+  previews: readonly Preview[],
+): Preview[] {
   // The season of the same date a year back.
   const last = seasonOf(`${Number(gameDate.slice(0, 4)) - 1}${gameDate.slice(4)}`);
   return previews.map((p) => {
     if (typeof p !== 'object' || p === null) return p;
     const season =
       p.season === seasonOf(gameDate)
-        ? 'This season'
+        ? seasonType === 'POST'
+          ? 'Regular season'
+          : 'This season'
         : p.season === last
           ? 'Last season'
           : p.heading;

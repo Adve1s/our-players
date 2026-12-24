@@ -259,7 +259,7 @@ export default function GamePage() {
               <View style={{ gap: t.space.md }}>
                 {bySide(yours).map(({ side, rows }) => {
                   const previews = cardPreviews(
-                    g.gameDate,
+                    g,
                     rows.map((r) => seasons[r.player.id] ?? null),
                   );
                   return (
