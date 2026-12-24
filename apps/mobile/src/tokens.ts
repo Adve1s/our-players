@@ -7,6 +7,7 @@ export type ColorRole =
   | 'plate'
   | 'onPlate'
   | 'onPlateMuted'
+  | 'season'
   | 'text'
   | 'textMuted'
   | 'textDisabled'
@@ -33,6 +34,8 @@ export const light: Colors = {
   plate: '#E6E7E3',
   onPlate: '#17191C',
   onPlateMuted: '#5B6068',
+  // The box around an upcoming player's season numbers: fainter than the plate, so it isn't tied to the score.
+  season: '#F4F4F2',
   text: '#17191C',
   textMuted: '#5B6068',
   textDisabled: '#A3A6AB',
@@ -61,6 +64,8 @@ export const dark: Colors = {
   plate: '#0E1012',
   onPlate: '#DADCE0',
   onPlateMuted: '#B4B9C0',
+  // Raised above the surface, where the plate is recessed: two dark blocks in one card read as one thing.
+  season: '#2A2E32',
   text: '#ECEDEF',
   textMuted: '#A2A7AF',
   textDisabled: '#5E6268',

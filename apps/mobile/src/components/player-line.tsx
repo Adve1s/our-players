@@ -138,11 +138,11 @@ function PreviewPlaceholder() {
   );
 }
 
-// A player's season going in, set apart from a game's numbers so neither reads as the other: a recessed panel that
+// A player's season going in, set apart from a game's numbers so neither reads as the other: a tinted panel that
 // names the season, its figures in one line of text ("29 G  36 A"), never the large tiles, which are always a game's.
 function SeasonPanel({ season }: { season: SeasonPreview | 'loading' }) {
   const t = useTheme();
-  const muted = { color: t.colors.onPlateMuted, ...t.type.meta };
+  const muted = { color: t.colors.textMuted, ...t.type.meta };
   return (
     <View
       style={{
@@ -150,7 +150,7 @@ function SeasonPanel({ season }: { season: SeasonPreview | 'loading' }) {
         paddingHorizontal: t.space.md,
         paddingVertical: t.space.sm,
         borderRadius: t.radius.control,
-        backgroundColor: t.colors.plate,
+        backgroundColor: t.colors.season,
       }}
     >
       {season === 'loading' ? (
@@ -161,7 +161,7 @@ function SeasonPanel({ season }: { season: SeasonPreview | 'loading' }) {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.lg }}>
             {season.cells.map(({ label, value }) => (
               <Text key={label} style={{ fontVariant: ['tabular-nums'], ...muted }}>
-                <Text style={{ color: t.colors.onPlate, ...t.type.bodyStrong }}>{value}</Text>
+                <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{value}</Text>
                 {`\u00a0${label}`}
               </Text>
             ))}
