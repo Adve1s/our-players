@@ -285,25 +285,38 @@ describe('todayGroups', () => {
 });
 
 describe('boxGroups', () => {
-  it('puts skaters first, then goalies, then text rows, each in server order', () => {
-    const shown = (row: PlayerRow, isShown: boolean): BoxScoreRow => ({ ...row, shown: isShown });
-    const goalieShown = shown(lineRow('nhl-1', goalie), true);
+  it('puts forwards first, then defense, goalies and text rows, each in server order', () => {
+    const shown = (
+      row: PlayerRow,
+      isShown: boolean,
+      positionGroup: BoxScoreRow['positionGroup'] = 'forward',
+    ): BoxScoreRow => ({ ...row, shown: isShown, positionGroup });
+    const goalieShown = shown(lineRow('nhl-1', goalie), true, 'goalie');
+    const defense = shown(lineRow('nhl-7', skater), true, 'defense');
     const nilShown = shown({ type: 'not-in-lineup', side: 'away', player: player('nhl-2') }, true);
     const skater1 = shown(lineRow('nhl-3', skater), false);
     const skater2 = shown(lineRow('nhl-4', skater), false);
-    const goalie2 = shown(lineRow('nhl-5', goalie), false);
-    const dnp = shown(dnpRow('nhl-6'), false);
-    expect(boxGroups([goalieShown, nilShown, skater1, skater2, goalie2, dnp])).toEqual([
-      { kind: 'hockey_skater', rows: [skater1, skater2] },
-      { kind: 'hockey_goalie', rows: [goalieShown, goalie2] },
-      { kind: null, rows: [nilShown, dnp] },
+    const goalie2 = shown(lineRow('nhl-5', goalie), false, 'goalie');
+    const dnp = shown(dnpRow('nhl-6'), false, 'defense');
+    expect(boxGroups([goalieShown, nilShown, defense, skater1, skater2, goalie2, dnp])).toEqual([
+      { title: 'Forwards', kind: 'hockey_skater', rows: [skater1, skater2] },
+      { title: 'Defense', kind: 'hockey_skater', rows: [defense] },
+      { title: 'Goalies', kind: 'hockey_goalie', rows: [goalieShown, goalie2] },
+      { title: 'Did not play', kind: null, rows: [nilShown, dnp] },
     ]);
+  });
+
+  it('keeps skaters together when an older API sends no position group', () => {
+    const rows = [lineRow('nhl-1', skater), lineRow('nhl-2', skater)];
+    expect(boxGroups(rows)).toEqual([{ title: 'Skaters', kind: 'hockey_skater', rows }]);
   });
 
   it('drops empty groups', () => {
     const p1 = lineRow('nba-1', porzingis);
     const p2 = lineRow('nba-2', porzingis);
-    expect(boxGroups([p1, p2])).toEqual([{ kind: 'basketball_player', rows: [p1, p2] }]);
+    expect(boxGroups([p1, p2])).toEqual([
+      { title: 'Players', kind: 'basketball_player', rows: [p1, p2] },
+    ]);
   });
 });
 

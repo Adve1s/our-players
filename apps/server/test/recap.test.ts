@@ -52,6 +52,7 @@ const player: DayPlayer = {
   nationality: 'LVA',
   firstName: 'Elvis',
   lastName: 'Merzlikins',
+  positionGroup: 'goalie',
   currentTeamId: CBJ.id,
 };
 

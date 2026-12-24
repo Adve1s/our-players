@@ -200,12 +200,12 @@ describe('cardPreviews', () => {
   const silovs = seasonPreview([goalie]);
   const captions = (ps: Preview[]) => ps.map((p) => (typeof p === 'object' && p ? p.caption : p));
 
-  it("in October, last season's numbers say so, and a second row of that season only its games", () => {
+  it("in October, last season's numbers say so on every row", () => {
     const ps = cardPreviews('2026-10-16', [rust, silovs]);
-    expect(captions(ps)).toEqual(['Last season · 72 GP', '40 GP']);
+    expect(captions(ps)).toEqual(['Last season · 72 GP', 'Last season · 40 GP']);
   });
 
-  it("each row's label still names the season, as the screen reader reads one row at a time", () => {
+  it('each label names the season too', () => {
     const ps = cardPreviews('2026-10-16', [rust, silovs]);
     expect(ps.map((p) => (typeof p === 'object' && p ? p.label : p))).toEqual([
       'Last season, 72 GP, 29 G, 36 A, 65 PTS, −3 +/−',
@@ -214,28 +214,26 @@ describe('cardPreviews', () => {
   });
 
   it.each([
-    ['the season the game is in', '2026-03-16'],
-    ['a game in June, still that season', '2026-06-10'],
-    ['a season two back, not last season', '2027-10-10'],
-  ])('%s: the heading in full', (_, gameDate) => {
-    expect(captions(cardPreviews(gameDate, [rust]))).toEqual(['Regular season 2025–26 · 72 GP']);
+    ['the season the game is in', '2026-03-16', 'This season · 72 GP'],
+    ['a game in June, still that season', '2026-06-10', 'This season · 72 GP'],
+    ['a season two back, by its name', '2027-10-10', 'Regular season 2025–26 · 72 GP'],
+  ])('%s', (_, gameDate, caption) => {
+    expect(captions(cardPreviews(gameDate, [rust]))).toEqual([caption]);
   });
 
-  it('a row of another season gets its own heading', () => {
-    const current = seasonPreview([{ ...skater, season: '2026-27' }]);
-    expect(captions(cardPreviews('2026-10-16', [rust, current, silovs]))).toEqual([
-      'Last season · 72 GP',
-      'Regular season 2026–27 · 72 GP',
-      '40 GP',
-    ]);
+  it("basketball's numbers are averages, and say so", () => {
+    const [p] = cardPreviews('2026-03-16', [seasonPreview([basketball])]);
+    expect(p).toMatchObject({
+      caption: 'This season, per game · 50 GP',
+      label: 'This season, per game, 50 GP, 20.1 PTS, 7.2 REB, 2.8 AST, 32.0 MIN',
+    });
   });
 
-  it("loading, seasonless and missing previews stay as they are and don't take the heading", () => {
-    expect(captions(cardPreviews('2026-10-16', ['loading', 'none', null, silovs]))).toEqual([
+  it('loading, seasonless and missing previews stay as they are', () => {
+    expect(cardPreviews('2026-10-16', ['loading', 'none', null])).toEqual([
       'loading',
       'none',
       null,
-      'Last season · 40 GP',
     ]);
   });
 });
