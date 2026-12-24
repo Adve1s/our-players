@@ -17,19 +17,23 @@ const NAME = 104;
 // The widest score a league plays to, for one width of score column.
 const WIDEST: Record<GameSummary['league'], string> = { NHL: '00–00', NBA: '000–000' };
 
-// A team's games: the opponent over the day, its record going in and an overtime; at the right the
-// result alone in columns, so the Ws and Ls stand under each other and so do the scores. Each row is one button to its game.
+// A team's games: the opponent over the day and its record going in; at the right the result in columns,
+// so the Ws and Ls stand under each other and so do the scores. An overtime stands before its W or L, where the empty
+// column of the other rows reads as the space after the name. Each row is one button to its game.
 export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: string }) {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
   const [scoreWidth, setScoreWidth] = useState(0);
+  const [noteWidth, setNoteWidth] = useState(0);
   const [lines, setLines] = useState<Record<string, number>>({});
   const now = new Date();
   const league = games[0]?.league;
   const rows = games.map((g) => {
-    const { day, record, note, ...row } = teamGame(g, abbrev, now);
-    return { ...row, id: g.id, line: [day, record, note].filter((p) => p !== null).join(' · ') };
+    const { day, record, ...row } = teamGame(g, abbrev, now);
+    return { ...row, id: g.id, line: record === null ? day : `${day} · ${record}` };
   });
+  // Kept in every row of a list with an overtime, so all its results need the same room.
+  const noted = rows.some((row) => row.mark && row.note);
   const lineWidth = Math.max(
     NAME * Math.max(1, fontScale),
     ...rows.map((row) => lines[row.id] ?? 0),
@@ -46,7 +50,7 @@ export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: str
   };
   return (
     <View>
-      {rows.map(({ id, where, line, mark, status, label }) => {
+      {rows.map(({ id, where, line, mark, status, note, label }) => {
         return (
           <Pressable
             key={id}
@@ -88,6 +92,11 @@ export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: str
                   marginLeft: 'auto',
                 }}
               >
+                {note || (noted && mark) ? (
+                  <View style={{ alignItems: 'flex-end', minWidth: noteWidth }}>
+                    <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{note}</Text>
+                  </View>
+                ) : null}
                 {mark ? <ResultTag mark={mark} small /> : null}
                 <View style={{ alignItems: 'flex-end', minWidth: scoreWidth }}>
                   <Text style={scoreStyle}>{status}</Text>
@@ -102,6 +111,9 @@ export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: str
         <Measure>
           <Text onLayout={laidOut((l) => setScoreWidth(l.width))} style={scoreStyle}>
             {WIDEST[league]}
+          </Text>
+          <Text onLayout={laidOut((l) => setNoteWidth(l.width))} style={t.type.meta}>
+            SO
           </Text>
           {rows.map(({ id, line }) => (
             <View
