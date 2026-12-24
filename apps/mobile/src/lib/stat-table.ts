@@ -11,10 +11,13 @@ import { PLUS_MINUS, plusMinus } from './format';
 
 export type LineKind = LineStats['kind'];
 export type ColumnSet = 'today' | 'box';
-export type Column = { label: string; wide: boolean; strong: boolean };
+// `wide` 'record' fits a three-part record ("44-13-10").
+export type Column = { label: string; wide: boolean | 'record'; strong: boolean };
 export type RowGroup<R> = { kind: LineKind | null; rows: R[] };
 
-type Cell<S> = Column & { value: (s: S) => string };
+// A stat line has no record column, and its tiles know only wide or not.
+type LineColumn = Column & { wide: boolean };
+type Cell<S> = LineColumn & { value: (s: S) => string };
 
 const DASH = '–';
 const opt = (n: number | null | undefined): string => (n == null ? DASH : String(n));
@@ -111,7 +114,7 @@ const SETS = {
   },
 };
 
-export const columns = (kind: LineKind, set: ColumnSet): Column[] =>
+export const columns = (kind: LineKind, set: ColumnSet): LineColumn[] =>
   SETS[kind][set].map(({ label, wide, strong }) => ({ label, wide, strong }));
 
 export function values(line: LineStats, set: ColumnSet): string[] {
@@ -157,8 +160,11 @@ export const boxGroups = <R extends Row>(rows: R[]): RowGroup<R>[] =>
     (group) => group.rows.length > 0,
   );
 
-export const columnWidth = (wide: boolean, fontScale: number): number =>
-  Math.ceil((wide ? layout.statColumnWide : layout.statColumn) * Math.max(1, fontScale));
+export function columnWidth(wide: boolean | 'record', fontScale: number): number {
+  const base =
+    wide === 'record' ? layout.statColumnRecord : wide ? layout.statColumnWide : layout.statColumn;
+  return Math.ceil(base * Math.max(1, fontScale));
+}
 
 // A scrolling box score's fixed name column: about a third of the box, between `statLeadMin` and
 // `statLead` (both grow with the font), never past 45% so a stat column always shows.

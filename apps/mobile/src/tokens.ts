@@ -141,6 +141,8 @@ export const layout = {
   dayDotGap: 3,
   statColumn: 34,
   statColumnWide: 52,
+  // An NHL record ("44-13-10") at type.body.
+  statColumnRecord: 72,
   // The fixed name column of a scrolling box score, its inset included.
   statLead: 140,
   // Its narrowest at font scale 1, on a 320 dp phone: an initial and a short surname.

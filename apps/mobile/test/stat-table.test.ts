@@ -317,6 +317,11 @@ describe('columnWidth', () => {
   ])('wide %s at font scale %s is %s', (wide, fontScale, expected) => {
     expect(columnWidth(wide, fontScale)).toBe(expected);
   });
+
+  it('a record column has its own width, which grows with the font', () => {
+    expect(columnWidth('record', 1)).toBe(layout.statColumnRecord);
+    expect(columnWidth('record', 2)).toBe(2 * layout.statColumnRecord);
+  });
 });
 
 describe('leadWidth', () => {

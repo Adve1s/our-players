@@ -125,3 +125,21 @@ export const useGame = (id: PublicId | null, prefs: StoredPrefs) =>
     // A prefs change keeps the game on screen while the marks refetch; another game never shows this one.
     placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[1] === id ? prev : undefined),
   });
+
+// No placeholder: a league switch never shows the other league's table.
+export const standingsQuery = (league: League) =>
+  queryOptions({ queryKey: ['standings', league], queryFn: () => api.standings(league) });
+
+export const useStandings = (league: League) => useQuery(standingsQuery(league));
+
+export const teamQuery = (id: PublicId | null, prefs: StoredPrefs) =>
+  queryOptions({
+    queryKey: ['team', id, prefs.leagues, prefs.countries, prefs.favorites, prefs.hidden],
+    // biome-ignore lint/style/noNonNullAssertion: `enabled` keeps this from running without an ID.
+    queryFn: () => api.team(id!, toPrefs(prefs)),
+    enabled: id !== null,
+    // As useGame: a prefs change keeps the team on screen, another team never shows this one.
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[1] === id ? prev : undefined),
+  });
+
+export const useTeam = (id: PublicId | null, prefs: StoredPrefs) => useQuery(teamQuery(id, prefs));
