@@ -133,7 +133,7 @@ export type TeamGame = {
   where: string;
   record: string | null;
   mark: 'W' | 'L' | null;
-  // The score, or without one the start or status; `note` is what stands under a score: "OT", "SO", "Live".
+  // The score, or without one the start or status; `note` says more about a score: "OT", "SO", "Live".
   status: string;
   note: string | null;
   label: string;

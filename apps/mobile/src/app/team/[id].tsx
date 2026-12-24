@@ -8,7 +8,7 @@ import {
 } from '@our-players/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTeam } from '../../api/queries';
@@ -19,12 +19,14 @@ import { PageMessage } from '../../components/day-message';
 import { DotLine } from '../../components/dot-line';
 import { ErrorPage } from '../../components/error-state';
 import { TeamStripe } from '../../components/matchup';
+import { Measure } from '../../components/measure';
 import { TileGrid } from '../../components/player-line';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable } from '../../components/stat-table';
 import { TeamGames } from '../../components/team-games';
 import { errorMessage } from '../../lib/errors';
-import { pageId } from '../../lib/format';
+import { pageId, shortName } from '../../lib/format';
+import { laidOut } from '../../lib/laid-out';
 import { seasonHeading } from '../../lib/player-page';
 import { isLastSeason, recordText, rowPlace, spokenRecord } from '../../lib/standings';
 import type { LineKind } from '../../lib/stat-table';
@@ -137,6 +139,16 @@ function Hero({
 
 function Roster({ league, roster }: { league: League; roster: TeamResponse['roster'] }) {
   const t = useTheme();
+  // Each name's own width and the room it has: once one doesn't fit, all take the box score's short form, so the
+  // surname isn't what a "…" cuts.
+  const [w, setW] = useState<Record<string, number>>({});
+  const on = (key: string) =>
+    laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
+  const short = roster.some(({ id }) => (w[`need ${id}`] ?? 0) > (w[`room ${id}`] ?? Infinity));
+  const style = (shown: boolean) => ({
+    color: t.colors.text,
+    ...(shown ? t.type.bodyStrong : t.type.body),
+  });
   return (
     <Section title="Roster" aside={rosterSeason(roster)} flat>
       {roster.length === 0 ? <Caption>No players yet.</Caption> : null}
@@ -151,13 +163,8 @@ function Roster({ league, roster }: { league: League; roster: TeamResponse['rost
               key: id,
               // Yours semibold beside the bar, as in the box score.
               lead: (
-                <Text
-                  style={{
-                    color: t.colors.text,
-                    ...(shown ? t.type.bodyStrong : t.type.body),
-                  }}
-                >
-                  {`${firstName} ${lastName}`}
+                <Text numberOfLines={1} onLayout={on(`room ${id}`)} style={style(shown)}>
+                  {short ? shortName(firstName, lastName) : `${firstName} ${lastName}`}
                 </Text>
               ),
               values: row.values,
@@ -168,6 +175,13 @@ function Roster({ league, roster }: { league: League; roster: TeamResponse['rost
           })}
         />
       ))}
+      <Measure>
+        {roster.map(({ id, firstName, lastName, shown }) => (
+          <Text key={id} onLayout={on(`need ${id}`)} style={style(shown)}>
+            {`${firstName} ${lastName}`}
+          </Text>
+        ))}
+      </Measure>
     </Section>
   );
 }

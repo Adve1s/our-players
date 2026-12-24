@@ -1623,6 +1623,8 @@ type Cut = { text: string; how: 'ellipsis' | 'edge' | 'page' };
 const allowedCut = (name: string, width: number, { text, how }: Cut): boolean =>
   // The box score's names end in "…" by design (D-078).
   (name === 'game-hockey' && how === 'ellipsis' && /^\p{Lu}\. /u.test(text)) ||
+  // A team page's roster names keep to one line (D-083).
+  (name.startsWith('team-') && how === 'ellipsis' && /^\p{Lu}\. /u.test(text)) ||
   // The bar's one-line score of an NBA game, too long beside Back; the plate and the tab's name have it whole.
   (name === 'game-long-names' &&
     width === 206 &&

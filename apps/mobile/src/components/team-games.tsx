@@ -11,35 +11,48 @@ import { Measure } from './measure';
 import { ResultTag } from './result-tag';
 
 // The longest word of a full name at type.bodyStrong ("Timberwolves"), with room to spare: what the opponent needs
-// beside the result. shortcut: measured by hand; measure again when a team with a longer name joins.
+// beside the result, so it wraps between words. shortcut: measured by hand; measure again when a team with a longer
+// name joins.
 const NAME = 104;
 // The widest score a league plays to, for one width of score column.
 const WIDEST: Record<GameSummary['league'], string> = { NHL: '00–00', NBA: '000–000' };
 
-// A team's games: the opponent over the day and its record going in; at the right the result in columns, so the Ws
-// and Ls stand under each other and so do the scores, with an overtime under its score. Each row is one button to
-// its game.
+// A team's games: the opponent over the day, its record going in and an overtime; at the right the
+// result alone in columns, so the Ws and Ls stand under each other and so do the scores. Each row is one button to its game.
 export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: string }) {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
   const [scoreWidth, setScoreWidth] = useState(0);
+  const [lines, setLines] = useState<Record<string, number>>({});
   const now = new Date();
   const league = games[0]?.league;
+  const rows = games.map((g) => {
+    const { day, record, note, ...row } = teamGame(g, abbrev, now);
+    return { ...row, id: g.id, line: [day, record, note].filter((p) => p !== null).join(' · ') };
+  });
+  const lineWidth = Math.max(
+    NAME * Math.max(1, fontScale),
+    ...rows.map((row) => lines[row.id] ?? 0),
+  );
   const scoreStyle = {
     color: t.colors.text,
     fontVariant: ['tabular-nums' as const],
     ...t.type.body,
   };
+  const lineStyle = {
+    color: t.colors.textMuted,
+    fontVariant: ['tabular-nums' as const],
+    ...t.type.meta,
+  };
   return (
     <View>
-      {games.map((g) => {
-        const { day, where, record, mark, status, note, label } = teamGame(g, abbrev, now);
+      {rows.map(({ id, where, line, mark, status, label }) => {
         return (
           <Pressable
-            key={g.id}
+            key={id}
             accessibilityRole="button"
             accessibilityLabel={label}
-            onPress={() => router.push(`/game/${g.id}`)}
+            onPress={() => router.push(`/game/${id}`)}
             style={(state) => ({
               flexDirection: 'row',
               alignItems: 'center',
@@ -53,7 +66,7 @@ export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: str
               backgroundColor: pressTint(t, state),
             })}
           >
-            {/* Too wide to share the line (a large font), the result goes under the opponent, never through it. */}
+            {/* Where the list's widest line has no room beside the result (a large font), every result goes under. */}
             <View
               style={{
                 flex: 1,
@@ -63,23 +76,14 @@ export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: str
                 columnGap: t.space.sm,
               }}
             >
-              <View
-                style={{ flexGrow: 1, flexShrink: 1, flexBasis: NAME * Math.max(1, fontScale) }}
-              >
+              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: lineWidth }}>
                 <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{where}</Text>
-                <DotLine
-                  text={record === null ? day : `${day} · ${record}`}
-                  style={{
-                    color: t.colors.textMuted,
-                    fontVariant: ['tabular-nums'],
-                    ...t.type.meta,
-                  }}
-                />
+                <DotLine text={line} style={lineStyle} />
               </View>
               <View
                 style={{
                   flexDirection: 'row',
-                  alignItems: 'flex-start',
+                  alignItems: 'center',
                   gap: t.space.sm,
                   marginLeft: 'auto',
                 }}
@@ -87,9 +91,6 @@ export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: str
                 {mark ? <ResultTag mark={mark} small /> : null}
                 <View style={{ alignItems: 'flex-end', minWidth: scoreWidth }}>
                   <Text style={scoreStyle}>{status}</Text>
-                  {note ? (
-                    <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{note}</Text>
-                  ) : null}
                 </View>
               </View>
             </View>
@@ -102,6 +103,16 @@ export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: str
           <Text onLayout={laidOut((l) => setScoreWidth(l.width))} style={scoreStyle}>
             {WIDEST[league]}
           </Text>
+          {rows.map(({ id, line }) => (
+            <View
+              key={id}
+              onLayout={laidOut(({ width: v }) =>
+                setLines((p) => (p[id] === v ? p : { ...p, [id]: v })),
+              )}
+            >
+              <DotLine text={line} style={lineStyle} />
+            </View>
+          ))}
         </Measure>
       ) : null}
     </View>
