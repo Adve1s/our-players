@@ -1,30 +1,35 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { DayGameResponse } from '@our-players/shared';
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { plateFits } from '../lib/game-page';
+import { type LayoutRectangle, Pressable, Text, View } from 'react-native';
+import { linkAreas, nameBoxes, plateFits } from '../lib/game-page';
 import { laidOut } from '../lib/laid-out';
-import { placeText, recordText } from '../lib/standings';
+import { placeText, recordText, teamLinkLabel } from '../lib/standings';
 import { teamName } from '../lib/team-names';
-import { useTheme } from '../theme';
+import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
 import { Measure } from './measure';
 
 type TeamScore = DayGameResponse['away'];
 
-// The game page's score panel; Today's boxes use the slim strip in GameCard.
+// The game page's score panel, read as one heading (`label`); Today's boxes use the slim strip in GameCard.
+// Each team's part of it opens the team: links laid over the panel and beside the heading, not inside it,
+// since Android swallows a button inside an `accessible` parent.
 export function Plate({
   away,
   home,
   status,
   league,
   when,
+  label,
 }: {
   away: TeamScore;
   home: TeamScore;
   status: string;
   league: DayGameResponse['league'];
   when?: string;
+  label: string;
 }) {
   const t = useTheme();
   const scoreType = t.type.scoreLarge;
@@ -39,6 +44,23 @@ export function Plate({
     ['awayAbbrev', 'awayScore', 'homeAbbrev', 'homeScore'].map((k) => w[k] ?? 0),
     t.space.sm,
   );
+  // The panel's boxes that place the names, for the links.
+  const [boxes, setBoxes] = useState<Record<string, LayoutRectangle>>({});
+  const at = (key: string) =>
+    laidOut((l) =>
+      setBoxes((p) => {
+        const o = p[key];
+        return o?.x === l.x && o.y === l.y && o.width === l.width && o.height === l.height
+          ? p
+          : { ...p, [key]: l };
+      }),
+    );
+  const nameInset = t.layout.stripe + t.space.sm;
+  const placed =
+    boxes.teams && boxes.names && boxes.away && boxes.home
+      ? nameBoxes(boxes.teams, boxes.names, boxes.away, boxes.home, nameInset)
+      : null;
+  const areas = linkAreas(boxes.panel?.width ?? 0, placed?.away, placed?.home);
   // A tie or a game without scores leaves both bright.
   const muted = (own: number | null, other: number | null) =>
     own !== null && other !== null && own < other;
@@ -114,8 +136,11 @@ export function Plate({
     const { standing } = team;
     return (
       <View
+        onLayout={at(end ? 'home' : 'away')}
         style={{
           flexShrink: 1,
+          // On a line of its own the away name is its link's whole height; the home one's reaches the panel's end.
+          minHeight: placed?.stacked && !end && team.id ? t.layout.target : undefined,
           alignItems: end ? 'flex-end' : 'flex-start',
           marginLeft: end ? 'auto' : undefined,
         }}
@@ -139,7 +164,7 @@ export function Plate({
   };
   const content = (
     <>
-      <View>
+      <View onLayout={at('teams')}>
         <View
           onLayout={on('row')}
           style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}
@@ -149,11 +174,12 @@ export function Plate({
           {side(h, true)}
         </View>
         <View
+          onLayout={at('names')}
           style={{
             flexDirection: 'row',
             flexWrap: 'wrap',
             columnGap: t.space.md,
-            paddingHorizontal: t.layout.stripe + t.space.sm,
+            paddingHorizontal: nameInset,
           }}
         >
           {name(away, false)}
@@ -186,17 +212,39 @@ export function Plate({
     </>
   );
   return (
-    <View
-      style={{
-        backgroundColor: t.colors.plate,
-        paddingHorizontal: t.space.lg,
-        paddingVertical: t.space.sm,
-        minHeight: t.layout.target,
-        justifyContent: 'center',
-        gap: t.space.sm,
-      }}
-    >
-      {content}
-    </View>
+    <>
+      <View
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={label}
+        onLayout={at('panel')}
+        style={{
+          backgroundColor: t.colors.plate,
+          paddingHorizontal: t.space.lg,
+          paddingVertical: t.space.sm,
+          minHeight: t.layout.target,
+          justifyContent: 'center',
+          gap: t.space.sm,
+        }}
+      >
+        {content}
+      </View>
+      {(['away', 'home'] as const).map((side) => {
+        const team = side === 'away' ? away : home;
+        return team.id ? (
+          <Pressable
+            key={side}
+            accessibilityRole="link"
+            accessibilityLabel={teamLinkLabel(league, team)}
+            onPress={() => router.push(`/team/${team.id}`)}
+            style={(state) => ({
+              position: 'absolute',
+              ...areas[side],
+              backgroundColor: pressTint(t, state),
+            })}
+          />
+        ) : null;
+      })}
+    </>
   );
 }

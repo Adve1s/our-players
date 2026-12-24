@@ -10,7 +10,7 @@ import { type QueryState, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGame, useSeasonPreviews } from '../../api/queries';
 import { useBarEdge } from '../../components/bar-edge';
@@ -33,11 +33,10 @@ import { sideResult } from '../../lib/player-page';
 import { logDay } from '../../lib/search-line';
 import { cardPreviews, previewIds } from '../../lib/season-preview';
 import { bySide } from '../../lib/side';
-import { teamLinkLabel } from '../../lib/standings';
 import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
 import { teamName, withTeamNames } from '../../lib/team-names';
 import { usePrefs } from '../../state/prefs-store';
-import { pressTint, useReducedMotion, useTheme } from '../../theme';
+import { useReducedMotion, useTheme } from '../../theme';
 
 // A box's tables name themselves in the header's name cell, so basketball's stat table is named as
 // its "Did not play" table under it is.
@@ -150,8 +149,7 @@ function CompactScore({ game, shown }: { game: GameResponse; shown: boolean }) {
 // The plate is the page's h1 (the header draws none), read as one line, as it shows. A scheduled game's
 // status is its local start, bold in the status slot as on Today's plate; the line under the plate is the
 // US game day alone (with the year once `dated`, as the player page says it), so one game has one date
-// everywhere. Each half opens its team: links laid over the plate and beside the heading, not inside it,
-// since Android swallows a button inside an `accessible` parent.
+// everywhere.
 function PlateBlock({
   game: g,
   onLayout,
@@ -171,34 +169,14 @@ function PlateBlock({
         overflow: 'hidden',
       }}
     >
-      <View
-        accessible
-        accessibilityRole="header"
-        accessibilityLabel={[g.league, scoreText(withTeamNames(g)), status, when]
-          .filter(Boolean)
-          .join(', ')}
-      >
-        <Plate away={g.away} home={g.home} status={status} league={g.league} when={when} />
-      </View>
-      {(['away', 'home'] as const).map((side) => {
-        const { id } = g[side];
-        return id ? (
-          <Pressable
-            key={side}
-            accessibilityRole="link"
-            accessibilityLabel={teamLinkLabel(g.league, g[side])}
-            onPress={() => router.push(`/team/${id}`)}
-            style={(state) => ({
-              position: 'absolute',
-              top: 0,
-              bottom: 0,
-              [side === 'away' ? 'left' : 'right']: 0,
-              width: '50%',
-              backgroundColor: pressTint(t, state),
-            })}
-          />
-        ) : null;
-      })}
+      <Plate
+        away={g.away}
+        home={g.home}
+        status={status}
+        league={g.league}
+        when={when}
+        label={[g.league, scoreText(withTeamNames(g)), status, when].filter(Boolean).join(', ')}
+      />
     </View>
   );
 }

@@ -58,6 +58,48 @@ export const plateFits = (
   gap: number,
 ): boolean => row === null || 2 * Math.max(0, ...sides) + center + 2 * gap <= row;
 
+type Size = { width: number; height: number };
+type Box = Size & { x: number; y: number };
+
+// Where the plate's two names stand in it, reckoned from sizes: on web onLayout reports a box that grew or shrank,
+// not one that only moved. Their row ends the teams' block and keeps `inset` free at each end; the away name starts
+// it, the home name ends it, on the next line when they don't share one (the row is then as tall as both).
+export function nameBoxes(teams: Box, names: Size, away: Size, home: Size, inset: number) {
+  const x = teams.x + inset;
+  const y = teams.y + teams.height - names.height;
+  // A dp of slack for rounding.
+  const stacked = names.height > Math.max(away.height, home.height) + 1;
+  return {
+    away: { x, y, width: away.width, height: away.height },
+    home: {
+      x: teams.x + names.width - inset - home.width,
+      y: stacked ? y + names.height - home.height : y,
+      width: home.width,
+      height: home.height,
+    },
+    stacked,
+  };
+}
+
+// Where each team's link lies over the plate, so that it holds all of its team's name, › and record (the boxes, in
+// the plate's own coordinates): a half each; the line moved between the names when one of them runs past the
+// middle; when they stack, a band each across the plate, since neither side of it is one team's alone.
+export function linkAreas(plate: number, away: Box | undefined, home: Box | undefined) {
+  if (away && home && home.y > away.y)
+    return {
+      away: { top: away.y, height: home.y - away.y, left: 0, right: 0 },
+      home: { top: home.y, bottom: 0, left: 0, right: 0 },
+    };
+  const awayEnd = away ? away.x + away.width : 0;
+  const homeStart = home ? home.x : plate;
+  const middle = plate / 2;
+  const line = awayEnd <= middle && middle <= homeStart ? middle : (awayEnd + homeStart) / 2;
+  return {
+    away: { top: 0, bottom: 0, left: 0, width: line },
+    home: { top: 0, bottom: 0, left: line, right: 0 },
+  };
+}
+
 // The header's one-line score once the plate has scrolled away: "GS 137", "131 DAL" with the loser
 // muted, as the plate has it (a tie leaves both bright); nothing for a game without scores.
 export type CompactSide = { text: string; muted: boolean };

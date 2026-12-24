@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline';
 import {
   type DayGameResponse,
   dayResponseSchema,
+  gameResponseSchema,
   type League,
   standingsResponseSchema,
   type TeamResponse,
@@ -440,6 +441,83 @@ const warriors = ({ roster }: TeamResponse): Partial<TeamResponse> => ({
         },
   ),
 });
+
+// The longest nicknames on both sides, over a real game's scores; without its rows, so no player reads as theirs.
+const LONG_NAMES = 'nba-401810899';
+async function longNames(page: Page): Promise<void> {
+  await page.context().route(
+    (url) => url.pathname === `/v1/games/${LONG_NAMES}`,
+    async (route) => {
+      const response = await route.fetch();
+      const real = gameResponseSchema.parse(await response.json());
+      const standing = (wins: number, losses: number, rank: number) => ({
+        wins,
+        losses,
+        otLosses: null,
+        place: { conference: 'WEST' as const, rank },
+      });
+      const json = gameResponseSchema.parse({
+        ...real,
+        away: { ...real.away, id: 'nba-16', abbrev: 'MIN', standing: standing(44, 28, 6) },
+        home: { ...real.home, id: 'nba-22', abbrev: 'POR', standing: standing(35, 37, 10) },
+        rows: [],
+      });
+      await route.fulfill({ response, json });
+    },
+  );
+}
+
+// Clicks where each team's name, ›, record and place start and end on the plate; each must open that team. By place,
+// not by link: the links are laid over the plate, so only a click shows which one is there.
+// `lines`: the name, and its record and place if the game has them.
+async function plateOpens(
+  page: Page,
+  teams: [name: string, fullName: string][],
+  lines = 3,
+): Promise<void> {
+  const gameTitle = await page.title();
+  for (const link of await page.getByRole('link', { name: /, open team$/ }).all()) {
+    const { width = 0, height = 0 } = (await link.boundingBox()) ?? {};
+    if (width < layout.target || height < layout.target)
+      throw new Error(`a team link of ${width} by ${height} dp, under ${layout.target}`);
+  }
+  for (const [name, fullName] of teams) {
+    const label = page.getByRole('heading').first().getByText(name, { exact: true });
+    const points = await label.evaluate((el) => {
+      const block = el.parentElement?.parentElement;
+      return [...(block?.querySelectorAll('*') ?? [])]
+        .filter((leaf) => leaf.childElementCount === 0)
+        .flatMap((leaf) => {
+          const { left, right, top, height } = leaf.getBoundingClientRect();
+          const text = leaf.textContent ?? '';
+          const y = top + height / 2;
+          return [
+            { text, x: left + 2, y },
+            { text, x: right - 2, y },
+          ];
+        });
+    });
+    // Two ends of each line and of the ›.
+    const ends = 2 * (lines + 1);
+    if (points.length !== ends)
+      throw new Error(`${name}: ${points.length} places to click, not ${ends}`);
+    for (const { text, x, y } of points) {
+      await page.mouse.click(x, y);
+      // A page still loading is titled "Our Players" alone.
+      await page.waitForFunction(
+        (title) => document.title !== title && document.title !== 'Our Players',
+        gameTitle,
+      );
+      const opened = await page.title();
+      if (opened !== `${fullName} · Our Players`) {
+        const what = /^\p{Co}$/u.test(text) ? '›' : text;
+        throw new Error(`${name}: a click on "${what}" at ${Math.round(x)} opened ${opened}`);
+      }
+      await back(page);
+      await page.waitForFunction((title) => document.title === title, gameTitle);
+    }
+  }
+}
 
 const PENGUINS_HEADING = { name: 'Pittsburgh Penguins', exact: true } as const;
 const placeLink = (page: Page) => page.getByRole('link', { name: /, open standings$/ });
@@ -960,6 +1038,14 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'game-long-names',
+    take: async (page) => {
+      await longNames(page);
+      await game(page, LONG_NAMES);
+      await seen(page, 'Timberwolves', 'Trail Blazers', '10th in West', 'No box score yet.');
+    },
+  },
+  {
     name: 'game-regulation',
     take: async (page) => {
       await game(page, 'nhl-2025021067');
@@ -1461,10 +1547,45 @@ const NARROW = [
   'team-nhl',
   'team-nba',
   'game-hockey',
+  'game-long-names',
   'today',
   'not-in-lineup',
   'player-skater',
 ];
+
+// What else must hold at these widths, where the plate's two names may take a line each.
+const NARROW_CHECKS: Record<string, (page: Page) => Promise<void>> = {
+  'game-hockey': async (page) => {
+    const teams: [string, string][] = [
+      ['Blue Jackets', 'Columbus Blue Jackets'],
+      ['Penguins', 'Pittsburgh Penguins'],
+    ];
+    await plateOpens(page, teams);
+    // Without records a stacked name is one line high, and its link still a full target.
+    await page.context().route(
+      (url) => url.pathname === `/v1/games/${CBJ_PIT}`,
+      async (route) => {
+        const response = await route.fetch();
+        const real = gameResponseSchema.parse(await response.json());
+        const json = gameResponseSchema.parse({
+          ...real,
+          away: { ...real.away, standing: null },
+          home: { ...real.home, standing: null },
+        });
+        await route.fulfill({ response, json });
+      },
+    );
+    await page.reload();
+    await page.getByRole('link', { name: 'Penguins, open team', exact: true }).waitFor();
+    await daysSettled(page);
+    await plateOpens(page, teams, 1);
+  },
+  'game-long-names': (page) =>
+    plateOpens(page, [
+      ['Timberwolves', 'Minnesota Timberwolves'],
+      ['Trail Blazers', 'Portland Trail Blazers'],
+    ]),
+};
 
 // A line of type stands a little taller than its line height.
 const SLACK = 3;
@@ -1473,6 +1594,11 @@ type Cut = { text: string; how: 'ellipsis' | 'edge' | 'page' };
 const allowedCut = (name: string, width: number, { text, how }: Cut): boolean =>
   // The box score's names end in "…" by design (D-078).
   (name === 'game-hockey' && how === 'ellipsis' && /^\p{Lu}\. /u.test(text)) ||
+  // The bar's one-line score of an NBA game, too long beside Back; the plate and the tab's name have it whole.
+  (name === 'game-long-names' &&
+    width === 206 &&
+    how === 'ellipsis' &&
+    /^(MIN 137|–|131 POR)$/.test(text)) ||
   // The last game's time on ice pushes its difference 5 dp into the card's padding: whole, just not in line.
   (name === 'player-skater' && width === 206 && how === 'edge' && text === '−2:52');
 
@@ -1683,7 +1809,13 @@ async function main(): Promise<void> {
             // Its own `after` belongs to the regular run.
             capture(
               b,
-              { ...shot, after: (page) => nothingCut(page, name, width) },
+              {
+                ...shot,
+                after: async (page) => {
+                  await nothingCut(page, name, width);
+                  await NARROW_CHECKS[name]?.(page);
+                },
+              },
               { colorScheme, viewport: { width, height: 915 }, deviceScaleFactor: 2, file },
             ),
           );
