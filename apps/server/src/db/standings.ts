@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { GameStanding, League, PastRecord, Standing, TeamRecord } from '@our-players/shared';
-import { and, eq, gt, inArray, min, ne, type SQL, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, lt, min, ne, type SQL, sql } from 'drizzle-orm';
 import type { Db } from './client';
 import { playedOrPlaying } from './games';
 import { games, standings, teams } from './schema';
@@ -143,9 +143,38 @@ const selectGames = (db: Db, league: League, where: SQL | undefined) =>
     .from(games)
     .where(and(eq(games.league, league), ne(games.seasonType, 'PRE'), where));
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Regular-season games on both sides of now. A day's grace lets a source put up its first table;
+// a week back is enough, since only a break without games is longer.
+export async function isMidSeason(db: Db, league: League, now: Date): Promise<boolean> {
+  const regular = and(eq(games.league, league), eq(games.seasonType, 'REG'));
+  const daysAgo = (days: number) => new Date(now.getTime() - days * DAY_MS);
+  const played = await db.$count(
+    games,
+    and(
+      regular,
+      playedOrPlaying,
+      gt(games.startTimeUtc, daysAgo(7)),
+      lt(games.startTimeUtc, daysAgo(1)),
+    ),
+  );
+  const ahead = await db.$count(
+    games,
+    and(regular, eq(games.status, 'SCHEDULED'), gt(games.startTimeUtc, now)),
+  );
+  return played > 0 && ahead > 0;
+}
+
 // Gives every game still to come the current table's records. A game past its start is never
 // touched again, so it keeps the records its teams took into it.
-export async function freezeUpcoming(db: Db, league: League, now: Date): Promise<number> {
+// sourceRead: whether this run got the source's answer, an empty one included.
+export async function freezeUpcoming(
+  db: Db,
+  league: League,
+  now: Date,
+  { sourceRead = true } = {},
+): Promise<number> {
   const upcoming = await selectGames(
     db,
     league,
@@ -160,6 +189,8 @@ export async function freezeUpcoming(db: Db, league: League, now: Date): Promise
       const { wins, losses, otLosses, conference, conferenceRank } = row;
       return { wins, losses, otLosses, place: { conference, rank: conferenceRank } };
     }
+    // No table and no answer either: the season may be on without its games stored here.
+    if (!row && !sourceRead) return null;
     // The table is still last season's, or missing: only a team yet to play has a known
     // record. Null also clears a 0-0 frozen before the team's first game started.
     const first = firstStart(teamId, game.season);

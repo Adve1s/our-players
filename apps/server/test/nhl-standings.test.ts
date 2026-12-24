@@ -101,6 +101,12 @@ describe('mapStandings', () => {
     expect(result.warnings).toEqual([expect.stringMatching(/^nhl standings.*gameTypeId 3/)]);
   });
 
+  it.each(['conferenceSequence', 'divisionSequence'])('throws on a %s of 0', (field) => {
+    const raw = standings('2026-03-23');
+    (list(raw, 'standings')[0] as Record<string, unknown>)[field] = 0;
+    expect(() => mapStandings(raw)).toThrow(new RegExp(`^nhl standings: [^]*${field}`));
+  });
+
   it('throws on an unknown conference', () => {
     const raw = standings('2026-03-23');
     for (const t of list(raw, 'standings')) t.conferenceName = 'Northern';

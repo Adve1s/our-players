@@ -1,3 +1,4 @@
+import type { Game } from '@our-players/shared';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
@@ -135,6 +136,74 @@ describe('standingsJob', () => {
     expect(result).toMatchObject(outcome as object);
     expect(await handle.db.select().from(standings)).toHaveLength(32);
     expect((await gameRow('nhl-2025030111')).homeStanding).toEqual(PIT_RECORD);
+  });
+
+  // CBJ against PIT, a regular-season game that hasn't started.
+  const nextGame: Game = {
+    ...nhlGame,
+    publicId: 'nhl-2025021140',
+    externalId: '2025021140',
+    season: '2025-26',
+    gameDate: '2026-03-25',
+    startTimeUtc: '2026-03-25T23:00:00.000Z',
+    status: 'SCHEDULED',
+    homeTeamExternalId: '5',
+    awayTeamExternalId: '29',
+    homeScore: null,
+    awayScore: null,
+    periodScores: null,
+    endedIn: null,
+  };
+  const playedOn = (startTimeUtc: string): Game => ({
+    ...nhlGame,
+    season: '2025-26',
+    gameDate: startTimeUtc.slice(0, 10),
+    startTimeUtc,
+  });
+  const NO_TABLE = '2026-09-28';
+
+  it('a failed fetch without any stored table leaves a record unknown, not 0-0', async () => {
+    await upsertGames(handle.db, [nextGame]);
+    useRoutes({});
+    expect(await run()).toMatchObject({ status: 'partial', counts: { gamesFrozen: 0 } });
+    expect(await gameRow(nextGame.publicId)).toMatchObject({
+      homeStanding: null,
+      awayStanding: null,
+    });
+  });
+
+  it('an empty answer before the first game gives that game 0-0-0', async () => {
+    await upsertGames(handle.db, [nextGame]);
+    useTable(loadFixture('nhl', 'standings', NO_TABLE));
+    expect(await run()).toMatchObject({ status: 'succeeded', counts: { gamesFrozen: 1 } });
+    expect((await gameRow(nextGame.publicId)).homeStanding).toEqual({
+      wins: 0,
+      losses: 0,
+      otLosses: 0,
+      place: null,
+    });
+  });
+
+  // The clock is 2026-03-24 12:00.
+  it.each<[string, Game[], string]>([
+    [
+      'between two regular-season games',
+      [playedOn('2026-03-22T23:00:00.000Z'), nextGame],
+      'partial',
+    ],
+    ['on the first day', [playedOn('2026-03-23T23:00:00.000Z'), nextGame], 'succeeded'],
+    ['after the last game', [playedOn('2026-03-22T23:00:00.000Z')], 'succeeded'],
+    ['after a long break', [playedOn('2026-03-10T23:00:00.000Z'), nextGame], 'succeeded'],
+  ])('an empty answer %s', async (_, stored, status) => {
+    await upsertGames(handle.db, stored);
+    useTable(loadFixture('nhl', 'standings', NO_TABLE));
+    expect(await run()).toMatchObject({
+      status,
+      error:
+        status === 'partial'
+          ? expect.stringContaining('no NHL table in mid-season: nhl standings: empty list')
+          : null,
+    });
   });
 
   it('logs the warnings of the source', async () => {

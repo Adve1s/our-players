@@ -202,6 +202,14 @@ describe('mapRecordsBefore', () => {
     expect(mapRecordsBefore(scoreboard(date))).toEqual({ records: [], warnings: [] });
   });
 
+  it('warns about a final that lacks records without being the Cup final', () => {
+    const raw = scoreboard('2026-03-16');
+    delete rawCompetitor(raw, '401810838', 'ATL').records;
+    const { records, warnings } = mapRecordsBefore(raw);
+    expect(records).toHaveLength(15);
+    expect(warnings).toEqual(['espn-nba scoreboard: game 401810838: team ATL: no records']);
+  });
+
   it.each([
     [
       'is not final',

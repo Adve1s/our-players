@@ -415,7 +415,7 @@ The first thing to look at:
     docker compose run --rm api tsx scripts/job.ts backfill --league <nhl|nba> --from <first-day> --to <last-day>
     docker compose up -d --wait
     ```
-    Success: `"status":"succeeded"`, with `recordsFilled` in its counts (0 when every record was already right). A repaired NBA game has a record but no place (D-081).
+    Success: `"status":"succeeded"`, with `recordsFilled` in its counts (0 when every record was already right, unless the log also warns `no records`: then ESPN sent none). A repaired NBA game has a record but no place (D-081).
 
 These rules live in `apps/server/src/api/data-health.ts`; postponed and cancelled games are skipped. A new ESPN/NHL payload shape shows up as a data-monitor email: read `job_runs.error`.
 

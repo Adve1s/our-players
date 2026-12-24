@@ -50,10 +50,10 @@ NBA place is ESPN's `playoffSeed`. ESPN describes it as a projection, but on 202
 
 ### Job `standings` (per league)
 
-1. Fetch and map the current standings; upsert them. The NHL answer names teams by abbreviation only, so they are matched on that, and an unknown one fails loudly. An empty answer or one that isn't the regular season keeps the stored rows and logs a warning (off-season, preseason, perhaps the playoffs).
+1. Fetch and map the current standings; upsert them. The NHL answer names teams by abbreviation only, so they are matched on that, and an unknown one fails loudly. An empty answer or one that isn't the regular season keeps the stored rows and logs a warning (off-season, preseason, perhaps the playoffs). In mid-season, with regular-season games both played in the last week and still to come, it fails the run instead.
 2. Always, from the stored rows: write each team's record and place onto its games that are `SCHEDULED`, start in the future, belong to the same season and aren't preseason. A started game no longer matches, which is what freezes it.
 
-Playoff games get the final regular-season record and place this way, whatever the source answers by then. A team's first regular-season game gets 0-0 (0-0-0 in the NHL) and no place, even while the source still answers with last season or nothing: only when no row of the new season is stored for the team and no earlier regular-season game of that season either.
+Playoff games get the final regular-season record and place this way, whatever the source answers by then. A team's first regular-season game gets 0-0 (0-0-0 in the NHL) and no place, even while the source still answers with last season or nothing: only when no row of the new season is stored for the team and no earlier regular-season game of that season either. When the fetch failed and no row at all is stored for the team, the record is unknown, not 0-0.
 
 **When it runs** (in `decide.ts`, after `schedule`, so new games get records in the same tick): if it has never run; daily at 09:00 UTC; and on every 10-minute tick while a game went final after the last run or less than 30 minutes before it. The 30 minutes give the source time to count the result. The daily jobs alone would leave the standings a night behind at breakfast in Riga.
 

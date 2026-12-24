@@ -26,7 +26,12 @@ export const scoreboardEventSchema = z.object({
   date: z.string(),
   season: z.object({ year: z.int(), type: z.int() }),
   status: z.object({ type: z.object({ name: z.string() }) }),
-  competitions: nonEmpty(z.object({ competitors: z.array(competitor) })),
+  competitions: nonEmpty(
+    z.object({
+      competitors: z.array(competitor),
+      type: z.object({ abbreviation: z.string() }).optional(),
+    }),
+  ),
 });
 export const scoreboardSchema = z.object({ events: z.array(scoreboardEventSchema) });
 

@@ -7,6 +7,8 @@ type RawCompetitor = z.output<
   typeof scoreboardEventSchema
 >['competitions'][0]['competitors'][number];
 
+const CUP_FINAL = 'CC';
+
 // The source gives the record after the game, so the game's own result comes off.
 function beforeResult(after: TeamRecord, winner: boolean | undefined, where: string): TeamRecord {
   if (winner === undefined) throw new Error(`${where}: final without a winner flag`);
@@ -31,14 +33,19 @@ function totalRecord(records: NonNullable<RawCompetitor['records']>, where: stri
 export function mapRecordsBefore(raw: unknown): { records: PastRecord[]; warnings: string[] } {
   const { events } = parsePayload(scoreboardSchema, 'scoreboard', raw);
   const records: PastRecord[] = [];
+  const warnings: string[] = [];
   for (const e of events) {
     // An unknown season type is skipped silently: mapScoreboard already warns about it.
     const seasonType = lookup(SEASON_TYPES, e.season.type);
     if (e.status.type.name !== 'STATUS_FINAL' || !seasonType || seasonType === 'PRE') continue;
-    for (const c of e.competitions[0].competitors) {
-      // The Cup final counts for no record and carries none.
-      if (!c.records) continue;
+    const [{ competitors, type }] = e.competitions;
+    for (const c of competitors) {
       const where = `espn-nba scoreboard: game ${e.id}: team ${c.team.abbreviation}`;
+      if (!c.records) {
+        // The Cup final counts for no record and carries none.
+        if (type?.abbreviation !== CUP_FINAL) warnings.push(`${where}: no records`);
+        continue;
+      }
       const total = totalRecord(c.records, where);
       records.push({
         season: seasonFromYear(e.season.year),
@@ -52,5 +59,5 @@ export function mapRecordsBefore(raw: unknown): { records: PastRecord[]; warning
       });
     }
   }
-  return { records, warnings: [] };
+  return { records, warnings };
 }

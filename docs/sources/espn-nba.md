@@ -46,7 +46,7 @@ Recorded 2026-12-23.
 - Home and road wins and losses can add up to less than the total (DET 60-22, home 31-9, road 28-13).
 - An answer without teams, or a `seasonType` other than 2, gives no standings and a warning (neither observed). All 30 recorded teams have every stat; what a team with 0 games lacks is not observed. Only `lasttengames` may be missing (null); any other gap throws.
 - **Records on the scoreboard**: `competitors[].records[]`, the entry with `type` `"total"`. On a regular-season final it includes that game (ATL `"37-31"` after winning on 2026-03-16), so `mapRecordsBefore` takes the result off using `competitors[].winner`. Playoff finals carry the regular-season record unchanged (OKC `"64-18"`, `espn-nba/scoreboard/2026-04-25.json`).
-- **The Cup final carries no `records`** (`espn-nba/scoreboard/2025-12-16.json`, season type 2): it counts for no team's record, so its teams get none.
+- **The Cup final carries no `records`** (`espn-nba/scoreboard/2025-12-16.json`, season type 2, `competitions[].type.abbreviation` `"CC"`): it counts for no team's record, so its teams get none.
 
 ## Answers to VISION §9
 
