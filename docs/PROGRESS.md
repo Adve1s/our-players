@@ -14,7 +14,7 @@ Read this first in every session. **Current state** is rewritten at each `/hando
 - **Try S19b:** the seeded web build above, then the chart icon on Today, `/standings?league=NBA`, `/team/nhl-5` or `/game/nhl-2025020760`; or the phone against production, which already has the data. The owner's dev database has the tables and records for its last three days; a fresh one needs, for each league, `pnpm job roster` and then `pnpm job standings` first (`--league nhl`, `--league nba`).
 - **Next:** a look at the changes above on the phone, then `/handoff`. On the laptop run the full tests in parts (Known issues).
 - **Also open:** if Play's review of 1.2.0 flags anything, fix it in a fix session and ship as in `docs/store/release.md` → Ship an update. Then testers over time (SESSIONS "Between S11 and S15"), S15 once 12+ testers have been opted in for 14 days.
-- **Worth checking on a real phone:** TalkBack, the swipe near the screen edge, pull-to-refresh, bottom insets, a light ↔ dark switch with the app open, the largest system font on Tonight's "+N" line.
+- **Worth checking on a real phone:** the swipe near the screen edge, pull-to-refresh, bottom insets, a light ↔ dark switch with the app open, the largest system font on Tonight's "+N" line.
 - **Where the notes are:** the app `docs/app-notes.md` · production `docs/DEPLOY.md` · Play Store `docs/store/release.md` · security `docs/SECURITY-CHECKS.md`.
 
 ## Known issues
