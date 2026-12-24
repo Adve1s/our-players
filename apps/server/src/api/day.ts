@@ -124,6 +124,7 @@ export async function loadGame(db: Db, gameId: string, prefs: Prefs): Promise<Ga
     rows: boxScoreRows(data, stored, prefs).map((r) => ({
       ...playerRow(stored, r),
       shown: r.shown,
+      positionGroup: r.player.positionGroup,
     })),
     periodScores: stored.periodScores,
   };
