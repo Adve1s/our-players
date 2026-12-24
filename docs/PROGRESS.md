@@ -3,13 +3,15 @@
 Read this first in every session. **Current state** is rewritten at each `/handoff`; the sections below it are append-only.
 
 ## Current state
-- **Last session:** `chore-alerts-docs` (2026-12-23, PR into `main`): patched the packages behind GitHub's security alerts and caught the docs up. Before it, the same day: `own-caddy-out` (PR #44), Caddy moved to the private `server` repo (D-080), and `chore-opus-5-6` (PR #42), Claude Code setup retuned (D-079). App features last changed in `calmer-today` (2026-12-12, PR #40).
-- **Check in the next planned session:** Claude opens `docs/SESSION-RULES.md` before it starts designing. If it doesn't, name the file in the session prompt.
-- **What works:** the full v1 app on Android and web, with S18's design (D-076) and the calmer Today (D-078). The production API runs `81ef2f8`, behind the host's own Caddy (`/opt/server`).
+- **Last session:** S19a, teams and standings: data and API (2026-12-24, branch `s19-teams`, PR into `main`). The app shows nothing new yet: the screens are S19b. App features last changed in `calmer-today` (2026-12-12, PR #40).
+- **After merging S19a (owner):** deploy, then do "Once, after deploying S19a" in `docs/DEPLOY.md` (season backfill, API down for about 5 minutes, in the European day), then compare three teams and one old game with nhl.com and espn.com (S19a criterion 8). Production Postgres and a full-season backfill are untested until then.
+- **What works:** the full v1 app on Android and web, with S18's design (D-076) and the calmer Today (D-078). New in the API with S19a: `/v1/standings/{league}`, `/v1/teams/{teamId}`, team IDs, and each team's record from before the game, frozen at its start (D-081). The production API runs `81ef2f8` (before S19a), behind the host's own Caddy (`/opt/server`).
 - **Host:** monthly maintenance (`docs/SECURITY-CHECKS.md` section 6) done 2026-12-23, next due late January. To check: the TLS certificate (section 4.1) expires 2027-01-23 and should renew itself in late December, the first renewal since Caddy moved; apt held back kernel 6.8.0-163, so look again next time.
 - **Google Play:** 1.2.0 (versionCode 7) went for review on the closed track on 2026-12-12; testers get it once it's published.
 - **How to try it:** on the phone against production: `EXPO_PUBLIC_API_URL=https://api.ourplayers.adveis.dev pnpm dev:mobile --clear` (`--tunnel` if phone and laptop aren't on the same Wi-Fi; if the app says "Couldn't refresh", close Expo Go fully and scan the QR again — a reopened project keeps the old bundle). Web dev can't use production (its CORS allows only the web app's origin). Seeded web: `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium pnpm screenshots --serve`, then http://localhost:8091 (clock 2026-03-24; `/?date=2026-01-17` for a two-sided card, `/?date=2026-03-23`, `/player/nhl-8475810`).
-- **Next:** if Play's review of 1.2.0 flags anything, fix it in a fix session and ship as in `docs/store/release.md` → Ship an update. Then testers over time (SESSIONS "Between S11 and S15"), fix sessions for anything else on the phone, S15 once 12+ testers have been opted in for 14 days.
+- **Try S19a:** `pnpm dev:server`, then `curl -s localhost:3001/v1/standings/NHL | head -c 400` and `curl -s localhost:3001/v1/teams/nhl-5 | head -c 400`. The owner's dev database already has the tables and records for its last three days; a fresh one needs `pnpm job standings --league nhl` and `--league nba` first.
+- **Next:** S19b (prompt in `docs/SESSIONS.md`), after S19a is deployed and backfilled. It must decide how to show a standings row whose `season` is last season's. On the laptop run the full tests in parts (Known issues).
+- **Also open:** if Play's review of 1.2.0 flags anything, fix it in a fix session and ship as in `docs/store/release.md` → Ship an update. Then testers over time (SESSIONS "Between S11 and S15"), S15 once 12+ testers have been opted in for 14 days.
 - **Worth checking on a real phone:** TalkBack, the swipe near the screen edge, pull-to-refresh, bottom insets, a light ↔ dark switch with the app open, the largest system font on Tonight's "+N" line.
 - **Where the notes are:** the app `docs/app-notes.md` · production `docs/DEPLOY.md` · Play Store `docs/store/release.md` · security `docs/SECURITY-CHECKS.md`.
 
@@ -17,13 +19,15 @@ Read this first in every session. **Current state** is rewritten at each `/hando
 - `pnpm verify` on the owner's laptop (7.5 GB RAM) swaps with Vitest's default workers and then hits the `createTestDb()` hook timeouts below in 4–8 files (S10b, several times); `pnpm typecheck && pnpm lint && pnpm test --maxWorkers=2` is reliably green. Consider `maxWorkers` in `vitest.config.ts` or a `verify:low` script.
 - Flaky under load: `createTestDb()`'s `beforeAll(..., 30_000)` hook (e.g. `apps/server/test/scheduler.test.ts`) times out when the machine is busy (load average 12–14 on 8 cores; seen 10× on 2026-10-22/23: 3 before S14a, incl. the S10a handoff's first `pnpm verify`, and 7 during S14a, incl. the first `pnpm verify` of both its handoffs (one beside the reviewer, one alone with the machine swapping)), skipping that file's tests; an immediate rerun is green. Raise the hook timeout or migrate the template once globally if it shows up in CI.
 - Flaky test: `apps/server/test/repositories.test.ts` "upsertPlayers > without a birth country nationality and its source are null" sometimes hits Vitest's 5 s timeout under a full `pnpm verify` (seen 2026-10-20 and 2026-10-21; reruns green). Likely a slow in-memory PGlite open under load; a longer timeout for that file or a shared DB per describe would fix it.
+- The full test suite in one process grows past 3 GB and got a session killed for lack of memory twice (S19a, beside another 1.8 GB program). `apps/server/test/health.test.ts` alone needs over 3 GB: its tests each open a PGlite copy and most never close it. Until the test databases are closed, run the database test files one at a time and `health.test.ts` in three `-t` parts.
+- NBA opening week: ESPN's table with teams that haven't played yet couldn't be observed. The `standings` job may fail loudly and the NBA table stay out of date until the mapper is fixed (D-081).
 
 ## Revisit for v2
 Owner topics to look at once v1 (S00–S15) is done, when planning v2 changes. Only things no v1 session already changes.
 - ~~**Tab bar: text labels only, no icons** (S08). Icons would need `@expo/vector-icons` or similar.~~ Planned in S17.
 - **Settings countries list** (S08; order changed in S17): ticked countries first, then alphabetical by English name (owner, 2026-11-02), in a box that scrolls; substring search on code and shortest English name only; no flags.
 - **Default when stored preferences are missing or invalid** (S08): falls back to Latvia + NHL + NBA, no favorites or hidden.
-- **Everything team-based** (owner, 2026-10-20): team pages, team tabs, teams in search, following a team. No v1 session builds any team logic (VISION §5).
+- **Everything team-based** (owner, 2026-10-20): team tabs, teams in search, following a team. Team pages and standings are S19a and S19b.
 - **Schedule horizon** (owner, 2026-10-20): the schedule job stores about a week ahead; looking further forward would need more.
 - **Infinite calendar days** (owner, S17 phone check, 2026-11-02): Today's day strip shows 14 days either side of the shown day; a future day past the stored schedule says "No games on … yet. The schedule is loaded about a week ahead." Reconsider an endless strip, together with the schedule horizon above (e.g. store the whole season's schedule, or fetch further ahead on demand).
 - **Offline after a restart** (owner, S09 brainstorming, 2026-10-20): server data lives only in memory, so an app started offline (e.g. Android killed it overnight) shows the error, not the planned games. Option: persist loaded days on the device (`@tanstack/query-async-storage-persister` + `@tanstack/react-query-persist-client`), optionally prefetch the next game day.
@@ -129,6 +133,10 @@ Ideas that came up but are out of scope for now.
 - (2026-11-03, D-067) A dash in a stat other than `MIN` still fails the whole game's box score (owner: stays loud until it's actually seen). A `MIN` dash ESPN never fixes, or one on a backfilled or settled game, keeps its 0 for good, with only a warning in the log when the row has other stats (`msg` holds `with stats on the row`; it also fires on a re-fetch that kept stored minutes).
 - (2026-11-03, D-068) A re-fetch failing 24 h or more after the final only logs a warning and adds to `counts.correctionsFailed`, so nothing alerts on it: check `job_runs` if a line looks stale. A first correction that kept failing and succeeds after the 24 h mark gets no further re-fetch. `loadState` still loads old uncorrected finals every 10 min, which nothing uses now outside startup; removing that clause means changing the first `loadState` test (reviewer minor, left).
 - (2026-11-04, D-071) A 90-day cap on host logs would allow Data safety's deletion badge and a firmer sentence in the privacy policy, at the cost of a host change. Reconsider in S15.
+
+- S19a: close the PGlite copies tests open, `health.test.ts` first (Known issues). Worth a small chore before S19b.
+- S19a: the NHL's `standings/now` answers with a redirect, so each run makes two back-to-back requests while the polite client counts one. The runner drops a job's `run.fail` text when the job later throws. A standings outage under 50 h raises no alert, but games that start during it can keep an old record until `backfill` is run (DEPLOY.md section 8).
+- S19a, test gaps left on purpose: the hockey-kind guard in a team's roster, the public-ID tie-break, one empty NBA conference (15 teams, no warning), the standings health rule firing together with the others.
 
 ## Session log
 <!--
@@ -656,3 +664,11 @@ One entry per session, newest last, at most ~12 lines. Format:
 ### docs-host-maintenance — monthly host routine — 2026-12-23 — PR into `main` (`docs-host-maintenance`)
 - On the host: database dump copied to the owner's laptop, Ubuntu updates and a reboot (kernel 6.8.0-155), Postgres 17.12, Caddy 2.11.9, the unused `/opt/our-players/Caddyfile` deleted. Health, HTTPS, row counts and Caddy's log checked after. Not run: the monthly `trivy image`.
 - GitHub: PR #45 merged; the 6 accepted Dependabot alerts dismissed, 0 open.
+
+### S19a — Teams and standings: data and API — 2026-12-24 — PR into `main` (`s19-teams`)
+- Changed: standings and past-record mappers for both leagues with recorded fixtures; the `standings` table and two record columns on `games` (migration `0002`, additive); the `standings` job (daily, and for 30 minutes after a final) and its health rule; records in `backfill`; `/v1/standings/{league}`, `/v1/teams/{teamId}`, and team IDs and records on days, games and players.
+- Decisions: D-081. S19 was split into S19a (data) and S19b (screens).
+- Read these: `apps/server/src/db/standings.ts`, `apps/server/src/jobs/standings.ts`, `apps/server/src/sources/espn-nba/map-records.ts`, `apps/server/src/api/teams.ts`, `packages/shared/src/contract/responses.ts`.
+- Reviewer: approve-with-fixes; both Important findings fixed (`season` on a standings row, repair steps in DEPLOY.md), re-review clean; the deferred minors are in the parking lot.
+- Live check on the dev database: 62 of 62 teams and 28 of 28 past records matched the sources; `/v1/days` p95 131 ms (limit 150).
+- Verify: typecheck, lint, 99 files, 2743 tests, run in parts.
