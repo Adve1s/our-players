@@ -1,0 +1,2962 @@
+{
+  "nextStartDate": "2026-05-02",
+  "previousStartDate": "2026-04-18",
+  "gameWeek": [
+    {
+      "date": "2026-04-25",
+      "dayAbbrev": "SAT",
+      "numberOfGames": 3,
+      "datePromo": [],
+      "games": [
+        {
+          "id": 2025030134,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Canadian Tire Centre",
+            "fr": "Centre Canadian Tire"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-25T19:00:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-04:00",
+          "venueTimezone": "US/Eastern",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 403,
+              "market": "N",
+              "countryCode": "US",
+              "network": "TBS",
+              "sequenceNumber": 13
+            },
+            {
+              "id": 501,
+              "market": "N",
+              "countryCode": "US",
+              "network": "truTV",
+              "sequenceNumber": 14
+            },
+            {
+              "id": 578,
+              "market": "N",
+              "countryCode": "US",
+              "network": "HBO MAX",
+              "sequenceNumber": 19
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 107
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 561,
+              "market": "A",
+              "countryCode": "US",
+              "network": "FDSNSO",
+              "sequenceNumber": 214
+            }
+          ],
+          "awayTeam": {
+            "id": 12,
+            "commonName": {
+              "default": "Hurricanes"
+            },
+            "placeName": {
+              "default": "Carolina",
+              "fr": "Caroline"
+            },
+            "placeNameWithPreposition": {
+              "default": "Carolina",
+              "fr": "de la Caroline"
+            },
+            "abbrev": "CAR",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/CAR_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/CAR_dark.svg",
+            "awaySplitSquad": false,
+            "score": 4
+          },
+          "homeTeam": {
+            "id": 9,
+            "commonName": {
+              "default": "Senators",
+              "fr": "Sénateurs"
+            },
+            "placeName": {
+              "default": "Ottawa"
+            },
+            "placeNameWithPreposition": {
+              "default": "Ottawa",
+              "fr": "d'Ottawa"
+            },
+            "abbrev": "OTT",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/OTT_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/OTT_dark.svg",
+            "homeSplitSquad": false,
+            "score": 2
+          },
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "REG"
+          },
+          "winningGoalie": {
+            "playerId": 8475883,
+            "firstInitial": {
+              "default": "F."
+            },
+            "lastName": {
+              "default": "Andersen"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8478427,
+            "firstInitial": {
+              "default": "S."
+            },
+            "lastName": {
+              "default": "Aho"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "C",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "CAR",
+            "topSeedWins": 4,
+            "bottomSeedTeamAbbrev": "OTT",
+            "bottomSeedWins": 0,
+            "gameNumberOfSeries": 4
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-c/senators-vs-hurricanes",
+          "threeMinRecap": "/video/car-at-ott-recap-6393889777112",
+          "threeMinRecapFr": "/fr/video/car-vs-ott-25-04-2026-resume-6393890360112",
+          "condensedGame": "/video/car-at-ott-condensed-game-6393887997112",
+          "condensedGameFr": "/fr/video/match-condense-hurricanes-senators-25-04-2026-6393887983112",
+          "gameCenterLink": "/gamecenter/car-vs-ott/2026/04/25/2025030134"
+        },
+        {
+          "id": 2025030164,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Grand Casino Arena"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-25T21:30:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-05:00",
+          "venueTimezone": "US/Central",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 403,
+              "market": "N",
+              "countryCode": "US",
+              "network": "TBS",
+              "sequenceNumber": 13
+            },
+            {
+              "id": 501,
+              "market": "N",
+              "countryCode": "US",
+              "network": "truTV",
+              "sequenceNumber": 14
+            },
+            {
+              "id": 578,
+              "market": "N",
+              "countryCode": "US",
+              "network": "HBO MAX",
+              "sequenceNumber": 19
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 21
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 567,
+              "market": "H",
+              "countryCode": "US",
+              "network": "FDSNNO",
+              "sequenceNumber": 297
+            },
+            {
+              "id": 553,
+              "market": "A",
+              "countryCode": "US",
+              "network": "Victory+",
+              "sequenceNumber": 395
+            },
+            {
+              "id": 569,
+              "market": "H",
+              "countryCode": "US",
+              "network": "FDSNWI",
+              "sequenceNumber": 432
+            }
+          ],
+          "awayTeam": {
+            "id": 25,
+            "commonName": {
+              "default": "Stars"
+            },
+            "placeName": {
+              "default": "Dallas"
+            },
+            "placeNameWithPreposition": {
+              "default": "Dallas",
+              "fr": "de Dallas"
+            },
+            "abbrev": "DAL",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/DAL_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/DAL_dark.svg",
+            "awaySplitSquad": false,
+            "score": 2
+          },
+          "homeTeam": {
+            "id": 30,
+            "commonName": {
+              "default": "Wild"
+            },
+            "placeName": {
+              "default": "Minnesota"
+            },
+            "placeNameWithPreposition": {
+              "default": "Minnesota",
+              "fr": "du Minnesota"
+            },
+            "abbrev": "MIN",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/MIN_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/MIN_dark.svg",
+            "homeSplitSquad": false,
+            "score": 3
+          },
+          "periodDescriptor": {
+            "number": 4,
+            "periodType": "OT",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "OT"
+          },
+          "winningGoalie": {
+            "playerId": 8482661,
+            "firstInitial": {
+              "default": "J."
+            },
+            "lastName": {
+              "default": "Wallstedt"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8481557,
+            "firstInitial": {
+              "default": "M."
+            },
+            "lastName": {
+              "default": "Boldy"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "F",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "DAL",
+            "topSeedWins": 2,
+            "bottomSeedTeamAbbrev": "MIN",
+            "bottomSeedWins": 2,
+            "gameNumberOfSeries": 4
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-f/wild-vs-stars",
+          "threeMinRecap": "/video/dal-at-min-recap-6393898861112",
+          "threeMinRecapFr": "/fr/video/dal-vs-min-25-04-2026-resume-6393898354112",
+          "condensedGame": "/video/dal-at-min-condensed-game-6393898680112",
+          "condensedGameFr": "/fr/video/match-condense-stars-wild-25-04-2026-6393898649112",
+          "gameCenterLink": "/gamecenter/dal-vs-min/2026/04/25/2025030164"
+        },
+        {
+          "id": 2025030144,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Xfinity Mobile Arena"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-26T00:00:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-04:00",
+          "venueTimezone": "US/Eastern",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 403,
+              "market": "N",
+              "countryCode": "US",
+              "network": "TBS",
+              "sequenceNumber": 13
+            },
+            {
+              "id": 501,
+              "market": "N",
+              "countryCode": "US",
+              "network": "truTV",
+              "sequenceNumber": 14
+            },
+            {
+              "id": 578,
+              "market": "N",
+              "countryCode": "US",
+              "network": "HBO MAX",
+              "sequenceNumber": 19
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 107
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 528,
+              "market": "A",
+              "countryCode": "US",
+              "network": "SN-PIT",
+              "sequenceNumber": 397
+            },
+            {
+              "id": 322,
+              "market": "H",
+              "countryCode": "US",
+              "network": "NBCSP",
+              "sequenceNumber": 402
+            }
+          ],
+          "awayTeam": {
+            "id": 5,
+            "commonName": {
+              "default": "Penguins"
+            },
+            "placeName": {
+              "default": "Pittsburgh"
+            },
+            "placeNameWithPreposition": {
+              "default": "Pittsburgh",
+              "fr": "de Pittsburgh"
+            },
+            "abbrev": "PIT",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/PIT_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/PIT_dark.svg",
+            "awaySplitSquad": false,
+            "score": 4
+          },
+          "homeTeam": {
+            "id": 4,
+            "commonName": {
+              "default": "Flyers"
+            },
+            "placeName": {
+              "default": "Philadelphia",
+              "fr": "Philadelphie"
+            },
+            "placeNameWithPreposition": {
+              "default": "Philadelphia",
+              "fr": "de Philadelphie"
+            },
+            "abbrev": "PHI",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/PHI_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/PHI_dark.svg",
+            "homeSplitSquad": false,
+            "score": 2
+          },
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "REG"
+          },
+          "winningGoalie": {
+            "playerId": 8481668,
+            "firstInitial": {
+              "default": "A."
+            },
+            "lastName": {
+              "default": "Silovs",
+              "cs": "Šilovs",
+              "sk": "Šilovs"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8471724,
+            "firstInitial": {
+              "default": "K."
+            },
+            "lastName": {
+              "default": "Letang"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "D",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "PIT",
+            "topSeedWins": 1,
+            "bottomSeedTeamAbbrev": "PHI",
+            "bottomSeedWins": 3,
+            "gameNumberOfSeries": 4
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-d/flyers-vs-penguins",
+          "threeMinRecap": "/video/pit-at-phi-recap-6393906566112",
+          "threeMinRecapFr": "/fr/video/pit-vs-phi-25-04-2026-resume-6393906158112",
+          "condensedGame": "/video/pit-at-phi-condensed-game-6393906940112",
+          "condensedGameFr": "/fr/video/match-condense-penguins-flyers-25-04-2026-6393905659112",
+          "gameCenterLink": "/gamecenter/pit-vs-phi/2026/04/25/2025030144"
+        }
+      ]
+    },
+    {
+      "date": "2026-04-26",
+      "dayAbbrev": "SUN",
+      "numberOfGames": 4,
+      "datePromo": [],
+      "games": [
+        {
+          "id": 2025030114,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "TD Garden"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-26T18:00:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-04:00",
+          "venueTimezone": "US/Eastern",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 385,
+              "market": "N",
+              "countryCode": "US",
+              "network": "TNT",
+              "sequenceNumber": 11
+            },
+            {
+              "id": 501,
+              "market": "N",
+              "countryCode": "US",
+              "network": "truTV",
+              "sequenceNumber": 14
+            },
+            {
+              "id": 578,
+              "market": "N",
+              "countryCode": "US",
+              "network": "HBO MAX",
+              "sequenceNumber": 19
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 107
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 28,
+              "market": "A",
+              "countryCode": "US",
+              "network": "MSG-B",
+              "sequenceNumber": 405
+            },
+            {
+              "id": 31,
+              "market": "H",
+              "countryCode": "US",
+              "network": "NESN",
+              "sequenceNumber": 418
+            }
+          ],
+          "awayTeam": {
+            "id": 7,
+            "commonName": {
+              "default": "Sabres"
+            },
+            "placeName": {
+              "default": "Buffalo"
+            },
+            "placeNameWithPreposition": {
+              "default": "Buffalo",
+              "fr": "de Buffalo"
+            },
+            "abbrev": "BUF",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/BUF_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/BUF_dark.svg",
+            "awaySplitSquad": false,
+            "score": 6
+          },
+          "homeTeam": {
+            "id": 6,
+            "commonName": {
+              "default": "Bruins"
+            },
+            "placeName": {
+              "default": "Boston"
+            },
+            "placeNameWithPreposition": {
+              "default": "Boston",
+              "fr": "de Boston"
+            },
+            "abbrev": "BOS",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/BOS_light.svg?season=20252026",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/BOS_dark.svg?season=20252026",
+            "homeSplitSquad": false,
+            "score": 1
+          },
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "REG"
+          },
+          "winningGoalie": {
+            "playerId": 8479312,
+            "firstInitial": {
+              "default": "A."
+            },
+            "lastName": {
+              "default": "Lyon"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8482659,
+            "firstInitial": {
+              "default": "J."
+            },
+            "lastName": {
+              "default": "Doan"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "A",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "BUF",
+            "topSeedWins": 3,
+            "bottomSeedTeamAbbrev": "BOS",
+            "bottomSeedWins": 1,
+            "gameNumberOfSeries": 4
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-a/bruins-vs-sabres",
+          "threeMinRecap": "/video/buf-at-bos-recap-6393949216112",
+          "threeMinRecapFr": "/fr/video/buf-vs-bos-26-04-2026-resume-6393951854112",
+          "condensedGame": "/video/buf-at-bos-condensed-game-6393951007112",
+          "condensedGameFr": "/fr/video/match-condense-sabres-bruins-26-04-2026-6393949218112",
+          "gameCenterLink": "/gamecenter/buf-vs-bos/2026/04/26/2025030114"
+        },
+        {
+          "id": 2025030154,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Crypto.com Arena"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-26T20:30:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-07:00",
+          "venueTimezone": "America/Los_Angeles",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 385,
+              "market": "N",
+              "countryCode": "US",
+              "network": "TNT",
+              "sequenceNumber": 11
+            },
+            {
+              "id": 501,
+              "market": "N",
+              "countryCode": "US",
+              "network": "truTV",
+              "sequenceNumber": 14
+            },
+            {
+              "id": 578,
+              "market": "N",
+              "countryCode": "US",
+              "network": "HBO MAX",
+              "sequenceNumber": 19
+            },
+            {
+              "id": 289,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SNW",
+              "sequenceNumber": 34
+            },
+            {
+              "id": 283,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN360",
+              "sequenceNumber": 114
+            },
+            {
+              "id": 291,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS2",
+              "sequenceNumber": 121
+            },
+            {
+              "id": 577,
+              "market": "H",
+              "countryCode": "US",
+              "network": "FDSNSC",
+              "sequenceNumber": 221
+            },
+            {
+              "id": 2,
+              "market": "A",
+              "countryCode": "US",
+              "network": "ALT",
+              "sequenceNumber": 398
+            }
+          ],
+          "awayTeam": {
+            "id": 21,
+            "commonName": {
+              "default": "Avalanche"
+            },
+            "placeName": {
+              "default": "Colorado"
+            },
+            "placeNameWithPreposition": {
+              "default": "Colorado",
+              "fr": "du Colorado"
+            },
+            "abbrev": "COL",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/COL_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/COL_dark.svg",
+            "awaySplitSquad": false,
+            "score": 5
+          },
+          "homeTeam": {
+            "id": 26,
+            "commonName": {
+              "default": "Kings"
+            },
+            "placeName": {
+              "default": "Los Angeles"
+            },
+            "placeNameWithPreposition": {
+              "default": "Los Angeles",
+              "fr": "de Los Angeles"
+            },
+            "abbrev": "LAK",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/LAK_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/LAK_dark.svg",
+            "homeSplitSquad": false,
+            "score": 1
+          },
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "REG"
+          },
+          "winningGoalie": {
+            "playerId": 8475809,
+            "firstInitial": {
+              "default": "S."
+            },
+            "lastName": {
+              "default": "Wedgewood"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8480069,
+            "firstInitial": {
+              "default": "C."
+            },
+            "lastName": {
+              "default": "Makar"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "E",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "COL",
+            "topSeedWins": 4,
+            "bottomSeedTeamAbbrev": "LAK",
+            "bottomSeedWins": 0,
+            "gameNumberOfSeries": 4
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-e/kings-vs-avalanche",
+          "threeMinRecap": "/video/col-at-lak-recap-6393959946112",
+          "threeMinRecapFr": "/fr/video/col-vs-lak-26-04-2026-resume-6393959383112",
+          "condensedGame": "/video/col-at-lak-condensed-game-6393960442112",
+          "condensedGameFr": "/fr/video/match-condense-avalanche-kings-26-04-2026-6393959853112",
+          "gameCenterLink": "/gamecenter/col-vs-lak/2026/04/26/2025030154"
+        },
+        {
+          "id": 2025030124,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Centre Bell"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-26T23:00:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-04:00",
+          "venueTimezone": "America/Montreal",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 309,
+              "market": "N",
+              "countryCode": "US",
+              "network": "ESPN",
+              "sequenceNumber": 10
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 21
+            },
+            {
+              "id": 4,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "CBC",
+              "sequenceNumber": 101
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 581,
+              "market": "A",
+              "countryCode": "US",
+              "network": "The Spot",
+              "sequenceNumber": 223
+            }
+          ],
+          "awayTeam": {
+            "id": 14,
+            "commonName": {
+              "default": "Lightning"
+            },
+            "placeName": {
+              "default": "Tampa Bay"
+            },
+            "placeNameWithPreposition": {
+              "default": "Tampa Bay",
+              "fr": "de Tampa Bay"
+            },
+            "abbrev": "TBL",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/TBL_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg",
+            "awaySplitSquad": false,
+            "score": 3
+          },
+          "homeTeam": {
+            "id": 8,
+            "commonName": {
+              "default": "Canadiens"
+            },
+            "placeName": {
+              "default": "Montréal"
+            },
+            "placeNameWithPreposition": {
+              "default": "Montréal",
+              "fr": "de Montréal"
+            },
+            "abbrev": "MTL",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/MTL_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/MTL_dark.svg",
+            "homeSplitSquad": false,
+            "score": 2
+          },
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "REG"
+          },
+          "winningGoalie": {
+            "playerId": 8476883,
+            "firstInitial": {
+              "default": "A."
+            },
+            "lastName": {
+              "default": "Vasilevskiy",
+              "cs": "Vasilevskij",
+              "fi": "Vasilevski",
+              "sk": "Vasilevskij"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8479542,
+            "firstInitial": {
+              "default": "B."
+            },
+            "lastName": {
+              "default": "Hagel"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "B",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "TBL",
+            "topSeedWins": 2,
+            "bottomSeedTeamAbbrev": "MTL",
+            "bottomSeedWins": 2,
+            "gameNumberOfSeries": 4
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-b/canadiens-vs-lightning",
+          "threeMinRecap": "/video/tbl-at-mtl-recap-6393965060112",
+          "threeMinRecapFr": "/fr/video/tbl-vs-mtl-26-04-2026-resume-6393966928112",
+          "condensedGame": "/video/tbl-at-mtl-condensed-game-6393965586112",
+          "condensedGameFr": "/fr/video/match-condense-lightning-canadiens-26-04-2026-6393965373112",
+          "gameCenterLink": "/gamecenter/tbl-vs-mtl/2026/04/26/2025030124"
+        },
+        {
+          "id": 2025030184,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Honda Center"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-27T01:30:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-07:00",
+          "venueTimezone": "America/Los_Angeles",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 309,
+              "market": "N",
+              "countryCode": "US",
+              "network": "ESPN",
+              "sequenceNumber": 10
+            },
+            {
+              "id": 4,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "CBC",
+              "sequenceNumber": 101
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 107
+            },
+            {
+              "id": 291,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS2",
+              "sequenceNumber": 121
+            },
+            {
+              "id": 553,
+              "market": "H",
+              "countryCode": "US",
+              "network": "Victory+",
+              "sequenceNumber": 395
+            }
+          ],
+          "awayTeam": {
+            "id": 22,
+            "commonName": {
+              "default": "Oilers"
+            },
+            "placeName": {
+              "default": "Edmonton"
+            },
+            "placeNameWithPreposition": {
+              "default": "Edmonton",
+              "fr": "d'Edmonton"
+            },
+            "abbrev": "EDM",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+            "awaySplitSquad": false,
+            "score": 3
+          },
+          "homeTeam": {
+            "id": 24,
+            "commonName": {
+              "default": "Ducks"
+            },
+            "placeName": {
+              "default": "Anaheim"
+            },
+            "placeNameWithPreposition": {
+              "default": "Anaheim",
+              "fr": "d'Anaheim"
+            },
+            "abbrev": "ANA",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/ANA_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/ANA_dark.svg",
+            "homeSplitSquad": false,
+            "score": 4
+          },
+          "periodDescriptor": {
+            "number": 4,
+            "periodType": "OT",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "OT"
+          },
+          "winningGoalie": {
+            "playerId": 8480843,
+            "firstInitial": {
+              "default": "L."
+            },
+            "lastName": {
+              "default": "Dostal",
+              "cs": "Dostál",
+              "sk": "Dostál"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8480068,
+            "firstInitial": {
+              "default": "R."
+            },
+            "lastName": {
+              "default": "Poehling"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "H",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "EDM",
+            "topSeedWins": 1,
+            "bottomSeedTeamAbbrev": "ANA",
+            "bottomSeedWins": 3,
+            "gameNumberOfSeries": 4
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-h/ducks-vs-oilers",
+          "threeMinRecap": "/video/edm-at-ana-recap-6393970826112",
+          "threeMinRecapFr": "/fr/video/edm-vs-ana-26-04-2026-resume-6393971831112",
+          "condensedGame": "/video/edm-at-ana-condensed-game-6393973376112",
+          "condensedGameFr": "/fr/video/match-condense-oilers-ducks-26-04-2026-6393972607112",
+          "gameCenterLink": "/gamecenter/edm-vs-ana/2026/04/26/2025030184"
+        }
+      ]
+    },
+    {
+      "date": "2026-04-27",
+      "dayAbbrev": "MON",
+      "numberOfGames": 2,
+      "datePromo": [],
+      "games": [
+        {
+          "id": 2025030145,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "PPG Paints Arena"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-27T23:00:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-04:00",
+          "venueTimezone": "US/Eastern",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 309,
+              "market": "N",
+              "countryCode": "US",
+              "network": "ESPN",
+              "sequenceNumber": 10
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 107
+            },
+            {
+              "id": 283,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN360",
+              "sequenceNumber": 114
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 528,
+              "market": "H",
+              "countryCode": "US",
+              "network": "SN-PIT",
+              "sequenceNumber": 397
+            },
+            {
+              "id": 322,
+              "market": "A",
+              "countryCode": "US",
+              "network": "NBCSP",
+              "sequenceNumber": 402
+            }
+          ],
+          "awayTeam": {
+            "id": 4,
+            "commonName": {
+              "default": "Flyers"
+            },
+            "placeName": {
+              "default": "Philadelphia",
+              "fr": "Philadelphie"
+            },
+            "placeNameWithPreposition": {
+              "default": "Philadelphia",
+              "fr": "de Philadelphie"
+            },
+            "abbrev": "PHI",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/PHI_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/PHI_dark.svg",
+            "awaySplitSquad": false,
+            "score": 2
+          },
+          "homeTeam": {
+            "id": 5,
+            "commonName": {
+              "default": "Penguins"
+            },
+            "placeName": {
+              "default": "Pittsburgh"
+            },
+            "placeNameWithPreposition": {
+              "default": "Pittsburgh",
+              "fr": "de Pittsburgh"
+            },
+            "abbrev": "PIT",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/PIT_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/PIT_dark.svg",
+            "homeSplitSquad": false,
+            "score": 3
+          },
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "REG"
+          },
+          "winningGoalie": {
+            "playerId": 8481668,
+            "firstInitial": {
+              "default": "A."
+            },
+            "lastName": {
+              "default": "Silovs",
+              "cs": "Šilovs",
+              "sk": "Šilovs"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8471724,
+            "firstInitial": {
+              "default": "K."
+            },
+            "lastName": {
+              "default": "Letang"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "D",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "PIT",
+            "topSeedWins": 2,
+            "bottomSeedTeamAbbrev": "PHI",
+            "bottomSeedWins": 3,
+            "gameNumberOfSeries": 5
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-d/penguins-vs-flyers",
+          "threeMinRecap": "/video/phi-at-pit-recap-6394038214112",
+          "threeMinRecapFr": "/fr/video/phi-vs-pit-27-04-2026-resume-6394038310112",
+          "condensedGame": "/video/phi-at-pit-condensed-game-6394037850112",
+          "condensedGameFr": "/fr/video/match-condense-flyers-penguins-27-04-2026-6394037660112",
+          "gameCenterLink": "/gamecenter/phi-vs-pit/2026/04/27/2025030145"
+        },
+        {
+          "id": 2025030174,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Delta Center"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-28T01:30:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-06:00",
+          "venueTimezone": "America/Denver",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 309,
+              "market": "N",
+              "countryCode": "US",
+              "network": "ESPN",
+              "sequenceNumber": 10
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 107
+            },
+            {
+              "id": 283,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN360",
+              "sequenceNumber": 114
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 558,
+              "market": "H",
+              "countryCode": "US",
+              "network": "Utah16",
+              "sequenceNumber": 394
+            },
+            {
+              "id": 521,
+              "market": "A",
+              "countryCode": "US",
+              "network": "SCRIPPS",
+              "sequenceNumber": 657
+            }
+          ],
+          "awayTeam": {
+            "id": 54,
+            "commonName": {
+              "default": "Golden Knights"
+            },
+            "placeName": {
+              "default": "Vegas"
+            },
+            "placeNameWithPreposition": {
+              "default": "Vegas",
+              "fr": "de Vegas"
+            },
+            "abbrev": "VGK",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/VGK_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/VGK_dark.svg",
+            "awaySplitSquad": false,
+            "score": 5
+          },
+          "homeTeam": {
+            "id": 68,
+            "commonName": {
+              "default": "Mammoth"
+            },
+            "placeName": {
+              "default": "Utah"
+            },
+            "placeNameWithPreposition": {
+              "default": "Utah",
+              "fr": "de l'Utah"
+            },
+            "abbrev": "UTA",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/UTA_light.svg?season=20252026",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/UTA_dark.svg?season=20252026",
+            "homeSplitSquad": false,
+            "score": 4
+          },
+          "periodDescriptor": {
+            "number": 4,
+            "periodType": "OT",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "OT"
+          },
+          "winningGoalie": {
+            "playerId": 8479394,
+            "firstInitial": {
+              "default": "C."
+            },
+            "lastName": {
+              "default": "Hart"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8477447,
+            "firstInitial": {
+              "default": "S."
+            },
+            "lastName": {
+              "default": "Theodore"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "G",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "VGK",
+            "topSeedWins": 2,
+            "bottomSeedTeamAbbrev": "UTA",
+            "bottomSeedWins": 2,
+            "gameNumberOfSeries": 4
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-g/mammoth-vs-goldenknights",
+          "threeMinRecap": "/video/vgk-at-uta-recap-6394047282112",
+          "threeMinRecapFr": "/fr/video/vgk-vs-uta-27-04-2026-resume-6394049733112",
+          "condensedGameFr": "/fr/video/match-condense-golden-knights-mammoth-27-04-2026-6394048383112",
+          "gameCenterLink": "/gamecenter/vgk-vs-uta/2026/04/27/2025030174"
+        }
+      ]
+    },
+    {
+      "date": "2026-04-28",
+      "dayAbbrev": "TUE",
+      "numberOfGames": 3,
+      "datePromo": [],
+      "games": [
+        {
+          "id": 2025030115,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "KeyBank Center"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-28T23:30:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-04:00",
+          "venueTimezone": "America/New_York",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 385,
+              "market": "N",
+              "countryCode": "US",
+              "network": "TNT",
+              "sequenceNumber": 11
+            },
+            {
+              "id": 501,
+              "market": "N",
+              "countryCode": "US",
+              "network": "truTV",
+              "sequenceNumber": 14
+            },
+            {
+              "id": 578,
+              "market": "N",
+              "countryCode": "US",
+              "network": "HBO MAX",
+              "sequenceNumber": 19
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 21
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 28,
+              "market": "H",
+              "countryCode": "US",
+              "network": "MSG-B",
+              "sequenceNumber": 405
+            },
+            {
+              "id": 31,
+              "market": "A",
+              "countryCode": "US",
+              "network": "NESN",
+              "sequenceNumber": 418
+            }
+          ],
+          "awayTeam": {
+            "id": 6,
+            "commonName": {
+              "default": "Bruins"
+            },
+            "placeName": {
+              "default": "Boston"
+            },
+            "placeNameWithPreposition": {
+              "default": "Boston",
+              "fr": "de Boston"
+            },
+            "abbrev": "BOS",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/BOS_light.svg?season=20252026",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/BOS_dark.svg?season=20252026",
+            "awaySplitSquad": false,
+            "score": 2
+          },
+          "homeTeam": {
+            "id": 7,
+            "commonName": {
+              "default": "Sabres"
+            },
+            "placeName": {
+              "default": "Buffalo"
+            },
+            "placeNameWithPreposition": {
+              "default": "Buffalo",
+              "fr": "de Buffalo"
+            },
+            "abbrev": "BUF",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/BUF_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/BUF_dark.svg",
+            "homeSplitSquad": false,
+            "score": 1
+          },
+          "periodDescriptor": {
+            "number": 4,
+            "periodType": "OT",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "OT"
+          },
+          "winningGoalie": {
+            "playerId": 8480280,
+            "firstInitial": {
+              "default": "J."
+            },
+            "lastName": {
+              "default": "Swayman"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8477956,
+            "firstInitial": {
+              "default": "D."
+            },
+            "lastName": {
+              "default": "Pastrnak",
+              "cs": "Pastrňák",
+              "sk": "Pastrňák"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "A",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "BUF",
+            "topSeedWins": 3,
+            "bottomSeedTeamAbbrev": "BOS",
+            "bottomSeedWins": 2,
+            "gameNumberOfSeries": 5
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-a/sabres-vs-bruins",
+          "threeMinRecap": "/video/bos-at-buf-recap-6394134642112",
+          "threeMinRecapFr": "/fr/video/bos-vs-buf-28-04-2026-resume-6394133839112",
+          "condensedGame": "/video/bos-at-buf-condensed-game-6394134805112",
+          "condensedGameFr": "/fr/video/match-condense-bruins-sabres-28-04-2026-6394134050112",
+          "gameCenterLink": "/gamecenter/bos-vs-buf/2026/04/28/2025030115"
+        },
+        {
+          "id": 2025030165,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "American Airlines Center"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-29T00:00:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-05:00",
+          "venueTimezone": "US/Central",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 307,
+              "market": "N",
+              "countryCode": "US",
+              "network": "ESPN2",
+              "sequenceNumber": 12
+            },
+            {
+              "id": 283,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN360",
+              "sequenceNumber": 114
+            },
+            {
+              "id": 291,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS2",
+              "sequenceNumber": 121
+            },
+            {
+              "id": 567,
+              "market": "A",
+              "countryCode": "US",
+              "network": "FDSNNO",
+              "sequenceNumber": 297
+            },
+            {
+              "id": 553,
+              "market": "H",
+              "countryCode": "US",
+              "network": "Victory+",
+              "sequenceNumber": 395
+            },
+            {
+              "id": 569,
+              "market": "A",
+              "countryCode": "US",
+              "network": "FDSNWI",
+              "sequenceNumber": 432
+            }
+          ],
+          "awayTeam": {
+            "id": 30,
+            "commonName": {
+              "default": "Wild"
+            },
+            "placeName": {
+              "default": "Minnesota"
+            },
+            "placeNameWithPreposition": {
+              "default": "Minnesota",
+              "fr": "du Minnesota"
+            },
+            "abbrev": "MIN",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/MIN_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/MIN_dark.svg",
+            "awaySplitSquad": false,
+            "score": 4
+          },
+          "homeTeam": {
+            "id": 25,
+            "commonName": {
+              "default": "Stars"
+            },
+            "placeName": {
+              "default": "Dallas"
+            },
+            "placeNameWithPreposition": {
+              "default": "Dallas",
+              "fr": "de Dallas"
+            },
+            "abbrev": "DAL",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/DAL_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/DAL_dark.svg",
+            "homeSplitSquad": false,
+            "score": 2
+          },
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "REG"
+          },
+          "winningGoalie": {
+            "playerId": 8482661,
+            "firstInitial": {
+              "default": "J."
+            },
+            "lastName": {
+              "default": "Wallstedt"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8477446,
+            "firstInitial": {
+              "default": "M."
+            },
+            "lastName": {
+              "default": "McCarron"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "F",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "DAL",
+            "topSeedWins": 2,
+            "bottomSeedTeamAbbrev": "MIN",
+            "bottomSeedWins": 3,
+            "gameNumberOfSeries": 5
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-f/stars-vs-wild",
+          "threeMinRecap": "/video/min-at-dal-recap-6394135022112",
+          "threeMinRecapFr": "/fr/video/min-vs-dal-28-04-2026-resume-6394135504112",
+          "condensedGame": "/video/min-at-dal-condensed-game-6394135304112",
+          "condensedGameFr": "/fr/video/match-condense-wild-stars-28-04-2026-6394135512112",
+          "gameCenterLink": "/gamecenter/min-vs-dal/2026/04/28/2025030165"
+        },
+        {
+          "id": 2025030185,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Rogers Place"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-29T02:00:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-06:00",
+          "venueTimezone": "America/Edmonton",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 385,
+              "market": "N",
+              "countryCode": "US",
+              "network": "TNT",
+              "sequenceNumber": 11
+            },
+            {
+              "id": 501,
+              "market": "N",
+              "countryCode": "US",
+              "network": "truTV",
+              "sequenceNumber": 14
+            },
+            {
+              "id": 578,
+              "market": "N",
+              "countryCode": "US",
+              "network": "HBO MAX",
+              "sequenceNumber": 19
+            },
+            {
+              "id": 4,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "CBC",
+              "sequenceNumber": 101
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 107
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 553,
+              "market": "A",
+              "countryCode": "US",
+              "network": "Victory+",
+              "sequenceNumber": 395
+            },
+            {
+              "id": 219,
+              "market": "A",
+              "countryCode": "US",
+              "network": "KCOP-13",
+              "sequenceNumber": 656
+            }
+          ],
+          "awayTeam": {
+            "id": 24,
+            "commonName": {
+              "default": "Ducks"
+            },
+            "placeName": {
+              "default": "Anaheim"
+            },
+            "placeNameWithPreposition": {
+              "default": "Anaheim",
+              "fr": "d'Anaheim"
+            },
+            "abbrev": "ANA",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/ANA_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/ANA_dark.svg",
+            "awaySplitSquad": false,
+            "score": 1
+          },
+          "homeTeam": {
+            "id": 22,
+            "commonName": {
+              "default": "Oilers"
+            },
+            "placeName": {
+              "default": "Edmonton"
+            },
+            "placeNameWithPreposition": {
+              "default": "Edmonton",
+              "fr": "d'Edmonton"
+            },
+            "abbrev": "EDM",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+            "homeSplitSquad": false,
+            "score": 4
+          },
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "REG"
+          },
+          "winningGoalie": {
+            "playerId": 8478971,
+            "firstInitial": {
+              "default": "C."
+            },
+            "lastName": {
+              "default": "Ingram"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8475786,
+            "firstInitial": {
+              "default": "Z."
+            },
+            "lastName": {
+              "default": "Hyman"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "H",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "EDM",
+            "topSeedWins": 2,
+            "bottomSeedTeamAbbrev": "ANA",
+            "bottomSeedWins": 3,
+            "gameNumberOfSeries": 5
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-h/oilers-vs-ducks",
+          "threeMinRecap": "/video/ana-at-edm-recap-6394142749112",
+          "threeMinRecapFr": "/fr/video/ana-vs-edm-28-04-2026-resume-6394142958112",
+          "condensedGame": "/video/ana-at-edm-condensed-game-6394142197112",
+          "condensedGameFr": "/fr/video/match-condense-ducks-oilers-28-04-2026-6394143382112",
+          "gameCenterLink": "/gamecenter/ana-vs-edm/2026/04/28/2025030185"
+        }
+      ]
+    },
+    {
+      "date": "2026-04-29",
+      "dayAbbrev": "WED",
+      "numberOfGames": 3,
+      "datePromo": [],
+      "games": [
+        {
+          "id": 2025030125,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Benchmark International Arena"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-29T23:00:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-04:00",
+          "venueTimezone": "US/Eastern",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 307,
+              "market": "N",
+              "countryCode": "US",
+              "network": "ESPN2",
+              "sequenceNumber": 12
+            },
+            {
+              "id": 4,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "CBC",
+              "sequenceNumber": 101
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 107
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 581,
+              "market": "H",
+              "countryCode": "US",
+              "network": "The Spot",
+              "sequenceNumber": 223
+            }
+          ],
+          "awayTeam": {
+            "id": 8,
+            "commonName": {
+              "default": "Canadiens"
+            },
+            "placeName": {
+              "default": "Montréal"
+            },
+            "placeNameWithPreposition": {
+              "default": "Montréal",
+              "fr": "de Montréal"
+            },
+            "abbrev": "MTL",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/MTL_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/MTL_dark.svg",
+            "awaySplitSquad": false,
+            "score": 3
+          },
+          "homeTeam": {
+            "id": 14,
+            "commonName": {
+              "default": "Lightning"
+            },
+            "placeName": {
+              "default": "Tampa Bay"
+            },
+            "placeNameWithPreposition": {
+              "default": "Tampa Bay",
+              "fr": "de Tampa Bay"
+            },
+            "abbrev": "TBL",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/TBL_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg",
+            "homeSplitSquad": false,
+            "score": 2
+          },
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "REG"
+          },
+          "winningGoalie": {
+            "playerId": 8482487,
+            "firstInitial": {
+              "default": "J."
+            },
+            "lastName": {
+              "default": "Dobes"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8480074,
+            "firstInitial": {
+              "default": "A."
+            },
+            "lastName": {
+              "default": "Texier"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "B",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "TBL",
+            "topSeedWins": 2,
+            "bottomSeedTeamAbbrev": "MTL",
+            "bottomSeedWins": 3,
+            "gameNumberOfSeries": 5
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-b/lightning-vs-canadiens",
+          "threeMinRecap": "/video/mtl-at-tbl-recap-6394217363112",
+          "threeMinRecapFr": "/fr/video/mtl-vs-tbl-29-04-2026-resume-6394218900112",
+          "condensedGame": "/video/mtl-at-tbl-condensed-game-6394218331112",
+          "condensedGameFr": "/fr/video/match-condense-canadiens-lightning-29-04-2026-6394219406112",
+          "gameCenterLink": "/gamecenter/mtl-vs-tbl/2026/04/29/2025030125"
+        },
+        {
+          "id": 2025030146,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Xfinity Mobile Arena"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-29T23:30:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-04:00",
+          "venueTimezone": "US/Eastern",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 385,
+              "market": "N",
+              "countryCode": "US",
+              "network": "TNT",
+              "sequenceNumber": 11
+            },
+            {
+              "id": 501,
+              "market": "N",
+              "countryCode": "US",
+              "network": "truTV",
+              "sequenceNumber": 14
+            },
+            {
+              "id": 578,
+              "market": "N",
+              "countryCode": "US",
+              "network": "HBO MAX",
+              "sequenceNumber": 19
+            },
+            {
+              "id": 283,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN360",
+              "sequenceNumber": 114
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 528,
+              "market": "A",
+              "countryCode": "US",
+              "network": "SN-PIT",
+              "sequenceNumber": 397
+            },
+            {
+              "id": 322,
+              "market": "H",
+              "countryCode": "US",
+              "network": "NBCSP",
+              "sequenceNumber": 402
+            }
+          ],
+          "awayTeam": {
+            "id": 5,
+            "commonName": {
+              "default": "Penguins"
+            },
+            "placeName": {
+              "default": "Pittsburgh"
+            },
+            "placeNameWithPreposition": {
+              "default": "Pittsburgh",
+              "fr": "de Pittsburgh"
+            },
+            "abbrev": "PIT",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/PIT_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/PIT_dark.svg",
+            "awaySplitSquad": false,
+            "score": 0
+          },
+          "homeTeam": {
+            "id": 4,
+            "commonName": {
+              "default": "Flyers"
+            },
+            "placeName": {
+              "default": "Philadelphia",
+              "fr": "Philadelphie"
+            },
+            "placeNameWithPreposition": {
+              "default": "Philadelphia",
+              "fr": "de Philadelphie"
+            },
+            "abbrev": "PHI",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/PHI_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/PHI_dark.svg",
+            "homeSplitSquad": false,
+            "score": 1
+          },
+          "periodDescriptor": {
+            "number": 4,
+            "periodType": "OT",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "OT"
+          },
+          "winningGoalie": {
+            "playerId": 8478435,
+            "firstInitial": {
+              "default": "D."
+            },
+            "lastName": {
+              "default": "Vladar",
+              "cs": "Vladař",
+              "sk": "Vladař"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8481546,
+            "firstInitial": {
+              "default": "C."
+            },
+            "lastName": {
+              "default": "York"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "D",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "PIT",
+            "topSeedWins": 2,
+            "bottomSeedTeamAbbrev": "PHI",
+            "bottomSeedWins": 4,
+            "gameNumberOfSeries": 6
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-d/flyers-vs-penguins",
+          "threeMinRecap": "/video/pit-at-phi-recap-6394221319112",
+          "threeMinRecapFr": "/fr/video/pit-vs-phi-29-04-2026-resume-6394221699112",
+          "condensedGame": "/video/pit-at-phi-condensed-game-6394222281112",
+          "condensedGameFr": "/fr/video/match-condense-penguins-flyers-29-04-2026-6394222190112",
+          "gameCenterLink": "/gamecenter/pit-vs-phi/2026/04/29/2025030146"
+        },
+        {
+          "id": 2025030175,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "T-Mobile Arena"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-30T02:00:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-07:00",
+          "venueTimezone": "US/Pacific",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 385,
+              "market": "N",
+              "countryCode": "US",
+              "network": "TNT",
+              "sequenceNumber": 11
+            },
+            {
+              "id": 501,
+              "market": "N",
+              "countryCode": "US",
+              "network": "truTV",
+              "sequenceNumber": 14
+            },
+            {
+              "id": 578,
+              "market": "N",
+              "countryCode": "US",
+              "network": "HBO MAX",
+              "sequenceNumber": 19
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 107
+            },
+            {
+              "id": 283,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN360",
+              "sequenceNumber": 114
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 558,
+              "market": "A",
+              "countryCode": "US",
+              "network": "Utah16",
+              "sequenceNumber": 394
+            },
+            {
+              "id": 521,
+              "market": "H",
+              "countryCode": "US",
+              "network": "SCRIPPS",
+              "sequenceNumber": 657
+            }
+          ],
+          "awayTeam": {
+            "id": 68,
+            "commonName": {
+              "default": "Mammoth"
+            },
+            "placeName": {
+              "default": "Utah"
+            },
+            "placeNameWithPreposition": {
+              "default": "Utah",
+              "fr": "de l'Utah"
+            },
+            "abbrev": "UTA",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/UTA_light.svg?season=20252026",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/UTA_dark.svg?season=20252026",
+            "awaySplitSquad": false,
+            "score": 4
+          },
+          "homeTeam": {
+            "id": 54,
+            "commonName": {
+              "default": "Golden Knights"
+            },
+            "placeName": {
+              "default": "Vegas"
+            },
+            "placeNameWithPreposition": {
+              "default": "Vegas",
+              "fr": "de Vegas"
+            },
+            "abbrev": "VGK",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/VGK_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/VGK_dark.svg",
+            "homeSplitSquad": false,
+            "score": 5
+          },
+          "periodDescriptor": {
+            "number": 5,
+            "periodType": "OT",
+            "otPeriods": 2,
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "OT"
+          },
+          "winningGoalie": {
+            "playerId": 8479394,
+            "firstInitial": {
+              "default": "C."
+            },
+            "lastName": {
+              "default": "Hart"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8479353,
+            "firstInitial": {
+              "default": "B."
+            },
+            "lastName": {
+              "default": "Howden"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "G",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "VGK",
+            "topSeedWins": 3,
+            "bottomSeedTeamAbbrev": "UTA",
+            "bottomSeedWins": 2,
+            "gameNumberOfSeries": 5
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-g/goldenknights-vs-mammoth",
+          "threeMinRecap": "/video/uta-at-vgk-recap-6394232849112",
+          "threeMinRecapFr": "/fr/video/uta-vs-vgk-29-04-2026-resume-6394230100112",
+          "condensedGame": "/video/uta-at-vgk-condensed-game-6394233145112",
+          "condensedGameFr": "/fr/video/match-condense-mammoth-golden-knights-29-04-2026-6394230991112",
+          "gameCenterLink": "/gamecenter/uta-vs-vgk/2026/04/29/2025030175"
+        }
+      ]
+    },
+    {
+      "date": "2026-04-30",
+      "dayAbbrev": "THU",
+      "numberOfGames": 2,
+      "datePromo": [],
+      "games": [
+        {
+          "id": 2025030166,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Grand Casino Arena"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-04-30T23:30:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-05:00",
+          "venueTimezone": "US/Central",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 385,
+              "market": "N",
+              "countryCode": "US",
+              "network": "TNT",
+              "sequenceNumber": 11
+            },
+            {
+              "id": 501,
+              "market": "N",
+              "countryCode": "US",
+              "network": "truTV",
+              "sequenceNumber": 14
+            },
+            {
+              "id": 578,
+              "market": "N",
+              "countryCode": "US",
+              "network": "HBO MAX",
+              "sequenceNumber": 19
+            },
+            {
+              "id": 287,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SNE",
+              "sequenceNumber": 30
+            },
+            {
+              "id": 283,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN360",
+              "sequenceNumber": 114
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 567,
+              "market": "H",
+              "countryCode": "US",
+              "network": "FDSNNO",
+              "sequenceNumber": 297
+            },
+            {
+              "id": 553,
+              "market": "A",
+              "countryCode": "US",
+              "network": "Victory+",
+              "sequenceNumber": 395
+            },
+            {
+              "id": 569,
+              "market": "H",
+              "countryCode": "US",
+              "network": "FDSNWI",
+              "sequenceNumber": 432
+            }
+          ],
+          "awayTeam": {
+            "id": 25,
+            "commonName": {
+              "default": "Stars"
+            },
+            "placeName": {
+              "default": "Dallas"
+            },
+            "placeNameWithPreposition": {
+              "default": "Dallas",
+              "fr": "de Dallas"
+            },
+            "abbrev": "DAL",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/DAL_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/DAL_dark.svg",
+            "awaySplitSquad": false,
+            "score": 2
+          },
+          "homeTeam": {
+            "id": 30,
+            "commonName": {
+              "default": "Wild"
+            },
+            "placeName": {
+              "default": "Minnesota"
+            },
+            "placeNameWithPreposition": {
+              "default": "Minnesota",
+              "fr": "du Minnesota"
+            },
+            "abbrev": "MIN",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/MIN_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/MIN_dark.svg",
+            "homeSplitSquad": false,
+            "score": 5
+          },
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "REG"
+          },
+          "winningGoalie": {
+            "playerId": 8482661,
+            "firstInitial": {
+              "default": "J."
+            },
+            "lastName": {
+              "default": "Wallstedt"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8480800,
+            "firstInitial": {
+              "default": "Q."
+            },
+            "lastName": {
+              "default": "Hughes"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "F",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "DAL",
+            "topSeedWins": 2,
+            "bottomSeedTeamAbbrev": "MIN",
+            "bottomSeedWins": 4,
+            "gameNumberOfSeries": 6
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-f/wild-vs-stars",
+          "threeMinRecap": "/video/dal-at-min-recap-6394307713112",
+          "threeMinRecapFr": "/fr/video/dal-vs-min-30-04-2026-resume-6394307010112",
+          "condensedGame": "/video/dal-at-min-condensed-game-6394308504112",
+          "condensedGameFr": "/fr/video/match-condense-stars-wild-30-04-2026-6394308591112",
+          "gameCenterLink": "/gamecenter/dal-vs-min/2026/04/30/2025030166"
+        },
+        {
+          "id": 2025030186,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Honda Center"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-05-01T02:00:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-07:00",
+          "venueTimezone": "America/Los_Angeles",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 385,
+              "market": "N",
+              "countryCode": "US",
+              "network": "TNT",
+              "sequenceNumber": 11
+            },
+            {
+              "id": 501,
+              "market": "N",
+              "countryCode": "US",
+              "network": "truTV",
+              "sequenceNumber": 14
+            },
+            {
+              "id": 578,
+              "market": "N",
+              "countryCode": "US",
+              "network": "HBO MAX",
+              "sequenceNumber": 19
+            },
+            {
+              "id": 4,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "CBC",
+              "sequenceNumber": 101
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 107
+            },
+            {
+              "id": 283,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN360",
+              "sequenceNumber": 114
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 553,
+              "market": "H",
+              "countryCode": "US",
+              "network": "Victory+",
+              "sequenceNumber": 395
+            },
+            {
+              "id": 219,
+              "market": "H",
+              "countryCode": "US",
+              "network": "KCOP-13",
+              "sequenceNumber": 656
+            }
+          ],
+          "awayTeam": {
+            "id": 22,
+            "commonName": {
+              "default": "Oilers"
+            },
+            "placeName": {
+              "default": "Edmonton"
+            },
+            "placeNameWithPreposition": {
+              "default": "Edmonton",
+              "fr": "d'Edmonton"
+            },
+            "abbrev": "EDM",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/EDM_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/EDM_dark.svg",
+            "awaySplitSquad": false,
+            "score": 2
+          },
+          "homeTeam": {
+            "id": 24,
+            "commonName": {
+              "default": "Ducks"
+            },
+            "placeName": {
+              "default": "Anaheim"
+            },
+            "placeNameWithPreposition": {
+              "default": "Anaheim",
+              "fr": "d'Anaheim"
+            },
+            "abbrev": "ANA",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/ANA_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/ANA_dark.svg",
+            "homeSplitSquad": false,
+            "score": 5
+          },
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "REG"
+          },
+          "winningGoalie": {
+            "playerId": 8480843,
+            "firstInitial": {
+              "default": "L."
+            },
+            "lastName": {
+              "default": "Dostal",
+              "cs": "Dostál",
+              "sk": "Dostál"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8483445,
+            "firstInitial": {
+              "default": "C."
+            },
+            "lastName": {
+              "default": "Gauthier"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "H",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "EDM",
+            "topSeedWins": 2,
+            "bottomSeedTeamAbbrev": "ANA",
+            "bottomSeedWins": 4,
+            "gameNumberOfSeries": 6
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-h/ducks-vs-oilers",
+          "threeMinRecap": "/video/edm-at-ana-recap-6394314778112",
+          "threeMinRecapFr": "/fr/video/edm-vs-ana-30-04-2026-resume-6394314968112",
+          "condensedGame": "/video/edm-at-ana-condensed-game-6394313719112",
+          "condensedGameFr": "/fr/video/match-condense-oilers-ducks-30-04-2026-6394314197112",
+          "gameCenterLink": "/gamecenter/edm-vs-ana/2026/04/30/2025030186"
+        }
+      ]
+    },
+    {
+      "date": "2026-05-01",
+      "dayAbbrev": "FRI",
+      "numberOfGames": 3,
+      "datePromo": [],
+      "games": [
+        {
+          "id": 2025030126,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Centre Bell"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-05-01T23:00:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-04:00",
+          "venueTimezone": "America/Montreal",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 307,
+              "market": "N",
+              "countryCode": "US",
+              "network": "ESPN2",
+              "sequenceNumber": 12
+            },
+            {
+              "id": 4,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "CBC",
+              "sequenceNumber": 101
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 107
+            },
+            {
+              "id": 281,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS",
+              "sequenceNumber": 120
+            },
+            {
+              "id": 581,
+              "market": "A",
+              "countryCode": "US",
+              "network": "The Spot",
+              "sequenceNumber": 223
+            }
+          ],
+          "awayTeam": {
+            "id": 14,
+            "commonName": {
+              "default": "Lightning"
+            },
+            "placeName": {
+              "default": "Tampa Bay"
+            },
+            "placeNameWithPreposition": {
+              "default": "Tampa Bay",
+              "fr": "de Tampa Bay"
+            },
+            "abbrev": "TBL",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/TBL_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg",
+            "awaySplitSquad": false,
+            "score": 1
+          },
+          "homeTeam": {
+            "id": 8,
+            "commonName": {
+              "default": "Canadiens"
+            },
+            "placeName": {
+              "default": "Montréal"
+            },
+            "placeNameWithPreposition": {
+              "default": "Montréal",
+              "fr": "de Montréal"
+            },
+            "abbrev": "MTL",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/MTL_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/MTL_dark.svg",
+            "homeSplitSquad": false,
+            "score": 0
+          },
+          "periodDescriptor": {
+            "number": 4,
+            "periodType": "OT",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "OT"
+          },
+          "winningGoalie": {
+            "playerId": 8476883,
+            "firstInitial": {
+              "default": "A."
+            },
+            "lastName": {
+              "default": "Vasilevskiy",
+              "cs": "Vasilevskij",
+              "fi": "Vasilevski",
+              "sk": "Vasilevskij"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8482201,
+            "firstInitial": {
+              "default": "G."
+            },
+            "lastName": {
+              "default": "Goncalves"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "B",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "TBL",
+            "topSeedWins": 3,
+            "bottomSeedTeamAbbrev": "MTL",
+            "bottomSeedWins": 3,
+            "gameNumberOfSeries": 6
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-b/canadiens-vs-lightning",
+          "threeMinRecap": "/video/tbl-at-mtl-recap-6394383867112",
+          "threeMinRecapFr": "/fr/video/tbl-vs-mtl-01-05-2026-resume-6394384352112",
+          "condensedGame": "/video/tbl-at-mtl-condensed-game-6394383300112",
+          "condensedGameFr": "/fr/video/match-condense-lightning-canadiens-01-05-2026-6394383970112",
+          "gameCenterLink": "/gamecenter/tbl-vs-mtl/2026/05/01/2025030126"
+        },
+        {
+          "id": 2025030116,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "TD Garden"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-05-01T23:30:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-04:00",
+          "venueTimezone": "US/Eastern",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 309,
+              "market": "N",
+              "countryCode": "US",
+              "network": "ESPN",
+              "sequenceNumber": 10
+            },
+            {
+              "id": 283,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN360",
+              "sequenceNumber": 114
+            },
+            {
+              "id": 291,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS2",
+              "sequenceNumber": 121
+            },
+            {
+              "id": 28,
+              "market": "A",
+              "countryCode": "US",
+              "network": "MSG-B",
+              "sequenceNumber": 405
+            },
+            {
+              "id": 31,
+              "market": "H",
+              "countryCode": "US",
+              "network": "NESN",
+              "sequenceNumber": 418
+            }
+          ],
+          "awayTeam": {
+            "id": 7,
+            "commonName": {
+              "default": "Sabres"
+            },
+            "placeName": {
+              "default": "Buffalo"
+            },
+            "placeNameWithPreposition": {
+              "default": "Buffalo",
+              "fr": "de Buffalo"
+            },
+            "abbrev": "BUF",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/BUF_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/BUF_dark.svg",
+            "awaySplitSquad": false,
+            "score": 4
+          },
+          "homeTeam": {
+            "id": 6,
+            "commonName": {
+              "default": "Bruins"
+            },
+            "placeName": {
+              "default": "Boston"
+            },
+            "placeNameWithPreposition": {
+              "default": "Boston",
+              "fr": "de Boston"
+            },
+            "abbrev": "BOS",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/BOS_light.svg?season=20252026",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/BOS_dark.svg?season=20252026",
+            "homeSplitSquad": false,
+            "score": 1
+          },
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "REG"
+          },
+          "winningGoalie": {
+            "playerId": 8479312,
+            "firstInitial": {
+              "default": "A."
+            },
+            "lastName": {
+              "default": "Lyon"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8480807,
+            "firstInitial": {
+              "default": "M."
+            },
+            "lastName": {
+              "default": "Samuelsson"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "A",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "BUF",
+            "topSeedWins": 4,
+            "bottomSeedTeamAbbrev": "BOS",
+            "bottomSeedWins": 2,
+            "gameNumberOfSeries": 6
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-a/bruins-vs-sabres",
+          "threeMinRecap": "/video/buf-at-bos-recap-6394384548112",
+          "threeMinRecapFr": "/fr/video/buf-vs-bos-01-05-2026-resume-6394383468112",
+          "condensedGame": "/video/buf-at-bos-condensed-game-6394384347112",
+          "condensedGameFr": "/fr/video/match-condense-sabres-bruins-01-05-2026-6394383472112",
+          "gameCenterLink": "/gamecenter/buf-vs-bos/2026/05/01/2025030116"
+        },
+        {
+          "id": 2025030176,
+          "season": 20252026,
+          "gameType": 3,
+          "venue": {
+            "default": "Delta Center"
+          },
+          "neutralSite": false,
+          "startTimeUTC": "2026-05-02T02:00:00Z",
+          "easternUTCOffset": "-04:00",
+          "venueUTCOffset": "-06:00",
+          "venueTimezone": "America/Denver",
+          "gameState": "OFF",
+          "gameScheduleState": "OK",
+          "tvBroadcasts": [
+            {
+              "id": 309,
+              "market": "N",
+              "countryCode": "US",
+              "network": "ESPN",
+              "sequenceNumber": 10
+            },
+            {
+              "id": 282,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN",
+              "sequenceNumber": 107
+            },
+            {
+              "id": 283,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "SN360",
+              "sequenceNumber": 114
+            },
+            {
+              "id": 291,
+              "market": "N",
+              "countryCode": "CA",
+              "network": "TVAS2",
+              "sequenceNumber": 121
+            },
+            {
+              "id": 558,
+              "market": "H",
+              "countryCode": "US",
+              "network": "Utah16",
+              "sequenceNumber": 394
+            },
+            {
+              "id": 521,
+              "market": "A",
+              "countryCode": "US",
+              "network": "SCRIPPS",
+              "sequenceNumber": 657
+            }
+          ],
+          "awayTeam": {
+            "id": 54,
+            "commonName": {
+              "default": "Golden Knights"
+            },
+            "placeName": {
+              "default": "Vegas"
+            },
+            "placeNameWithPreposition": {
+              "default": "Vegas",
+              "fr": "de Vegas"
+            },
+            "abbrev": "VGK",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/VGK_light.svg",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/VGK_dark.svg",
+            "awaySplitSquad": false,
+            "score": 5
+          },
+          "homeTeam": {
+            "id": 68,
+            "commonName": {
+              "default": "Mammoth"
+            },
+            "placeName": {
+              "default": "Utah"
+            },
+            "placeNameWithPreposition": {
+              "default": "Utah",
+              "fr": "de l'Utah"
+            },
+            "abbrev": "UTA",
+            "logo": "https://assets.nhle.com/logos/nhl/svg/UTA_light.svg?season=20252026",
+            "darkLogo": "https://assets.nhle.com/logos/nhl/svg/UTA_dark.svg?season=20252026",
+            "homeSplitSquad": false,
+            "score": 1
+          },
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "gameOutcome": {
+            "lastPeriodType": "REG"
+          },
+          "winningGoalie": {
+            "playerId": 8479394,
+            "firstInitial": {
+              "default": "C."
+            },
+            "lastName": {
+              "default": "Hart"
+            }
+          },
+          "winningGoalScorer": {
+            "playerId": 8478483,
+            "firstInitial": {
+              "default": "M."
+            },
+            "lastName": {
+              "default": "Marner"
+            }
+          },
+          "seriesStatus": {
+            "round": 1,
+            "seriesAbbrev": "R1",
+            "seriesTitle": "1st Round",
+            "seriesLetter": "G",
+            "neededToWin": 4,
+            "topSeedTeamAbbrev": "VGK",
+            "topSeedWins": 4,
+            "bottomSeedTeamAbbrev": "UTA",
+            "bottomSeedWins": 2,
+            "gameNumberOfSeries": 6
+          },
+          "seriesUrl": "/schedule/playoff-series/2026/series-g/mammoth-vs-goldenknights",
+          "threeMinRecap": "/video/vgk-at-uta-recap-6394398800112",
+          "threeMinRecapFr": "/fr/video/vgk-vs-uta-01-05-2026-resume-6394398121112",
+          "condensedGame": "/video/vgk-at-uta-condensed-game-6394397530112",
+          "condensedGameFr": "/fr/video/match-condense-golden-knights-mammoth-01-05-2026-6394397361112",
+          "gameCenterLink": "/gamecenter/vgk-vs-uta/2026/05/01/2025030176"
+        }
+      ]
+    }
+  ],
+  "preSeasonStartDate": "2025-09-20",
+  "regularSeasonStartDate": "2025-10-07",
+  "regularSeasonEndDate": "2026-04-17",
+  "playoffEndDate": "2026-06-15",
+  "numberOfGames": 20
+}

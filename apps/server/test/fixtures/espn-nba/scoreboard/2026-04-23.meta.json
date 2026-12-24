@@ -1,0 +1,6 @@
+{
+  "url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20260423",
+  "fetchedAt": "2026-12-24T23:47:59.460Z",
+  "status": 200,
+  "bytes": 47068
+}

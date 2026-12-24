@@ -1,0 +1,684 @@
+{
+  "prevDate": "2026-06-04",
+  "currentDate": "2026-06-06",
+  "nextDate": "2026-06-09",
+  "gameWeek": [
+    {
+      "date": "2026-06-03",
+      "dayAbbrev": "WED",
+      "numberOfGames": 0
+    },
+    {
+      "date": "2026-06-04",
+      "dayAbbrev": "THU",
+      "numberOfGames": 1
+    },
+    {
+      "date": "2026-06-05",
+      "dayAbbrev": "FRI",
+      "numberOfGames": 0
+    },
+    {
+      "date": "2026-06-06",
+      "dayAbbrev": "SAT",
+      "numberOfGames": 1
+    },
+    {
+      "date": "2026-06-07",
+      "dayAbbrev": "SUN",
+      "numberOfGames": 0
+    },
+    {
+      "date": "2026-06-08",
+      "dayAbbrev": "MON",
+      "numberOfGames": 0
+    },
+    {
+      "date": "2026-06-09",
+      "dayAbbrev": "TUE",
+      "numberOfGames": 1
+    }
+  ],
+  "oddsPartners": [
+    {
+      "partnerId": 2,
+      "country": "SE",
+      "name": "Unibet",
+      "imageUrl": "https://assets.nhle.com/betting_partner/unibet.svg",
+      "siteUrl": "https://www.unibet.se/betting/sports/filter/ice_hockey/nhl/all/matches",
+      "bgColor": "#14805E",
+      "textColor": "#FFFFFF",
+      "accentColor": "#3AAA35"
+    },
+    {
+      "partnerId": 3,
+      "country": "CZ",
+      "name": "Tipsport",
+      "imageUrl": "https://assets.nhle.com/betting_partner/tipsport.svg",
+      "siteUrl": "https://www.tipsport.cz/PartnerRedirectAction.do?pid=16961&sid=20360&bid=34954&tid=11268",
+      "bgColor": "#2497F2",
+      "textColor": "#FFFFFF",
+      "accentColor": "#FFFFFF"
+    },
+    {
+      "partnerId": 6,
+      "country": "FI",
+      "name": "Veikkaus",
+      "imageUrl": "https://assets.nhle.com/betting_partner/veikkaus.svg",
+      "siteUrl": "https://www.veikkaus.fi/fi/vedonlyonti/pitkaveto?t=3-2-1_NHL",
+      "bgColor": "#0025F5",
+      "textColor": "#FFFFFF",
+      "accentColor": "#FFFFFF"
+    },
+    {
+      "partnerId": 7,
+      "country": "CA",
+      "name": "FanDuel",
+      "imageUrl": "https://assets.nhle.com/betting_partner/fanduel.svg",
+      "siteUrl": "https://fanduel.com",
+      "bgColor": "#0078ff",
+      "textColor": "#FFFFFF",
+      "accentColor": "#FFFFFF"
+    },
+    {
+      "partnerId": 8,
+      "country": "DE",
+      "name": "Sportradar",
+      "imageUrl": "https://assets.nhle.com/betting_partner/sportsradar.svg",
+      "siteUrl": "https://sportradar.com",
+      "bgColor": "#000000",
+      "textColor": "#FFFFFF",
+      "accentColor": "#E6E6E6"
+    },
+    {
+      "partnerId": 9,
+      "country": "US",
+      "name": "DraftKings",
+      "imageUrl": "https://assets.nhle.com/betting_partner/draftkings.svg",
+      "siteUrl": "https://dksb.sng.link/As9kz/3i4d?_dl=https%3A%2F%2Fsportsbook.draftkings.com%2Fgateway%3Fs%3D333653091&pcid=427326&psn=1320&pcn=NHL&pscn=OddsWidget&pcrn=NoOffer&pscid=SP&wpcid=427326&wpsrc=1320&wpcn=NHL&wpscn=OddsWidget&wpcrn=NoOffer&wpscid=SP&_forward_params=1",
+      "bgColor": "#000000",
+      "textColor": "#FFFFFF",
+      "accentColor": "#FFFFFF"
+    },
+    {
+      "partnerId": 10,
+      "country": "SK",
+      "name": "Doxxbet",
+      "imageUrl": "https://assets.nhle.com/betting_partner/doxxbet.svg",
+      "siteUrl": "https://www.doxxbet.sk/sk/sportove-tipovanie-online/kurzy/ladovy-hokej/usa/nhl/?msID=21&mbID=27",
+      "bgColor": "#f30d31",
+      "textColor": "#202020",
+      "accentColor": "#ffffff"
+    }
+  ],
+  "games": [
+    {
+      "id": 2025030413,
+      "season": 20252026,
+      "gameType": 3,
+      "gameDate": "2026-06-06",
+      "venue": {
+        "default": "T-Mobile Arena"
+      },
+      "startTimeUTC": "2026-06-07T00:00:00Z",
+      "easternUTCOffset": "-04:00",
+      "venueUTCOffset": "-07:00",
+      "tvBroadcasts": [
+        {
+          "id": 384,
+          "market": "N",
+          "countryCode": "US",
+          "network": "ABC",
+          "sequenceNumber": 1,
+          "logoUrls": {
+            "light": "https://assets.nhle.com/logos/broadcast/384-light.svg",
+            "dark": "https://assets.nhle.com/logos/broadcast/384-dark.svg"
+          }
+        },
+        {
+          "id": 4,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "CBC",
+          "sequenceNumber": 101,
+          "logoUrls": {
+            "light": "https://assets.nhle.com/logos/broadcast/4-light.svg",
+            "dark": "https://assets.nhle.com/logos/broadcast/4-dark.svg"
+          }
+        },
+        {
+          "id": 282,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "SN",
+          "sequenceNumber": 107,
+          "parentId": 282,
+          "logoUrls": {
+            "light": "https://assets.nhle.com/logos/broadcast/282-light.svg",
+            "dark": "https://assets.nhle.com/logos/broadcast/282-dark.svg"
+          }
+        },
+        {
+          "id": 281,
+          "market": "N",
+          "countryCode": "CA",
+          "network": "TVAS",
+          "sequenceNumber": 120,
+          "logoUrls": {
+            "light": "https://assets.nhle.com/logos/broadcast/281-light.svg",
+            "dark": "https://assets.nhle.com/logos/broadcast/281-dark.svg"
+          }
+        }
+      ],
+      "gameState": "OFF",
+      "gameScheduleState": "OK",
+      "awayTeam": {
+        "id": 12,
+        "name": {
+          "default": "Hurricanes"
+        },
+        "abbrev": "CAR",
+        "score": 4,
+        "sog": 33,
+        "logo": "https://assets.nhle.com/logos/nhl/svg/CAR_light.svg"
+      },
+      "homeTeam": {
+        "id": 54,
+        "name": {
+          "default": "Golden Knights"
+        },
+        "abbrev": "VGK",
+        "score": 5,
+        "sog": 35,
+        "logo": "https://assets.nhle.com/logos/nhl/svg/VGK_light.svg"
+      },
+      "seriesStatus": {
+        "round": 4,
+        "seriesAbbrev": "SCF",
+        "seriesTitle": "Stanley Cup Final",
+        "seriesLetter": "O",
+        "neededToWin": 4,
+        "topSeedTeamAbbrev": "CAR",
+        "topSeedWins": 1,
+        "bottomSeedTeamAbbrev": "VGK",
+        "bottomSeedWins": 2,
+        "gameNumberOfSeries": 3
+      },
+      "gameCenterLink": "/gamecenter/car-vs-vgk/2026/06/06/2025030413",
+      "seriesUrl": "/schedule/playoff-series/2026/series-o/goldenknights-vs-hurricanes",
+      "threeMinRecap": "/video/car-at-vgk-recap-6397792088112",
+      "threeMinRecapFr": "/fr/video/car-vs-vgk-06-06-2026-resume-6397790930112",
+      "condensedGameFr": "/fr/video/match-condense-hurricanes-golden-knights-06-06-2026-6397791705112",
+      "clock": {
+        "timeRemaining": "14:22",
+        "secondsRemaining": 862,
+        "running": false,
+        "inIntermission": false
+      },
+      "neutralSite": false,
+      "venueTimezone": "US/Pacific",
+      "period": 5,
+      "periodDescriptor": {
+        "number": 5,
+        "periodType": "OT",
+        "otPeriods": 2,
+        "maxRegulationPeriods": 3
+      },
+      "gameOutcome": {
+        "lastPeriodType": "OT",
+        "otPeriods": 2
+      },
+      "goals": [
+        {
+          "period": 2,
+          "periodDescriptor": {
+            "number": 2,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "10:26",
+          "playerId": 8476881,
+          "name": {
+            "default": "T. Hertl"
+          },
+          "firstName": {
+            "default": "Tomas",
+            "cs": "Tomáš",
+            "sk": "Tomáš"
+          },
+          "lastName": {
+            "default": "Hertl"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8478403,
+              "name": {
+                "default": "J. Eichel"
+              },
+              "assistsToDate": 18
+            },
+            {
+              "playerId": 8478483,
+              "name": {
+                "default": "M. Marner"
+              },
+              "assistsToDate": 18
+            }
+          ],
+          "mugshot": "https://assets.nhle.com/mugs/nhl/20252026/VGK/8476881.png",
+          "teamAbbrev": "VGK",
+          "goalsToDate": 5,
+          "awayScore": 0,
+          "homeScore": 1,
+          "strength": "pp",
+          "highlightClipSharingUrl": "https://nhl.com/video/car-vgk-hertl-scores-ppg-against-frederik-andersen-6397783595112",
+          "highlightClipSharingUrlFr": "https://nhl.com/fr/video/car-vgk-hertl-marque-un-but-en-a-n-contre-frederik-andersen-6397780964112",
+          "highlightClip": 6397783595112,
+          "highlightClipFr": 6397780964112,
+          "discreteClip": 6397782816112,
+          "discreteClipFr": 6397781259112
+        },
+        {
+          "period": 2,
+          "periodDescriptor": {
+            "number": 2,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "10:42",
+          "playerId": 8478483,
+          "name": {
+            "default": "M. Marner"
+          },
+          "firstName": {
+            "default": "Mitch",
+            "cs": "Mitchell",
+            "de": "Mitchell",
+            "es": "Mitchell",
+            "fi": "Mitchell",
+            "sk": "Mitchell",
+            "sv": "Mitchell"
+          },
+          "lastName": {
+            "default": "Marner"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8476448,
+              "name": {
+                "default": "W. Karlsson"
+              },
+              "assistsToDate": 5
+            },
+            {
+              "playerId": 8477447,
+              "name": {
+                "default": "S. Theodore"
+              },
+              "assistsToDate": 10
+            }
+          ],
+          "mugshot": "https://assets.nhle.com/mugs/nhl/20252026/VGK/8478483.png",
+          "teamAbbrev": "VGK",
+          "goalsToDate": 8,
+          "awayScore": 0,
+          "homeScore": 2,
+          "strength": "ev",
+          "highlightClipSharingUrl": "https://nhl.com/video/car-vgk-marner-scores-goal-against-frederik-andersen-6397782434112",
+          "highlightClipSharingUrlFr": "https://nhl.com/fr/video/car-vgk-marner-marque-un-but-contre-frederik-andersen-6397783493112",
+          "highlightClip": 6397782434112,
+          "highlightClipFr": 6397783493112,
+          "discreteClip": 6397783305112,
+          "discreteClipFr": 6397782131112
+        },
+        {
+          "period": 2,
+          "periodDescriptor": {
+            "number": 2,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "14:32",
+          "playerId": 8478483,
+          "name": {
+            "default": "M. Marner"
+          },
+          "firstName": {
+            "default": "Mitch",
+            "cs": "Mitchell",
+            "de": "Mitchell",
+            "es": "Mitchell",
+            "fi": "Mitchell",
+            "sk": "Mitchell",
+            "sv": "Mitchell"
+          },
+          "lastName": {
+            "default": "Marner"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8475188,
+              "name": {
+                "default": "B. McNabb"
+              },
+              "assistsToDate": 7
+            }
+          ],
+          "mugshot": "https://assets.nhle.com/mugs/nhl/20252026/VGK/8478483.png",
+          "teamAbbrev": "VGK",
+          "goalsToDate": 9,
+          "goalInGame": 2,
+          "awayScore": 0,
+          "homeScore": 3,
+          "strength": "ev",
+          "highlightClipSharingUrl": "https://nhl.com/video/car-vgk-marner-scores-goal-against-frederik-andersen-6397783608112",
+          "highlightClipSharingUrlFr": "https://nhl.com/fr/video/car-vgk-marner-marque-un-but-contre-frederik-andersen-6397782619112",
+          "highlightClip": 6397783608112,
+          "highlightClipFr": 6397782619112,
+          "discreteClip": 6397782946112,
+          "discreteClipFr": 6397783323112
+        },
+        {
+          "period": 2,
+          "periodDescriptor": {
+            "number": 2,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "16:52",
+          "playerId": 8478483,
+          "name": {
+            "default": "M. Marner"
+          },
+          "firstName": {
+            "default": "Mitch",
+            "cs": "Mitchell",
+            "de": "Mitchell",
+            "es": "Mitchell",
+            "fi": "Mitchell",
+            "sk": "Mitchell",
+            "sv": "Mitchell"
+          },
+          "lastName": {
+            "default": "Marner"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8476881,
+              "name": {
+                "default": "T. Hertl"
+              },
+              "assistsToDate": 8
+            }
+          ],
+          "mugshot": "https://assets.nhle.com/mugs/nhl/20252026/VGK/8478483.png",
+          "teamAbbrev": "VGK",
+          "goalsToDate": 10,
+          "goalInGame": 3,
+          "awayScore": 0,
+          "homeScore": 4,
+          "strength": "ev",
+          "highlightClipSharingUrl": "https://nhl.com/video/car-vgk-marner-scores-goal-against-frederik-andersen-6397782347112",
+          "highlightClipSharingUrlFr": "https://nhl.com/fr/video/car-vgk-marner-marque-un-but-contre-frederik-andersen-6397783719112",
+          "highlightClip": 6397782347112,
+          "highlightClipFr": 6397783719112,
+          "discreteClip": 6397782259112,
+          "discreteClipFr": 6397783622112
+        },
+        {
+          "period": 3,
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "07:03",
+          "playerId": 8476921,
+          "name": {
+            "default": "J. Martinook"
+          },
+          "firstName": {
+            "default": "Jordan"
+          },
+          "lastName": {
+            "default": "Martinook"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8482093,
+              "name": {
+                "default": "S. Jarvis"
+              },
+              "assistsToDate": 6
+            },
+            {
+              "playerId": 8482702,
+              "name": {
+                "default": "L. Stankoven"
+              },
+              "assistsToDate": 4
+            }
+          ],
+          "mugshot": "https://assets.nhle.com/mugs/nhl/20252026/CAR/8476921.png",
+          "teamAbbrev": "CAR",
+          "goalsToDate": 2,
+          "awayScore": 1,
+          "homeScore": 4,
+          "strength": "ev",
+          "highlightClipSharingUrl": "https://nhl.com/video/car-vgk-martinook-scores-goal-against-carter-hart-6397785354112",
+          "highlightClipSharingUrlFr": "https://nhl.com/fr/video/car-vgk-martinook-marque-un-but-contre-carter-hart-6397783692112",
+          "highlightClip": 6397785354112,
+          "highlightClipFr": 6397783692112,
+          "discreteClip": 6397783591112,
+          "discreteClipFr": 6397784472112
+        },
+        {
+          "period": 3,
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "07:29",
+          "playerId": 8475791,
+          "name": {
+            "default": "T. Hall"
+          },
+          "firstName": {
+            "default": "Taylor"
+          },
+          "lastName": {
+            "default": "Hall"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8478427,
+              "name": {
+                "default": "S. Aho"
+              },
+              "assistsToDate": 5
+            },
+            {
+              "playerId": 8482809,
+              "name": {
+                "default": "J. Blake"
+              },
+              "assistsToDate": 11
+            }
+          ],
+          "mugshot": "https://assets.nhle.com/mugs/nhl/20252026/CAR/8475791.png",
+          "teamAbbrev": "CAR",
+          "goalsToDate": 6,
+          "awayScore": 2,
+          "homeScore": 4,
+          "strength": "ev",
+          "highlightClipSharingUrl": "https://nhl.com/video/car-vgk-hall-scores-goal-against-carter-hart-6397784491112",
+          "highlightClipSharingUrlFr": "https://nhl.com/fr/video/car-vgk-hall-marque-un-but-contre-carter-hart-6397786428112",
+          "highlightClip": 6397784491112,
+          "highlightClipFr": 6397786428112,
+          "discreteClip": 6397786524112,
+          "discreteClipFr": 6397785467112
+        },
+        {
+          "period": 3,
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "07:42",
+          "playerId": 8473533,
+          "name": {
+            "default": "J. Staal"
+          },
+          "firstName": {
+            "default": "Jordan"
+          },
+          "lastName": {
+            "default": "Staal"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8476958,
+              "name": {
+                "default": "J. Slavin"
+              },
+              "assistsToDate": 4
+            },
+            {
+              "playerId": 8480762,
+              "name": {
+                "default": "E. Robinson"
+              },
+              "assistsToDate": 5
+            }
+          ],
+          "mugshot": "https://assets.nhle.com/mugs/nhl/20252026/CAR/8473533.png",
+          "teamAbbrev": "CAR",
+          "goalsToDate": 5,
+          "awayScore": 3,
+          "homeScore": 4,
+          "strength": "ev",
+          "highlightClipSharingUrl": "https://nhl.com/video/car-vgk-staal-scores-goal-against-carter-hart-6397785860112",
+          "highlightClipSharingUrlFr": "https://nhl.com/fr/video/car-vgk-staal-marque-un-but-contre-carter-hart-6397786431112",
+          "highlightClip": 6397785860112,
+          "highlightClipFr": 6397786431112,
+          "discreteClip": 6397786635112,
+          "discreteClipFr": 6397786052112
+        },
+        {
+          "period": 3,
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "18:18",
+          "playerId": 8480830,
+          "name": {
+            "default": "A. Svechnikov",
+            "cs": "A. Svečnikov",
+            "fi": "A. Svetshnikov",
+            "sk": "A. Svečnikov"
+          },
+          "firstName": {
+            "default": "Andrei",
+            "cs": "Andrej",
+            "sk": "Andrej"
+          },
+          "lastName": {
+            "default": "Svechnikov",
+            "cs": "Svečnikov",
+            "fi": "Svetshnikov",
+            "sk": "Svečnikov"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8473533,
+              "name": {
+                "default": "J. Staal"
+              },
+              "assistsToDate": 4
+            },
+            {
+              "playerId": 8478427,
+              "name": {
+                "default": "S. Aho"
+              },
+              "assistsToDate": 6
+            }
+          ],
+          "mugshot": "https://assets.nhle.com/mugs/nhl/20252026/CAR/8480830.png",
+          "teamAbbrev": "CAR",
+          "goalsToDate": 4,
+          "awayScore": 4,
+          "homeScore": 4,
+          "strength": "pp",
+          "highlightClipSharingUrl": "https://nhl.com/video/car-vgk-svechnikov-scores-ppg-against-carter-hart-6397787364112",
+          "highlightClipSharingUrlFr": "https://nhl.com/fr/video/car-vgk-svechnikov-marque-un-but-en-a-n-contre-carter-hart-6397786388112",
+          "highlightClip": 6397787364112,
+          "highlightClipFr": 6397786388112,
+          "discreteClip": 6397787459112,
+          "discreteClipFr": 6397788244112
+        },
+        {
+          "period": 5,
+          "periodDescriptor": {
+            "number": 5,
+            "periodType": "OT",
+            "otPeriods": 2,
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "05:38",
+          "playerId": 8477447,
+          "name": {
+            "default": "S. Theodore"
+          },
+          "firstName": {
+            "default": "Shea"
+          },
+          "lastName": {
+            "default": "Theodore"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8475188,
+              "name": {
+                "default": "B. McNabb"
+              },
+              "assistsToDate": 8
+            },
+            {
+              "playerId": 8479353,
+              "name": {
+                "default": "B. Howden"
+              },
+              "assistsToDate": 4
+            }
+          ],
+          "mugshot": "https://assets.nhle.com/mugs/nhl/20252026/VGK/8477447.png",
+          "teamAbbrev": "VGK",
+          "goalsToDate": 6,
+          "awayScore": 4,
+          "homeScore": 5,
+          "strength": "ev",
+          "highlightClipSharingUrl": "https://nhl.com/video/car-vgk-theodore-scores-goal-against-brandon-bussi-6397791489112",
+          "highlightClipSharingUrlFr": "https://nhl.com/fr/video/car-vgk-theodore-marque-un-but-contre-brandon-bussi-6397790029112",
+          "highlightClip": 6397791489112,
+          "highlightClipFr": 6397790029112,
+          "discreteClip": 6397791389112,
+          "discreteClipFr": 6397789811112
+        }
+      ]
+    }
+  ]
+}
