@@ -17,22 +17,20 @@ import { ResultTag } from './result-tag';
 
 // Today's box for a game with your players: a band in three lanes over their rows, a team at each end (its code
 // over its record from before the game) and the score alone in the middle, always at the same place, over its
-// status and league. With your players on one side that side stands left with its W or L; with them on both, one
+// status and league. With your players on one side that side stands left, its W or L beside the score (at the card's
+// edge it pushed that team closer to the score than the other one); with them on both, one
 // box still (two read as two games), away left, and each side's rows sit under a small label with its own result
 // ("W ▌Columbus Blue Jackets").
-// `tagSlot`: another card that day has a tag, so an untagged one keeps its width and the stripes line up.
 // `seasons`: upcoming rows' season previews by player, worded for this card (cardPreviews).
 // `now`: the day is under a "Tonight" eyebrow, so a start within a day of it shows without its weekday.
 export function GameCard({
   game,
   sides,
-  tagSlot = false,
   seasons,
   now,
 }: {
   game: DayGameResponse;
   sides: { side: 'away' | 'home'; rows: PlayerRow[] }[];
-  tagSlot?: boolean;
   seasons?: Partial<Record<PublicId, Preview>>;
   now?: number;
 }) {
@@ -48,7 +46,7 @@ export function GameCard({
     rows.map((r) => seasons?.[r.player.id] ?? null),
   );
   // The band's width and what each lane needs, measured unwrapped: when three lanes don't fit (a large font), the
-  // middle one, with the W or L, goes under the teams, still centred.
+  // middle one goes under the teams, still centred.
   const [w, setW] = useState<Record<string, number>>({});
   const on = (key: string) =>
     laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
@@ -58,11 +56,6 @@ export function GameCard({
     [w.left ?? 0, w.right ?? 0],
     t.space.sm,
   );
-  const tag = header.mark ? (
-    <ResultTag mark={header.mark} onPlate />
-  ) : tagSlot && one ? (
-    <View style={{ width: t.layout.tag * Math.max(1, fontScale) }} />
-  ) : null;
   const left = one?.side ?? 'away';
   const band = cardBand(game, left, header);
   const muted = { color: t.colors.onPlateMuted, ...t.type.meta };
@@ -91,16 +84,15 @@ export function GameCard({
     );
   };
   const gap = lanes ? t.space.sm : t.space.xs;
-  const leftLane = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-      {tag}
-      {team(false)}
-    </View>
-  );
   // Without a score, its status takes the score's place.
   const middle = (
     <View style={{ alignItems: 'center' }}>
-      <Text style={{ ...strong, ...t.type.headingBold }}>{band.score ?? band.status}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
+        {header.mark ? <ResultTag mark={header.mark} onPlate /> : null}
+        <Text style={{ ...strong, ...t.type.headingBold }}>{band.score ?? band.status}</Text>
+        {/* As wide as the tag, so the score itself stays in the middle. */}
+        {header.mark ? <View style={{ width: t.layout.tag * Math.max(1, fontScale) }} /> : null}
+      </View>
       <View style={{ flexDirection: 'row', gap: t.space.xs }}>
         {band.score ? (
           <>
@@ -151,27 +143,13 @@ export function GameCard({
             }}
           >
             {/* The ends share what the middle leaves, so the score stands in the card's middle. */}
-            <View style={{ flex: 1, alignItems: 'flex-start' }}>
-              {lanes ? leftLane : team(false, gap)}
-            </View>
+            <View style={{ flex: 1, alignItems: 'flex-start' }}>{team(false, gap)}</View>
             {lanes ? middle : null}
             <View style={{ flex: 1, alignItems: 'flex-end' }}>{team(true, gap)}</View>
           </View>
-          {lanes ? null : (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: t.space.sm,
-              }}
-            >
-              {header.mark ? tag : null}
-              {middle}
-            </View>
-          )}
+          {lanes ? null : middle}
           <Measure>
-            <View onLayout={on('left')}>{leftLane}</View>
+            <View onLayout={on('left')}>{team(false)}</View>
             <View onLayout={on('middle')}>{middle}</View>
             <View onLayout={on('right')}>{team(true)}</View>
           </Measure>

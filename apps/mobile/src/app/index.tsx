@@ -57,7 +57,7 @@ import {
 import { laidOut } from '../lib/laid-out';
 import { loadingSummary, nightSummary, otherPrefs } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
-import { bySide, sideHeader } from '../lib/side';
+import { bySide } from '../lib/side';
 import { latestNight, tenseDay, tonightDate as tonightOf, tonightRows } from '../lib/tonight';
 import type { StoredPrefs } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
@@ -565,12 +565,6 @@ export default function Today() {
     today,
   );
   const shown = data.games.filter((g) => g.rows.length > 0);
-  // On a day mixing finals and later games, untagged cards keep the tag's room. Only a one-sided card
-  // shows a tag in its band: a two-sided one carries its results in the side labels.
-  const tagSlot = shown.some((g) => {
-    const [only, ...rest] = bySide(g.rows);
-    return only !== undefined && rest.length === 0 && sideHeader(g, only.side).mark !== null;
-  });
   const others = data.games.filter((g) => g.rows.length === 0);
   const actions = {
     prev: () => data.prevGameDate && go(data.prevGameDate),
@@ -603,14 +597,7 @@ export default function Today() {
     ) : null;
   // One box per game; with your players on both sides it splits into the two teams inside.
   const yours = shown.map((g) => (
-    <GameCard
-      key={g.id}
-      game={g}
-      sides={bySide(g.rows)}
-      tagSlot={tagSlot}
-      seasons={seasons}
-      now={near}
-    />
+    <GameCard key={g.id} game={g} sides={bySide(g.rows)} seasons={seasons} now={near} />
   ));
 
   return page(
