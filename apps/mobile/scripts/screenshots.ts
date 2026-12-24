@@ -922,7 +922,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await game(page, CBJ_PIT);
       await column(page, 'SO');
-      await seen(page, 'Not in lineup');
+      await seen(page, 'Not in lineup', '15th in East');
       await page
         .getByRole('button', { name: /^Elvis Merzlikins, Blue Jackets, .*, your player$/ })
         .waitFor();
@@ -955,6 +955,11 @@ const SHOTS: Shot[] = [
       await game(page, 'nhl-2025021064');
       await seen(page, 'Final/OT', 'NJD');
       await column(page, 'OT');
+    },
+    // The game without records: its links name the teams alone.
+    after: async (page) => {
+      for (const name of ['Bruins, open team', 'Devils, open team'])
+        await page.getByRole('link', { name, exact: true }).waitFor();
     },
   },
   {
@@ -992,6 +997,29 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    // Each half of the plate opens its own team.
+    name: 'flow-game-to-team',
+    take: async (page) => {
+      await game(page, CBJ_PIT);
+      const half = (team: string) =>
+        page.getByRole('link', {
+          name: new RegExp(`^${team}, \\d+ wins, .* in East, open team$`),
+        });
+      await half('Penguins').click();
+      await titled(page, /^Pittsburgh Penguins · Our Players$/);
+      await back(page);
+      await titled(page, /^(CBJ|PIT) \d+–\d+ (CBJ|PIT) · Our Players$/);
+      await half('Blue Jackets').click();
+      await titled(page, /^Columbus Blue Jackets · Our Players$/);
+      await seen(page, 'Last games');
+      await page.mouse.move(0, 0);
+    },
+    after: async (page) => {
+      await back(page);
+      await column(page, 'SO');
+    },
+  },
+  {
     name: 'flow-game-to-player',
     take: async (page) => {
       await game(page, CBJ_PIT);
@@ -1012,6 +1040,26 @@ const SHOTS: Shot[] = [
       if ((await page.getByRole('progressbar', { name: 'Loading' }).count()) > 0) {
         throw new Error('a skeleton after going back');
       }
+    },
+  },
+  {
+    // No current team in the seed, so the role line and its link take the team of his last game.
+    name: 'flow-player-to-team',
+    take: async (page) => {
+      await player(page, MERZLIKINS);
+      await page
+        .getByRole('link', {
+          name: 'Goalie, last played for the Blue Jackets, open team',
+          exact: true,
+        })
+        .click();
+      await titled(page, /^Columbus Blue Jackets · Our Players$/);
+      await seen(page, 'Last games');
+      await page.mouse.move(0, 0);
+    },
+    after: async (page) => {
+      await back(page);
+      await seen(page, '3.40');
     },
   },
   {

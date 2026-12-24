@@ -15,6 +15,7 @@ import {
   standingsGroups,
   standingsParams,
   standingValues,
+  teamLinkLabel,
 } from '../src/lib/standings';
 
 const record = (wins: number, losses: number, otLosses: number | null = null) => ({
@@ -174,6 +175,27 @@ describe('placeText', () => {
     ['WEST', 15, '15th in West'],
   ] as const)('%s %i is %s', (conference, rank, text) => {
     expect(placeText({ conference, rank })).toBe(text);
+  });
+});
+
+describe('teamLinkLabel', () => {
+  const pit = (standing?: GameStanding | null) => ({ abbrev: 'PIT', score: 3, standing });
+
+  it.each<[string, GameStanding | null | undefined, string]>([
+    [
+      'the record and the place',
+      { ...record(23, 12, 9), place: { conference: 'EAST', rank: 2 } },
+      'Penguins, 23 wins, 12 losses, 9 overtime losses, 2nd in East, open team',
+    ],
+    [
+      'a record alone',
+      standing(0, 0, 0),
+      'Penguins, 0 wins, 0 losses, 0 overtime losses, open team',
+    ],
+    ['no known record', null, 'Penguins, open team'],
+    ['an answer without records', undefined, 'Penguins, open team'],
+  ])('%s', (_, s, label) => {
+    expect(teamLinkLabel('NHL', pit(s))).toBe(label);
   });
 });
 

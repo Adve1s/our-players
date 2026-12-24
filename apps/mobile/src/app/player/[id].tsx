@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   ApiError,
   type GameLogEntry,
@@ -8,7 +9,7 @@ import {
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useState } from 'react';
-import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePlayer } from '../../api/queries';
 import { useBarEdge } from '../../components/bar-edge';
@@ -42,6 +43,7 @@ import {
   normalNote,
   normalRows,
   playerRole,
+  roleTeamId,
   seasonCells,
   seasonHeading,
 } from '../../lib/player-page';
@@ -50,7 +52,7 @@ import { columns, todayGroups, values } from '../../lib/stat-table';
 import { withTeamNames } from '../../lib/team-names';
 import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
-import { useHeaderInset, useTheme } from '../../theme';
+import { pressTint, useHeaderInset, useTheme } from '../../theme';
 
 // The hero sits on the page, not in a box: flag chip, name, "Right wing, Penguins", then the facts
 // in one muted line ("Age 33 · Born Pontiac, United States"), so the Last game comes up a card sooner.
@@ -75,8 +77,13 @@ function Bio({ player }: { player: PlayerResponse }) {
   // line. That line's top (measured) plus its baseline is also where the column's ink ends.
   const { fontScale } = useWindowDimensions();
   const [lineY, setLineY] = useState<number | null>(null);
-  const onLine = laidOut(({ y }) => setLineY((p) => (p === y ? p : y)));
   const chip = player.nationality !== null;
+  const teamId = roleTeamId(player);
+  // The role line's link is a 48 dp target; the margins hand the room around the line back, so nothing moves.
+  const slack = (t.layout.target - t.type.body.lineHeight) / 2;
+  // The line's text starts that far into the link.
+  const inset = !chip && teamId ? slack : 0;
+  const onLine = laidOut(({ y }) => setLineY((p) => (p === y + inset ? p : y + inset)));
   const inkEnd =
     lineY === null ? null : lineY + baseline(chip ? t.type.title : t.type.body, fontScale);
   // Until the column is measured the role line carries the number ("#17 Center"), so it never goes missing.
@@ -136,12 +143,54 @@ function Bio({ player }: { player: PlayerResponse }) {
           >
             {name}
           </Text>
-          <Text
-            onLayout={chip ? undefined : onLine}
-            style={{ color: t.colors.textMuted, ...t.type.body }}
-          >
-            {role}
-          </Text>
+          {teamId ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={`${role}, open team`}
+              onPress={() => router.push(`/team/${teamId}`)}
+              onLayout={chip ? undefined : onLine}
+              style={{
+                alignSelf: 'flex-start',
+                paddingVertical: slack,
+                marginVertical: -slack,
+                // Room for the ›: it hangs into the gap, so a line that just fitted without it still does.
+                marginRight: t.space.xs - gap,
+              }}
+            >
+              {(state) => (
+                // The tint keeps to the line: over the whole target it would cover the name and the facts.
+                <View
+                  style={{
+                    marginHorizontal: -t.space.xs,
+                    paddingHorizontal: t.space.xs,
+                    borderRadius: t.radius.tag,
+                    backgroundColor: pressTint(t, state),
+                  }}
+                >
+                  {/* The › in the text, so it follows the last word when the line wraps. It scales with the text,
+                      or on Android its smaller line height could squeeze that line; on web the icon font's
+                      baseline would make the line a pixel taller. */}
+                  <Text style={{ color: t.colors.textMuted, ...t.type.body }}>
+                    {role}
+                    <Ionicons
+                      name="chevron-forward"
+                      size={t.icon.inline}
+                      color={t.colors.textMuted}
+                      allowFontScaling
+                      style={Platform.OS === 'web' ? { lineHeight: t.icon.inline } : undefined}
+                    />
+                  </Text>
+                </View>
+              )}
+            </Pressable>
+          ) : (
+            <Text
+              onLayout={chip ? undefined : onLine}
+              style={{ color: t.colors.textMuted, ...t.type.body }}
+            >
+              {role}
+            </Text>
+          )}
         </View>
         {jersey && col ? (
           // The column's width in the row but no height, so the Last game never moves; its ink ends on
@@ -174,8 +223,8 @@ function Bio({ player }: { player: PlayerResponse }) {
         ) : null}
       </View>
       {facts.length > 0 ? (
-        // One stop, a comma where the line has a dot.
-        <View accessible accessibilityLabel={facts.join(', ')}>
+        // One stop, a comma where the line has a dot. Touches pass through to the role link's target under it.
+        <View accessible accessibilityLabel={facts.join(', ')} style={{ pointerEvents: 'none' }}>
           <DotLine text={facts.join(' · ')} style={{ color: t.colors.textMuted, ...t.type.meta }} />
         </View>
       ) : null}

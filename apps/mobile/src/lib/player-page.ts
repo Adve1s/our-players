@@ -2,6 +2,7 @@ import {
   type GameLogEntry,
   type LineStats,
   type PlayerResponse,
+  type PublicId,
   type SeasonStatsEntry,
   savePct,
   toi,
@@ -94,6 +95,12 @@ export function playerRole(p: PlayerResponse, number = true): string {
   const last = side && teamName(p.league, side.game[side.side].abbrev);
   const team = p.team?.name ?? (last ? `last played for the\u00a0${last}` : '');
   return [head, team].filter((part) => part !== '').join(', ');
+}
+
+// The team the role line names, for its link; null when the line names none or it came without an ID.
+export function roleTeamId(p: PlayerResponse): PublicId | null {
+  const last = p.gameLog[0];
+  return (p.team ?? last?.game[last.side])?.id ?? null;
 }
 
 type Size = { width: number; height: number };

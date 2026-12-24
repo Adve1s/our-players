@@ -1,8 +1,10 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { DayGameResponse } from '@our-players/shared';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { plateFits } from '../lib/game-page';
 import { laidOut } from '../lib/laid-out';
+import { placeText, recordText } from '../lib/standings';
 import { teamName } from '../lib/team-names';
 import { useTheme } from '../theme';
 import { DotLine } from './dot-line';
@@ -101,17 +103,40 @@ export function Plate({
   // The teams in words under their codes (a fan following a player may not know "CBJ"): the away name at
   // its code's left edge, the home name ending at its code's right edge. When the two don't share a line
   // the home name takes the next one, still at the right, so a long word ("Timberwolves") never splits.
-  const name = (team: TeamScore, end: boolean) => (
-    <Text
-      style={{
-        flexShrink: 1,
-        ...(end ? { marginLeft: 'auto', textAlign: 'right' } : null),
-        ...meta,
-      }}
-    >
-      {teamName(league, team.abbrev)}
-    </Text>
-  );
+  // Its record and place from before the game wrap with it. A name that opens its team (the page lays the
+  // link over the plate) has a ›; the home one hangs under the stripe, so the name still ends at its code's.
+  const name = (team: TeamScore, end: boolean) => {
+    const line = {
+      ...meta,
+      fontVariant: ['tabular-nums' as const],
+      textAlign: end ? ('right' as const) : undefined,
+    };
+    const { standing } = team;
+    return (
+      <View
+        style={{
+          flexShrink: 1,
+          alignItems: end ? 'flex-end' : 'flex-start',
+          marginLeft: end ? 'auto' : undefined,
+        }}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            marginRight: end && team.id ? -t.icon.inline : undefined,
+          }}
+        >
+          <Text style={{ flexShrink: 1, ...line }}>{teamName(league, team.abbrev)}</Text>
+          {team.id ? (
+            <Ionicons name="chevron-forward" size={t.icon.inline} color={t.colors.onPlateMuted} />
+          ) : null}
+        </View>
+        {standing ? <Text style={line}>{recordText(standing)}</Text> : null}
+        {standing?.place ? <Text style={line}>{placeText(standing.place)}</Text> : null}
+      </View>
+    );
+  };
   const content = (
     <>
       <View>

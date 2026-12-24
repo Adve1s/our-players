@@ -39,6 +39,17 @@ const SUFFIXES: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' };
 export const placeText = ({ conference, rank }: { conference: Conference; rank: number }): string =>
   `${rank}${SUFFIXES[rank] ?? 'th'} in ${CONFERENCES[conference]}`;
 
+// What the link over a team's half of the game page's plate says.
+export const teamLinkLabel = (league: League, { abbrev, standing }: GameSummary['away']): string =>
+  [
+    teamName(league, abbrev),
+    standing ? spokenRecord(standing) : null,
+    standing?.place ? placeText(standing.place) : null,
+    'open team',
+  ]
+    .filter((part) => part !== null)
+    .join(', ');
+
 type Side = 'away' | 'home';
 
 // The known sides' records in reading order; an unknown one is left out, never a dash.
