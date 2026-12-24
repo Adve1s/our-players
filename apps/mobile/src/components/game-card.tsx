@@ -1,7 +1,7 @@
 import type { DayGameResponse, PlayerRow, PublicId } from '@our-players/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { plateFits } from '../lib/game-page';
 import { laidOut } from '../lib/laid-out';
 import { sideResult } from '../lib/player-page';
@@ -17,9 +17,8 @@ import { ResultTag } from './result-tag';
 
 // Today's box for a game with your players: a band in three lanes over their rows, a team at each end (its code
 // over its record from before the game) and the score alone in the middle, always at the same place, over its
-// status and league. With your players on one side that side stands left, its W or L beside the score (at the card's
-// edge it pushed that team closer to the score than the other one); with them on both, one
-// box still (two read as two games), away left, and each side's rows sit under a small label with its own result
+// status and league. A final has no W or L here: beside the score it seemed to point at a winner, even on a loss.
+// With your players on one side that side stands left; with them on both, one box still (two read as two games), away left, and each side's rows sit under a small label with its own result
 // ("W ▌Columbus Blue Jackets").
 // `seasons`: upcoming rows' season previews by player, worded for this card (cardPreviews).
 // `now`: the day is under a "Tonight" eyebrow, so a start within a day of it shows without its weekday.
@@ -35,7 +34,6 @@ export function GameCard({
   now?: number;
 }) {
   const t = useTheme();
-  const { fontScale } = useWindowDimensions();
   const one = sides.length === 1 ? sides[0] : undefined;
   const header = one
     ? sideHeader(game, one.side, undefined, undefined, now)
@@ -59,8 +57,13 @@ export function GameCard({
   const left = one?.side ?? 'away';
   const band = cardBand(game, left, header);
   const muted = { color: t.colors.onPlateMuted, ...t.type.meta };
-  const strong = { color: t.colors.onPlate, fontVariant: ['tabular-nums' as const] };
-  // Bold is "your team": a two-sided card's away team isn't more yours than the home one.
+  // A final's winner is bold and its loser muted (its grey, as onPlateMuted is too close to the winner in dark), team and score, as in Other games; before that the sides are equal.
+  const side = (end: boolean) =>
+    band.mark === null
+      ? { color: t.colors.onPlate }
+      : (band.mark === 'W') === end
+        ? { color: t.colors.textMuted, ...t.type.heading }
+        : { color: t.colors.onPlate, ...t.type.headingBold };
   // `gap`: tighter once the middle has moved. The measured copies keep the three-lane gap, so the fit can't flip.
   const team = (end: boolean, gap: number = t.space.sm) => {
     const { abbrev, standing } = game[end ? (left === 'away' ? 'home' : 'away') : left];
@@ -68,14 +71,7 @@ export function GameCard({
       <View style={{ flexDirection: end ? 'row-reverse' : 'row', gap }}>
         <TeamStripe league={game.league} abbrev={abbrev} />
         <View style={{ alignItems: end ? 'flex-end' : 'flex-start' }}>
-          <Text
-            style={{
-              color: t.colors.onPlate,
-              ...(one && !end ? t.type.headingBold : t.type.heading),
-            }}
-          >
-            {abbrev}
-          </Text>
+          <Text style={{ ...t.type.heading, ...side(end) }}>{abbrev}</Text>
           {standing ? (
             <Text style={{ fontVariant: ['tabular-nums'], ...muted }}>{recordText(standing)}</Text>
           ) : null}
@@ -87,12 +83,15 @@ export function GameCard({
   // Without a score, its status takes the score's place.
   const middle = (
     <View style={{ alignItems: 'center' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-        {header.mark ? <ResultTag mark={header.mark} onPlate /> : null}
-        <Text style={{ ...strong, ...t.type.headingBold }}>{band.score ?? band.status}</Text>
-        {/* As wide as the tag, so the score itself stays in the middle. */}
-        {header.mark ? <View style={{ width: t.layout.tag * Math.max(1, fontScale) }} /> : null}
-      </View>
+      {band.score ? (
+        <Text style={{ fontVariant: ['tabular-nums'], ...t.type.headingBold, ...side(false) }}>
+          {band.score[0]}
+          <Text style={{ color: t.colors.textMuted }}>–</Text>
+          <Text style={side(true)}>{band.score[1]}</Text>
+        </Text>
+      ) : (
+        <Text style={{ color: t.colors.onPlate, ...t.type.headingBold }}>{band.status}</Text>
+      )}
       <View style={{ flexDirection: 'row', gap: t.space.xs }}>
         {band.score ? (
           <>

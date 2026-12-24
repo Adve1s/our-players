@@ -64,7 +64,7 @@ export function tonightRows(
           starred,
           short: shortName(rows[0]?.player.firstName ?? '', rows[0]?.player.lastName ?? ''),
           line: score
-            ? `${code(g[side])} ${score} ${code(other)}`
+            ? `${code(g[side])} ${score.join('–')} ${code(other)}`
             : `${code(g[side])} · ${code(other)}`,
           status: header.status,
           league: g.league,

@@ -220,18 +220,28 @@ describe('cardBand', () => {
   };
 
   it('writes the score alone, your side’s first', () => {
-    expect(at({}, 'away').score).toBe('4–3');
-    expect(at({}, 'home').score).toBe('3–4');
+    expect(at({}, 'away').score).toEqual([4, 3]);
+    expect(at({}, 'home').score).toEqual([3, 4]);
   });
 
-  it('says every final, with a W or L beside it or not', () => {
+  it('says whether the side it’s written from won, with your players on one side or both', () => {
+    expect(at({}, 'away').mark).toBe('W');
+    expect(at({}, 'home').mark).toBe('L');
+    expect(cardBand(game, 'away', gameHeader(game)).mark).toBe('W');
+  });
+
+  it('says every final', () => {
     expect(at({}, 'away').status).toBe('Final/SO');
     expect(at({ endedIn: 'REG' }, 'away').status).toBe('Final');
     expect(cardBand(game, 'away', gameHeader(game)).status).toBe('Final/SO');
   });
 
-  it('keeps a live score’s status, and has no score before the start', () => {
-    expect(at({ status: 'LIVE', endedIn: null }, 'away')).toEqual({ score: '4–3', status: 'Live' });
+  it('keeps a live score’s status with no winner, and has no score before the start', () => {
+    expect(at({ status: 'LIVE', endedIn: null }, 'away')).toEqual({
+      score: [4, 3],
+      mark: null,
+      status: 'Live',
+    });
     expect(
       at(
         {
@@ -242,6 +252,6 @@ describe('cardBand', () => {
         },
         'away',
       ),
-    ).toEqual({ score: null, status: 'Sun 02:00' });
+    ).toEqual({ score: null, mark: null, status: 'Sun 02:00' });
   });
 });

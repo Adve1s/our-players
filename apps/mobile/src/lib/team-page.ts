@@ -165,7 +165,7 @@ export function teamGame(
     where,
     record: standing ? recordText(standing) : null,
     mark,
-    status: score ?? text,
+    status: score?.join('–') ?? text,
     note: score === null ? null : settled(g) ? extraTime(g.endedIn) : word,
     label: [
       day,

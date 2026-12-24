@@ -27,16 +27,17 @@ type Game = Pick<
 >;
 
 // What stands in the middle of a Today card's band: the score alone, your side's first, over its status
-// ("Final/OT"), which every final says, W or L beside it or not. A game without scores has its status alone.
+// ("Final/OT"). `mark`: whether your side won, null until the final. A game without scores has its status alone.
 export function cardBand(
   game: Game,
   side: Side,
   { status }: Pick<SideHeader, 'status'>,
-): { score: string | null; status: string } {
+): { score: [own: number, opp: number] | null; mark: LogResult['mark']; status: string } {
   const own = game[side].score;
   const opp = game[side === 'away' ? 'home' : 'away'].score;
   return {
-    score: own === null || opp === null ? null : `${own}–${opp}`,
+    score: own === null || opp === null ? null : [own, opp],
+    mark: sideResult({ game, side }).mark,
     status: settled(game) ? finalLabel(game.endedIn) : status,
   };
 }
