@@ -90,6 +90,7 @@ export async function loadRecap(
       nationality: players.nationality,
       firstName: players.firstName,
       lastName: players.lastName,
+      positionGroup: players.positionGroup,
       currentTeamId: players.currentTeamId,
     })
     .from(players)

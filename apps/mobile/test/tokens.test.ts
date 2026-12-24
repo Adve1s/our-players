@@ -44,6 +44,9 @@ const pairs: [ColorRole, ColorRole][] = [
   ['accent', 'accentWash'],
   ['text', 'accentWash'],
   ['text', 'fill'],
+  // An upcoming player's season box.
+  ['text', 'season'],
+  ['textMuted', 'season'],
 ];
 
 // A #RRGGBBAA tint laid over an opaque #RRGGBB background, as the screen shows it.
@@ -75,6 +78,9 @@ const tinted: [ColorRole, ColorRole][] = [
   ['onPlateMuted', 'plate'],
   ['textMuted', 'plate'],
   ['text', 'fill'],
+  // An upcoming player's season box.
+  ['text', 'season'],
+  ['textMuted', 'season'],
 ];
 
 const schemes: [string, Colors][] = [
@@ -105,6 +111,10 @@ describe('color tokens', () => {
 
   it.each(tintCases)('%s: %s on %s under %s reaches 4.5:1', (_s, _fg, _bg, _tint, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(schemes)('%s: the season box is not the score band’s color', (_scheme, colors) => {
+    expect(colors.season).not.toBe(colors.plate);
   });
 
   it('lays a half-transparent tint halfway over its background', () => {

@@ -5,7 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { Animated, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { rowLabel, rowNote } from '../lib/format';
 import { laidOut } from '../lib/laid-out';
-import type { Preview } from '../lib/season-preview';
+import type { Preview, SeasonPreview } from '../lib/season-preview';
 import {
   balancedColumns,
   columns,
@@ -133,15 +133,48 @@ function PreviewPlaceholder() {
   return (
     <Animated.View aria-hidden style={{ gap: t.space.sm, opacity: pulse }}>
       <Bar width="55%" />
-      <Bar width="85%" height={t.space.xl} />
+      <Bar width="85%" />
     </Animated.View>
   );
 }
 
+// A player's season going in, set apart from a game's numbers so neither reads as the other: a tinted panel that
+// names the season, its figures in one line of text ("29 G  36 A"), never the large tiles, which are always a game's.
+function SeasonPanel({ season }: { season: SeasonPreview | 'loading' }) {
+  const t = useTheme();
+  const muted = { color: t.colors.textMuted, ...t.type.meta };
+  return (
+    <View
+      style={{
+        gap: t.space.xs,
+        paddingHorizontal: t.space.md,
+        paddingVertical: t.space.sm,
+        borderRadius: t.radius.control,
+        backgroundColor: t.colors.season,
+      }}
+    >
+      {season === 'loading' ? (
+        <PreviewPlaceholder />
+      ) : (
+        <>
+          <DotLine text={season.caption} style={muted} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.lg }}>
+            {season.cells.map(({ label, value }) => (
+              <Text key={label} style={{ fontVariant: ['tabular-nums'], ...muted }}>
+                <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{value}</Text>
+                {`\u00a0${label}`}
+              </Text>
+            ))}
+          </View>
+        </>
+      )}
+    </View>
+  );
+}
+
 // One of your players in a game: the name, then his numbers as tiles (value large, label under), or
-// one muted line (a caption, a note). `season` (an upcoming row) shows his season going in: a muted
-// "Last season · 72 GP" (lib/season-preview's cardPreviews) under the name over the season grid's small
-// tiles, or "No season stats yet" when his page has none. The whole row is one button for the screen reader.
+// one muted line (a caption, a note). `season` (an upcoming row) shows his season going in, in a panel of its own
+// (SeasonPanel), or "No season stats yet" when his page has none. The whole row is one button for the screen reader.
 export function PlayerLine({
   title,
   star = false,
@@ -167,7 +200,6 @@ export function PlayerLine({
   season?: Preview;
 }) {
   const t = useTheme();
-  const preview = typeof season === 'object' ? season : null;
   const cols = line ? columns(line.kind, 'today') : null;
   // Basketball's shooting, the one line the tiles leave out (the box score has it in columns).
   const shooting = line ? shootingLine(line) : null;
@@ -204,12 +236,7 @@ export function PlayerLine({
               // A node caption brings its own type (the player page's result line).
               (caption ?? null)
             )}
-            {preview ? (
-              <DotLine
-                text={preview.caption}
-                style={{ color: t.colors.textMuted, ...t.type.meta }}
-              />
-            ) : season === 'none' ? (
+            {season === 'none' ? (
               <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>No season stats yet</Text>
             ) : null}
           </View>
@@ -226,10 +253,8 @@ export function PlayerLine({
               wide: cols[i]?.wide,
             }))}
           />
-        ) : preview ? (
-          <TileGrid kind={preview.kind} tiles={preview.cells} small />
-        ) : season === 'loading' ? (
-          <PreviewPlaceholder />
+        ) : season && season !== 'none' ? (
+          <SeasonPanel season={season} />
         ) : note ? (
           <Text style={{ color: t.colors.textMuted, ...t.type.body }}>{note}</Text>
         ) : null}

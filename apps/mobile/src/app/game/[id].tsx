@@ -18,6 +18,7 @@ import { Caption } from '../../components/caption';
 import { Section, SectionHeading } from '../../components/card';
 import { FlatMessage, PageMessage } from '../../components/day-message';
 import { ErrorPage } from '../../components/error-state';
+import { goHome } from '../../components/home-button';
 import { TeamStripe } from '../../components/matchup';
 import { PeriodTableView } from '../../components/period-table';
 import { Plate } from '../../components/plate';
@@ -34,20 +35,10 @@ import { logDay } from '../../lib/search-line';
 import { cardPreviews, previewIds } from '../../lib/season-preview';
 import { bySide } from '../../lib/side';
 import { shownStanding } from '../../lib/standings';
-import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
+import { boxGroups, columns, values } from '../../lib/stat-table';
 import { teamName, withTeamNames } from '../../lib/team-names';
 import { usePrefs } from '../../state/prefs-store';
 import { useReducedMotion, useTheme } from '../../theme';
-
-// A box's tables name themselves in the header's name cell, so basketball's stat table is named as
-// its "Did not play" table under it is.
-const GROUP_TITLES: Record<LineKind, string> = {
-  hockey_skater: 'Skaters',
-  hockey_goalie: 'Goalies',
-  basketball_player: 'Players',
-};
-// DNP and not-in-lineup rows close the box under their own name, so a skater there never reads as a goalie.
-const TEXT_TITLE = 'Did not play';
 
 // A box row's name: "E. Gudbranson", ending in "…" where the column is too narrow ("T. van Riems…"):
 // the initial stays, so a cut name never reads as a surname with its front missing. The row's label and
@@ -268,7 +259,7 @@ export default function GamePage() {
               <View style={{ gap: t.space.md }}>
                 {bySide(yours).map(({ side, rows }) => {
                   const previews = cardPreviews(
-                    g.gameDate,
+                    g,
                     rows.map((r) => seasons[r.player.id] ?? null),
                   );
                   return (
@@ -311,11 +302,11 @@ export default function GamePage() {
                 <View style={{ overflow: 'hidden', marginHorizontal: t.space.xs }}>
                   {boxGroups(s.rows).map((group, i) => (
                     <StatTable
-                      key={group.kind ?? 'text'}
+                      key={group.title}
                       scroll
                       columns={group.kind ? columns(group.kind, 'box') : null}
                       rows={group.rows.map((row) => tableRow(row, team))}
-                      title={group.kind ? GROUP_TITLES[group.kind] : TEXT_TITLE}
+                      title={group.title}
                       ruled={i > 0}
                     />
                   ))}
@@ -333,7 +324,7 @@ export default function GamePage() {
       <PageMessage
         bottom={insets.bottom}
         text="No such game."
-        actions={[{ label: 'Go to Today', onPress: () => router.navigate('/') }]}
+        actions={[{ label: 'Go to Today', onPress: goHome }]}
       />
     );
   } else {

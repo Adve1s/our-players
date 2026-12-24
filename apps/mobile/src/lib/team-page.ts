@@ -62,7 +62,7 @@ export function seasonTiles(league: League, row: StandingRow): SeasonTile[] {
 type RosterPlayer = TeamResponse['roster'][number];
 type RosterRow = { player: RosterPlayer; values: string[] };
 export type RosterGroup = {
-  title: 'Skaters' | 'Goalies' | 'Players';
+  title: 'Forwards' | 'Defense' | 'Goalies' | 'Players';
   columns: Column[];
   rows: RosterRow[];
 };
@@ -74,8 +74,10 @@ const column = (label: string, over: Partial<Column> = {}): Column => ({
   ...over,
 });
 const POINTS = column('PTS', { strong: true });
+const SKATER = [column('GP'), column('G'), column('A'), POINTS];
 const COLUMNS: Record<RosterGroup['title'], Column[]> = {
-  Skaters: [column('GP'), column('G'), column('A'), POINTS],
+  Forwards: SKATER,
+  Defense: SKATER,
   // Mid: "1.000" and "10.00" wrap in a narrow column.
   Goalies: [
     column('GP'),
@@ -101,15 +103,16 @@ export function rosterGroups(league: League, roster: TeamResponse['roster']): Ro
       };
     }),
   });
-  const goalie = (p: RosterPlayer) => p.positionGroup === 'goalie';
+  const of = (position: 'defense' | 'goalie') => roster.filter((p) => p.positionGroup === position);
   const groups =
     league === 'NHL'
       ? [
           group(
-            'Skaters',
-            roster.filter((p) => !goalie(p)),
+            'Forwards',
+            roster.filter((p) => p.positionGroup !== 'defense' && p.positionGroup !== 'goalie'),
           ),
-          group('Goalies', roster.filter(goalie)),
+          group('Defense', of('defense')),
+          group('Goalies', of('goalie')),
         ]
       : [group('Players', roster)];
   return groups.filter((g) => g.rows.length > 0);

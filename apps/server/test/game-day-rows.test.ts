@@ -57,6 +57,7 @@ function player(
     nationality,
     firstName: 'First',
     lastName: publicId,
+    positionGroup: 'forward',
     currentTeamId,
   };
 }

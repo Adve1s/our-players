@@ -89,7 +89,7 @@ The rule is implemented once, as a pure function in `packages/shared/src/selecti
 
 ### 4.5 Game page (slice 5)
 - Score, status, local start time, and a period table (hockey: 1, 2, 3, OT, SO; basketball: Q1–Q4, OT).
-- The full box score: every stored line of both teams (DNP lines included), plus the "Not in lineup" rows of shown players, so the page never shows fewer of your players than the Main page. Within each team, shown players come first and are marked; each group keeps the Main page's order (skaters and basketball players by points, goalies, DNP, not in lineup). A game without a stored box score shows the same upcoming rows as the Main page.
+- The full box score: every stored line of both teams (DNP lines included), plus the "Not in lineup" rows of shown players, so the page never shows fewer of your players than the Main page. Within each team, shown players come first and are marked; each group keeps the Main page's order (skaters and basketball players by points, goalies, DNP, not in lineup); hockey's skaters are split into forwards and defense (D-085). A game without a stored box score shows the same upcoming rows as the Main page.
 
 ### 4.6 UI principles
 - English UI in v1; dark and light themes follow the system.

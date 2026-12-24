@@ -19,6 +19,7 @@ import { PageMessage } from '../../components/day-message';
 import { DotLine } from '../../components/dot-line';
 import { ErrorPage } from '../../components/error-state';
 import { FlagChip } from '../../components/flag-chip';
+import { goHome } from '../../components/home-button';
 import { MarkToggles } from '../../components/mark-button';
 import { TeamStripe } from '../../components/matchup';
 import { Measure } from '../../components/measure';
@@ -438,7 +439,7 @@ export default function PlayerPage() {
       <PageMessage
         bottom={insets.bottom}
         text="No such player."
-        actions={[{ label: 'Go to Today', onPress: () => router.navigate('/') }]}
+        actions={[{ label: 'Go to Today', onPress: goHome }]}
       />
     );
   } else if (q.isError || q.fetchStatus === 'paused') {

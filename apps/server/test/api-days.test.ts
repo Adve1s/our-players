@@ -305,6 +305,20 @@ describe('GET /v1/games/:gameId', () => {
     expect(new Set(g.rows.map((r) => rankKey(r)[0])).size).toBeGreaterThan(1);
   });
 
+  it('says each row’s position group, so the app can split a hockey box as nhl.com does', async () => {
+    const { rows } = await gameAt(`${CBJ_PIT}?countries=LVA`);
+
+    expect(rows.find((r) => r.player.id === MERZLIKINS)?.positionGroup).toBe('goalie');
+    // A row without a line has it too.
+    expect(rows.find((r) => r.player.id === GIRGENSONS)?.positionGroup).toBe('forward');
+    // A side dresses six defensemen and twelve forwards.
+    const skaters = rows.filter(
+      (r) => r.side === 'away' && r.type === 'line' && r.line.kind === 'hockey_skater',
+    );
+    const count = (group: string) => skaters.filter((r) => r.positionGroup === group).length;
+    expect([count('forward'), count('defense')]).toEqual([12, 6]);
+  });
+
   it('a hidden player who played is listed, unmarked', async () => {
     const g = await gameAt(`${CBJ_PIT}?countries=LVA&hide=nhl-8478007`);
 

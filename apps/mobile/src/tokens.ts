@@ -7,6 +7,7 @@ export type ColorRole =
   | 'plate'
   | 'onPlate'
   | 'onPlateMuted'
+  | 'season'
   | 'text'
   | 'textMuted'
   | 'textDisabled'
@@ -33,6 +34,8 @@ export const light: Colors = {
   plate: '#E6E7E3',
   onPlate: '#17191C',
   onPlateMuted: '#5B6068',
+  // The box around an upcoming player's season numbers: fainter than the plate, so it isn't tied to the score.
+  season: '#F4F4F2',
   text: '#17191C',
   textMuted: '#5B6068',
   textDisabled: '#A3A6AB',
@@ -61,6 +64,8 @@ export const dark: Colors = {
   plate: '#0E1012',
   onPlate: '#DADCE0',
   onPlateMuted: '#B4B9C0',
+  // Raised above the surface, where the plate is recessed: two dark blocks in one card read as one thing.
+  season: '#2A2E32',
   text: '#ECEDEF',
   textMuted: '#A2A7AF',
   textDisabled: '#5E6268',
@@ -157,6 +162,10 @@ export const layout = {
   statGapMin: 2,
   // A two-line row (a name over its flag and team, a country over its counts): air above and below.
   rowTwoLine: 60,
+  // The player page's bar: its four buttons without words, and Hide's word ("Hidden") at font scale 1. A window
+  // too narrow for both drops the word, or Hide's target would lie over Home's.
+  barButtons: 210,
+  hideWord: 60,
   // A stat tile column's narrowest width at font scale 1: a goalie's "30/33" and its gap fit it.
   statTile: 60,
   // A league switch, drawn by hand so Android and web look alike; the whole row is its target.

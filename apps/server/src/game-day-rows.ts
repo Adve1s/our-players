@@ -5,6 +5,7 @@ import {
   isShown,
   type League,
   type PeriodScore,
+  type PositionGroup,
   type Prefs,
   type PublicId,
   type SeasonType,
@@ -37,6 +38,7 @@ export type DayGame = {
 export type DayPlayer = SelectablePlayer & {
   firstName: string;
   lastName: string;
+  positionGroup: PositionGroup | null;
   currentTeamId: number | null;
 };
 export type DayLine = StatLine & { teamId: number };

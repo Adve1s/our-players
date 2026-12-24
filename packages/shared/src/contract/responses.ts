@@ -105,8 +105,11 @@ export const dayResponseSchema = z.object({
 });
 export type DayResponse = z.infer<typeof dayResponseSchema>;
 
-// A box-score row also says whether the player is one of the viewer's (isShown), so the app marks him.
-export const boxScoreRowSchema = playerRowSchema.and(z.object({ shown: z.boolean() }));
+// A box-score row also says whether the player is one of the viewer's (isShown), so the app marks him, and his
+// position group. That is optional: a newer app must still parse an API that was rolled back.
+export const boxScoreRowSchema = playerRowSchema.and(
+  z.object({ shown: z.boolean(), positionGroup: positionGroupSchema.nullable().optional() }),
+);
 export type BoxScoreRow = z.infer<typeof boxScoreRowSchema>;
 
 export const gameResponseSchema = gameSummarySchema.extend({

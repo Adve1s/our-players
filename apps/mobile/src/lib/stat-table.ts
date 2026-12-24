@@ -1,5 +1,6 @@
 import {
   type BasketballPlayerStats,
+  type BoxScoreRow,
   type HockeyGoalieStats,
   type HockeySkaterStats,
   type LineStats,
@@ -148,18 +149,32 @@ export function todayGroups<R extends Row>(rows: R[]): RowGroup<R>[] {
   return groups;
 }
 
-// Skaters (or basketball players) lead, goalies follow, text rows close the box.
-const BOX_ORDER: (LineKind | null)[] = [
-  'hockey_skater',
-  'basketball_player',
-  'hockey_goalie',
-  null,
-];
+// Forwards, then defense (or basketball players) lead, goalies follow, text rows close the box under their own
+// name, so a skater there never reads as a goalie. An API without position groups (a rolled-back one) keeps
+// 'Skaters' together.
+const BOX_ORDER = ['Forwards', 'Defense', 'Skaters', 'Players', 'Goalies', 'Did not play'] as const;
+type BoxTitle = (typeof BOX_ORDER)[number];
+type BoxRow = Row & Pick<BoxScoreRow, 'positionGroup'>;
 
-export const boxGroups = <R extends Row>(rows: R[]): RowGroup<R>[] =>
-  BOX_ORDER.map((kind) => ({ kind, rows: rows.filter((row) => kindOf(row) === kind) })).filter(
-    (group) => group.rows.length > 0,
-  );
+function boxTitle(row: BoxRow): BoxTitle {
+  switch (kindOf(row)) {
+    case 'hockey_skater':
+      if (!row.positionGroup) return 'Skaters';
+      return row.positionGroup === 'defense' ? 'Defense' : 'Forwards';
+    case 'hockey_goalie':
+      return 'Goalies';
+    case 'basketball_player':
+      return 'Players';
+    case null:
+      return 'Did not play';
+  }
+}
+
+export const boxGroups = <R extends BoxRow>(rows: R[]): (RowGroup<R> & { title: BoxTitle })[] =>
+  BOX_ORDER.flatMap((title) => {
+    const own = rows.filter((row) => boxTitle(row) === title);
+    return own[0] ? [{ title, kind: kindOf(own[0]), rows: own }] : [];
+  });
 
 const COLUMN_WIDTHS = {
   false: layout.statColumn,

@@ -1,11 +1,17 @@
-import type { GameStatus, PlayerResponse, PublicId, SeasonStatsEntry } from '@our-players/shared';
+import type {
+  GameStatus,
+  GameSummary,
+  PlayerResponse,
+  PublicId,
+  SeasonStatsEntry,
+} from '@our-players/shared';
 import { PLUS_MINUS } from './format';
 import { type Cell, seasonCells, seasonHeading } from './player-page';
 import { LAST_GAMES_MAX, seasonOf } from './search-line';
 import type { LineKind } from './stat-table';
 
-// An upcoming row's form going in: "Regular season 2025–26 · 72 GP" over four of the player page's season
-// tiles, the ones a fan asks before a game, and the season grid's spoken form for the row's label.
+// An upcoming row's form going in: "Regular season 2025–26 · 72 GP" over four of the player page's season figures,
+// the ones a fan asks before a game, and the season grid's spoken form for the row's label.
 // `season`, `heading` and `gp` let a card reword the caption (cardPreviews).
 export type SeasonPreview = {
   season: string;
@@ -49,19 +55,27 @@ export function seasonPreview(seasons: readonly SeasonStatsEntry[]): SeasonPrevi
   };
 }
 
-// One card's previews in row order, for its game's date: the season before the game's says "Last
-// season" (in October that's what the numbers are), and a later row of a season already headed shows
-// only its games. Labels keep the heading: the screen reader reads one row at a time.
-export function cardPreviews(gameDate: string, previews: readonly Preview[]): Preview[] {
+// A card's previews worded for its game's date: "This season · 4 GP", in October "Last season · 72 GP", with
+// "per game" where the numbers are averages; before a playoff game "Regular season", which they are. Every row says it, or early in a season its small totals read as a
+// game's line.
+export function cardPreviews(
+  { gameDate, seasonType }: Pick<GameSummary, 'gameDate' | 'seasonType'>,
+  previews: readonly Preview[],
+): Preview[] {
   // The season of the same date a year back.
   const last = seasonOf(`${Number(gameDate.slice(0, 4)) - 1}${gameDate.slice(4)}`);
-  const headed = new Set<string>();
   return previews.map((p) => {
     if (typeof p !== 'object' || p === null) return p;
-    const heading = p.season === last ? 'Last season' : p.heading;
-    const caption = headed.has(p.season) ? p.gp : `${heading} · ${p.gp}`;
-    headed.add(p.season);
-    return { ...p, caption, label: spoken(heading, p.gp, p.cells) };
+    const season =
+      p.season === seasonOf(gameDate)
+        ? seasonType === 'POST'
+          ? 'Regular season'
+          : 'This season'
+        : p.season === last
+          ? 'Last season'
+          : p.heading;
+    const heading = p.kind === 'basketball_player' ? `${season}, per game` : season;
+    return { ...p, caption: `${heading} · ${p.gp}`, label: spoken(heading, p.gp, p.cells) };
   });
 }
 

@@ -202,15 +202,17 @@ const table = (groups: ReturnType<typeof rosterGroups>) =>
   }));
 
 describe('rosterGroups', () => {
-  it('NHL: skaters, then goalies, each in the API’s order', () => {
+  it('NHL: forwards, defense, then goalies, each in the API’s order', () => {
     const roster = [
       goalie('Silovs', goalieStats),
-      player('Crosby', { seasonStats: skaterStats }),
-      player('Rookie'),
+      player('Letang', { position: 'D', positionGroup: 'defense', seasonStats: skaterStats }),
+      player('Crosby', { positionGroup: 'forward', seasonStats: skaterStats }),
+      player('Rookie', { positionGroup: 'forward' }),
       goalie('Backup'),
     ];
     expect(table(rosterGroups('NHL', roster))).toEqual([
-      { title: 'Skaters', columns: 'GP G A PTS', rows: ['Crosby 40 21 30 51', 'Rookie – – – –'] },
+      { title: 'Forwards', columns: 'GP G A PTS', rows: ['Crosby 40 21 30 51', 'Rookie – – – –'] },
+      { title: 'Defense', columns: 'GP G A PTS', rows: ['Letang 40 21 30 51'] },
       {
         title: 'Goalies',
         columns: 'GP W GAA SV%',
