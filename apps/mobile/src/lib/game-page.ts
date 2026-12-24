@@ -93,7 +93,9 @@ export function linkAreas(plate: number, away: Box | undefined, home: Box | unde
   const awayEnd = away ? away.x + away.width : 0;
   const homeStart = home ? home.x : plate;
   const middle = plate / 2;
-  const line = awayEnd <= middle && middle <= homeStart ? middle : (awayEnd + homeStart) / 2;
+  const between = awayEnd <= middle && middle <= homeStart ? middle : (awayEnd + homeStart) / 2;
+  // The first frame has no width yet (0): a line at 0 would give the home team the whole plate.
+  const line = plate === 0 ? ('50%' as const) : between;
   return {
     away: { top: 0, bottom: 0, left: 0, width: line },
     home: { top: 0, bottom: 0, left: line, right: 0 },

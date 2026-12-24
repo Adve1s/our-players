@@ -279,6 +279,13 @@ describe('linkAreas', () => {
     expect(linkAreas(388, undefined, undefined)).toEqual(halves);
   });
 
+  it('halves the plate before its own width is known', () => {
+    expect(linkAreas(0, undefined, undefined)).toEqual({
+      away: { top: 0, bottom: 0, left: 0, width: '50%' },
+      home: { top: 0, bottom: 0, left: '50%', right: 0 },
+    });
+  });
+
   it('draws the line between the names when the away one runs past the middle', () => {
     const { away, home } = linkAreas(300, box(28, 54, 152), box(192, 54, 80));
     expect(away).toEqual({ top: 0, bottom: 0, left: 0, width: 186 });
