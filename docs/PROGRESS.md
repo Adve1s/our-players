@@ -39,7 +39,7 @@ Owner topics to look at once v1 (S00–S15) is done, when planning v2 changes. O
 
 ## Parking lot
 Ideas that came up but are out of scope for now.
-- After a drag, the dock's strip counts as dragged until the day changes or another page covers Today, so coming back to the app after 5 minutes refetches all 29 days, not 7 (`day-strip.tsx`). Under the API's limit; reset it when the app goes to the background if it ever matters.
+- After a drag, the dock's strip counts as dragged until the day changes or another page covers Today, so bringing the app back from the background after 5 minutes on the same day refetches all 29 days, not 7 (`day-strip.tsx`). Under the API's limit; reset it when the app goes to the background if it ever matters.
 - S19b: on web, opening a page for the first time while offline shows the root "Something went wrong", not that page's offline state: each route is its own JS file, loaded on the first visit. It was so before S19b. Load the route files ahead, or give a failed route file its own message.
 - S19b, a phone at 200% zoom (206 dp wide), older screens, left as they are: on the player page's last game the time on ice's difference ("−2:52") reaches 5 dp into the card's padding. It isn't cut. The game page's one-line score in the top bar, shown once the plate has scrolled away, ends in "…" for an NBA game ("MIN 137–131 POR"); the plate has it whole.
 - S19b: an NHL game page shows records without a place, since a game stores only the conference place (D-083). To show "2nd in Metropolitan" there, store the division place on the game too: a change to the `standings` job and the API, a deploy and a new season backfill.
@@ -698,4 +698,5 @@ One entry per session, newest last, at most ~12 lines. Format:
 - Read these: `apps/mobile/src/components/home-button.tsx`, `apps/mobile/src/app/_layout.tsx`, `apps/mobile/src/lib/stat-table.ts` (`boxGroups`), `apps/mobile/src/lib/season-preview.ts`, `apps/mobile/src/components/day-strip.tsx`.
 - Red/green: the grouping, caption, API and dock-order tests failed first for the right reason.
 - Reviewer: approve; 0 Critical/Important; two of four minors fixed (Hide's word at large fonts, a VISION line), one in the parking lot, one was stale screenshots.
-- Verify: typecheck, lint, 2937 tests (`health.test.ts` in parts); 190 screenshots, with a new four-pages-deep `flow-home`. Not checked on a phone.
+- `/code-review` on PR #49: 4 nits, all fixed (the strip loads in waves of four, only on a sideways scroll by hand, and not again when a dragged day comes back; "Regular season" before a playoff game).
+- Verify: typecheck, lint, 2938 tests (`health.test.ts` in parts); 190 screenshots, with a new four-pages-deep `flow-home`. Not checked on a phone.
