@@ -3,12 +3,15 @@ import { and, between, desc, eq, gte, inArray, lte, max, ne, sql } from 'drizzle
 import type { Db } from '../db/client';
 import { currentSeason } from '../db/games';
 import type { JobStatus } from '../db/job-runs';
+import { notPlayIn } from '../db/playoffs';
 import { games, jobRuns, players, seasonStats } from '../db/schema';
 import type { JobName } from '../jobs';
 
 const HOUR = 3_600_000;
 // Spec values (S10b): a box score this late, or no schedule or standings run for this long, means ingestion stalled.
 const LINES_LATE_MS = 4 * HOUR;
+// The longest playoff games run six overtimes, about six hours; a game live for longer than this is stuck.
+const LIVE_LATE_MS = 8 * HOUR;
 const LINES_WINDOW_MS = 48 * HOUR;
 const DAILY_STALE_MS = 50 * HOUR;
 // The daily run after a game, and the next day's if that one failed.
@@ -43,11 +46,12 @@ export function staleReasons(now: Date, input: DataHealthInput): string[] {
   const reasons: string[] = [];
   for (const g of input.games) {
     const started = g.startTimeUtc.getTime();
-    const inWindow = started >= t - LINES_WINDOW_MS && started <= t - LINES_LATE_MS;
+    const late = g.status === 'LIVE' ? LIVE_LATE_MS : LINES_LATE_MS;
+    const inWindow = started >= t - LINES_WINDOW_MS && started <= t - late;
     const off = g.status === 'POSTPONED' || g.status === 'CANCELLED';
     const done = g.status === 'FINAL' && g.boxscoreFetchedAt !== null;
     if (inWindow && !off && !done) {
-      reasons.push(`${g.publicId}: started over 4 h ago, no box score yet`);
+      reasons.push(`${g.publicId}: started over ${late / HOUR} h ago, no box score yet`);
     }
   }
   for (const [league, runs] of Object.entries(input.resultsRuns)) {
@@ -114,6 +118,7 @@ async function loadSeasonStats(db: Db, now: Date): Promise<DataHealthInput['seas
             eq(games.league, league),
             eq(games.season, season),
             eq(games.seasonType, seasonType),
+            notPlayIn,
             eq(games.status, 'FINAL'),
             lte(games.startTimeUtc, new Date(now.getTime() - STATS_LATE_MS)),
           ),

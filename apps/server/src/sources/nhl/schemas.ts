@@ -32,6 +32,8 @@ const game = z.object({
   gameScheduleState: z.string(),
   periodDescriptor: periodDescriptor.nullish(),
   gameOutcome: z.object({ lastPeriodType: z.string() }).optional(),
+  // Playoff games only.
+  seriesStatus: z.object({ round: z.int(), gameNumberOfSeries: z.int().min(1) }).nullish(),
 });
 
 // Only gameType 1–3 (PRE/REG/POST) are league games. Others (All-Star, international) are dropped
@@ -39,11 +41,28 @@ const game = z.object({
 // A game without a numeric gameType is kept, so the strict parse still fails on it.
 const LEAGUE_GAME_TYPES: readonly unknown[] = [1, 2, 3];
 const gameTypeOnly = z.object({ gameType: z.int() });
+
+// A playoff game still to come whose team isn't known yet: dropped like the others, but the mapper warns. Only before
+// it starts, so a changed payload still fails loudly on the first game played. Unseen: the source had none to record.
+const undecidedGame = z.object({
+  id: z.unknown(),
+  gameType: z.literal(3),
+  gameState: z.literal('FUT'),
+  awayTeam: z.object({ id: z.unknown().optional() }),
+  homeTeam: z.object({ id: z.unknown().optional() }),
+});
+const isTeamId = (id: unknown): boolean => typeof id === 'number' && id > 0;
+export function undecidedId(game: unknown): unknown {
+  const { data } = undecidedGame.safeParse(game);
+  return data && !(isTeamId(data.awayTeam.id) && isTeamId(data.homeTeam.id)) ? data.id : null;
+}
+
 const leagueGames = <T extends z.ZodType>(schema: T) =>
   z.preprocess(
     (games) =>
       Array.isArray(games)
         ? games.filter((g: unknown) => {
+            if (undecidedId(g) !== null) return false;
             const parsed = gameTypeOnly.safeParse(g);
             return !parsed.success || LEAGUE_GAME_TYPES.includes(parsed.data.gameType);
           })

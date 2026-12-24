@@ -19,6 +19,7 @@ import { z } from 'zod';
 import type { Db } from '../db/client';
 import { searchName } from '../db/players';
 import type { Logger } from '../jobs/runner';
+import { loadBracket } from './bracket';
 import { loadCountries } from './countries';
 import { loadDataHealth } from './data-health';
 import { loadDay, loadGame } from './day';
@@ -180,6 +181,13 @@ export function createApp({ db, now, log, corsOrigins = [], rateLimitPerMinute }
   app.get('/v1/standings/:league', async (c) => {
     const { league } = parse(leagueParam, c.req.param());
     const body = await loadStandings(db, league);
+    c.header('Cache-Control', CACHE_CONTROL);
+    return c.json(body);
+  });
+
+  app.get('/v1/bracket/:league', async (c) => {
+    const { league } = parse(leagueParam, c.req.param());
+    const body = await loadBracket(db, league);
     c.header('Cache-Control', CACHE_CONTROL);
     return c.json(body);
   });

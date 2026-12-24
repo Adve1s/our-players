@@ -60,26 +60,30 @@ export async function upsertGames(db: Db, list: readonly Game[]): Promise<number
     ]),
   );
   // Every game is checked before anything is written: one bad game rejects the batch.
-  const rows = batch.map(({ homeTeamExternalId, awayTeamExternalId, startTimeUtc, ...g }) => {
-    const fail = (problem: string): never => {
-      throw new Error(`game ${g.publicId}: ${problem}`);
-    };
-    if (SOURCE_LEAGUES[g.source] !== g.league) {
-      fail(`league ${g.league} does not fit source ${g.source}`);
-    }
-    if (homeTeamExternalId === awayTeamExternalId) fail('home and away are the same team');
-    const teamId = (externalId: string) => {
-      const { id, league } = team(g.source, externalId);
-      if (league !== g.league) fail(`team ${g.source}/${externalId} is in league ${league}`);
-      return id;
-    };
-    return {
-      ...g,
-      startTimeUtc: new Date(startTimeUtc),
-      homeTeamId: teamId(homeTeamExternalId),
-      awayTeamId: teamId(awayTeamExternalId),
-    };
-  });
+  const rows = batch.map(
+    ({ homeTeamExternalId, awayTeamExternalId, startTimeUtc, playoff, ...g }) => {
+      const fail = (problem: string): never => {
+        throw new Error(`game ${g.publicId}: ${problem}`);
+      };
+      if (SOURCE_LEAGUES[g.source] !== g.league) {
+        fail(`league ${g.league} does not fit source ${g.source}`);
+      }
+      if (homeTeamExternalId === awayTeamExternalId) fail('home and away are the same team');
+      const teamId = (externalId: string) => {
+        const { id, league } = team(g.source, externalId);
+        if (league !== g.league) fail(`team ${g.source}/${externalId} is in league ${league}`);
+        return id;
+      };
+      return {
+        ...g,
+        startTimeUtc: new Date(startTimeUtc),
+        homeTeamId: teamId(homeTeamExternalId),
+        awayTeamId: teamId(awayTeamExternalId),
+        playoffRound: playoff?.round ?? null,
+        playoffGame: playoff?.game ?? null,
+      };
+    },
+  );
   const { set, setWhere } = conflictUpdate(
     games,
     [
@@ -96,6 +100,8 @@ export async function upsertGames(db: Db, list: readonly Game[]): Promise<number
       'homeScore',
       'awayScore',
       'endedIn',
+      'playoffRound',
+      'playoffGame',
     ],
     'updatedAt',
   );

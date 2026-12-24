@@ -7,7 +7,11 @@ export {
 } from './params';
 export {
   type BoxScoreRow,
+  type BracketResponse,
+  type BracketSeries,
   boxScoreRowSchema,
+  bracketResponseSchema,
+  bracketSeriesSchema,
   type CountriesResponse,
   countriesResponseSchema,
   type DataHealthResponse,

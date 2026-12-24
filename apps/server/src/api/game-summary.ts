@@ -2,6 +2,7 @@ import { type GameSummary, gameStandingSchema, teamPublicId } from '@our-players
 import { eq, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client';
+import { playoffFields, toPlayoffGame } from '../db/playoffs';
 import { games, teams } from '../db/schema';
 
 export const homeTeam = alias(teams, 'home_team');
@@ -24,6 +25,7 @@ export const gameSummaryFields = {
   homeAbbrev: homeTeam.abbrev,
   homeScore: games.homeScore,
   homeStanding: games.homeStanding,
+  ...playoffFields,
 };
 
 const summaryQuery = (db: Db) =>
@@ -56,6 +58,7 @@ export function toGameSummary(row: GameSummaryRow): GameSummary {
       score: row.homeScore,
       standing: gameStandingSchema.nullable().parse(row.homeStanding),
     },
+    playoff: toPlayoffGame(row),
   };
 }
 

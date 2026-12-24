@@ -5,6 +5,7 @@ import {
   isShown,
   type League,
   type PeriodScore,
+  type PlayoffGame,
   type PositionGroup,
   type Prefs,
   type PublicId,
@@ -34,6 +35,7 @@ export type DayGame = {
   periodScores: PeriodScore[] | null;
   // A FINAL game can be stored before its box score; until then its shown players are upcoming, not out of the lineup (D-049).
   boxScoreStored: boolean;
+  playoff?: PlayoffGame | null;
 };
 export type DayPlayer = SelectablePlayer & {
   firstName: string;

@@ -3,6 +3,7 @@ import { and, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-o
 import type { Db } from '../db/client';
 import { upsertGames, upsertStatLines } from '../db/games';
 import { upsertPlayers } from '../db/players';
+import { cancelUnneeded } from '../db/playoffs';
 import { games, players, statLines, teams } from '../db/schema';
 import { upsertTeams } from '../db/teams';
 import type { SchedulerGame } from '../scheduler/decide';
@@ -145,6 +146,7 @@ export async function ingestDay(
     for (const w of score.warnings) run.log.warn(w);
     await upsertTeams(ctx.db, score.teams);
     run.add('games', await upsertGames(ctx.db, score.games));
+    run.add('unneeded', await cancelUnneeded(ctx.db, league));
     const ofDay = and(eq(games.league, league), eq(games.gameDate, day), eq(games.status, 'FINAL'));
     await ctx.db
       .update(games)

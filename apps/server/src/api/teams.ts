@@ -1,12 +1,15 @@
 import {
+  byRosterOrder,
   isShown,
   leagueSchema,
   type Prefs,
   type PublicId,
+  type SeasonType,
   seasonStatsEntrySchema,
   type TeamResponse,
 } from '@our-players/shared';
 import { and, asc, desc, eq, gte, inArray, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client';
 import { currentSeason } from '../db/games';
 import { games, players, seasonStats, standings, teams } from '../db/schema';
@@ -46,42 +49,29 @@ async function lastGames(db: Db, team: Team, now: Date) {
   return picked.sort((a, b) => b.startTimeUtc.localeCompare(a.startTimeUtc));
 }
 
-// What a player is ordered by: a goalie's games, anyone else's points as the league ranks them.
-function rankValue({ seasonStats: entry }: RosterEntry): number {
-  if (!entry) return 0;
-  if (entry.kind === 'hockey_goalie') return entry.stats.gamesPlayed;
-  const { points, gamesPlayed } = entry.stats;
-  if (entry.kind === 'hockey_skater' || entry.basis === 'per_game') return points;
-  return gamesPlayed === 0 ? 0 : points / gamesPlayed;
-}
-
-const byRosterOrder = (a: RosterEntry, b: RosterEntry): number =>
-  Number(b.shown) - Number(a.shown) ||
-  Number(a.positionGroup === 'goalie') - Number(b.positionGroup === 'goalie') ||
-  Number(b.seasonStats !== null) - Number(a.seasonStats !== null) ||
-  rankValue(b) - rankValue(a);
+const playoffStats = alias(seasonStats, 'playoff_stats');
 
 async function roster(db: Db, team: Team, prefs: Prefs, now: Date): Promise<RosterEntry[]> {
   const season = await currentSeason(db, team.league, now, { skipPreseason: true });
+  const statsOf = (table: typeof seasonStats | typeof playoffStats, type: SeasonType) =>
+    and(
+      eq(table.playerId, players.id),
+      // season null: no game stored, so nothing matches.
+      sql`${table.season} = ${season}`,
+      eq(table.seasonType, type),
+      // The key includes the kind, so without this a player with both hockey kinds comes twice.
+      sql`(${table.kind} = 'hockey_goalie') = (${players.positionGroup} is not distinct from 'goalie')`,
+    );
   const rows = await db
-    .select({ player: players, stats: seasonStats })
+    .select({ player: players, regular: seasonStats, playoffs: playoffStats })
     .from(players)
-    .leftJoin(
-      seasonStats,
-      and(
-        eq(seasonStats.playerId, players.id),
-        // season null: no game stored, so nothing matches.
-        sql`${seasonStats.season} = ${season}`,
-        eq(seasonStats.seasonType, 'REG'),
-        // The key includes the kind, so without this a player with both hockey kinds comes twice.
-        sql`(${seasonStats.kind} = 'hockey_goalie') = (${players.positionGroup} is not distinct from 'goalie')`,
-      ),
-    )
+    .leftJoin(seasonStats, statsOf(seasonStats, 'REG'))
+    .leftJoin(playoffStats, statsOf(playoffStats, 'POST'))
     .where(and(eq(players.currentTeamId, team.id), eq(players.active, true)))
     // The tie-break: the sort below is stable.
     .orderBy(asc(sql`${players.lastName} collate "und-x-icu"`), asc(players.publicId));
   return rows
-    .map(({ player, stats }) => ({
+    .map(({ player, regular, playoffs }) => ({
       id: player.publicId,
       firstName: player.firstName,
       lastName: player.lastName,
@@ -90,7 +80,8 @@ async function roster(db: Db, team: Team, prefs: Prefs, now: Date): Promise<Rost
       positionGroup: player.positionGroup,
       jersey: player.jersey,
       shown: isShown(player, prefs),
-      seasonStats: stats && seasonStatsEntrySchema.parse(stats),
+      seasonStats: regular && seasonStatsEntrySchema.parse(regular),
+      playoffStats: playoffs && seasonStatsEntrySchema.parse(playoffs),
     }))
     .sort(byRosterOrder);
 }

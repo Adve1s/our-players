@@ -12,6 +12,7 @@ import {
 import { eq, inArray, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from './db/client';
+import { playoffFields, toPlayoffGame } from './db/playoffs';
 import { games, players, statLines, teams } from './db/schema';
 import type { DayGame, DayLine, DayPlayer, DayRow, gameDayRows } from './game-day-rows';
 
@@ -49,6 +50,7 @@ export async function loadRecap(
       endedIn: games.endedIn,
       periodScores: games.periodScores,
       boxscoreFetchedAt: games.boxscoreFetchedAt,
+      ...playoffFields,
     })
     .from(games)
     .innerJoin(homeTeam, eq(homeTeam.id, games.homeTeamId))
@@ -132,6 +134,7 @@ export async function loadRecap(
       endedIn: g.endedIn,
       periodScores: g.periodScores,
       boxScoreStored: g.boxscoreFetchedAt !== null,
+      playoff: toPlayoffGame(g),
     })),
     // TS can't tie a row's kind to its parsed stats through the spread, so the union is asserted.
     lines: lineRows.map(

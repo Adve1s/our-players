@@ -167,6 +167,9 @@ export const games = pgTable(
     awayScore: integer('away_score'),
     periodScores: jsonb('period_scores').$type<PeriodScore[]>(),
     endedIn: endedInEnum('ended_in'),
+    // Null outside the playoffs; the model's PlayoffSlot. Round 0 is the NBA's play-in.
+    playoffRound: integer('playoff_round'),
+    playoffGame: integer('playoff_game'),
     // Each team's record from before this game; only db/standings.ts writes them.
     awayStanding: jsonb('away_standing').$type<GameStanding>(),
     homeStanding: jsonb('home_standing').$type<GameStanding>(),

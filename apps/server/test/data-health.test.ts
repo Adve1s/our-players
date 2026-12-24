@@ -32,14 +32,20 @@ describe('a game without its box score', () => {
   it.each([
     ['SCHEDULED, started exactly 4 h ago', game('SCHEDULED', 4 * HOUR)],
     ['SCHEDULED, started exactly 48 h ago', game('SCHEDULED', 48 * HOUR)],
-    ['LIVE, started 5 h ago', game('LIVE', 5 * HOUR)],
     ['FINAL without a box score, started 5 h ago', game('FINAL', 5 * HOUR)],
   ])('is late when %s', (_, g) => {
     const reasons = staleReasons(now, { ...base, games: [g] });
     expect(reasons).toEqual(['nhl-2026020001: started over 4 h ago, no box score yet']);
   });
 
+  // Six overtimes, the longest playoff game, take about six hours.
+  it('is late when LIVE for 8 h', () => {
+    const reasons = staleReasons(now, { ...base, games: [game('LIVE', 8 * HOUR)] });
+    expect(reasons).toEqual(['nhl-2026020001: started over 8 h ago, no box score yet']);
+  });
+
   it.each([
+    ['LIVE, started 7 h 59 min ago', game('LIVE', 8 * HOUR - MIN)],
     ['SCHEDULED, started 3 h 59 min ago', game('SCHEDULED', 4 * HOUR - MIN)],
     ['SCHEDULED, started 48 h 1 min ago', game('SCHEDULED', 48 * HOUR + MIN)],
     ['FINAL with a box score, started 5 h ago', game('FINAL', 5 * HOUR, ago(HOUR))],
@@ -151,7 +157,7 @@ describe('the season stats', () => {
 
 it('reports every rule that fires', () => {
   const reasons = staleReasons(now, {
-    games: [game('LIVE', 5 * HOUR)],
+    games: [game('SCHEDULED', 5 * HOUR)],
     resultsRuns: { NHL: ['failed', 'failed', 'failed'] },
     lastScheduleSuccess: { NBA: ago(HOUR) },
     lastStandingsSuccess: base.lastStandingsSuccess,
