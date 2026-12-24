@@ -140,7 +140,13 @@ export function Tonight({ rows: all }: { rows: TonightRow[] }) {
                     />
                     {shown < count ? <Text style={moreStyle}>{`+${count - shown}`}</Text> : null}
                   </View>
-                  <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
+                  <Text
+                    style={{
+                      color: t.colors.textMuted,
+                      fontVariant: ['tabular-nums'],
+                      ...t.type.meta,
+                    }}
+                  >
                     {matchupBreaks(`${r.team} ${r.line}`)}
                   </Text>
                 </View>

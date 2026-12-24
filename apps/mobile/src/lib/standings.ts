@@ -11,13 +11,12 @@ import {
   type TeamRecord,
 } from '@our-players/shared';
 import { layout, space } from '../tokens';
-import { pageId } from './format';
+import { count, pageId } from './format';
 import { seasonOf } from './search-line';
 import { type Column, columnWidth } from './stat-table';
 import { teamName } from './team-names';
 
 const DASH = '–';
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // "23-12-9"; the NBA has no overtime losses, so "32-35".
 export const recordText = ({ wins, losses, otLosses }: TeamRecord): string =>
@@ -158,7 +157,8 @@ export const standingValues = (league: League, row: StandingRow): string[] =>
 const NICKNAME: Record<League, number> = { NHL: 84, NBA: 101 };
 // What stands before the name: the place and the stripe, with their gaps.
 export const LEAD_GAP = space.xs / 2;
-// A nickname may run this far into the gap before the first column: its two digits leave half of it empty.
+// A nickname may run this far into StatTable's `space.md` gap before the first column: the column's two digits leave
+// half of their own width empty.
 export const LEAD_OVERLAP = space.sm;
 const LEAD = layout.statRank + LEAD_GAP + layout.stripe + 2 * space.xs;
 

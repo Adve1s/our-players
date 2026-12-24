@@ -80,6 +80,8 @@ export function age(birthDate: string, today: string): number {
   return today.slice(5) < birthDate.slice(5) ? years - 1 : years;
 }
 
+const lastSide = ({ gameLog: [last] }: PlayerResponse) => last?.game[last.side];
+
 // "#17 Right wing, Penguins"; a free agent with no game logged is just "#90 Goalie". Without
 // `number` ("Right wing, Penguins") the hero's number column shows it instead.
 export function playerRole(p: PlayerResponse, number = true): string {
@@ -91,17 +93,15 @@ export function playerRole(p: PlayerResponse, number = true): string {
     .join(' ');
   // Without a current team, the side of his last game in words, as Search's row shows it; the no-break
   // space keeps the name with "the" when the line wraps (screen readers read it as a space).
-  const side = p.gameLog[0];
-  const last = side && teamName(p.league, side.game[side.side].abbrev);
-  const team = p.team?.name ?? (last ? `last played for the\u00a0${last}` : '');
+  const last = lastSide(p);
+  const team =
+    p.team?.name ?? (last ? `last played for the\u00a0${teamName(p.league, last.abbrev)}` : '');
   return [head, team].filter((part) => part !== '').join(', ');
 }
 
 // The team the role line names, for its link; null when the line names none or it came without an ID.
-export function roleTeamId(p: PlayerResponse): PublicId | null {
-  const last = p.gameLog[0];
-  return (p.team ?? last?.game[last.side])?.id ?? null;
-}
+export const roleTeamId = (p: PlayerResponse): PublicId | null =>
+  (p.team ?? lastSide(p))?.id ?? null;
 
 type Size = { width: number; height: number };
 

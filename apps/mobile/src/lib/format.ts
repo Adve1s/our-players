@@ -173,7 +173,7 @@ export function boxNote(row: PlayerRow, status: GameStatus): string | undefined 
   return row.reason === null ? undefined : sentenceCase(row.reason);
 }
 
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const DECISIONS = { W: 'win', L: 'loss', OTL: 'overtime loss' } as const;
 
 // "17 minutes 5 seconds" ("65 minutes" on the minute): screen readers say "17:05" as a clock time.

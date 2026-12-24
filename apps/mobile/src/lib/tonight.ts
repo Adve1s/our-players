@@ -50,9 +50,9 @@ export function tonightRows(
         const other = g[side === 'away' ? 'home' : 'away'];
         // A live game's line is its score; the records would crowd it.
         const live = g.status === 'LIVE';
-        const record = ({ standing }: typeof other) =>
-          !live && standing ? recordText(standing) : null;
         const records = live ? null : spokenRecords(g, side);
+        const record = ({ standing }: typeof other) =>
+          records && standing ? recordText(standing) : null;
         const when = live ? header.status : spokenStart(g.startTimeUtc, locale, timeZone);
         return {
           gameId: g.id,
