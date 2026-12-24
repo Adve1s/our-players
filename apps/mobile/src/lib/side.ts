@@ -23,7 +23,7 @@ export type SideHeader = {
 
 type Game = Pick<
   DayGameResponse,
-  'league' | 'status' | 'endedIn' | 'startTimeUtc' | 'gameDate' | 'away' | 'home'
+  'league' | 'seasonType' | 'status' | 'endedIn' | 'startTimeUtc' | 'gameDate' | 'away' | 'home'
 >;
 
 // What stands in the middle of a Today card's band: the score alone, your side's first, over its status

@@ -11,6 +11,7 @@ import {
 } from '@our-players/shared';
 import { layout, space } from '../tokens';
 import { count, pageId } from './format';
+import { settled } from './player-page';
 import { seasonOf } from './search-line';
 import { type Column, columnWidth } from './stat-table';
 import { teamName } from './team-names';
@@ -34,7 +35,8 @@ const CONFERENCES: Record<Conference, string> = { EAST: 'East', WEST: 'West' };
 // shortcut: right up to 20th; a conference has at most 16 teams.
 const SUFFIXES: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' };
 
-const placeIn = (rank: number, where: string) => `${rank}${SUFFIXES[rank] ?? 'th'} in ${where}`;
+const ordinal = (n: number) => `${n}${SUFFIXES[n] ?? 'th'}`;
+const placeIn = (rank: number, where: string) => `${ordinal(rank)} in ${where}`;
 
 export const placeText = ({ conference, rank }: { conference: Conference; rank: number }): string =>
   placeIn(rank, CONFERENCES[conference]);
@@ -67,14 +69,34 @@ export const teamLinkLabel = (league: League, { abbrev, standing }: GameSummary[
     .join(', ');
 
 type Side = 'away' | 'home';
-type Sides = Pick<GameSummary, 'league' | 'away' | 'home'>;
+type Sides = Pick<GameSummary, 'league' | 'seasonType' | 'status' | 'endedIn' | 'away' | 'home'>;
+
+// The record to show with a game. The API's is from before it; a regular-season final's own result is added, as
+// league sites do, and its place left out, since one result can't tell the new one. Playoff games count for no record.
+// shortcut: the NBA Cup final counts for none either, but nothing marks it; one frozen live (next in December 2027)
+// gets a result too many, until the server leaves its records out.
+export function shownStanding(game: Sides, side: Side): GameStanding | null {
+  const team = game[side];
+  const { standing } = team;
+  if (!standing) return null;
+  const other = game[side === 'away' ? 'home' : 'away'].score;
+  if (game.seasonType !== 'REG' || !settled(game) || team.score === null || other === null)
+    return standing;
+  const { wins, losses, otLosses } = standing;
+  if (team.score > other) return { wins: wins + 1, losses, otLosses, place: null };
+  return otLosses !== null && (game.endedIn === 'OT' || game.endedIn === 'SO')
+    ? { wins, losses, otLosses: otLosses + 1, place: null }
+    : { wins, losses: losses + 1, otLosses, place: null };
+}
 
 // The known sides' records in reading order; an unknown one is left out, never a dash.
 export function spokenRecords(game: Sides, first: Side = 'away'): string | null {
   const sides: Side[] = first === 'away' ? ['away', 'home'] : ['home', 'away'];
   const known = sides.flatMap((side) => {
-    const { abbrev, standing } = game[side];
-    return standing ? [`${teamName(game.league, abbrev)} ${spokenRecord(standing)}`] : [];
+    const standing = shownStanding(game, side);
+    return standing
+      ? [`${teamName(game.league, game[side].abbrev)} ${spokenRecord(standing)}`]
+      : [];
   });
   return known.join(', ') || null;
 }
@@ -193,6 +215,12 @@ export const standingLabel = (league: League, row: StandingRow): string =>
   [
     teamName(league, row.team.abbrev),
     rowPlace(league, row),
+    // The playoff line is only drawn, so the label says which side of it a team is on.
+    row.wildcardRank === null
+      ? null
+      : row.wildcardRank <= 2
+        ? `${ordinal(row.wildcardRank)} wild card`
+        : `${ordinal(row.wildcardRank)} in the wild-card race`,
     ...(league === 'NHL'
       ? [
           `${count(row.gamesPlayed, 'game')} played`,

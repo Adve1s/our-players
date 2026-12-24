@@ -18,7 +18,7 @@ import {
 } from './player-page';
 import { logDay } from './search-line';
 import { cardBand } from './side';
-import { recordText, spokenRecord } from './standings';
+import { recordText, shownStanding, spokenRecord } from './standings';
 import type { Column } from './stat-table';
 import { withTeamNames } from './team-names';
 
@@ -153,7 +153,7 @@ export type TeamGame = {
 };
 
 // A game from one team's side, by its code: a game's team IDs may be missing (a rolled-back API).
-// `record` is the opponent's going in, null where it isn't known.
+// `record` is the opponent's (shownStanding), null where it isn't known.
 export function teamGame(
   g: GameSummary,
   abbrev: string,
@@ -165,7 +165,7 @@ export function teamGame(
   const entry = { game: withTeamNames(g), side } as const;
   const { where, mark, text } = logLead(entry, locale, timeZone);
   const { score, status: word } = cardBand(g, side, { status: statusLabel(g, locale, timeZone) });
-  const { standing } = g[side === 'home' ? 'away' : 'home'];
+  const standing = shownStanding(g, side === 'home' ? 'away' : 'home');
   const day = logDay(g.gameDate, localDate(now, timeZone));
   // The score's own words already say a final.
   const status = settled(g)

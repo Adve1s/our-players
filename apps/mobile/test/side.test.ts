@@ -184,15 +184,15 @@ describe('gameHeader', () => {
   });
 });
 
-// The card's line of records is read with its header, in the order it is written.
+// The card's line of records is read with its header, in the order it is written, this result counted.
 describe('a header’s label with records', () => {
   const recorded: DayGameResponse = {
     ...game,
     away: { ...game.away, standing: { wins: 18, losses: 21, otLosses: 7, place: null } },
     home: { ...game.home, standing: { wins: 23, losses: 14, otLosses: 10, place: null } },
   };
-  const CBJ = 'Columbus Blue Jackets 18 wins, 21 losses, 7 overtime losses';
-  const PIT = 'Pittsburgh Penguins 23 wins, 14 losses, 10 overtime losses';
+  const CBJ = 'Columbus Blue Jackets 19 wins, 21 losses, 7 overtime losses';
+  const PIT = 'Pittsburgh Penguins 23 wins, 14 losses, 11 overtime losses';
 
   it('says your team’s first', () => {
     expect(sideHeader(recorded, 'home').label).toBe(

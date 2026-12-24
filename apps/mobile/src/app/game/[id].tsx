@@ -33,6 +33,7 @@ import { sideResult } from '../../lib/player-page';
 import { logDay } from '../../lib/search-line';
 import { cardPreviews, previewIds } from '../../lib/season-preview';
 import { bySide } from '../../lib/side';
+import { shownStanding } from '../../lib/standings';
 import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
 import { teamName, withTeamNames } from '../../lib/team-names';
 import { usePrefs } from '../../state/prefs-store';
@@ -170,8 +171,8 @@ function PlateBlock({
       }}
     >
       <Plate
-        away={g.away}
-        home={g.home}
+        away={{ ...g.away, standing: shownStanding(g, 'away') }}
+        home={{ ...g.home, standing: shownStanding(g, 'home') }}
         status={status}
         league={g.league}
         when={when}

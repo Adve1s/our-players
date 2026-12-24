@@ -17,7 +17,7 @@ const NAME = 104;
 // The widest score a league plays to, for one width of score column.
 const WIDEST: Record<GameSummary['league'], string> = { NHL: '00–00', NBA: '000–000' };
 
-// A team's games: the opponent over the day and its record going in; at the right the result in columns,
+// A team's games: the opponent over the day and its record; at the right the result in columns,
 // so the Ws and Ls stand under each other and so do the scores. An overtime stands before its W or L, where the empty
 // column of the other rows reads as the space after the name. Each row is one button to its game.
 export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: string }) {

@@ -147,7 +147,8 @@ export function Skeleton({
         </>
       ) : shape === 'game' ? (
         <>
-          {/* The plate's height: its score line over the team names, records and places, then the date line. */}
+          {/* The plate's height: its score line over the team names and records, then the date line (only an upcoming NBA
+              game has a place too). */}
           <View
             aria-hidden
             importantForAccessibility="no-hide-descendants"
@@ -158,7 +159,6 @@ export function Skeleton({
           >
             <View>
               {strut(t.type.scoreLarge, t.layout.scoreMaxScale)}
-              {strut(t.type.meta)}
               {strut(t.type.meta)}
               {strut(t.type.meta)}
             </View>

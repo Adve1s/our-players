@@ -331,10 +331,11 @@ describe('teamGame', () => {
   it('a final from its side: the mark and its own score first', () => {
     expect(seen(scored(3, 4, { endedIn: 'SO' }))).toMatchObject({
       mark: 'L',
+      record: '28-6-3',
       status: '3–4',
       note: 'SO',
       label:
-        'Sat, Dec 26, Loss, 3–4 SO at Carolina Hurricanes, 27 wins, 6 losses, 3 overtime losses, open game',
+        'Sat, Dec 26, Loss, 3–4 SO at Carolina Hurricanes, 28 wins, 6 losses, 3 overtime losses, open game',
     });
     expect(seen(scored(3, 4, { endedIn: 'SO' }), 'CAR')).toMatchObject({
       mark: 'W',

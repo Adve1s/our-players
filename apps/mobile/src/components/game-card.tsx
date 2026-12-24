@@ -7,7 +7,7 @@ import { laidOut } from '../lib/laid-out';
 import { sideResult } from '../lib/player-page';
 import { cardPreviews, type Preview } from '../lib/season-preview';
 import { cardBand, gameHeader, sideHeader } from '../lib/side';
-import { recordText } from '../lib/standings';
+import { recordText, shownStanding } from '../lib/standings';
 import { teamName } from '../lib/team-names';
 import { pressTint, useTheme } from '../theme';
 import { TeamStripe } from './matchup';
@@ -16,7 +16,7 @@ import { GameRowLine } from './player-line';
 import { ResultTag } from './result-tag';
 
 // Today's box for a game with your players: a band in three lanes over their rows, a team at each end (its code
-// over its record from before the game) and the score alone in the middle, always at the same place, over its
+// over its record) and the score alone in the middle, always at the same place, over its
 // status and league. A final has no W or L here: beside the score it seemed to point at a winner, even on a loss.
 // With your players on one side that side stands left; with them on both, one box still (two read as two games), away left, and each side's rows sit under a small label with its own result
 // ("W ▌Columbus Blue Jackets").
@@ -66,7 +66,9 @@ export function GameCard({
         : { color: t.colors.onPlate, ...t.type.headingBold };
   // `gap`: tighter once the middle has moved. The measured copies keep the three-lane gap, so the fit can't flip.
   const team = (end: boolean, gap: number = t.space.sm) => {
-    const { abbrev, standing } = game[end ? (left === 'away' ? 'home' : 'away') : left];
+    const which = end ? (left === 'away' ? 'home' : 'away') : left;
+    const { abbrev } = game[which];
+    const standing = shownStanding(game, which);
     return (
       <View style={{ flexDirection: end ? 'row-reverse' : 'row', gap }}>
         <TeamStripe league={game.league} abbrev={abbrev} />

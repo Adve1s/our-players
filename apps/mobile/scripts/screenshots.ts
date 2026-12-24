@@ -458,6 +458,9 @@ async function longNames(page: Page): Promise<void> {
       });
       const json = gameResponseSchema.parse({
         ...real,
+        // Still on: a final shows no place.
+        status: 'LIVE',
+        endedIn: null,
         away: { ...real.away, id: 'nba-16', abbrev: 'MIN', standing: standing(44, 28, 6) },
         home: { ...real.home, id: 'nba-22', abbrev: 'POR', standing: standing(35, 37, 10) },
         rows: [],
@@ -524,7 +527,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await tonightScheduled(page);
       await day(page);
-      await seen(page, 'Other games (9)', 'Porzingis', '33-38', '23-48');
+      await seen(page, 'Other games (9)', 'Porzingis', '34-38', '23-49');
       await tonightShown(page);
       await seen(page, 'PIT 35-19-16', 'COL 46-13-10');
     },
@@ -536,7 +539,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-03-16');
       // The NHL card's game has no records, so only the NBA card shows them.
-      await seen(page, 'Other games (8)', 'Silovs', 'Rust', 'Porzingis', '32-35', '16-50');
+      await seen(page, 'Other games (8)', 'Silovs', 'Rust', 'Porzingis', '33-35', '16-51');
       await page
         .getByRole('button', {
           name: 'Win, Pittsburgh Penguins 7–2 at Colorado Avalanche, Final, NHL, open game',
@@ -576,7 +579,7 @@ const SHOTS: Shot[] = [
     name: 'not-in-lineup',
     take: async (page) => {
       await day(page, '2026-01-17');
-      await seen(page, 'Not in lineup', 'Merzlikins', 'Silovs', '21-19-7', '22-14-10');
+      await seen(page, 'Not in lineup', 'Merzlikins', 'Silovs', '22-19-7', '22-14-11');
     },
   },
   {
@@ -1026,7 +1029,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await game(page, CBJ_PIT);
       await column(page, 'SO');
-      await seen(page, 'Not in lineup', '21-19-7');
+      await seen(page, 'Not in lineup', '22-19-7');
       await page
         .getByRole('button', { name: /^Elvis Merzlikins, Columbus Blue Jackets, .*, your player$/ })
         .waitFor();
@@ -1048,7 +1051,7 @@ const SHOTS: Shot[] = [
     name: 'game-basketball',
     take: async (page) => {
       await game(page, 'nba-401810899');
-      await seen(page, 'Q4', 'Final/OT', '33-38');
+      await seen(page, 'Q4', 'Final/OT', '34-38');
       await page.getByRole('button', { name: /^Kristaps Porzingis, .*, your player$/ }).waitFor();
       // The box's stats draw once it is measured (Porzingis's FG, aria-hidden; the card says "FG 7–17").
       await page.getByText('7–17', { exact: true }).first().waitFor();

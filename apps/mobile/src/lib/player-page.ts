@@ -194,7 +194,11 @@ export function sideResult(entry: Sided): LogResult {
 }
 
 // A final with both scores is settled; anything else keeps its status beside the score.
-export const settled = ({ status, away, home }: Sided['game']): boolean =>
+export const settled = ({
+  status,
+  away,
+  home,
+}: Pick<Sided['game'], 'status' | 'away' | 'home'>): boolean =>
   status === 'FINAL' && away.score !== null && home.score !== null;
 
 // The player's side of a log entry; a game without a final result keeps its status ("137–131 @ DAL, Live").

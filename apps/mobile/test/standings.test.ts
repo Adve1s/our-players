@@ -9,6 +9,7 @@ import {
   recordText,
   revealOffset,
   rowPlace,
+  shownStanding,
   spokenRecord,
   spokenRecords,
   standingLabel,
@@ -238,6 +239,58 @@ describe('teamLinkLabel', () => {
   });
 });
 
+describe('shownStanding', () => {
+  const place = { conference: 'WEST', rank: 10 } as const;
+  const ended = (
+    over: Partial<GameSummary>,
+    [away, home]: [number, number],
+    records: [GameStanding | null, GameStanding | null] = [
+      { ...record(32, 35), place },
+      { ...record(23, 47), place },
+    ],
+  ): GameSummary => ({
+    ...game(),
+    status: 'FINAL',
+    endedIn: 'REG',
+    ...over,
+    away: { abbrev: 'GS', score: away, standing: records[0] },
+    home: { abbrev: 'DAL', score: home, standing: records[1] },
+  });
+
+  it('counts a final, and drops the place from before it', () => {
+    const g = ended({}, [137, 131]);
+    expect(shownStanding(g, 'away')).toEqual({ ...record(33, 35), place: null });
+    expect(shownStanding(g, 'home')).toEqual({ ...record(23, 48), place: null });
+  });
+
+  it.each([
+    ['REG', record(18, 22, 7)],
+    ['OT', record(18, 21, 8)],
+    ['SO', record(18, 21, 8)],
+  ] as const)('counts an NHL loss in %s', (endedIn, after) => {
+    const g = ended({ league: 'NHL', endedIn }, [2, 3], [standing(18, 21, 7), standing(23, 14, 9)]);
+    expect(shownStanding(g, 'away')).toEqual({ ...after, place: null });
+    expect(shownStanding(g, 'home')).toEqual({ ...record(24, 14, 9), place: null });
+  });
+
+  it('counts an NBA overtime loss as a loss', () => {
+    expect(shownStanding(ended({ endedIn: 'OT' }, [137, 131]), 'home')).toMatchObject(
+      record(23, 48),
+    );
+  });
+
+  it.each<[string, Partial<GameSummary>]>([
+    ['a live game', { status: 'LIVE', endedIn: null }],
+    ['a playoff final', { seasonType: 'POST' }],
+  ])('leaves %s as it was', (_, over) => {
+    expect(shownStanding(ended(over, [137, 131]), 'away')).toEqual({ ...record(32, 35), place });
+  });
+
+  it('is null when the record isn’t known', () => {
+    expect(shownStanding(ended({}, [137, 131], [null, null]), 'away')).toBeNull();
+  });
+});
+
 describe('spokenRecords', () => {
   const both = game(standing(32, 35), standing(23, 47));
 
@@ -392,6 +445,14 @@ describe('standingLabel', () => {
     expect(standingLabel('NHL', BUF)).toBe(
       'Buffalo Sabres, 1st in Atlantic, 71 games played, 44 wins, 20 losses, 7 overtime losses, 95 points, last 10: 8 wins, 1 loss, 1 overtime loss',
     );
+  });
+
+  it.each([
+    [2, '4th in Metropolitan, 2nd wild card, '],
+    [3, '4th in Metropolitan, 3rd in the wild-card race, '],
+  ])('NHL: says where a team stands for the wild cards: %i', (wildcardRank, text) => {
+    const r = { ...BUF, division: 'Metropolitan', divisionRank: 4, wildcardRank };
+    expect(standingLabel('NHL', r)).toContain(text);
   });
 
   it('NBA: team, place, record, win percentage, games behind and last ten', () => {

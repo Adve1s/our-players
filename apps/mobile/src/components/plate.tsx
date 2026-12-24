@@ -131,7 +131,7 @@ export function Plate({
   // its code's left edge, the home name ending at its code's right edge. Two long names take two lines each side
   // by side; where even their words have no room (a large font), the home name goes under the away one, still at
   // the right, so a long word ("Timberwolves") never splits.
-  // Its record and place from before the game wrap with it. A name that opens its team (the page lays the
+  // Its record and place wrap with it. A name that opens its team (the page lays the
   // link over the plate) has a chevron at its outer end, mirrored as the sides are, hanging under the stripe so the
   // name keeps its code's edge.
   const name = (team: TeamScore, end: boolean) => {
