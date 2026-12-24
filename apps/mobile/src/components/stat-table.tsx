@@ -82,8 +82,8 @@ const NAME_SHARE = 0.28;
 // narrows them and fits; otherwise the columns past the last whole one are covered, a › in the header
 // says there are more, and on Android the scroll snaps to a column's edge.
 // `chevron` ends each row with a ›, as rows that open another page; crowded, it gets a column of its own
-// outside the scroller, so it stays on the row's right end. `title` (scrolling only) names the group in
-// the header's name cell ("Goalies"); `ruled` (scrolling only) draws a rule above the header, for a group
+// outside the scroller, so it stays on the row's right end. `title` names the group in the header's
+// name cell ("Goalies"); `ruled` (scrolling only) draws a rule above the header, for a group
 // under another in one box.
 export function StatTable({
   columns,
@@ -167,6 +167,11 @@ export function StatTable({
       {value}
     </Text>
   );
+  const titleText = title ? (
+    <Text numberOfLines={1} style={{ color: t.colors.textMuted, ...t.type.label }}>
+      {title}
+    </Text>
+  ) : null;
   let content: ReactNode;
   if (scroll || crowded) {
     // Among stat rows (a log's DNP) a text row keeps its place in the columns, its text over the stat
@@ -211,13 +216,7 @@ export function StatTable({
           paddingVertical: t.space.xs,
         }}
       >
-        {title ? (
-          <Text numberOfLines={1} style={{ color: t.colors.textMuted, ...t.type.label }}>
-            {title}
-          </Text>
-        ) : (
-          <LabelStrut />
-        )}
+        {titleText ?? <LabelStrut />}
       </View>
     );
     content = (
@@ -465,7 +464,7 @@ export function StatTable({
       <>
         {columns ? (
           <View style={{ flexDirection: 'row', paddingTop: t.space.xs }}>
-            <View style={{ flex: 1 }} />
+            <View style={{ flex: 1 }}>{titleText}</View>
             <View style={{ flexDirection: 'row', gap }}>
               {columns.map((c, i) => cell(i, c.label, t.colors.textMuted, t.type.label))}
             </View>

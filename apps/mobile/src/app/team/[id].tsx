@@ -1,0 +1,275 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import {
+  ApiError,
+  type League,
+  localDate,
+  type StandingRow,
+  type TeamResponse,
+} from '@our-players/shared';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import Head from 'expo-router/head';
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTeam } from '../../api/queries';
+import { useBarEdge } from '../../components/bar-edge';
+import { Caption } from '../../components/caption';
+import { Section } from '../../components/card';
+import { PageMessage } from '../../components/day-message';
+import { DotLine } from '../../components/dot-line';
+import { ErrorPage } from '../../components/error-state';
+import { TeamStripe } from '../../components/matchup';
+import { TileGrid } from '../../components/player-line';
+import { Skeleton } from '../../components/skeleton';
+import { StatTable } from '../../components/stat-table';
+import { TeamGames } from '../../components/team-games';
+import { errorMessage } from '../../lib/errors';
+import { pageId } from '../../lib/format';
+import { seasonHeading } from '../../lib/player-page';
+import { isLastSeason, placeText, recordText, spokenRecord } from '../../lib/standings';
+import type { LineKind } from '../../lib/stat-table';
+import { rosterGroups, rosterLabel, seasonTiles } from '../../lib/team-page';
+import { usePrefs } from '../../state/prefs-store';
+import { pressTint, useTheme } from '../../theme';
+
+// How many tiles a row: points to streak fill the NHL's five; the NBA's eight go 4 + 4.
+const TILES: Record<League, LineKind> = { NHL: 'hockey_skater', NBA: 'basketball_player' };
+
+// The wide tiles (the NHL's home and away) in a grid of their own: among seven tiles they'd get one column each.
+function Season({ league, row }: { league: League; row: StandingRow }) {
+  const t = useTheme();
+  const tiles = seasonTiles(league, row);
+  const wide = tiles.filter((tile) => tile.wide);
+  return (
+    <View style={{ gap: t.space.sm }}>
+      <TileGrid kind={TILES[league]} tiles={tiles.filter((tile) => !tile.wide)} small accessible />
+      {wide.length > 0 ? <TileGrid kind={TILES[league]} tiles={wide} small accessible /> : null}
+    </View>
+  );
+}
+
+// "2nd in East · 23-12-9 ›": opens the standings at this team.
+function PlaceLink({ league, row }: { league: League; row: StandingRow }) {
+  const t = useTheme();
+  const place = `${isLastSeason(row.season, localDate(new Date())) ? 'Last season: ' : ''}${placeText({ conference: row.conference, rank: row.conferenceRank })}`;
+  // The 48 dp target reaches into the space around the line, which the margins hand back: a little over it,
+  // so the tint stays off the name, the rest under it.
+  const above = t.space.sm;
+  const below = t.layout.target - t.type.body.lineHeight - above;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${place}, ${spokenRecord(row)}, open standings`}
+      onPress={() =>
+        router.push({
+          pathname: '/standings',
+          params: { league, conference: row.conference, team: row.team.id },
+        })
+      }
+      style={(state) => ({
+        flexDirection: 'row',
+        alignSelf: 'flex-start',
+        gap: t.space.xs,
+        minHeight: t.layout.target,
+        paddingTop: above,
+        paddingBottom: below,
+        marginTop: -above,
+        marginBottom: -below,
+        marginHorizontal: -t.space.sm,
+        paddingHorizontal: t.space.sm,
+        borderRadius: t.radius.control,
+        backgroundColor: pressTint(t, state),
+      })}
+    >
+      <View style={{ flexShrink: 1 }}>
+        <DotLine
+          text={`${place} · ${recordText(row)}`}
+          style={{ color: t.colors.textMuted, fontVariant: ['tabular-nums'], ...t.type.body }}
+        />
+      </View>
+      <View style={{ justifyContent: 'center' }}>
+        <Ionicons name="chevron-forward" size={t.icon.inline} color={t.colors.textMuted} />
+      </View>
+    </Pressable>
+  );
+}
+
+// On the page, not in a box, as the player page's: the stripe beside the name and the place under it.
+function Hero({
+  team,
+  name,
+  standing,
+}: Pick<TeamResponse, 'team' | 'standing'> & { name: string }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: t.space.sm, paddingHorizontal: t.space.xs }}>
+      <TeamStripe league={team.league} abbrev={team.abbrev} />
+      <View style={{ flex: 1, gap: t.space.xs }}>
+        {/* The name keeps most of the line; where that leaves the league no room (a large font), it goes under. */}
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'baseline',
+            columnGap: t.space.sm,
+          }}
+        >
+          <Text
+            accessibilityRole="header"
+            style={{
+              flexGrow: 1,
+              flexShrink: 1,
+              flexBasis: '80%',
+              color: t.colors.text,
+              ...t.type.title,
+            }}
+          >
+            {name}
+          </Text>
+          <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{team.league}</Text>
+        </View>
+        {standing ? <PlaceLink league={team.league} row={standing} /> : null}
+      </View>
+    </View>
+  );
+}
+
+function Roster({ league, roster }: { league: League; roster: TeamResponse['roster'] }) {
+  const t = useTheme();
+  return (
+    <Section title="Roster" flat>
+      {roster.length === 0 ? <Caption>No players yet.</Caption> : null}
+      {rosterGroups(league, roster).map((group) => (
+        <StatTable
+          key={group.title}
+          title={group.title}
+          columns={group.columns}
+          rows={group.rows.map((row) => {
+            const { id, firstName, lastName, shown } = row.player;
+            return {
+              key: id,
+              // Yours semibold beside the bar, as in the box score.
+              lead: (
+                <Text
+                  style={{
+                    color: t.colors.text,
+                    ...(shown ? t.type.bodyStrong : t.type.body),
+                  }}
+                >
+                  {`${firstName} ${lastName}`}
+                </Text>
+              ),
+              values: row.values,
+              label: rosterLabel(group, row),
+              onPress: () => router.push(`/player/${id}`),
+              marked: shown,
+            };
+          })}
+        />
+      ))}
+    </Section>
+  );
+}
+
+export default function TeamPage() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const { id: raw } = useLocalSearchParams<{ id?: string | string[] }>();
+  const id = pageId(raw);
+  const leagues = usePrefs((s) => s.leagues);
+  const countries = usePrefs((s) => s.countries);
+  const favorites = usePrefs((s) => s.favorites);
+  const hidden = usePrefs((s) => s.hidden);
+  const q = useTeam(id, { leagues, countries, favorites, hidden });
+  const { edge, onScroll } = useBarEdge();
+  const data = q.data;
+  // The full name comes with the standings row.
+  const name = data ? (data.standing?.team.fullName ?? data.team.name) : null;
+
+  let body: ReactNode;
+  if (data && name !== null) {
+    const { team, standing, nextGames, lastGames, roster } = data;
+    body = (
+      <ScrollView scrollEventThrottle={16} onScroll={onScroll}>
+        <View
+          style={[
+            t.column,
+            // Android draws edge to edge: the last row scrolls clear of the navigation bar.
+            {
+              padding: t.layout.gutter,
+              paddingBottom: t.layout.gutter + insets.bottom,
+              gap: t.space.xl,
+            },
+          ]}
+        >
+          <Hero team={team} name={name} standing={standing} />
+          <Section
+            title={
+              standing ? seasonHeading({ seasonType: 'REG', season: standing.season }) : 'Season'
+            }
+            flat
+          >
+            {standing ? (
+              <Season league={team.league} row={standing} />
+            ) : (
+              <Caption>No standings yet.</Caption>
+            )}
+          </Section>
+          <Section title="Next games" flat>
+            {nextGames.length > 0 ? (
+              <TeamGames games={nextGames} teamId={team.id} />
+            ) : (
+              <Caption>No games in the next week.</Caption>
+            )}
+          </Section>
+          <Section title="Last games" flat>
+            {lastGames.length > 0 ? (
+              <TeamGames games={lastGames} teamId={team.id} />
+            ) : (
+              <Caption>No games yet.</Caption>
+            )}
+          </Section>
+          <Roster league={team.league} roster={roster} />
+        </View>
+      </ScrollView>
+    );
+  } else if (id === null || (q.error instanceof ApiError && q.error.status === 404)) {
+    // Trying again can't make the team exist.
+    body = (
+      <PageMessage
+        bottom={insets.bottom}
+        text="No such team."
+        actions={[{ label: 'Go to Today', onPress: () => router.navigate('/') }]}
+      />
+    );
+  } else if (q.isError || q.fetchStatus === 'paused') {
+    // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
+    body = (
+      <ErrorPage
+        message={errorMessage(q.error)}
+        onRetry={() => void q.refetch()}
+        bottom={insets.bottom}
+      />
+    );
+  } else {
+    body = <Skeleton shape="table" />;
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.colors.background }}>
+      <Stack.Screen
+        options={{
+          // The hero's name is the page's one h1, so the header draws no heading of its own.
+          title: name ?? 'Team',
+          headerTitle: () => null,
+          headerShadowVisible: edge,
+        }}
+      />
+      {/* The web tab's name; Expo Router leaves document.title alone, so Head sets it. */}
+      <Head>
+        <title>{name === null ? 'Our Players' : `${name} · Our Players`}</title>
+      </Head>
+      {body}
+    </View>
+  );
+}

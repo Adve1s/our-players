@@ -68,7 +68,8 @@ export function TileGrid({
   accessible = false,
 }: {
   kind: LineKind;
-  tiles: { value: string; label: string | undefined; wide?: boolean }[];
+  // `spoken`: the tile's words for a screen reader, where its value and label don't read as they look.
+  tiles: { value: string; label: string | undefined; wide?: boolean; spoken?: string }[];
   small?: boolean;
   accessible?: boolean;
 }) {
@@ -107,6 +108,7 @@ export function TileGrid({
           // biome-ignore lint/suspicious/noArrayIndexKey: a column's place is its identity.
           key={i}
           accessible={accessible}
+          accessibilityLabel={tile.spoken}
           style={{ width: `${(100 * (spans[i] ?? 1)) / n}%`, paddingRight: t.space.xs }}
         >
           <StatTile value={tile.value} label={tile.label} small={step} />

@@ -5,7 +5,7 @@ import {
   type PublicId,
   type StandingRow,
 } from '@our-players/shared';
-import { type Href, router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { type ReactNode, useRef } from 'react';
 import {
@@ -170,7 +170,7 @@ export default function Standings() {
                   values: standingValues(league, row),
                   // The amber bar in words, as the box score's "your player".
                   label: `${standingLabel(league, row)}${marked ? ', the team you came from' : ''}`,
-                  onPress: () => router.push(`/team/${row.team.id}` as Href),
+                  onPress: () => router.push(`/team/${row.team.id}`),
                   marked,
                   cut: g.cuts.includes(n),
                 };
