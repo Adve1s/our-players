@@ -174,12 +174,14 @@ export function columnWidth(wide: ColumnWide, fontScale: number): number {
 }
 
 // A scrolling box score's fixed name column: about a third of the box, between `statLeadMin` and
-// `statLead` (both grow with the font), never past 45% so a stat column always shows.
-export function leadWidth(edge: number | null, fontScale: number): number {
+// `statLead` (both grow with the font), never past 45% so a stat column always shows. `need`: what your players'
+// names take on one line; the column gives it to them up to half the box.
+export function leadWidth(edge: number | null, fontScale: number, need = 0): number {
   const scale = Math.max(1, fontScale);
   const box = edge ?? Number.POSITIVE_INFINITY;
   const share = Math.max(layout.statLeadMin * scale, box * 0.36);
-  return Math.round(Math.min(layout.statLead * scale, share, box * 0.45));
+  const lead = Math.min(layout.statLead * scale, share, box * 0.45);
+  return Math.round(Math.max(lead, Math.min(Math.ceil(need), box * 0.5)));
 }
 
 // Stat tiles sit in equal columns, as many per row for every row of a sport, so stacked rows line up

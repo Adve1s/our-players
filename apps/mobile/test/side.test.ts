@@ -1,13 +1,6 @@
 import type { DayGameResponse, PlayerRow } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import {
-  bySide,
-  cardBand,
-  gameHeader,
-  matchupBreaks,
-  type SideHeader,
-  sideHeader,
-} from '../src/lib/side';
+import { bySide, cardBand, gameHeader, type SideHeader, sideHeader } from '../src/lib/side';
 
 // CBJ 4–3 PIT in a shootout, 2026-01-17: your players on both sides.
 const game: DayGameResponse = {
@@ -56,7 +49,6 @@ describe('sideHeader', () => {
       {
         mark: 'W',
         team: 'CBJ',
-        line: '4–3 SO @ PIT',
         status: 'Final',
         label: 'Win, Columbus Blue Jackets 4–3 SO at Pittsburgh Penguins, Final, NHL',
       },
@@ -68,7 +60,6 @@ describe('sideHeader', () => {
       {
         mark: 'L',
         team: 'PIT',
-        line: '3–4 SO vs CBJ',
         status: 'Final',
         label: 'Loss, Pittsburgh Penguins 3–4 SO vs Columbus Blue Jackets, Final, NHL',
       },
@@ -80,7 +71,6 @@ describe('sideHeader', () => {
       {
         mark: 'W',
         team: 'PIT',
-        line: '7–2 @ COL',
         status: 'Final',
         label: 'Win, Pittsburgh Penguins 7–2 at Colorado Avalanche, Final, NHL',
       },
@@ -99,7 +89,6 @@ describe('sideHeader', () => {
       {
         mark: null,
         team: 'PIT',
-        line: '@ COL',
         status: 'Sat 04:00',
         label: 'Pittsburgh Penguins at Colorado Avalanche, Sat 04:00, NHL',
       },
@@ -111,7 +100,6 @@ describe('sideHeader', () => {
       {
         mark: null,
         team: 'PIT',
-        line: '3–2 vs CBJ',
         status: 'Live',
         label: 'Pittsburgh Penguins 3–2 vs Columbus Blue Jackets, Live, NHL',
       },
@@ -128,7 +116,6 @@ describe('sideHeader', () => {
       {
         mark: null,
         team: 'PIT',
-        line: 'vs CBJ',
         status: 'Postponed',
         label: 'Pittsburgh Penguins vs Columbus Blue Jackets, Postponed, NHL',
       },
@@ -178,7 +165,6 @@ describe('gameHeader', () => {
     expect(gameHeader(game, 'en-GB', 'Europe/Riga')).toEqual({
       mark: null,
       team: 'CBJ',
-      line: '4–3 SO @ PIT',
       status: 'Final',
       label: 'Columbus Blue Jackets 4–3 SO at Pittsburgh Penguins, Final, NHL',
     });
@@ -233,41 +219,29 @@ describe('cardBand', () => {
     return cardBand(g, side, sideHeader(g, side, 'en-GB', 'Europe/Riga'));
   };
 
-  it('writes the score alone, your side’s first, the period apart from it', () => {
-    expect(at({}, 'away')).toEqual({ score: '4–3', where: '@', status: 'SO' });
-    expect(at({}, 'home')).toEqual({ score: '3–4', where: 'vs', status: 'SO' });
+  it('writes the score alone, your side’s first', () => {
+    expect(at({}, 'away').score).toBe('4–3');
+    expect(at({}, 'home').score).toBe('3–4');
   });
 
-  it('leaves the W or L to say a regulation game is over', () => {
-    expect(at({ endedIn: 'REG' }, 'away').status).toBeNull();
-  });
-
-  it('says the final on a two-sided card, which has no W or L', () => {
+  it('says every final, with a W or L beside it or not', () => {
+    expect(at({}, 'away').status).toBe('Final/SO');
+    expect(at({ endedIn: 'REG' }, 'away').status).toBe('Final');
     expect(cardBand(game, 'away', gameHeader(game)).status).toBe('Final/SO');
   });
 
   it('keeps a live score’s status, and has no score before the start', () => {
-    expect(at({ status: 'LIVE', endedIn: null }, 'away')).toEqual({
-      score: '4–3',
-      where: '@',
-      status: 'Live',
-    });
-    const none = { status: 'SCHEDULED' as const, endedIn: null };
-    const away = { abbrev: 'CBJ', score: null };
-    expect(at({ ...none, away, home: { abbrev: 'PIT', score: null } }, 'away')).toEqual({
-      score: null,
-      where: '@',
-      status: 'Sun 02:00',
-    });
-  });
-});
-
-describe('matchupBreaks', () => {
-  it.each([
-    ['PIT 35-18-15 vs COL 44-13-9', ['PIT\u00A035-18-15', 'vs\u00A0COL\u00A044-13-9']],
-    ['GS 137–131 OT @ DAL', ['GS\u00A0137–131\u00A0OT', '@\u00A0DAL']],
-    ['PIT @ COL', ['PIT', '@\u00A0COL']],
-  ])('lets "%s" break only before the opponent', (text, parts) => {
-    expect(matchupBreaks(text).split(' ')).toEqual(parts);
+    expect(at({ status: 'LIVE', endedIn: null }, 'away')).toEqual({ score: '4–3', status: 'Live' });
+    expect(
+      at(
+        {
+          status: 'SCHEDULED',
+          endedIn: null,
+          away: { abbrev: 'CBJ', score: null },
+          home: { abbrev: 'PIT', score: null },
+        },
+        'away',
+      ),
+    ).toEqual({ score: null, status: 'Sun 02:00' });
   });
 });

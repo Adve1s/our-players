@@ -526,7 +526,7 @@ const SHOTS: Shot[] = [
       await day(page);
       await seen(page, 'Other games (9)', 'Porzingis', '33-38', '23-48');
       await tonightShown(page);
-      await seen(page, 'PIT 35-19-16 vs COL 46-13-10');
+      await seen(page, 'PIT 35-19-16', 'COL 46-13-10');
     },
   },
   {
@@ -1033,6 +1033,16 @@ const SHOTS: Shot[] = [
       // The box's stats draw once it is measured (Gudbranson's TOI; stat cells are aria-hidden).
       await page.getByText('19:50', { exact: true }).first().waitFor();
     },
+    // On a narrower phone your player's name in the box still takes one line.
+    after: async (page) => {
+      await page.setViewportSize({ width: 340, height: 915 });
+      await page.reload();
+      const name = page.getByText('E. Merzlikins', { exact: true });
+      await name.first().waitFor();
+      await daysSettled(page);
+      const { height = 0 } = (await name.first().boundingBox()) ?? {};
+      if (height === 0 || height > 25) throw new Error(`your player's name is ${height} dp tall`);
+    },
   },
   {
     name: 'game-basketball',
@@ -1347,7 +1357,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await team(page, 'nhl-5');
       await page.getByRole('heading', PENGUINS_HEADING).waitFor();
-      await seen(page, 'Regular season 2025–26', '4–3 SO', 'Sat 04:00');
+      await seen(page, 'Regular season 2025–26', '4–3', 'SO', 'Sat 04:00');
       await titled(page, /^Pittsburgh Penguins · Our Players$/);
     },
   },
@@ -1356,7 +1366,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await teamWith(page, 'nba-9', warriors);
       await team(page, 'nba-9');
-      await seen(page, 'Golden State Warriors', '137–131 OT', '58–61, Live', 'Thu 04:00');
+      await seen(page, 'Golden State Warriors', '137–131', 'OT', '58–61', 'Live', 'Thu 04:00');
       await page.getByRole('button', { name: /^Kristaps Porzingis, .*, your player$/ }).waitFor();
     },
   },

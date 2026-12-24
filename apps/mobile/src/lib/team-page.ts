@@ -9,6 +9,7 @@ import {
 import { spokenStart, statusLabel } from './format';
 import {
   type Cell,
+  extraTime,
   logLead,
   logResultLabel,
   seasonCells,
@@ -16,6 +17,7 @@ import {
   sideResult,
 } from './player-page';
 import { logDay } from './search-line';
+import { cardBand } from './side';
 import { recordText, spokenRecord } from './standings';
 import type { Column } from './stat-table';
 import { withTeamNames } from './team-names';
@@ -131,7 +133,9 @@ export type TeamGame = {
   where: string;
   record: string | null;
   mark: 'W' | 'L' | null;
+  // The score, or without one the start or status; `note` is what stands under a score: "OT", "SO", "Live".
   status: string;
+  note: string | null;
   label: string;
 };
 
@@ -147,6 +151,7 @@ export function teamGame(
   const side = g.home.abbrev === abbrev ? 'home' : 'away';
   const entry = { game: withTeamNames(g), side } as const;
   const { where, mark, text } = logLead(entry, locale, timeZone);
+  const { score, status: word } = cardBand(g, side, { status: statusLabel(g, locale, timeZone) });
   const { standing } = g[side === 'home' ? 'away' : 'home'];
   const day = logDay(g.gameDate, localDate(now, timeZone));
   // The score's own words already say a final.
@@ -160,7 +165,8 @@ export function teamGame(
     where,
     record: standing ? recordText(standing) : null,
     mark,
-    status: text,
+    status: score ?? text,
+    note: score === null ? null : settled(g) ? extraTime(g.endedIn) : word,
     label: [
       day,
       logResultLabel(sideResult(entry)),

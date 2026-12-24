@@ -296,6 +296,7 @@ describe('teamGame', () => {
       record: '27-6-3',
       mark: null,
       status: 'Sun 02:00',
+      note: null,
       label:
         'Sat, Dec 26, at Carolina Hurricanes, 27 wins, 6 losses, 3 overtime losses, Sunday 02:00, open game',
     });
@@ -315,13 +316,15 @@ describe('teamGame', () => {
   it('a final from its side: the mark and its own score first', () => {
     expect(seen(scored(3, 4, { endedIn: 'SO' }))).toMatchObject({
       mark: 'L',
-      status: '3–4 SO',
+      status: '3–4',
+      note: 'SO',
       label:
         'Sat, Dec 26, Loss, 3–4 SO at Carolina Hurricanes, 27 wins, 6 losses, 3 overtime losses, open game',
     });
     expect(seen(scored(3, 4, { endedIn: 'SO' }), 'CAR')).toMatchObject({
       mark: 'W',
-      status: '4–3 SO',
+      status: '4–3',
+      note: 'SO',
     });
   });
 
@@ -329,7 +332,8 @@ describe('teamGame', () => {
     expect(seen(game({ status: 'LIVE' }))).toMatchObject({ mark: null, status: 'Live' });
     expect(seen(scored(2, 1, { status: 'LIVE' }))).toMatchObject({
       mark: null,
-      status: '2–1, Live',
+      status: '2–1',
+      note: 'Live',
     });
   });
 
@@ -367,6 +371,7 @@ describe('teamGame', () => {
         where: 'vs Carolina Hurricanes',
         mark: 'W',
         status: '4–1',
+        note: null,
       });
     });
 

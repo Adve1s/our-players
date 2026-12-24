@@ -2,10 +2,10 @@ import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { laidOut } from '../lib/laid-out';
-import { matchupBreaks } from '../lib/side';
 import { leadFits, namesShown, type TonightRow, tonightCap, trustedRoom } from '../lib/tonight';
 import { pressTint, type Theme, useTheme } from '../theme';
 import { SectionHeading } from './card';
+import { DotLine } from './dot-line';
 import { LinkRow } from './link-row';
 import { TeamStripe } from './matchup';
 import { Measure } from './measure';
@@ -140,15 +140,14 @@ export function Tonight({ rows: all }: { rows: TonightRow[] }) {
                     />
                     {shown < count ? <Text style={moreStyle}>{`+${count - shown}`}</Text> : null}
                   </View>
-                  <Text
+                  <DotLine
+                    text={r.line}
                     style={{
                       color: t.colors.textMuted,
                       fontVariant: ['tabular-nums'],
                       ...t.type.meta,
                     }}
-                  >
-                    {matchupBreaks(`${r.team} ${r.line}`)}
-                  </Text>
+                  />
                 </View>
                 <View style={{ flexShrink: 0, alignItems: 'flex-end' }}>
                   <Text

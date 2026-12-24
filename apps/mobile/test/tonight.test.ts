@@ -69,7 +69,7 @@ describe('tonightRows', () => {
         names: ['Arturs Silovs'],
         starred: 0,
         short: 'A. Silovs',
-        line: '@ COL',
+        line: 'PIT · COL',
         status: 'Wed 01:00',
         league: 'NHL',
         label:
@@ -126,8 +126,8 @@ describe('tonightRows', () => {
       up('9', 'home', 'Bryan', 'Rust'),
     ]);
     expect(rows(dayOf([both])).map((r) => [r.side, r.team, r.names, r.line])).toEqual([
-      ['away', 'CBJ', ['Elvis Merzlikins'], '@ PIT'],
-      ['home', 'PIT', ['Arturs Silovs', 'Bryan Rust'], 'vs CBJ'],
+      ['away', 'CBJ', ['Elvis Merzlikins'], 'CBJ · PIT'],
+      ['home', 'PIT', ['Arturs Silovs', 'Bryan Rust'], 'PIT · CBJ'],
     ]);
     expect(rows(dayOf([both]))[1]?.label).toBe(
       'Tonight: Arturs Silovs, Bryan Rust. Pittsburgh Penguins versus Columbus Blue Jackets, Wednesday 01:00, NHL, open game',
@@ -189,16 +189,16 @@ describe('tonightRows with records', () => {
     );
 
   it('writes each team’s record after its code, from your side', () => {
-    expect(withRecords(PIT, COL).map((r) => `${r.team} ${r.line}`)).toEqual([
-      'PIT 35-18-15 @ COL 44-13-9',
-      'COL 44-13-9 vs PIT 35-18-15',
+    expect(withRecords(PIT, COL).map((r) => r.line)).toEqual([
+      'PIT 35-18-15 · COL 44-13-9',
+      'COL 44-13-9 · PIT 35-18-15',
     ]);
   });
 
   it.each([
-    ['yours', null, COL, '@ COL 44-13-9'],
-    ['the other', PIT, null, '35-18-15 @ COL'],
-    ['either', null, null, '@ COL'],
+    ['yours', null, COL, 'PIT · COL 44-13-9'],
+    ['the other', PIT, null, 'PIT 35-18-15 · COL'],
+    ['either', null, null, 'PIT · COL'],
   ])('leaves out %s when it is not known', (_, away, home, line) => {
     expect(withRecords(away, home)[0]?.line).toBe(line);
   });
@@ -216,7 +216,7 @@ describe('tonightRows with records', () => {
       away: { abbrev: 'PIT', score: 2, standing: PIT },
       home: { abbrev: 'COL', score: 1, standing: COL },
     });
-    expect(row?.line).toBe('2–1 @ COL');
+    expect(row?.line).toBe('PIT 2–1 COL');
     expect(row?.label).toBe(
       'Tonight: Arturs Silovs. Pittsburgh Penguins at Colorado Avalanche, Live, NHL, open game',
     );

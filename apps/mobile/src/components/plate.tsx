@@ -132,7 +132,8 @@ export function Plate({
   // by side; where even their words have no room (a large font), the home name goes under the away one, still at
   // the right, so a long word ("Timberwolves") never splits.
   // Its record and place from before the game wrap with it. A name that opens its team (the page lays the
-  // link over the plate) has a ›; the home one hangs under the stripe, so the name still ends at its code's.
+  // link over the plate) has a chevron at its outer end, mirrored as the sides are, hanging under the stripe so the
+  // name keeps its code's edge.
   const name = (team: TeamScore, end: boolean) => {
     const line = {
       ...meta,
@@ -154,14 +155,18 @@ export function Plate({
       >
         <View
           style={{
-            flexDirection: 'row',
+            flexDirection: end ? 'row' : 'row-reverse',
             alignItems: 'center',
-            marginRight: end && team.id ? -t.icon.inline : undefined,
+            [end ? 'marginRight' : 'marginLeft']: team.id ? -t.icon.inline : undefined,
           }}
         >
           <Text style={{ flexShrink: 1, ...line }}>{teamName(league, team.abbrev)}</Text>
           {team.id ? (
-            <Ionicons name="chevron-forward" size={t.icon.inline} color={t.colors.onPlateMuted} />
+            <Ionicons
+              name={end ? 'chevron-forward' : 'chevron-back'}
+              size={t.icon.inline}
+              color={t.colors.onPlateMuted}
+            />
           ) : null}
         </View>
         {standing ? <Text style={line}>{recordText(standing)}</Text> : null}

@@ -5,7 +5,7 @@ import type {
   GameResponse,
   League,
 } from '@our-players/shared';
-import { icon, space } from '../tokens';
+import { space } from '../tokens';
 import { teamName } from './team-names';
 
 export type PeriodTable = { labels: string[]; rows: { abbrev: string; cells: string[] }[] };
@@ -63,9 +63,9 @@ export const plateFits = (
 // shortcut: measured by hand; measure again when a team with a longer name joins or type.meta's font changes.
 const NAME = 87;
 
-// Whether the plate's two names, each with its ›, stand side by side in their row; until measured, they do.
+// Whether the plate's two names stand side by side in their row; until measured, they do.
 export const namesShareLine = (row: number | null, fontScale: number): boolean =>
-  row === null || row >= 2 * (NAME * fontScale + icon.inline) + space.md;
+  row === null || row >= 2 * NAME * fontScale + space.md;
 
 type Size = { width: number; height: number };
 type Box = Size & { x: number; y: number };

@@ -1,6 +1,6 @@
 import { type DayGameResponse, finalLabel } from '@our-players/shared';
 import { statusLabel } from './format';
-import { extraTime, type LogResult, logResultLabel, settled, sideResult } from './player-page';
+import { type LogResult, logResultLabel, settled, sideResult } from './player-page';
 import { spokenRecords } from './standings';
 import { teamName, withTeamNames } from './team-names';
 
@@ -17,7 +17,6 @@ export function bySide<R extends { side: Side }>(rows: readonly R[]): { side: Si
 export type SideHeader = {
   mark: LogResult['mark'];
   team: string;
-  line: string;
   status: string;
   label: string;
 };
@@ -27,30 +26,24 @@ type Game = Pick<
   'league' | 'status' | 'endedIn' | 'startTimeUtc' | 'gameDate' | 'away' | 'home'
 >;
 
-// What a Today card's band writes between and after the teams' codes: the score alone, your side's first; where
-// it was played; and beside the league the period a tagged final ran to (the W or L already says it is over),
-// else the whole status.
+// What stands in the middle of a Today card's band: the score alone, your side's first, over its status
+// ("Final/OT"), which every final says, W or L beside it or not. A game without scores has its status alone.
 export function cardBand(
   game: Game,
   side: Side,
-  { mark, status }: Pick<SideHeader, 'mark' | 'status'>,
-): { score: string | null; where: '@' | 'vs'; status: string | null } {
+  { status }: Pick<SideHeader, 'status'>,
+): { score: string | null; status: string } {
   const own = game[side].score;
   const opp = game[side === 'away' ? 'home' : 'away'].score;
   return {
     score: own === null || opp === null ? null : `${own}–${opp}`,
-    where: side === 'away' ? '@' : 'vs',
-    status: mark ? extraTime(game.endedIn) : settled(game) ? finalLabel(game.endedIn) : status,
+    status: settled(game) ? finalLabel(game.endedIn) : status,
   };
 }
 
-// A matchup line that may break only before the opponent ("GS 137–131 OT" and "@ DAL" each stay whole).
-export const matchupBreaks = (line: string): string =>
-  line.replace(/ /g, '\u00A0').replace(/\u00A0(?=(@|vs)\u00A0)/, ' ');
-
-// A game written from your side: "W PIT 7–2 @ COL", status and league after it (Tonight's line; a card's band
-// draws its own, cardBand). A final's line already names OT or SO, so its status is just "Final". `now`: shown under a "Tonight" eyebrow,
-// where a start within the day drops its weekday; the label keeps it, and ends with the teams' records.
+// A game from your side: its result, team and status, and the whole of it in words, which end with the teams'
+// records. `now`: shown under a "Tonight" eyebrow, where a start within the day drops its weekday; the label
+// keeps it.
 export function sideHeader(
   game: Game,
   side: Side,
@@ -58,7 +51,7 @@ export function sideHeader(
   timeZone?: string,
   now?: number,
 ): SideHeader {
-  const { mark, text } = sideResult({ game, side });
+  const { mark } = sideResult({ game, side });
   const team = game[side].abbrev;
   const said = (at?: number) =>
     settled(game) ? finalLabel(null) : statusLabel(game, locale, timeZone, at);
@@ -67,15 +60,14 @@ export function sideHeader(
   return {
     mark,
     team,
-    line: text,
     status: said(now),
     // Spoken in words ("Win, Pittsburgh Penguins 7–2 at Colorado Avalanche"): read aloud, a code is spelt out letter by letter.
     label: `${logResultLabel({ mark, text: `${teamName(game.league, team)} ${sideResult({ game: withTeamNames(game), side }).text}` })}, ${status}, ${game.league}${records ? `, ${records}` : ''}`,
   };
 }
 
-// A Today card with your players on both sides: the game once, away first ("CBJ 4–3 SO @ PIT"), as
-// Other games writes it. No result: each side's label inside the card carries its own W or L.
+// A Today card with your players on both sides: the game once, away first, as Other games writes it. No result:
+// each side's label inside the card carries its own W or L.
 export function gameHeader(
   game: Game,
   locale?: string,

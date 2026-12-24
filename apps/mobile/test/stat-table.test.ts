@@ -342,6 +342,14 @@ describe('leadWidth', () => {
   ])('a %s dp box at font scale %s gives names %s dp', (edge, fontScale, expected) => {
     expect(leadWidth(edge, fontScale)).toBe(expected);
   });
+
+  it.each([
+    ['widens for your player’s name', 336, 135, 135],
+    ['stays as it is when the name fits', 388, 120, 140],
+    ['leaves half the box to the stats', 296, 200, 148],
+  ])('%s', (_, edge, need, expected) => {
+    expect(leadWidth(edge, 1, need)).toBe(expected);
+  });
 });
 
 describe('tileColumns', () => {
