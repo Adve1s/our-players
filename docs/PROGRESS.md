@@ -3,7 +3,7 @@
 Read this first in every session. **Current state** is rewritten at each `/handoff`; the sections below it are append-only.
 
 ## Current state
-- **Last session:** S19b, team and standings screens (2026-12-24, branch `s19b-team-screens`). The code is done; your phone check is still to do. Nothing is pushed yet: no PR, not merged. The full test suite, server tests included, has not been run on this branch since its start (2752 tests green on `659b666`); typecheck, lint, the app and shared tests and the screenshots are green. New: `/standings`, `/team/[id]`, team records on Today's cards and Tonight, records, places and team links on the game page, a team link on the player page (D-082).
+- **Last session:** S19b, team and standings screens (2026-12-24, branch `s19b-team-screens`). The code is done; your phone check is still to do. Nothing is pushed yet: no PR, not merged. Typecheck, lint, the full test suite (2888 tests, run in parts) and the screenshots are green. New: `/standings`, `/team/[id]`, team records on Today's cards and Tonight, records, places and team links on the game page, a team link on the player page (D-082).
 - **Still to do for S19b (owner, before `/handoff`), on the phone:**
   - Standings and a team page: the last row clears the navigation bar; "Timberwolves" fits beside its columns; from a team page, its place opens standings scrolled to that team's marked row, also at the largest font.
   - The largest font on every new or changed screen (web can only imitate it): the role line with its › on the player page, records under the team names on a game, the records on Today's cards and in Tonight.
