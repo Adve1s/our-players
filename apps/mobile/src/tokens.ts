@@ -345,5 +345,6 @@ export const darkTeams: Teams = {
 
 // The Latest pill only; boxes stay flat.
 export const shadow = { float: '0 4px 14px rgba(0, 0, 0, 0.25)' } as const;
+// veil: the page over a table's cut columns, so they show faint until they are whole.
 // swipe: the list at swipeMax under a day swipe, a light dim that says the drag is taken.
-export const opacity = { pressed: 0.6, disabled: 0.4, dimmed: 0.5, swipe: 0.7 } as const;
+export const opacity = { pressed: 0.6, disabled: 0.4, dimmed: 0.5, veil: 0.6, swipe: 0.7 } as const;

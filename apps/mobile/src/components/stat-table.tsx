@@ -30,8 +30,8 @@ function LabelStrut() {
   );
 }
 
-// The scroll hint's header cell, over the cut columns' mask: a › at the pane's right edge (or …),
-// in one line of header type so it sits in the header row.
+// The scroll hint's header cell, over the cut columns' veil: a › at the pane's right edge (or …),
+// in one line of header type so it sits in the header row. Only the icon's own room hides the label under it.
 export function MoreHint({ minHeight, dots = false }: { minHeight?: number; dots?: boolean }) {
   const t = useTheme();
   return (
@@ -41,15 +41,22 @@ export function MoreHint({ minHeight, dots = false }: { minHeight?: number; dots
         justifyContent: 'center',
         alignItems: 'flex-end',
         paddingVertical: t.space.xs,
-        backgroundColor: t.colors.background,
       }}
     >
+      <View
+        style={{
+          position: 'absolute',
+          inset: 0,
+          backgroundColor: t.colors.background,
+          opacity: t.opacity.veil,
+        }}
+      />
       <LabelStrut />
       <Ionicons
         name={dots ? 'ellipsis-horizontal' : 'chevron-forward'}
         size={t.icon.inline}
         color={t.colors.textMuted}
-        style={{ position: 'absolute' }}
+        style={{ position: 'absolute', backgroundColor: t.colors.background }}
       />
     </View>
   );
@@ -79,8 +86,9 @@ const NAME_SHARE = 0.28;
 // text, and the mark bar sits on that edge, its name just after it, so the bar never scrolls away.
 // Without `scroll` the table sits side by side; when its columns crowd the names it takes the same layout
 // within the same edges.
-// Scrolling, no column shows cut at the pane's right edge: a table that overflows by less than its gaps
-// narrows them and fits; otherwise the columns past the last whole one are covered, a › in the header
+// Scrolling, a column cut at the pane's right edge shows faint, so half a number doesn't read as a whole one
+// and the column doesn't pop in once it fits: a table that overflows by less than its gaps narrows them and
+// fits; otherwise the columns past the last whole one are under a veil, a › in the header
 // says there are more, and on Android the scroll snaps to a column's edge.
 // `chevron` ends each row with a ›, as rows that open another page; crowded, it gets a column of its own
 // outside the scroller, so it stays on the row's right end. `title` names the group in the header's
@@ -344,7 +352,7 @@ export function StatTable({
                 </ScrollView>
               ) : null}
               {mask > 0 ? (
-                // Covers the cut columns, each row in its own background, so a washed row keeps its wash.
+                // Veils the cut columns, each row in its own background, so a washed row keeps its wash.
                 <View
                   style={{
                     pointerEvents: 'none',
@@ -357,7 +365,7 @@ export function StatTable({
                   {/* Beside a column of the rows' own ›, "more columns" takes another shape. */}
                   <MoreHint minHeight={heights['']} dots={end > 0} />
                   {lines.map((row) => (
-                    // Opaque, with the row's tint laid over it as the row has it, so the two never stack.
+                    // The row's own colors at one opacity, so only the numbers under them fade.
                     <View
                       key={row.key}
                       style={[
@@ -365,6 +373,7 @@ export function StatTable({
                         {
                           height: heights[row.key],
                           minHeight: t.layout.target,
+                          opacity: t.opacity.veil,
                           // A text row has no columns to cut: its text shows through.
                           backgroundColor:
                             row.values === null

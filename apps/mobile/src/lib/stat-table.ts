@@ -261,7 +261,7 @@ export function fitGap(
 export const columnStarts = (widths: number[], gap: number): number[] =>
   widths.map((_, i) => widths.slice(0, i).reduce((x, w) => x + w + gap, 0));
 
-// How much of a scrolled pane's right edge to cover so no column shows cut: from the end of the last
+// How much of a scrolled pane's right edge to veil so no cut column reads as whole: from the end of the last
 // column that ends `hint` (the scroll hint's room) before the edge. Nothing once the last column shows,
 // to within a hairline: By period's total rule counts in the flex share, so fitting periods measure up
 // to a hairline short, and a column cut by under a pixel reads whole.
