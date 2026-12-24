@@ -1,6 +1,7 @@
 import type { DayResponse } from '@our-players/shared';
 import { shortName, spokenStart } from './format';
-import { bySide, sideHeader } from './side';
+import { bySide, cardBand, sideHeader } from './side';
+import { recordText, spokenRecords } from './standings';
 import { teamName } from './team-names';
 
 type Side = 'away' | 'home';
@@ -14,6 +15,7 @@ export type TonightRow = {
   starred: number;
   // The first name as the box writes it, for a line too narrow for it whole.
   short: string;
+  // "PIT 35-19-16 · COL 46-13-10", your team first; a live game's score instead, "PIT 3–2 COL".
   line: string;
   status: string;
   league: DayResponse['games'][number]['league'];
@@ -46,9 +48,14 @@ export function tonightRows(
         const starred = rows.filter((r) => fav(r) === 0).length;
         const names = rows.map((r) => `${r.player.firstName} ${r.player.lastName}`);
         const spoken = names.map((n, i) => (i < starred ? `${n}, favorite` : n));
-        const other = g[side === 'away' ? 'home' : 'away'].abbrev;
-        const when =
-          g.status === 'LIVE' ? header.status : spokenStart(g.startTimeUtc, locale, timeZone);
+        const other = g[side === 'away' ? 'home' : 'away'];
+        // A live game's line is its score; the records would crowd it.
+        const live = g.status === 'LIVE';
+        const records = live ? null : spokenRecords(g, side);
+        const code = ({ abbrev, standing }: typeof other) =>
+          records && standing ? `${abbrev} ${recordText(standing)}` : abbrev;
+        const { score } = cardBand(g, side, header);
+        const when = live ? header.status : spokenStart(g.startTimeUtc, locale, timeZone);
         return {
           gameId: g.id,
           side,
@@ -56,10 +63,12 @@ export function tonightRows(
           names,
           starred,
           short: shortName(rows[0]?.player.firstName ?? '', rows[0]?.player.lastName ?? ''),
-          line: header.line,
+          line: score
+            ? `${code(g[side])} ${score.join('–')} ${code(other)}`
+            : `${code(g[side])} · ${code(other)}`,
           status: header.status,
           league: g.league,
-          label: `Tonight: ${spoken.join(', ')}. ${teamName(g.league, header.team)} ${side === 'away' ? 'at' : 'versus'} ${teamName(g.league, other)}, ${when}, ${g.league}, open game`,
+          label: `Tonight: ${spoken.join(', ')}. ${teamName(g.league, header.team)} ${side === 'away' ? 'at' : 'versus'} ${teamName(g.league, other.abbrev)}, ${when}, ${g.league}${records ? `, ${records}` : ''}, open game`,
         };
       }),
     );

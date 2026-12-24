@@ -108,7 +108,7 @@ The rule is implemented once, as a pure function in `packages/shared/src/selecti
 | Accounts with sync | Preferences are a versioned object keyed by stable public IDs, ready to move into `users` / `user_prefs` tables |
 | Dedicated PC web experience | Same API; only layouts change |
 
-Team pages and standings were on this list until S19 (D-081): their data and API came with S19a, their screens are S19b.
+Team pages and standings were on this list until S19 (D-081): their data and API came with S19a, their screens with S19b (D-082).
 
 ## 6. Architecture
 

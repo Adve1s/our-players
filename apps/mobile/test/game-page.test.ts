@@ -4,6 +4,9 @@ import {
   boxSections,
   cachedGame,
   compactScore,
+  linkAreas,
+  nameBoxes,
+  namesShareLine,
   type PeriodTable,
   pastPlate,
   periodTable,
@@ -39,8 +42,8 @@ describe('periodTableLabel', () => {
       ],
     };
     expect(periodTableLabel(table, 'NHL')).toBe(
-      'Blue Jackets, period 1: 1, period 2: 1, period 3: 1, OT: 0, SO: 1, total: 4; ' +
-        'Penguins, period 1: 0, period 2: 2, period 3: 1, OT: 0, SO: 0, total: 3',
+      'Columbus Blue Jackets, period 1: 1, period 2: 1, period 3: 1, OT: 0, SO: 1, total: 4; ' +
+        'Pittsburgh Penguins, period 1: 0, period 2: 2, period 3: 1, OT: 0, SO: 0, total: 3',
     );
   });
 
@@ -50,7 +53,7 @@ describe('periodTableLabel', () => {
       rows: [{ abbrev: 'DAL', cells: ['30', '25', '28', '27', '110'] }],
     };
     expect(periodTableLabel(table, 'NBA')).toBe(
-      'Mavericks, Q1: 30, Q2: 25, Q3: 28, Q4: 27, total: 110',
+      'Dallas Mavericks, Q1: 30, Q2: 25, Q3: 28, Q4: 27, total: 110',
     );
   });
 });
@@ -231,6 +234,91 @@ describe('plateFits', () => {
 
   it('fits before the row is measured', () => {
     expect(plateFits(null, 61, sides, 8)).toBe(true);
+  });
+});
+
+describe('namesShareLine', () => {
+  it.each<[string, number | null, number, boolean]>([
+    ['before it is measured', null, 1, true],
+    ['a 360 dp phone', 280, 1, true],
+    ['a 320 dp phone', 240, 1, true],
+    ['200% zoom', 126, 1, false],
+    ['a 360 dp phone at twice the font', 280, 2, false],
+  ])('%s', (_, row, scale, shares) => {
+    expect(namesShareLine(row, scale)).toBe(shares);
+  });
+});
+
+describe('nameBoxes', () => {
+  const size = (width: number, height: number) => ({ width, height });
+
+  it('puts names that share a line at the row’s two ends', () => {
+    // The teams' block, 16 in and 8 down, ends with the names' row; the row keeps 12 free at each end.
+    const teams = { x: 16, y: 8, ...size(356, 100) };
+    expect(nameBoxes(teams, size(356, 54), size(90, 54), size(80, 54), 12)).toEqual({
+      away: { x: 28, y: 54, width: 90, height: 54 },
+      home: { x: 280, y: 54, width: 80, height: 54 },
+      stacked: false,
+    });
+  });
+
+  it('puts the home name under the away one when the row is taller than either', () => {
+    const teams = { x: 16, y: 8, ...size(150, 170) };
+    expect(nameBoxes(teams, size(150, 102), size(101, 48), size(74, 54), 12)).toEqual({
+      away: { x: 28, y: 76, width: 101, height: 48 },
+      home: { x: 80, y: 124, width: 74, height: 54 },
+      stacked: true,
+    });
+  });
+
+  it('keeps rounded heights of one line from reading as two', () => {
+    const teams = { x: 16, y: 8, ...size(356, 100) };
+    expect(nameBoxes(teams, size(356, 54.4), size(90, 54), size(80, 54), 12).stacked).toBe(false);
+  });
+});
+
+describe('linkAreas', () => {
+  const box = (x: number, y: number, width: number, height = 54) => ({ x, y, width, height });
+  const halves = {
+    away: { top: 0, bottom: 0, left: 0, width: 194 },
+    home: { top: 0, bottom: 0, left: 194, right: 0 },
+  };
+
+  it('halves the plate while both names keep to their half', () => {
+    expect(linkAreas(388, box(28, 54, 90), box(280, 54, 80))).toEqual(halves);
+  });
+
+  it('halves the plate until the names are measured', () => {
+    expect(linkAreas(388, undefined, undefined)).toEqual(halves);
+  });
+
+  it('halves the plate before its own width is known', () => {
+    expect(linkAreas(0, undefined, undefined)).toEqual({
+      away: { top: 0, bottom: 0, left: 0, width: '50%' },
+      home: { top: 0, bottom: 0, left: '50%', right: 0 },
+    });
+  });
+
+  it('draws the line between the names when the away one runs past the middle', () => {
+    const { away, home } = linkAreas(300, box(28, 54, 152), box(192, 54, 80));
+    expect(away).toEqual({ top: 0, bottom: 0, left: 0, width: 186 });
+    expect(home).toEqual({ top: 0, bottom: 0, left: 186, right: 0 });
+  });
+
+  it('draws the line between the names when the home one runs past the middle', () => {
+    expect(linkAreas(300, box(28, 54, 60), box(100, 54, 172)).home).toEqual({
+      top: 0,
+      bottom: 0,
+      left: 94,
+      right: 0,
+    });
+  });
+
+  it('gives each name its own band across the plate when they stack', () => {
+    expect(linkAreas(182, box(28, 54, 101), box(80, 108, 74))).toEqual({
+      away: { top: 54, height: 54, left: 0, right: 0 },
+      home: { top: 108, bottom: 0, left: 0, right: 0 },
+    });
   });
 });
 

@@ -48,12 +48,12 @@ export function Bar({ width, height }: { width: number | `${number}%`; height?: 
 // a section printed on the page (a heading and ruled rows), as the box score arrives. The player page:
 // the hero's chip, name, role and facts line on the page, a box of rows (Last game), then two rows of the
 // season grid on the page. A game page given its `plate` (from a cached day) shows it still, in the
-// block's place, and pulses only the bars below.
+// block's place, and pulses only the bars below. The standings: one such section, longer.
 export function Skeleton({
   shape = 'games',
   plate,
 }: {
-  shape?: 'games' | 'player' | 'game';
+  shape?: 'games' | 'player' | 'game' | 'table';
   plate?: ReactNode;
 }) {
   const t = useTheme();
@@ -77,18 +77,19 @@ export function Skeleton({
       {' '}
     </Text>
   );
-  // The box score's place: a heading bar over three ruled rows.
-  const section = (
+  // The box score's place: a heading bar over three ruled rows. The standings (`table`) have more, unruled.
+  const section = (widths: `${number}%`[] = ['70%', '85%', '55%'], ruled = true) => (
     <View style={{ paddingHorizontal: t.space.xs, gap: t.space.sm }}>
       {line('30%', t.space.lg)}
       <View>
-        {(['70%', '85%', '55%'] as const).map((w, i) => (
+        {widths.map((w, i) => (
           <View
-            key={w}
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed placeholder rows, and widths repeat.
+            key={i}
             style={{
               minHeight: t.layout.target,
               justifyContent: 'center',
-              borderTopWidth: i === 0 ? 0 : t.layout.hairline,
+              borderTopWidth: i === 0 || !ruled ? 0 : t.layout.hairline,
               borderTopColor: t.colors.rule,
             }}
           >
@@ -108,7 +109,7 @@ export function Skeleton({
       <View style={[t.column, { padding: t.layout.gutter, gap: t.space.xl }]}>
         {plate}
         <Animated.View {...loading} style={{ opacity: pulse }}>
-          {section}
+          {section()}
         </Animated.View>
       </View>
     );
@@ -146,7 +147,8 @@ export function Skeleton({
         </>
       ) : shape === 'game' ? (
         <>
-          {/* The plate's height: its score line over the team names, then the date line. */}
+          {/* The plate's height: its score line over the team names and records, then the date line (only an upcoming NBA
+              game has a place too). */}
           <View
             aria-hidden
             importantForAccessibility="no-hide-descendants"
@@ -158,15 +160,18 @@ export function Skeleton({
             <View>
               {strut(t.type.scoreLarge, t.layout.scoreMaxScale)}
               {strut(t.type.meta)}
+              {strut(t.type.meta)}
             </View>
             {strut(t.type.meta)}
           </View>
-          {section}
+          {section()}
         </>
+      ) : shape === 'table' ? (
+        section(['70%', '85%', '55%', '75%', '60%', '80%', '65%', '70%'], false)
       ) : (
         [0, 1].map((i) => (
           <View key={i} style={box}>
-            {/* As tall as a card's side header (status over league), at any font size, so nothing shifts. */}
+            {/* As tall as a card's band (the matchup over the records), at any font size, so nothing shifts. */}
             <View
               aria-hidden
               importantForAccessibility="no-hide-descendants"
@@ -177,7 +182,7 @@ export function Skeleton({
                 borderBottomColor: t.colors.border,
               }}
             >
-              <Text style={t.type.bodyStrong}> </Text>
+              <Text style={t.type.heading}> </Text>
               <Text style={t.type.meta}> </Text>
             </View>
             {rows}

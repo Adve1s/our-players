@@ -1,43 +1,39 @@
 import type { DayGameResponse, PlayerRow, PublicId } from '@our-players/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
-import { lineRows } from '../lib/dot-line';
+import { Pressable, Text, View } from 'react-native';
+import { plateFits } from '../lib/game-page';
 import { laidOut } from '../lib/laid-out';
 import { sideResult } from '../lib/player-page';
 import { cardPreviews, type Preview } from '../lib/season-preview';
-import { gameHeader, sideHeader } from '../lib/side';
+import { cardBand, gameHeader, sideHeader } from '../lib/side';
+import { recordText, shownStanding } from '../lib/standings';
 import { teamName } from '../lib/team-names';
 import { pressTint, useTheme } from '../theme';
-import { DotLine } from './dot-line';
 import { TeamStripe } from './matchup';
 import { Measure } from './measure';
 import { GameRowLine } from './player-line';
 import { ResultTag } from './result-tag';
 
-// Today's box for a game with your players: with them on one side, a plate band written from that side
-// ("W ▌PIT 7–2 @ COL") over their rows, so a glance says whether your team won, and the players'
-// numbers stay the largest thing on the screen. With them on both sides, one box still (two read as two
-// games): the band writes the game once, away first, and each side's rows sit under a small label with
-// its own result ("W ▌Blue Jackets").
-// `tagSlot`: another card that day has a tag, so an untagged one keeps its width and the stripes line up.
+// Today's box for a game with your players: a band in three lanes over their rows, a team at each end (its code
+// over its record) and the score alone in the middle, always at the same place, over its
+// status and league. A final has no W or L here: beside the score it seemed to point at a winner, even on a loss.
+// With your players on one side that side stands left; with them on both, one box still (two read as two games), away left, and each side's rows sit under a small label with its own result
+// ("W ▌Columbus Blue Jackets").
 // `seasons`: upcoming rows' season previews by player, worded for this card (cardPreviews).
 // `now`: the day is under a "Tonight" eyebrow, so a start within a day of it shows without its weekday.
 export function GameCard({
   game,
   sides,
-  tagSlot = false,
   seasons,
   now,
 }: {
   game: DayGameResponse;
   sides: { side: 'away' | 'home'; rows: PlayerRow[] }[];
-  tagSlot?: boolean;
   seasons?: Partial<Record<PublicId, Preview>>;
   now?: number;
 }) {
   const t = useTheme();
-  const { fontScale } = useWindowDimensions();
   const one = sides.length === 1 ? sides[0] : undefined;
   const header = one
     ? sideHeader(game, one.side, undefined, undefined, now)
@@ -47,46 +43,66 @@ export function GameCard({
     game.gameDate,
     rows.map((r) => seasons?.[r.player.id] ?? null),
   );
-  // What the matchup and the status stack need, measured unwrapped, and the header's width: when they
-  // don't share a row, the status goes under the matchup as one line.
+  // The band's width and what each lane needs, measured unwrapped: when three lanes don't fit (a large font), the
+  // middle one goes under the teams, still centred.
   const [w, setW] = useState<Record<string, number>>({});
   const on = (key: string) =>
     laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
-  const fill = lineRows(
-    [w.lead, w.status],
-    t.space.md,
+  const lanes = plateFits(
     w.row === undefined ? null : w.row - 2 * t.space.lg,
+    w.middle ?? 0,
+    [w.left ?? 0, w.right ?? 0],
+    t.space.sm,
   );
-  const inline = fill === null || fill[1] === 0;
-  const lead = {
-    flexShrink: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.space.sm,
-  } as const;
-  const tag = header.mark ? (
-    <ResultTag mark={header.mark} onPlate />
-  ) : tagSlot && one ? (
-    <View style={{ width: t.layout.tag * Math.max(1, fontScale) }} />
-  ) : null;
-  // "GS 137–131 OT" and "@ DAL" each stay whole, so a narrow card breaks the matchup only before "@".
-  const line = header.line.replace(/ /g, '\u00A0').replace(/\u00A0(?=(@|vs)\u00A0)/, ' ');
-  const matchup = (
-    <Text style={{ flexShrink: 1, color: t.colors.onPlate, ...t.type.heading }}>
-      {/* Bold is "your team": a two-sided card's away team isn't more yours than the home team. */}
-      <Text style={one ? t.type.headingBold : undefined}>{header.team}</Text>
-      {`\u00A0${line}`}
-    </Text>
-  );
-  // Status over league, as on the game page's plate, so the longest side line ("GS 137–131 OT @ DAL")
-  // keeps them on its line at 320 dp.
-  const status = (
-    <View style={{ alignItems: 'flex-end' }}>
-      {/* A W/L tag only shows on a final, so a tagged card's "Final" would say it twice. */}
-      {header.mark ? null : (
-        <Text style={{ color: t.colors.onPlate, ...t.type.bodyStrong }}>{header.status}</Text>
+  const left = one?.side ?? 'away';
+  const band = cardBand(game, left, header);
+  const muted = { color: t.colors.onPlateMuted, ...t.type.meta };
+  // A final's winner is bold and its loser muted (its grey, as onPlateMuted is too close to the winner in dark), team and score, as in Other games; before that the sides are equal.
+  const side = (end: boolean) =>
+    band.mark === null
+      ? { color: t.colors.onPlate }
+      : (band.mark === 'W') === end
+        ? { color: t.colors.textMuted, ...t.type.heading }
+        : { color: t.colors.onPlate, ...t.type.headingBold };
+  // `gap`: tighter once the middle has moved. The measured copies keep the three-lane gap, so the fit can't flip.
+  const team = (end: boolean, gap: number = t.space.sm) => {
+    const which = end ? (left === 'away' ? 'home' : 'away') : left;
+    const { abbrev } = game[which];
+    const standing = shownStanding(game, which);
+    return (
+      <View style={{ flexDirection: end ? 'row-reverse' : 'row', gap }}>
+        <TeamStripe league={game.league} abbrev={abbrev} />
+        <View style={{ alignItems: end ? 'flex-end' : 'flex-start' }}>
+          <Text style={{ ...t.type.heading, ...side(end) }}>{abbrev}</Text>
+          {standing ? (
+            <Text style={{ fontVariant: ['tabular-nums'], ...muted }}>{recordText(standing)}</Text>
+          ) : null}
+        </View>
+      </View>
+    );
+  };
+  const gap = lanes ? t.space.sm : t.space.xs;
+  // Without a score, its status takes the score's place.
+  const middle = (
+    <View style={{ alignItems: 'center' }}>
+      {band.score ? (
+        <Text style={{ fontVariant: ['tabular-nums'], ...t.type.headingBold, ...side(false) }}>
+          {band.score[0]}
+          <Text style={{ color: t.colors.textMuted }}>–</Text>
+          <Text style={side(true)}>{band.score[1]}</Text>
+        </Text>
+      ) : (
+        <Text style={{ color: t.colors.onPlate, ...t.type.headingBold }}>{band.status}</Text>
       )}
-      <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>{game.league}</Text>
+      <View style={{ flexDirection: 'row', gap: t.space.xs }}>
+        {band.score ? (
+          <>
+            <Text style={muted}>{band.status}</Text>
+            <Text style={muted}>·</Text>
+          </>
+        ) : null}
+        <Text style={muted}>{game.league}</Text>
+      </View>
     </View>
   );
   return (
@@ -112,50 +128,31 @@ export function GameCard({
           onPress={() => router.push(`/game/${game.id}`)}
           onLayout={on('row')}
           style={(state) => ({
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            // A wrapping row packs its line to the top: this centres it in the band's minHeight.
-            alignContent: 'center',
-            justifyContent: 'space-between',
-            columnGap: t.space.md,
+            justifyContent: 'center',
+            gap: t.space.xs,
             minHeight: t.layout.target,
             paddingHorizontal: t.space.lg,
             paddingVertical: t.space.sm,
             backgroundColor: pressTint(t, state),
           })}
         >
-          <View style={lead}>
-            {tag}
-            {one ? <TeamStripe league={game.league} abbrev={header.team} /> : null}
-            {inline ? (
-              matchup
-            ) : (
-              // The status under the matchup at its left edge, where a wrapped stack would sit alone.
-              <View style={{ flexShrink: 1 }}>
-                {matchup}
-                {header.mark ? (
-                  <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>
-                    {game.league}
-                  </Text>
-                ) : (
-                  <DotLine
-                    text={`${header.status} · ${game.league}`}
-                    lead={{ color: t.colors.onPlate, ...t.type.bodyStrong }}
-                    style={{ color: t.colors.onPlateMuted, ...t.type.meta }}
-                  />
-                )}
-              </View>
-            )}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap,
+            }}
+          >
+            {/* The ends share what the middle leaves, so the score stands in the card's middle. */}
+            <View style={{ flex: 1, alignItems: 'flex-start' }}>{team(false, gap)}</View>
+            {lanes ? middle : null}
+            <View style={{ flex: 1, alignItems: 'flex-end' }}>{team(true, gap)}</View>
           </View>
-          {inline ? status : null}
+          {lanes ? null : middle}
           <Measure>
-            <View onLayout={on('lead')} style={lead}>
-              {tag}
-              {one ? <TeamStripe league={game.league} abbrev={header.team} /> : null}
-              {matchup}
-            </View>
-            <View onLayout={on('status')}>{status}</View>
+            <View onLayout={on('left')}>{team(false)}</View>
+            <View onLayout={on('middle')}>{middle}</View>
+            <View onLayout={on('right')}>{team(true)}</View>
           </Measure>
         </Pressable>
       </View>

@@ -1,0 +1,269 @@
+import {
+  conferenceSchema,
+  type League,
+  localDate,
+  type PublicId,
+  type StandingRow,
+} from '@our-players/shared';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import Head from 'expo-router/head';
+import { type ReactNode, useRef } from 'react';
+import {
+  type LayoutChangeEvent,
+  ScrollView,
+  type ScrollViewInstance,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewInstance,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useStandings } from '../api/queries';
+import { useBarEdge } from '../components/bar-edge';
+import { Caption } from '../components/caption';
+import { Section } from '../components/card';
+import { PageMessage } from '../components/day-message';
+import { ErrorPage } from '../components/error-state';
+import { TeamStripe } from '../components/matchup';
+import { Segments } from '../components/segments';
+import { Skeleton } from '../components/skeleton';
+import { StatTable } from '../components/stat-table';
+import { errorMessage } from '../lib/errors';
+import { laidOut } from '../lib/laid-out';
+import {
+  CONFERENCE_TITLES,
+  isLastSeason,
+  LEAD_GAP,
+  LEAD_OVERLAP,
+  namesFit,
+  playoffNote,
+  revealOffset,
+  standingLabel,
+  standingsColumns,
+  standingsGroups,
+  standingsParams,
+  standingValues,
+} from '../lib/standings';
+import { teamName } from '../lib/team-names';
+import { usePrefs } from '../state/prefs-store';
+import { useTheme } from '../theme';
+
+const LEAGUES: { value: League; label: string }[] = [
+  { value: 'NHL', label: 'NHL' },
+  { value: 'NBA', label: 'NBA' },
+];
+
+// "3 ▌Pittsburgh Penguins": the place in the group, muted, then the team; its code where the names have no room.
+function TeamLead({
+  league,
+  row,
+  place,
+  named,
+}: {
+  league: League;
+  row: StandingRow;
+  place: number;
+  named: boolean;
+}) {
+  const t = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const { abbrev } = row.team;
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: LEAD_GAP,
+        marginRight: named ? -LEAD_OVERLAP : 0,
+        // A code never breaks: with the largest font on a narrow phone it goes under the place instead.
+        flexWrap: named ? 'nowrap' : 'wrap',
+      }}
+    >
+      <Text
+        style={{
+          width: t.layout.statRank * Math.max(1, fontScale),
+          textAlign: 'right',
+          fontVariant: ['tabular-nums'],
+          color: t.colors.textMuted,
+          ...t.type.meta,
+        }}
+      >
+        {place}
+      </Text>
+      <View style={{ flexShrink: 1, flexDirection: 'row', gap: t.space.xs }}>
+        <TeamStripe league={league} abbrev={abbrev} />
+        <Text style={{ flexShrink: 1, color: t.colors.text, ...t.type.body }}>
+          {named ? teamName(league, abbrev) : abbrev}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+// A step above its divisions' headings.
+function ConferenceHeading({ title, aside }: { title: string; aside?: string }) {
+  const t = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+        columnGap: t.space.sm,
+        paddingHorizontal: t.space.xs,
+      }}
+    >
+      <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
+        {title}
+      </Text>
+      {aside ? <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{aside}</Text> : null}
+    </View>
+  );
+}
+
+// A division or the wild cards under a heading; the NBA's one list has none but its conference's.
+function Group({ title, children }: { title: string | null; children: ReactNode }) {
+  const t = useTheme();
+  return title === null ? (
+    <View style={{ paddingHorizontal: t.space.xs }}>{children}</View>
+  ) : (
+    <Section title={title} flat>
+      {children}
+    </Section>
+  );
+}
+
+export default function Standings() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  const leagues = usePrefs((s) => s.leagues);
+  const { league, team } = standingsParams(useLocalSearchParams(), leagues);
+  const q = useStandings(league);
+  const { edge, onScroll } = useBarEdge();
+
+  // The `team` parameter's row comes into view once per opening: when both it and the list are laid out, whichever
+  // is last. Measured against the content, so the switch and the groups above it count.
+  const list = useRef<ScrollViewInstance>(null);
+  const content = useRef<ViewInstance>(null);
+  const lead = useRef<ViewInstance>(null);
+  const scrolled = useRef(0);
+  const visible = useRef(0);
+  const revealed = useRef<PublicId | null>(null);
+  const reveal = () => {
+    if (!content.current || visible.current === 0 || revealed.current === team) return;
+    lead.current?.measureLayout(content.current, (_x, y, _width, height) => {
+      if (revealed.current === team) return;
+      revealed.current = team;
+      const to = revealOffset({ y, height }, { y: scrolled.current, height: visible.current });
+      if (to !== null) list.current?.scrollTo({ y: to, animated: false });
+    });
+  };
+
+  // Both conferences, one under the other.
+  const conferences = conferenceSchema.options
+    .map((conference) => ({
+      conference,
+      groups: q.data ? standingsGroups(league, conference, q.data.teams) : [],
+    }))
+    .filter((c) => c.groups.length > 0);
+  const season = q.data?.season ?? null;
+  let body: ReactNode;
+  if (conferences.length > 0) {
+    const named = namesFit(league, width, fontScale);
+    body = (
+      <View style={[t.column, { padding: t.layout.gutter, paddingBottom: 0, gap: t.space.xl }]}>
+        {season !== null && isLastSeason(season, localDate(new Date())) ? (
+          <View style={{ paddingHorizontal: t.space.xs }}>
+            <Caption>
+              Last season’s final table. The new one starts with the season’s first games.
+            </Caption>
+          </View>
+        ) : null}
+        {conferences.map(({ conference, groups }) => (
+          <View key={conference} style={{ gap: t.space.lg }}>
+            <ConferenceHeading
+              title={CONFERENCE_TITLES[conference]}
+              aside={season?.replace('-', '–')}
+            />
+            {groups.map((g) => (
+              <Group key={g.title} title={g.title}>
+                <StatTable
+                  columns={standingsColumns(league)}
+                  rows={g.rows.map((row, n) => {
+                    const marked = row.team.id === team;
+                    return {
+                      key: row.team.id,
+                      // Every row in the same wrapper; only the marked one is measured.
+                      lead: (
+                        <View
+                          ref={marked ? lead : undefined}
+                          onLayout={marked ? laidOut(reveal) : undefined}
+                        >
+                          <TeamLead league={league} row={row} place={n + 1} named={named} />
+                        </View>
+                      ),
+                      values: standingValues(league, row),
+                      // The amber bar in words, as the box score's "your player".
+                      label: `${standingLabel(league, row)}${marked ? ', the team you came from' : ''}`,
+                      onPress: () => router.push(`/team/${row.team.id}`),
+                      marked,
+                      cut: g.cuts.includes(n),
+                    };
+                  })}
+                />
+              </Group>
+            ))}
+          </View>
+        ))}
+        <View style={{ paddingHorizontal: t.space.xs }}>
+          <Caption>{playoffNote(league)}</Caption>
+        </View>
+      </View>
+    );
+  } else if (q.data) {
+    body = <PageMessage text="No standings yet." section />;
+  } else if (q.isError || q.fetchStatus === 'paused') {
+    // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
+    body = <ErrorPage message={errorMessage(q.error)} onRetry={() => void q.refetch()} section />;
+  } else {
+    body = <Skeleton shape="table" />;
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.colors.background }}>
+      <Stack.Screen options={{ headerShadowVisible: edge }} />
+      <Head>
+        <title>Standings · Our Players</title>
+      </Head>
+      <ScrollView
+        ref={list}
+        scrollEventThrottle={16}
+        onScroll={(e) => {
+          onScroll(e);
+          scrolled.current = e.nativeEvent.contentOffset.y;
+        }}
+        onLayout={(e: LayoutChangeEvent) => {
+          // Behind the navigation bar isn't in view.
+          visible.current = Math.max(0, e.nativeEvent.layout.height - insets.bottom);
+          reveal();
+        }}
+      >
+        {/* Android draws edge to edge: the last row scrolls clear of the navigation bar. */}
+        <View ref={content} style={{ paddingBottom: t.layout.gutter + insets.bottom }}>
+          {/* The switch stays in every state, so a league that failed isn't a dead end. */}
+          <View style={[t.column, { padding: t.layout.gutter }]}>
+            <Segments
+              label="League"
+              options={LEAGUES}
+              value={league}
+              onChange={(to) => router.setParams({ league: to })}
+            />
+          </View>
+          {body}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}

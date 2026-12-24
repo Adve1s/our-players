@@ -17,7 +17,7 @@ export function PeriodTableView({ table, league }: { table: PeriodTable; league:
   const { fontScale } = useWindowDimensions();
   const first = t.space.xl * 2 * fontScale;
   const cell = (t.space.xl + t.space.md) * fontScale;
-  // The periods pane's scroll offset and width, for the box score's mask over cut columns.
+  // The periods pane's scroll offset and width, for the box score's veil over cut columns.
   const [view, setView] = useState({ x: 0, width: 0 });
   const track = (next: Partial<typeof view>) =>
     setView((v) =>
@@ -89,7 +89,7 @@ export function PeriodTableView({ table, league }: { table: PeriodTable; league:
           </View>
         </ScrollView>
         {mask > 0 ? (
-          // Covers the cut periods down the whole table, with the › in the header row.
+          // Veils the cut periods down the whole table, with the › in the header row.
           <View
             style={{
               pointerEvents: 'none',
@@ -98,10 +98,12 @@ export function PeriodTableView({ table, league }: { table: PeriodTable; league:
               bottom: 0,
               right: 0,
               width: mask,
-              backgroundColor: t.colors.background,
             }}
           >
             <MoreHint />
+            <View
+              style={{ flex: 1, backgroundColor: t.colors.background, opacity: t.opacity.veil }}
+            />
           </View>
         ) : null}
       </View>

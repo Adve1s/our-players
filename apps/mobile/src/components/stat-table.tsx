@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -18,6 +18,7 @@ import {
   leadWidth,
 } from '../lib/stat-table';
 import { pressTint, useRowPress, useTheme } from '../theme';
+import { Measure } from './measure';
 
 // One empty line of header type: a header cell with no text of its own gets the stats header's height.
 function LabelStrut() {
@@ -29,8 +30,8 @@ function LabelStrut() {
   );
 }
 
-// The scroll hint's header cell, over the cut columns' mask: a › at the pane's right edge (or …),
-// in one line of header type so it sits in the header row.
+// The scroll hint's header cell, over the cut columns' veil: a › at the pane's right edge (or …),
+// in one line of header type so it sits in the header row. Only the icon's own room hides the label under it.
 export function MoreHint({ minHeight, dots = false }: { minHeight?: number; dots?: boolean }) {
   const t = useTheme();
   return (
@@ -40,15 +41,22 @@ export function MoreHint({ minHeight, dots = false }: { minHeight?: number; dots
         justifyContent: 'center',
         alignItems: 'flex-end',
         paddingVertical: t.space.xs,
-        backgroundColor: t.colors.background,
       }}
     >
+      <View
+        style={{
+          position: 'absolute',
+          inset: 0,
+          backgroundColor: t.colors.background,
+          opacity: t.opacity.veil,
+        }}
+      />
       <LabelStrut />
       <Ionicons
         name={dots ? 'ellipsis-horizontal' : 'chevron-forward'}
         size={t.icon.inline}
         color={t.colors.textMuted}
-        style={{ position: 'absolute' }}
+        style={{ position: 'absolute', backgroundColor: t.colors.background }}
       />
     </View>
   );
@@ -62,6 +70,8 @@ export type StatTableRow = {
   label: string;
   onPress: () => void;
   marked?: boolean;
+  // A heavier line above this row (the standings' playoff line).
+  cut?: boolean;
 };
 
 // Side by side, the name keeps at least this share of the width (it wraps); past that the table
@@ -76,12 +86,13 @@ const NAME_SHARE = 0.28;
 // text, and the mark bar sits on that edge, its name just after it, so the bar never scrolls away.
 // Without `scroll` the table sits side by side; when its columns crowd the names it takes the same layout
 // within the same edges.
-// Scrolling, no column shows cut at the pane's right edge: a table that overflows by less than its gaps
-// narrows them and fits; otherwise the columns past the last whole one are covered, a › in the header
+// Scrolling, a column cut at the pane's right edge shows faint, so half a number doesn't read as a whole one
+// and the column doesn't pop in once it fits: a table that overflows by less than its gaps narrows them and
+// fits; otherwise the columns past the last whole one are under a veil, a › in the header
 // says there are more, and on Android the scroll snaps to a column's edge.
 // `chevron` ends each row with a ›, as rows that open another page; crowded, it gets a column of its own
-// outside the scroller, so it stays on the row's right end. `title` (scrolling only) names the group in
-// the header's name cell ("Goalies"); `ruled` (scrolling only) draws a rule above the header, for a group
+// outside the scroller, so it stays on the row's right end. `title` names the group in the header's
+// name cell ("Goalies"); `ruled` (scrolling only) draws a rule above the header, for a group
 // under another in one box.
 export function StatTable({
   columns,
@@ -104,6 +115,8 @@ export function StatTable({
   const [width, setWidth] = useState<number | null>(null);
   // Scrolling, a name lives outside its stat row, so each stat row takes its name's measured height.
   const [heights, setHeights] = useState<Record<string, number>>({});
+  // The marked names' own widths.
+  const [leads, setLeads] = useState<Record<string, number>>({});
   // The stats pane's scroll offset and width. The mask is derived in render, so it always uses the gap
   // the columns are drawn with (the gap changes once the table's width is known).
   const [view, setView] = useState({ x: 0, width: 0 });
@@ -130,7 +143,17 @@ export function StatTable({
   const edge = width;
   // The name column as it was when it reached `lg` past the section on each side and inset its names
   // by as much: the same room for names, now from the section's edge.
-  const lead = leadWidth(edge === null ? null : edge + 2 * t.space.lg, fontScale) - t.space.lg;
+  // A box score widens it so a marked row's name (yours) stays on one line beside its bar.
+  const marked = scroll ? rows.filter((row) => row.marked) : [];
+  const names = Math.max(0, ...marked.map((row) => leads[row.key] ?? 0));
+  const beside = t.layout.markBar + 2 * t.space.sm + t.layout.hairline;
+  const lead =
+    leadWidth(
+      edge === null ? null : edge + 2 * t.space.lg,
+      fontScale,
+      // A dp of slack for Android's rounding.
+      names > 0 ? names + beside + 1 + t.space.lg : 0,
+    ) - t.space.lg;
   // The › hint's room at the pane's right edge: the icon alone, its glyph's own side bearing is the air.
   const hint = t.icon.inline;
   // Crowded, the row's own › ends on the section's right edge, beside the pane; the stats keep `sm` from
@@ -165,15 +188,20 @@ export function StatTable({
       {value}
     </Text>
   );
+  const titleText = title ? (
+    <Text numberOfLines={1} style={{ color: t.colors.textMuted, ...t.type.label }}>
+      {title}
+    </Text>
+  ) : null;
   let content: ReactNode;
   if (scroll || crowded) {
     // Among stat rows (a log's DNP) a text row keeps its place in the columns, its text over the stat
     // columns as one merged cell; text rows alone (a box score's group) take the full-width rows below.
     const lines = rows.some((row) => row.values !== null) ? rows : [];
     // Between two washed rows the hairline would vanish into the wash; a line of the page keeps them apart.
-    const rule = (marked?: boolean) => ({
-      borderTopWidth: t.layout.hairline,
-      borderTopColor: marked ? t.colors.background : t.colors.rule,
+    const rule = ({ marked, cut }: Partial<StatTableRow> = {}) => ({
+      borderTopWidth: cut ? 2 * t.layout.hairline : t.layout.hairline,
+      borderTopColor: cut ? t.colors.textMuted : marked ? t.colors.background : t.colors.rule,
     });
     // Your player: the amber bar and a wash across the whole row, so he stands out in a long box.
     const wash = (marked?: boolean) => (marked ? { backgroundColor: t.colors.accentWash } : null);
@@ -209,13 +237,7 @@ export function StatTable({
           paddingVertical: t.space.xs,
         }}
       >
-        {title ? (
-          <Text numberOfLines={1} style={{ color: t.colors.textMuted, ...t.type.label }}>
-            {title}
-          </Text>
-        ) : (
-          <LabelStrut />
-        )}
+        {titleText ?? <LabelStrut />}
       </View>
     );
     content = (
@@ -240,7 +262,7 @@ export function StatTable({
                   {...shared.handlers(row.key)}
                   onLayout={measure(row.key)}
                   style={[
-                    rule(row.marked),
+                    rule(row),
                     inset(row.marked),
                     {
                       minHeight: t.layout.target,
@@ -295,7 +317,7 @@ export function StatTable({
                         onPress={row.onPress}
                         {...shared.handlers(row.key)}
                         style={[
-                          rule(row.marked),
+                          rule(row),
                           statRow,
                           row.values ? null : { justifyContent: 'flex-start', paddingLeft: pad },
                           wash(row.marked),
@@ -330,7 +352,7 @@ export function StatTable({
                 </ScrollView>
               ) : null}
               {mask > 0 ? (
-                // Covers the cut columns, each row in its own background, so a washed row keeps its wash.
+                // Veils the cut columns, each row in its own background, so a washed row keeps its wash.
                 <View
                   style={{
                     pointerEvents: 'none',
@@ -343,14 +365,15 @@ export function StatTable({
                   {/* Beside a column of the rows' own ›, "more columns" takes another shape. */}
                   <MoreHint minHeight={heights['']} dots={end > 0} />
                   {lines.map((row) => (
-                    // Opaque, with the row's tint laid over it as the row has it, so the two never stack.
+                    // The row's own colors at one opacity, so only the numbers under them fade.
                     <View
                       key={row.key}
                       style={[
-                        rule(row.marked),
+                        rule(row),
                         {
                           height: heights[row.key],
                           minHeight: t.layout.target,
+                          opacity: t.opacity.veil,
                           // A text row has no columns to cut: its text shows through.
                           backgroundColor:
                             row.values === null
@@ -384,7 +407,7 @@ export function StatTable({
                     onPress={row.onPress}
                     {...shared.handlers(row.key)}
                     style={[
-                      rule(row.marked),
+                      rule(row),
                       wash(row.marked),
                       {
                         height: heights[row.key],
@@ -400,6 +423,20 @@ export function StatTable({
               </View>
             ) : null}
           </View>
+        ) : null}
+        {marked.length > 0 ? (
+          <Measure>
+            {marked.map((row) => (
+              <View
+                key={row.key}
+                onLayout={laidOut(({ width: v }) =>
+                  setLeads((p) => (p[row.key] === v ? p : { ...p, [row.key]: v })),
+                )}
+              >
+                {row.lead}
+              </View>
+            ))}
+          </Measure>
         ) : null}
         {/* A table of text rows alone still names its group, over the same fixed column. */}
         {lines.length === 0 && title ? (
@@ -421,7 +458,7 @@ export function StatTable({
             accessibilityLabel={row.label}
             onPress={row.onPress}
             style={(state) => [
-              rule(row.marked),
+              rule(row),
               wash(row.marked),
               { flexDirection: 'row', minHeight: t.layout.target },
               tint(state),
@@ -463,7 +500,7 @@ export function StatTable({
       <>
         {columns ? (
           <View style={{ flexDirection: 'row', paddingTop: t.space.xs }}>
-            <View style={{ flex: 1 }} />
+            <View style={{ flex: 1 }}>{titleText}</View>
             <View style={{ flexDirection: 'row', gap }}>
               {columns.map((c, i) => cell(i, c.label, t.colors.textMuted, t.type.label))}
             </View>
@@ -471,63 +508,78 @@ export function StatTable({
           </View>
         ) : null}
         {rows.map((row) => (
-          <Pressable
-            key={row.key}
-            accessibilityRole="button"
-            accessibilityLabel={row.label}
-            onPress={row.onPress}
-            style={(state) => [
-              {
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: t.space.md,
-                // A name wrapped onto two lines keeps some air above and below.
-                paddingVertical: t.space.xs,
-                minHeight: t.layout.target,
-                // The press tint reaches a little past the text; the content keeps its place.
-                marginHorizontal: -t.space.sm,
-                paddingHorizontal: t.space.sm,
-                borderRadius: t.radius.control,
-              },
-              row.marked && {
-                borderLeftWidth: t.layout.markBar,
-                borderLeftColor: t.colors.accent,
-                paddingLeft: t.space.sm,
-                marginLeft: -(t.space.sm + t.layout.markBar),
-              },
-              tint(state),
-            ]}
-          >
-            {/* A text row lets name and text share the width; a stat row gives the name what the columns leave. */}
-            <View style={row.values ? { flex: 1 } : { flexShrink: 1 }}>{row.lead}</View>
-            {row.values ? (
-              <View style={{ flexDirection: 'row', gap }}>
-                {row.values.map((v, i) =>
-                  cell(i, v, t.colors.text, columns?.[i]?.strong ? t.type.bodyStrong : t.type.body),
-                )}
-              </View>
-            ) : (
-              <Text
-                style={{
-                  flexGrow: 1,
-                  flexShrink: 1,
-                  textAlign: 'right',
-                  color: t.colors.textMuted,
-                  ...t.type.body,
-                }}
-              >
-                {row.text}
-              </Text>
-            )}
-            {chevron ? (
-              <Ionicons
-                name="chevron-forward"
-                size={t.icon.inline}
-                color={t.colors.textMuted}
-                style={{ marginLeft: -t.space.sm }}
+          <Fragment key={row.key}>
+            {/* A line of its own: as the row's border it would bend with the row's rounded corners. */}
+            {row.cut ? (
+              <View
+                style={{ height: 2 * t.layout.hairline, backgroundColor: t.colors.textMuted }}
               />
             ) : null}
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={row.label}
+              onPress={row.onPress}
+              style={(state) => [
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: t.space.md,
+                  // A name wrapped onto two lines keeps some air above and below.
+                  paddingVertical: t.space.xs,
+                  minHeight: t.layout.target,
+                  // The press tint reaches a little past the text; the content keeps its place.
+                  marginHorizontal: -t.space.sm,
+                  paddingHorizontal: t.space.sm,
+                  borderRadius: t.radius.control,
+                },
+                row.marked && {
+                  borderLeftWidth: t.layout.markBar,
+                  borderLeftColor: t.colors.accent,
+                  paddingLeft: t.space.sm,
+                  marginLeft: -(t.space.sm + t.layout.markBar),
+                  // A straight bar: rounded, the border bends into a bracket.
+                  borderTopLeftRadius: 0,
+                  borderBottomLeftRadius: 0,
+                },
+                tint(state),
+              ]}
+            >
+              {/* A text row lets name and text share the width; a stat row gives the name what the columns leave. */}
+              <View style={row.values ? { flex: 1 } : { flexShrink: 1 }}>{row.lead}</View>
+              {row.values ? (
+                <View style={{ flexDirection: 'row', gap }}>
+                  {row.values.map((v, i) =>
+                    cell(
+                      i,
+                      v,
+                      t.colors.text,
+                      columns?.[i]?.strong ? t.type.bodyStrong : t.type.body,
+                    ),
+                  )}
+                </View>
+              ) : (
+                <Text
+                  style={{
+                    flexGrow: 1,
+                    flexShrink: 1,
+                    textAlign: 'right',
+                    color: t.colors.textMuted,
+                    ...t.type.body,
+                  }}
+                >
+                  {row.text}
+                </Text>
+              )}
+              {chevron ? (
+                <Ionicons
+                  name="chevron-forward"
+                  size={t.icon.inline}
+                  color={t.colors.textMuted}
+                  style={{ marginLeft: -t.space.sm }}
+                />
+              ) : null}
+            </Pressable>
+          </Fragment>
         ))}
       </>
     );

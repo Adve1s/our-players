@@ -57,7 +57,7 @@ import {
 import { laidOut } from '../lib/laid-out';
 import { loadingSummary, nightSummary, otherPrefs } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
-import { bySide, sideHeader } from '../lib/side';
+import { bySide } from '../lib/side';
 import { latestNight, tenseDay, tonightDate as tonightOf, tonightRows } from '../lib/tonight';
 import type { StoredPrefs } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
@@ -301,9 +301,13 @@ export default function Today() {
   // Reached from the dock with Shift+Tab after a scroll, the header comes back into view with it.
   const toTop = () => list.current?.scrollTo({ y: 0, animated: false });
   // The rare pages, pushed over Today so its day and scroll wait underneath. Last in the header's
-  // tree, so reading order is title → chips → Search → Settings, but drawn at the eyebrow line's end.
+  // tree, so reading order is title → chips → Search → Standings → Settings, but drawn at the eyebrow line's end.
   const inset = (t.layout.target - t.icon.bar) / 2;
-  const pageButton = (label: string, icon: 'search-outline' | 'settings-outline', to: Href) => (
+  const pageButton = (
+    label: string,
+    icon: 'search-outline' | 'podium-outline' | 'settings-outline',
+    to: Href,
+  ) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -377,7 +381,7 @@ export default function Today() {
               // The buttons' targets reach up into the header's padding; the line grows to their
               // bottom, so the title starts under them, and its text stops short of the glyphs.
               minHeight: t.layout.target - t.space.lg,
-              marginRight: 2 * t.layout.target - inset,
+              marginRight: 3 * t.layout.target - inset,
               color: t.colors.textMuted,
               ...t.type.bodyStrong,
             }}
@@ -407,6 +411,7 @@ export default function Today() {
           }}
         >
           {pageButton('Search players', 'search-outline', '/search')}
+          {pageButton('Standings', 'podium-outline', '/standings')}
           {pageButton('Settings', 'settings-outline', '/settings')}
         </View>
       </View>
@@ -560,12 +565,6 @@ export default function Today() {
     today,
   );
   const shown = data.games.filter((g) => g.rows.length > 0);
-  // On a day mixing finals and later games, untagged cards keep the tag's room. Only a one-sided card
-  // shows a tag in its band: a two-sided one carries its results in the side labels.
-  const tagSlot = shown.some((g) => {
-    const [only, ...rest] = bySide(g.rows);
-    return only !== undefined && rest.length === 0 && sideHeader(g, only.side).mark !== null;
-  });
   const others = data.games.filter((g) => g.rows.length === 0);
   const actions = {
     prev: () => data.prevGameDate && go(data.prevGameDate),
@@ -598,14 +597,7 @@ export default function Today() {
     ) : null;
   // One box per game; with your players on both sides it splits into the two teams inside.
   const yours = shown.map((g) => (
-    <GameCard
-      key={g.id}
-      game={g}
-      sides={bySide(g.rows)}
-      tagSlot={tagSlot}
-      seasons={seasons}
-      now={near}
-    />
+    <GameCard key={g.id} game={g} sides={bySide(g.rows)} seasons={seasons} now={near} />
   ));
 
   return page(

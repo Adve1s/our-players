@@ -39,6 +39,8 @@ const pairs: [ColorRole, ColorRole][] = [
   ['accent', 'chrome'],
   ['onPlate', 'plate'],
   ['onPlateMuted', 'plate'],
+  // A final's loser on Today's cards.
+  ['textMuted', 'plate'],
   ['accent', 'accentWash'],
   ['text', 'accentWash'],
   ['text', 'fill'],
@@ -71,6 +73,7 @@ const tinted: [ColorRole, ColorRole][] = [
   ['text', 'accentWash'],
   ['onPlate', 'plate'],
   ['onPlateMuted', 'plate'],
+  ['textMuted', 'plate'],
   ['text', 'fill'],
 ];
 

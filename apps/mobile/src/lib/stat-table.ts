@@ -11,10 +11,14 @@ import { PLUS_MINUS, plusMinus } from './format';
 
 export type LineKind = LineStats['kind'];
 export type ColumnSet = 'today' | 'box';
-export type Column = { label: string; wide: boolean; strong: boolean };
+// `wide`: 'mid' fits a percentage ("1.000"), 'record' a three-part record ("44-13-10").
+export type ColumnWide = boolean | 'mid' | 'record';
+export type Column = { label: string; wide: ColumnWide; strong: boolean };
 export type RowGroup<R> = { kind: LineKind | null; rows: R[] };
 
-type Cell<S> = Column & { value: (s: S) => string };
+// A stat line has no record column, and its tiles know only wide or not.
+type LineColumn = Column & { wide: boolean };
+type Cell<S> = LineColumn & { value: (s: S) => string };
 
 const DASH = '–';
 const opt = (n: number | null | undefined): string => (n == null ? DASH : String(n));
@@ -111,7 +115,7 @@ const SETS = {
   },
 };
 
-export const columns = (kind: LineKind, set: ColumnSet): Column[] =>
+export const columns = (kind: LineKind, set: ColumnSet): LineColumn[] =>
   SETS[kind][set].map(({ label, wide, strong }) => ({ label, wide, strong }));
 
 export function values(line: LineStats, set: ColumnSet): string[] {
@@ -157,16 +161,27 @@ export const boxGroups = <R extends Row>(rows: R[]): RowGroup<R>[] =>
     (group) => group.rows.length > 0,
   );
 
-export const columnWidth = (wide: boolean, fontScale: number): number =>
-  Math.ceil((wide ? layout.statColumnWide : layout.statColumn) * Math.max(1, fontScale));
+const COLUMN_WIDTHS = {
+  false: layout.statColumn,
+  mid: layout.statColumnMid,
+  true: layout.statColumnWide,
+  record: layout.statColumnRecord,
+};
+
+export function columnWidth(wide: ColumnWide, fontScale: number): number {
+  const base = COLUMN_WIDTHS[`${wide}`];
+  return Math.ceil(base * Math.max(1, fontScale));
+}
 
 // A scrolling box score's fixed name column: about a third of the box, between `statLeadMin` and
-// `statLead` (both grow with the font), never past 45% so a stat column always shows.
-export function leadWidth(edge: number | null, fontScale: number): number {
+// `statLead` (both grow with the font), never past 45% so a stat column always shows. `need`: what your players'
+// names take on one line; the column gives it to them up to half the box.
+export function leadWidth(edge: number | null, fontScale: number, need = 0): number {
   const scale = Math.max(1, fontScale);
   const box = edge ?? Number.POSITIVE_INFINITY;
   const share = Math.max(layout.statLeadMin * scale, box * 0.36);
-  return Math.round(Math.min(layout.statLead * scale, share, box * 0.45));
+  const lead = Math.min(layout.statLead * scale, share, box * 0.45);
+  return Math.round(Math.max(lead, Math.min(Math.ceil(need), box * 0.5)));
 }
 
 // Stat tiles sit in equal columns, as many per row for every row of a sport, so stacked rows line up
@@ -246,7 +261,7 @@ export function fitGap(
 export const columnStarts = (widths: number[], gap: number): number[] =>
   widths.map((_, i) => widths.slice(0, i).reduce((x, w) => x + w + gap, 0));
 
-// How much of a scrolled pane's right edge to cover so no column shows cut: from the end of the last
+// How much of a scrolled pane's right edge to veil so no cut column reads as whole: from the end of the last
 // column that ends `hint` (the scroll hint's room) before the edge. Nothing once the last column shows,
 // to within a hairline: By period's total rule counts in the flex share, so fitting periods measure up
 // to a hairline short, and a column cut by under a pixel reads whole.

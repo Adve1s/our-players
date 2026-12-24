@@ -5,7 +5,15 @@ import { mkdirSync, rmSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
-import { type DayGameResponse, dayResponseSchema } from '@our-players/shared';
+import {
+  type DayGameResponse,
+  dayResponseSchema,
+  gameResponseSchema,
+  type League,
+  standingsResponseSchema,
+  type TeamResponse,
+  teamResponseSchema,
+} from '@our-players/shared';
 import { type Browser, chromium, type Page } from 'playwright';
 import { DEFAULT_PREFS, type StoredPrefs } from '../src/state/prefs';
 import { layout } from '../src/tokens';
@@ -172,6 +180,43 @@ async function game(page: Page, id: string): Promise<void> {
   await page.goto(`${WEB}/game/${id}`);
 }
 
+async function standings(page: Page, query = ''): Promise<void> {
+  await page.goto(`${WEB}/standings${query}`);
+}
+
+async function team(page: Page, id: string): Promise<void> {
+  await page.goto(`${WEB}/team/${id}`);
+}
+
+// A team's real answer with some of it changed; the shared schema parses the result.
+async function teamWith(
+  page: Page,
+  id: string,
+  change: (real: TeamResponse) => Partial<TeamResponse>,
+): Promise<void> {
+  await page.context().route(
+    (url) => url.pathname === `/v1/teams/${id}`,
+    async (route) => {
+      const response = await route.fetch();
+      const real = teamResponseSchema.parse(await response.json());
+      await route.fulfill({
+        response,
+        json: teamResponseSchema.parse({ ...real, ...change(real) }),
+      });
+    },
+  );
+}
+
+// A team's row, by the start of its label ("Colorado Avalanche, 1st in Central, …").
+const teamRow = (page: Page, team: string) =>
+  page.getByRole('button', { name: new RegExp(`^${team}, \\d+\\w\\w in `) });
+
+// The teams top to bottom, as the rows' labels name them.
+const rowTeams = (page: Page): Promise<string[]> =>
+  page
+    .getByRole('button', { name: /, \d+\w\w in / })
+    .evaluateAll((rows) => rows.map((r) => r.getAttribute('aria-label')?.split(',')[0] ?? ''));
+
 // A file missing from the export comes back as index.html with 200, so the type is the check.
 async function checkManifest(): Promise<void> {
   const get = async (path: string, type: string): Promise<Response> => {
@@ -197,8 +242,12 @@ async function checkManifest(): Promise<void> {
   await get('/apple-touch-icon.png', 'image/png');
 }
 
-// Today's header buttons push Search and Settings; Back returns to Today under them.
-const OPENS = { Search: 'Search players', Settings: 'Settings' } as const;
+// Today's header buttons push Search, Standings and Settings; Back returns to Today under them.
+const OPENS = {
+  Search: 'Search players',
+  Standings: 'Standings',
+  Settings: 'Settings',
+} as const;
 
 async function tab(page: Page, label: keyof typeof OPENS): Promise<void> {
   await page.goto(WEB);
@@ -273,6 +322,7 @@ const SCHEDULED_GAMES: DayGameResponse[] = [
 
 // The seed stores Mar 24 as final, though at its clock (12:00Z) the night's games are still to start:
 // the morning shots get them as scheduled, so Today's Tonight section has them as it would that morning.
+// Stored as final they have no records either: theirs are the seeded table's.
 const TONIGHT_DATE = '2026-03-24';
 async function tonightScheduled(page: Page): Promise<void> {
   await page.context().route(
@@ -280,12 +330,21 @@ async function tonightScheduled(page: Page): Promise<void> {
     async (route) => {
       const response = await route.fetch();
       const real = dayResponseSchema.parse(await response.json());
+      const table = standingsResponseSchema.parse(
+        await (await fetch(`${API}/v1/standings/NHL`)).json(),
+      );
+      const standing = (league: League, abbrev: string) => {
+        const row = table.teams.find((r) => league === 'NHL' && r.team.abbrev === abbrev);
+        if (!row) return null;
+        const { wins, losses, otLosses, conference, conferenceRank: rank } = row;
+        return { wins, losses, otLosses, place: { conference, rank } };
+      };
       const games = real.games.map((g) => ({
         ...g,
         status: 'SCHEDULED' as const,
         endedIn: null,
-        away: { ...g.away, score: null },
-        home: { ...g.home, score: null },
+        away: { ...g.away, score: null, standing: standing(g.league, g.away.abbrev) },
+        home: { ...g.home, score: null, standing: standing(g.league, g.home.abbrev) },
         rows: g.rows.map(({ side, player }) => ({ type: 'upcoming' as const, side, player })),
       }));
       await route.fulfill({ response, json: dayResponseSchema.parse({ ...real, games }) });
@@ -297,14 +356,180 @@ async function tonightShown(page: Page): Promise<void> {
   await page.getByRole('heading', { name: 'Tonight', exact: true }).waitFor();
 }
 
+// The Warriors have nothing ahead of them in the seed and no season stats: a game under way, one after midnight in
+// Riga and one without a record, and made-up averages for all but the last few players.
+const warriorsGame = (
+  id: string,
+  opponent: TeamResponse['nextGames'][number]['away'],
+  patch: Partial<TeamResponse['nextGames'][number]>,
+): TeamResponse['nextGames'][number] => ({
+  id,
+  league: 'NBA',
+  seasonType: 'REG',
+  gameDate: '2026-03-25',
+  startTimeUtc: '2026-03-26T02:00:00Z',
+  status: 'SCHEDULED',
+  endedIn: null,
+  away: { abbrev: 'GS', score: null, id: 'nba-9' },
+  home: opponent,
+  ...patch,
+});
+const warriors = ({ roster }: TeamResponse): Partial<TeamResponse> => ({
+  nextGames: [
+    warriorsGame(
+      'nba-9900011',
+      {
+        abbrev: 'LAL',
+        score: 61,
+        id: 'nba-13',
+        standing: { wins: 46, losses: 26, otLosses: null, place: null },
+      },
+      {
+        gameDate: '2026-03-23',
+        startTimeUtc: '2026-03-24T11:00:00Z',
+        status: 'LIVE',
+        away: { abbrev: 'GS', score: 58, id: 'nba-9' },
+      },
+    ),
+    warriorsGame(
+      'nba-9900012',
+      {
+        abbrev: 'MIN',
+        score: null,
+        id: 'nba-16',
+        standing: { wins: 44, losses: 28, otLosses: null, place: null },
+      },
+      {},
+    ),
+    warriorsGame(
+      'nba-9900013',
+      { abbrev: 'POR', score: null, id: 'nba-22' },
+      { gameDate: '2026-03-27', startTimeUtc: '2026-03-27T19:00:00Z' },
+    ),
+  ],
+  roster: roster.map((p, i) =>
+    i > roster.length - 4
+      ? p
+      : {
+          ...p,
+          seasonStats: {
+            season: '2025-26',
+            seasonType: 'REG',
+            kind: 'basketball_player',
+            basis: 'per_game',
+            stats: {
+              gamesPlayed: 70 - i,
+              minutes: 30 - i,
+              points: 27.4 - i,
+              rebounds: 10.1 - i / 3,
+              assists: 6.2 - i / 4,
+              turnovers: 1,
+              steals: 1,
+              blocks: 1,
+              fouls: 2,
+              fgMade: 5,
+              fgAttempted: 10,
+              threeMade: 2,
+              threeAttempted: 5,
+              ftMade: 2,
+              ftAttempted: 2,
+              fgPct: 0.5,
+              threePct: 0.4,
+              ftPct: 1,
+            },
+          },
+        },
+  ),
+});
+
+// The longest team names on both sides, over a real game's scores; without its rows, so no player reads as theirs.
+const LONG_NAMES = 'nba-401810899';
+async function longNames(page: Page): Promise<void> {
+  await page.context().route(
+    (url) => url.pathname === `/v1/games/${LONG_NAMES}`,
+    async (route) => {
+      const response = await route.fetch();
+      const real = gameResponseSchema.parse(await response.json());
+      const standing = (wins: number, losses: number, rank: number) => ({
+        wins,
+        losses,
+        otLosses: null,
+        place: { conference: 'WEST' as const, rank },
+      });
+      const json = gameResponseSchema.parse({
+        ...real,
+        // Still on: a final shows no place.
+        status: 'LIVE',
+        endedIn: null,
+        away: { ...real.away, id: 'nba-16', abbrev: 'MIN', standing: standing(44, 28, 6) },
+        home: { ...real.home, id: 'nba-22', abbrev: 'POR', standing: standing(35, 37, 10) },
+        rows: [],
+      });
+      await route.fulfill({ response, json });
+    },
+  );
+}
+
+// Clicks where each team's name, ›, record and place start and end on the plate; each must open that team. By place,
+// not by link: the links are laid over the plate, so only a click shows which one is there.
+// `lines`: the name, and its record and place if the game has them.
+async function plateOpens(page: Page, teams: string[], lines = 3): Promise<void> {
+  const gameTitle = await page.title();
+  for (const link of await page.getByRole('link', { name: /, open team$/ }).all()) {
+    const { width = 0, height = 0 } = (await link.boundingBox()) ?? {};
+    if (width < layout.target || height < layout.target)
+      throw new Error(`a team link of ${width} by ${height} dp, under ${layout.target}`);
+  }
+  for (const name of teams) {
+    const label = page.getByRole('heading').first().getByText(name, { exact: true });
+    const points = await label.evaluate((el) => {
+      const block = el.parentElement?.parentElement;
+      return [...(block?.querySelectorAll('*') ?? [])]
+        .filter((leaf) => leaf.childElementCount === 0)
+        .flatMap((leaf) => {
+          const { left, right, top, height } = leaf.getBoundingClientRect();
+          const text = leaf.textContent ?? '';
+          const y = top + height / 2;
+          return [
+            { text, x: left + 2, y },
+            { text, x: right - 2, y },
+          ];
+        });
+    });
+    // Two ends of each line and of the ›.
+    const ends = 2 * (lines + 1);
+    if (points.length !== ends)
+      throw new Error(`${name}: ${points.length} places to click, not ${ends}`);
+    for (const { text, x, y } of points) {
+      await page.mouse.click(x, y);
+      // A page still loading is titled "Our Players" alone.
+      await page.waitForFunction(
+        (title) => document.title !== title && document.title !== 'Our Players',
+        gameTitle,
+      );
+      const opened = await page.title();
+      if (opened !== `${name} · Our Players`) {
+        const what = /^\p{Co}$/u.test(text) ? '›' : text;
+        throw new Error(`${name}: a click on "${what}" at ${Math.round(x)} opened ${opened}`);
+      }
+      await back(page);
+      await page.waitForFunction((title) => document.title === title, gameTitle);
+    }
+  }
+}
+
+const PENGUINS_HEADING = { name: 'Pittsburgh Penguins', exact: true } as const;
+const placeLink = (page: Page) => page.getByRole('link', { name: /, open standings$/ });
+
 const SHOTS: Shot[] = [
   {
     name: 'today',
     take: async (page) => {
       await tonightScheduled(page);
       await day(page);
-      await seen(page, 'Other games (9)', 'Porzingis');
+      await seen(page, 'Other games (9)', 'Porzingis', '34-38', '23-49');
       await tonightShown(page);
+      await seen(page, 'PIT 35-19-16', 'COL 46-13-10');
     },
   },
   {
@@ -313,7 +538,14 @@ const SHOTS: Shot[] = [
     prefs: { favorites: [RUST] },
     take: async (page) => {
       await day(page, '2026-03-16');
-      await seen(page, 'Other games (8)', 'Silovs', 'Rust', 'Porzingis');
+      // The NHL card's game has no records, so only the NBA card shows them.
+      await seen(page, 'Other games (8)', 'Silovs', 'Rust', 'Porzingis', '33-35', '16-51');
+      await page
+        .getByRole('button', {
+          name: 'Win, Pittsburgh Penguins 7–2 at Colorado Avalanche, Final, NHL, open game',
+          exact: true,
+        })
+        .waitFor();
     },
     // The Latest cell answers to the words it shows, for voice control.
     after: async (page) => {
@@ -327,7 +559,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-03-16');
       // Other games starts open; a row's score is split into team parts, so its label finds it.
-      await page.getByRole('button', { name: /Magic 112–124 Hawks/ }).waitFor();
+      await page.getByRole('button', { name: /Orlando Magic 112–124 Atlanta Hawks/ }).waitFor();
       await page
         .getByText('Other games (8)')
         .evaluate((el) => el.scrollIntoView({ block: 'start' }));
@@ -347,7 +579,7 @@ const SHOTS: Shot[] = [
     name: 'not-in-lineup',
     take: async (page) => {
       await day(page, '2026-01-17');
-      await seen(page, 'Not in lineup', 'Merzlikins', 'Silovs');
+      await seen(page, 'Not in lineup', 'Merzlikins', 'Silovs', '22-19-7', '22-14-11');
     },
   },
   {
@@ -356,7 +588,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-10-16');
       // No "Not started" under the name: the plate's start time says it.
-      await seen(page, 'Rust', 'Sat 04:00');
+      await seen(page, 'Rust', 'Sat 04:00', '0-0-0');
       // With their seasons loaded (in each row's label; the season line inside the button isn't read).
       // October: the numbers are last season's, and each label says so.
       for (const name of ['Bryan Rust', 'Arturs Silovs'])
@@ -457,6 +689,8 @@ const SHOTS: Shot[] = [
         throw new Error(`one-line banner is ${line?.height} px, not ${layout.target}`);
       // Narrow like a large font: the wrapped text still keeps air inside its box.
       await page.setViewportSize({ width: 200, height: 915 });
+      // The header above wraps too, and moves the list once it is measured: both boxes from after that.
+      await daysSettled(page);
       const box = await page.getByRole('alert').first().boundingBox();
       const text = await shown(page, 'Couldn’t load Mon, Mar 16.').first().boundingBox();
       if (!box || !text || text.y - box.y < 4 || box.y + box.height - text.y - text.height < 4)
@@ -493,10 +727,16 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await tab(page, 'Search');
       await page
-        .getByRole('button', { name: 'Open Kristaps Porzingis, Warriors, Center', exact: true })
+        .getByRole('button', {
+          name: 'Open Kristaps Porzingis, Golden State Warriors, Center',
+          exact: true,
+        })
         .waitFor();
       await page
-        .getByRole('button', { name: 'Open Bryan Rust, Penguins, Right wing', exact: true })
+        .getByRole('button', {
+          name: 'Open Bryan Rust, Pittsburgh Penguins, Right wing',
+          exact: true,
+        })
         .waitFor();
     },
     after: async (page) => {
@@ -520,7 +760,12 @@ const SHOTS: Shot[] = [
       await seen(page, 'Hidden');
       // The three with no current team take the side of their last game, which loads after the results
       // (one player request each), so the shot waits for all three fills.
-      await seen(page, 'Blue Jackets, Goalie', 'Avalanche, ', 'Wizards, ');
+      await seen(
+        page,
+        'Columbus Blue Jackets, Goalie',
+        'Colorado Avalanche, ',
+        'Washington Wizards, ',
+      );
     },
   },
   {
@@ -538,7 +783,7 @@ const SHOTS: Shot[] = [
       await tab(page, 'Search');
       await search(page, 'merzlikens');
       await seen(page, 'No exact match for “merzlikens”. Players matching “merz”:');
-      await seen(page, 'Blue Jackets, Goalie');
+      await seen(page, 'Columbus Blue Jackets, Goalie');
     },
   },
   {
@@ -784,22 +1029,46 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await game(page, CBJ_PIT);
       await column(page, 'SO');
-      await seen(page, 'Not in lineup');
+      await seen(page, 'Not in lineup', '22-19-7');
       await page
-        .getByRole('button', { name: /^Elvis Merzlikins, Blue Jackets, .*, your player$/ })
+        .getByRole('button', { name: /^Elvis Merzlikins, Columbus Blue Jackets, .*, your player$/ })
         .waitFor();
       // The box's stats draw once it is measured (Gudbranson's TOI; stat cells are aria-hidden).
       await page.getByText('19:50', { exact: true }).first().waitFor();
+    },
+    // On a narrower phone your player's name in the box still takes one line.
+    after: async (page) => {
+      await page.setViewportSize({ width: 340, height: 915 });
+      await page.reload();
+      const name = page.getByText('E. Merzlikins', { exact: true });
+      await name.first().waitFor();
+      await daysSettled(page);
+      const { height = 0 } = (await name.first().boundingBox()) ?? {};
+      if (height === 0 || height > 25) throw new Error(`your player's name is ${height} dp tall`);
     },
   },
   {
     name: 'game-basketball',
     take: async (page) => {
       await game(page, 'nba-401810899');
-      await seen(page, 'Q4', 'Final/OT');
+      await seen(page, 'Q4', 'Final/OT', '34-38');
       await page.getByRole('button', { name: /^Kristaps Porzingis, .*, your player$/ }).waitFor();
       // The box's stats draw once it is measured (Porzingis's FG, aria-hidden; the card says "FG 7–17").
       await page.getByText('7–17', { exact: true }).first().waitFor();
+    },
+  },
+  {
+    name: 'game-long-names',
+    take: async (page) => {
+      await longNames(page);
+      await game(page, LONG_NAMES);
+      await seen(
+        page,
+        'Minnesota Timberwolves',
+        'Portland Trail Blazers',
+        '10th in West',
+        'No box score yet.',
+      );
     },
   },
   {
@@ -807,7 +1076,9 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await game(page, 'nhl-2025021067');
       // The score is the plate's heading now; the bar above it has no title.
-      await page.getByRole('heading', { name: /Penguins 7–2 Avalanche/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /Pittsburgh Penguins 7–2 Colorado Avalanche/ })
+        .waitFor();
       await seen(page, 'Silovs');
     },
   },
@@ -818,12 +1089,17 @@ const SHOTS: Shot[] = [
       await seen(page, 'Final/OT', 'NJD');
       await column(page, 'OT');
     },
+    // The game without records: its links name the teams alone.
+    after: async (page) => {
+      for (const name of ['Boston Bruins, open team', 'New Jersey Devils, open team'])
+        await page.getByRole('link', { name, exact: true }).waitFor();
+    },
   },
   {
     name: 'game-upcoming',
     take: async (page) => {
       await game(page, 'nhl-2026020119');
-      await seen(page, 'Your players', 'Silovs', 'No box score yet.');
+      await seen(page, 'Your players', 'Silovs', 'No box score yet.', '0-0-0');
       await page.getByRole('button', { name: /^Arturs Silovs, .*Last season/ }).waitFor();
     },
     // No period scores yet, so no table.
@@ -847,10 +1123,35 @@ const SHOTS: Shot[] = [
     name: 'flow-today-to-game',
     take: async (page) => {
       await day(page, '2026-01-17');
-      await page.getByRole('button', { name: /Blue Jackets .* Penguins, .*open game$/ }).click();
+      await page
+        .getByRole('button', { name: /Columbus Blue Jackets .* Pittsburgh Penguins, .*open game$/ })
+        .click();
       await column(page, 'SO');
       // The click leaves the pointer over Merzlikins's row on the game: move off it, or the shot shows its hover tint.
       await page.mouse.move(0, 0);
+    },
+  },
+  {
+    // Each half of the plate opens its own team.
+    name: 'flow-game-to-team',
+    take: async (page) => {
+      await game(page, CBJ_PIT);
+      const half = (team: string) =>
+        page.getByRole('link', {
+          name: new RegExp(`^${team}, \\d+ wins[^A-Z]*, open team$`),
+        });
+      await half('Pittsburgh Penguins').click();
+      await titled(page, /^Pittsburgh Penguins · Our Players$/);
+      await back(page);
+      await titled(page, /^(CBJ|PIT) \d+–\d+ (CBJ|PIT) · Our Players$/);
+      await half('Columbus Blue Jackets').click();
+      await titled(page, /^Columbus Blue Jackets · Our Players$/);
+      await seen(page, 'Last games');
+      await page.mouse.move(0, 0);
+    },
+    after: async (page) => {
+      await back(page);
+      await column(page, 'SO');
     },
   },
   {
@@ -877,16 +1178,327 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    // No current team in the seed, so the role line and its link take the team of his last game.
+    name: 'flow-player-to-team',
+    take: async (page) => {
+      await player(page, MERZLIKINS);
+      await page
+        .getByRole('link', {
+          name: 'Goalie, last played for the Columbus Blue Jackets, open team',
+          exact: true,
+        })
+        .click();
+      await titled(page, /^Columbus Blue Jackets · Our Players$/);
+      await seen(page, 'Last games');
+      await page.mouse.move(0, 0);
+    },
+    after: async (page) => {
+      await back(page);
+      await seen(page, '3.40');
+    },
+  },
+  {
     // AC2: a log row opens its game.
     name: 'flow-log-to-game',
     take: async (page) => {
       await player(page, PORZINGIS);
       // A Recent games row, not the Last game card above it.
-      await page.getByRole('button', { name: /^Mon, Mar 16, .* at Wizards, .*open game$/ }).click();
+      await page
+        .getByRole('button', { name: /^Mon, Mar 16, .* at Washington Wizards, .*open game$/ })
+        .click();
       await seen(page, 'Mon, Mar 16');
       await titled(page, /WSH · Our Players$/);
       // The click leaves the pointer over a "Your players" row: move off it, or the shot shows its hover tint.
       await page.mouse.move(0, 0);
+    },
+  },
+  {
+    name: 'standings-nhl',
+    take: async (page) => {
+      await standings(page);
+      await seen(page, 'Eastern Conference', 'Atlantic', 'Metropolitan', 'Wild card', '2025–26');
+      await seen(page, 'The top 3 in each division and two wild cards make the playoffs.');
+      await titled(page, /^Standings · Our Players$/);
+    },
+    after: async (page) => {
+      const teams = await rowTeams(page);
+      if (teams.length !== 32) throw new Error(`${teams.length} teams, not 32`);
+    },
+  },
+  {
+    // The rest of the page: the line after the 2nd wild card, and the note under the table.
+    name: 'standings-nhl-end',
+    take: async (page) => {
+      await standings(page);
+      await shown(page, 'The top 3 in each division')
+        .first()
+        .evaluate((el) => el.scrollIntoView({ block: 'end' }));
+    },
+  },
+  {
+    name: 'standings-nba',
+    take: async (page) => {
+      await standings(page, '?league=NBA');
+      await seen(page, '2025–26');
+      await teamRow(page, 'Oklahoma City Thunder').waitFor();
+    },
+    // At 360 dp every column still fits: the table takes no sideways scroller of its own.
+    after: async (page) => {
+      await page.setViewportSize({ width: 360, height: 915 });
+      await page.reload();
+      await teamRow(page, 'Oklahoma City Thunder').waitFor();
+      await daysSettled(page);
+      const scrollers = await page.evaluate(
+        () =>
+          [...document.querySelectorAll('*')].filter(
+            (el) => el.checkVisibility() && getComputedStyle(el).overflowX === 'auto',
+          ).length,
+      );
+      if (scrollers > 0) throw new Error('the NBA table scrolls sideways at 360 dp');
+    },
+  },
+  {
+    name: 'standings-highlight',
+    take: async (page) => {
+      await standings(page, '?league=NBA&team=nba-9');
+      // The mark in words too, on that row alone.
+      const marked = page.getByRole('button', { name: /, the team you came from$/ });
+      await marked.waitFor();
+      const label = (await marked.getAttribute('aria-label')) ?? '';
+      if (!label.startsWith('Golden State Warriors, '))
+        throw new Error(`the marked row is ${label}`);
+    },
+    after: async (page) => {
+      // On a short screen the row starts below the fold, so this one has to scroll to it.
+      await page.setViewportSize({ width: 412, height: 600 });
+      await page.reload();
+      await page.waitForFunction(() => {
+        const row = document
+          .querySelector('[aria-label^="Golden State Warriors, "]')
+          ?.getBoundingClientRect();
+        return row !== undefined && row.top >= 0 && row.bottom <= window.innerHeight;
+      });
+    },
+  },
+  {
+    // Before the new season's first table: the stored one is last season's.
+    name: 'standings-last-season',
+    take: async (page) => {
+      await page.context().route(
+        (url) => url.pathname === '/v1/standings/NHL',
+        async (route) => {
+          const response = await route.fetch();
+          const real = standingsResponseSchema.parse(await response.json());
+          const json = standingsResponseSchema.parse({
+            ...real,
+            season: '2024-25',
+            teams: real.teams.map((row) => ({ ...row, season: '2024-25' })),
+          });
+          await route.fulfill({ response, json });
+        },
+      );
+      await standings(page);
+      await seen(page, 'Last season’s final table.', '2024–25');
+    },
+  },
+  {
+    name: 'standings-loading',
+    take: async (page) => {
+      // Never answered, so the skeleton stays.
+      await page.context().route(`${API}/v1/standings/**`, () => {});
+      await standings(page);
+      await page.getByRole('progressbar', { name: 'Loading' }).last().waitFor();
+    },
+  },
+  {
+    name: 'standings-api-down',
+    take: async (page) => {
+      await page.context().route(`${API}/v1/standings/**`, (r) => r.abort());
+      await standings(page);
+      await seen(page, 'Can’t reach the server', 'Try again');
+    },
+  },
+  {
+    // Opened online: the web build loads a page's code on its first visit.
+    name: 'standings-offline',
+    take: async (page) => {
+      await standings(page);
+      await teamRow(page, 'Pittsburgh Penguins').waitFor();
+      await page.context().setOffline(true);
+      await page.getByRole('radio', { name: 'NBA', exact: true }).click();
+      await seen(page, 'Can’t reach the server', 'Try again');
+      await page.mouse.move(0, 0);
+    },
+  },
+  {
+    name: 'flow-today-to-standings',
+    take: async (page) => {
+      await tab(page, 'Standings');
+      await teamRow(page, 'Pittsburgh Penguins').waitFor();
+      await page.getByRole('radio', { name: 'NBA', exact: true }).click();
+      await teamRow(page, 'Boston Celtics').waitFor();
+      await teamRow(page, 'Golden State Warriors').waitFor();
+      await page.mouse.move(0, 0);
+    },
+    // Back leaves the page in one step, whatever was switched; then a league that fails to load shows the
+    // error and nothing of the league before it.
+    after: async (page) => {
+      await back(page);
+      await seen(page, 'Other games');
+      await page.reload();
+      await page.context().route(`${API}/v1/standings/NBA`, (r) => r.abort());
+      await switchTo(page, 'Standings');
+      await teamRow(page, 'Pittsburgh Penguins').waitFor();
+      await page.getByRole('radio', { name: 'NBA', exact: true }).click();
+      await seen(page, 'Can’t reach the server');
+      const left = await rowTeams(page);
+      if (left.length > 0) throw new Error(`rows of the other league: ${left.join(', ')}`);
+    },
+  },
+  {
+    name: 'team-nhl',
+    take: async (page) => {
+      await team(page, 'nhl-5');
+      await page.getByRole('heading', PENGUINS_HEADING).waitFor();
+      await seen(page, 'Regular season 2025–26', '4–3', 'SO', 'Sat 04:00');
+      await titled(page, /^Pittsburgh Penguins · Our Players$/);
+    },
+  },
+  {
+    name: 'team-nba',
+    take: async (page) => {
+      await teamWith(page, 'nba-9', warriors);
+      await team(page, 'nba-9');
+      await seen(page, 'Golden State Warriors', '137–131', 'OT', '58–61', 'Live', 'Thu 04:00');
+      await page.getByRole('button', { name: /^Kristaps Porzingis, .*, your player$/ }).waitFor();
+    },
+  },
+  {
+    // The end of the roster: Silovs first among the goalies, marked.
+    name: 'team-nhl-roster',
+    take: async (page) => {
+      await team(page, 'nhl-5');
+      const marked = page.getByRole('button', { name: /, your player$/ });
+      await marked.waitFor();
+      const label = (await marked.getAttribute('aria-label')) ?? '';
+      if (!label.startsWith('Arturs Silovs, ')) throw new Error(`the marked row is ${label}`);
+      await shown(page, 'Goalies', true).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    },
+    after: async (page) => {
+      await page.getByRole('button', { name: /^Arturs Silovs, / }).click();
+      await titled(page, /^Arturs Silovs · Our Players$/);
+    },
+  },
+  {
+    name: 'team-no-standing',
+    take: async (page) => {
+      await teamWith(page, 'nhl-5', () => ({
+        standing: null,
+        nextGames: [],
+        lastGames: [],
+        roster: [],
+      }));
+      await team(page, 'nhl-5');
+      await page.getByRole('heading', { name: 'Pittsburgh Penguins', exact: true }).waitFor();
+      await seen(page, 'No standings yet.', 'No games in the next week.');
+      await seen(page, 'No games yet.', 'No players yet.');
+    },
+    after: async (page) => {
+      if ((await placeLink(page).count()) > 0) throw new Error('a place without a standing');
+    },
+  },
+  {
+    // Before the new season's first table: the stored row is last season's.
+    name: 'team-last-season',
+    take: async (page) => {
+      await teamWith(page, 'nhl-5', ({ standing }) => ({
+        standing: standing && { ...standing, season: '2024-25' },
+      }));
+      await team(page, 'nhl-5');
+      await seen(page, 'Last season: 2nd in Metropolitan', 'Regular season 2024–25');
+    },
+  },
+  {
+    name: 'team-loading',
+    take: async (page) => {
+      // Never answered, so the skeleton stays.
+      await page.context().route(`${API}/v1/teams/**`, () => {});
+      await team(page, 'nhl-5');
+      await page.getByRole('progressbar', { name: 'Loading' }).last().waitFor();
+    },
+  },
+  {
+    name: 'team-not-found',
+    take: async (page) => {
+      await team(page, 'nhl-9999');
+      await seen(page, 'No such team', 'Go to Today');
+    },
+    // A malformed ID never reaches the API.
+    after: async (page) => {
+      await team(page, 'abc');
+      await seen(page, 'No such team');
+    },
+  },
+  {
+    name: 'team-api-down',
+    take: async (page) => {
+      await page.context().route(`${API}/v1/teams/**`, (r) => r.abort());
+      await team(page, 'nhl-5');
+      await seen(page, 'Can’t reach the server', 'Try again');
+    },
+  },
+  {
+    // Another team opened online first: the web build loads a page's code on its first visit.
+    name: 'team-offline',
+    take: async (page) => {
+      await team(page, 'nhl-5');
+      await placeLink(page).click();
+      await teamRow(page, 'Carolina Hurricanes').waitFor();
+      await page.context().setOffline(true);
+      await teamRow(page, 'Carolina Hurricanes').click();
+      await seen(page, 'Can’t reach the server', 'Try again');
+      await page.mouse.move(0, 0);
+    },
+  },
+  {
+    // The place opens the standings with the team's row marked and in view.
+    name: 'flow-team-to-standings',
+    take: async (page) => {
+      await team(page, 'nhl-5');
+      await placeLink(page).click();
+      await page
+        .getByRole('button', { name: /^Pittsburgh Penguins, .*, the team you came from$/ })
+        .waitFor();
+      await page.waitForFunction(() => {
+        const row = document
+          .querySelector('[aria-label^="Pittsburgh Penguins, "]')
+          ?.getBoundingClientRect();
+        return row !== undefined && row.top >= 0 && row.bottom <= window.innerHeight;
+      });
+      await page.mouse.move(0, 0);
+    },
+    // A row opens its team; Back twice returns to the first one.
+    after: async (page) => {
+      await teamRow(page, 'Carolina Hurricanes').click();
+      await titled(page, /^Carolina Hurricanes · Our Players$/);
+      await back(page);
+      await titled(page, /^Standings · Our Players$/);
+      await back(page);
+      await titled(page, /^Pittsburgh Penguins · Our Players$/);
+      await page.getByRole('heading', PENGUINS_HEADING).waitFor();
+    },
+  },
+  {
+    name: 'flow-team-deep-link',
+    take: async (page) => {
+      await team(page, 'nhl-29');
+      await titled(page, /^Columbus Blue Jackets · Our Players$/);
+      await seen(page, 'Last games');
+    },
+    after: async (page) => {
+      await back(page);
+      await seen(page, 'Other games');
+      await titled(page, /^Our Players$/);
     },
   },
   {
@@ -962,6 +1574,131 @@ async function liveCountries(page: Page): Promise<void> {
   });
 }
 const STORE_VIEWPORT = { width: 360, height: 720 };
+
+// These again on a 320 dp phone and at 206 dp, a 412 dp phone's page at 200% zoom; as tall as the others, to show
+// more of the page.
+const NARROW_WIDTHS = [320, 206];
+const NARROW = [
+  'standings-nhl',
+  'standings-nba',
+  'team-nhl',
+  'team-nba',
+  'game-hockey',
+  'game-long-names',
+  'today',
+  'not-in-lineup',
+  'player-skater',
+];
+
+// What else must hold at these widths, where the plate's two names may take a line each.
+const NARROW_CHECKS: Record<string, (page: Page) => Promise<void>> = {
+  'game-hockey': async (page) => {
+    const teams = ['Columbus Blue Jackets', 'Pittsburgh Penguins'];
+    // An NHL game shows no place.
+    await plateOpens(page, teams, 2);
+    // Without records a stacked name is one line high, and its link still a full target.
+    await page.context().route(
+      (url) => url.pathname === `/v1/games/${CBJ_PIT}`,
+      async (route) => {
+        const response = await route.fetch();
+        const real = gameResponseSchema.parse(await response.json());
+        const json = gameResponseSchema.parse({
+          ...real,
+          away: { ...real.away, standing: null },
+          home: { ...real.home, standing: null },
+        });
+        await route.fulfill({ response, json });
+      },
+    );
+    await page.reload();
+    await page.getByRole('link', { name: 'Pittsburgh Penguins, open team', exact: true }).waitFor();
+    await daysSettled(page);
+    await plateOpens(page, teams, 1);
+  },
+  'game-long-names': (page) =>
+    plateOpens(page, ['Minnesota Timberwolves', 'Portland Trail Blazers']),
+};
+
+// A line of type stands a little taller than its line height.
+const SLACK = 3;
+
+type Cut = { text: string; how: 'ellipsis' | 'edge' | 'page' };
+const allowedCut = (name: string, width: number, { text, how }: Cut): boolean =>
+  // The box score's names end in "…" by design (D-078).
+  (name === 'game-hockey' && how === 'ellipsis' && /^\p{Lu}\. /u.test(text)) ||
+  // A team page's roster names keep to one line (D-083).
+  (name.startsWith('team-') && how === 'ellipsis' && /^\p{Lu}\. /u.test(text)) ||
+  // The bar's one-line score of an NBA game, too long beside Back; the plate and the tab's name have it whole.
+  (name === 'game-long-names' &&
+    width === 206 &&
+    how === 'ellipsis' &&
+    /^(MIN 137|–|131 POR)$/.test(text)) ||
+  // The last game's time on ice pushes its difference 5 dp into the card's padding: whole, just not in line.
+  (name === 'player-skater' && width === 206 && how === 'edge' && text === '−2:52');
+
+// Fails on text that can't be read whole: cut by an ellipsis or a line limit, outside the sides of a box it stands
+// in (the window included), or above or below a box that hides its overflow. And on a page that scrolls sideways.
+// Only what a sideways scroller of its own holds (a table, Today's dock) may stand past that scroller's sides, and
+// what scrolls down may stand past its end.
+// shortcut: blind to a cut of up to SLACK dp off a line's top or bottom, and to text that runs out over or under a
+// box that doesn't hide it (onto its neighbour); look at the images for those.
+async function nothingCut(page: Page, name: string, width: number): Promise<void> {
+  // No named function inside (see steady).
+  const cuts = await page.evaluate((slack) => {
+    const found: Cut[] = [];
+    const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+      const text = node.textContent?.trim();
+      // An icon is one private-use character; the plate's and the role line's › hang past their text on purpose.
+      if (!text || /^\p{Co}$/u.test(text) || !node.parentElement?.checkVisibility()) continue;
+      // Word by word: the space a line breaks at may hang past its box.
+      let words: { left: number; right: number; top: number; bottom: number }[] = [];
+      for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        words.push(...range.getClientRects());
+      }
+      let sideways = false;
+      let down = false;
+      const cut: Cut[] = [];
+      for (let box: Element | null = node.parentElement; box; box = box.parentElement) {
+        const { overflowX, overflowY, textOverflow } = getComputedStyle(box);
+        const { left, right, top, bottom } = box.getBoundingClientRect();
+        const hides = overflowY === 'hidden' || overflowY === 'clip';
+        // Measure's copy, which nobody sees or hears.
+        if (hides && top === bottom && box.getAttribute('aria-hidden') === 'true') {
+          cut.length = 0;
+          break;
+        }
+        sideways ||= overflowX === 'auto' || overflowX === 'scroll';
+        down ||= overflowY === 'auto' || overflowY === 'scroll';
+        const wide = box.scrollWidth > box.clientWidth;
+        // A screen's own ScrollView hides what is past its sides, yet a finger or Tab can still shift it.
+        if (wide && (box === document.documentElement || overflowY === 'auto'))
+          cut.push({ text: 'the page scrolls sideways', how: 'page' });
+        const past = words.some((w) => w.left < left - 1 || w.right > right + 1);
+        const over = words.some((w) => w.top < top - slack || w.bottom > bottom + slack);
+        if (textOverflow === 'ellipsis') {
+          if (wide || past || over) cut.push({ text, how: 'ellipsis' });
+          // What it cut is gone: the boxes around it only hold what is left.
+          words = words
+            .map((w) => ({
+              left: Math.max(w.left, left),
+              right: Math.min(w.right, right),
+              top: Math.max(w.top, top),
+              bottom: Math.min(w.bottom, bottom),
+            }))
+            .filter((w) => w.left < w.right && w.top < w.bottom);
+        } else if ((!sideways && past) || (!down && hides && over)) cut.push({ text, how: 'edge' });
+      }
+      found.push(...cut);
+    }
+    return found;
+  }, SLACK);
+  const bad = cuts.filter((c) => !allowedCut(name, width, c)).map((c) => `${c.text} (${c.how})`);
+  if (bad.length > 0) throw new Error(`cut at this width: ${[...new Set(bad)].join(' | ')}`);
+}
 
 type Capture = {
   colorScheme: 'light' | 'dark';
@@ -1096,6 +1833,28 @@ async function main(): Promise<void> {
           }),
         );
         written.push(file);
+      }
+      for (const name of NARROW) {
+        const shot = SHOTS.find((s) => s.name === name);
+        if (!shot) throw new Error(`no shot named ${name}`);
+        for (const width of NARROW_WIDTHS) {
+          const file = join(OUT, `${colorScheme}-${name}-${width}.png`);
+          await step(`${colorScheme}-${name}-${width}`, () =>
+            // Its own `after` belongs to the regular run.
+            capture(
+              b,
+              {
+                ...shot,
+                after: async (page) => {
+                  await nothingCut(page, name, width);
+                  await NARROW_CHECKS[name]?.(page);
+                },
+              },
+              { colorScheme, viewport: { width, height: 915 }, deviceScaleFactor: 2, file },
+            ),
+          );
+          written.push(file);
+        }
       }
     }
   }

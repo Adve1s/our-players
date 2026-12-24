@@ -33,6 +33,7 @@ import { sideResult } from '../../lib/player-page';
 import { logDay } from '../../lib/search-line';
 import { cardPreviews, previewIds } from '../../lib/season-preview';
 import { bySide } from '../../lib/side';
+import { shownStanding } from '../../lib/standings';
 import { boxGroups, columns, type LineKind, values } from '../../lib/stat-table';
 import { teamName, withTeamNames } from '../../lib/team-names';
 import { usePrefs } from '../../state/prefs-store';
@@ -72,7 +73,7 @@ function BoxName({
   );
 }
 
-// The band atop a side's card under "Your players": "W ▌Blue Jackets" on the plate tint. The plate above
+// The band atop a side's card under "Your players": "W ▌Columbus Blue Jackets" on the plate tint. The plate above
 // already gives the score, so the team stands alone here and is named in words.
 function SideLabel({ game, side }: { game: GameResponse; side: 'away' | 'home' }) {
   const t = useTheme();
@@ -162,11 +163,6 @@ function PlateBlock({
   const when = logDay(g.gameDate, localDate(new Date()));
   return (
     <View
-      accessible
-      accessibilityRole="header"
-      accessibilityLabel={[g.league, scoreText(withTeamNames(g)), status, when]
-        .filter(Boolean)
-        .join(', ')}
       onLayout={onLayout}
       style={{
         backgroundColor: t.colors.surface,
@@ -174,7 +170,14 @@ function PlateBlock({
         overflow: 'hidden',
       }}
     >
-      <Plate away={g.away} home={g.home} status={status} league={g.league} when={when} />
+      <Plate
+        away={{ ...g.away, standing: shownStanding(g, 'away') }}
+        home={{ ...g.home, standing: shownStanding(g, 'home') }}
+        status={status}
+        league={g.league}
+        when={when}
+        label={[g.league, scoreText(withTeamNames(g)), status, when].filter(Boolean).join(', ')}
+      />
     </View>
   );
 }

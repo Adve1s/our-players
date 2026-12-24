@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 // As with the tab screens, the web build gets zero insets, so this pins where the padding sits in the
 // source; the proof is scrolling to the end of a page on an edge-to-edge Android phone.
 describe('stack screens', () => {
-  it.each(['game', 'player'])(
+  it.each(['game', 'player', 'team'])(
     '%s keeps its last row above the navigation bar in every state',
     (screen) => {
       const source = readFileSync(

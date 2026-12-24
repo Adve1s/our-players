@@ -20,6 +20,7 @@ import {
   normalRows,
   normalTrack,
   playerRole,
+  roleTeamId,
   seasonCells,
   seasonHeading,
 } from '../src/lib/player-page';
@@ -348,7 +349,7 @@ describe('playerRole', () => {
           },
         ],
       },
-      '#90 Goalie, last played for the\u00a0Blue Jackets',
+      '#90 Goalie, last played for the\u00a0Columbus Blue Jackets',
     ],
     [
       'no position (ESPN "NA") keeps the number',
@@ -383,7 +384,7 @@ describe('playerRole without the number', () => {
     [
       'no current team keeps "last played for"',
       { ...player, team: null, gameLog: [lastGame] },
-      'Goalie, last played for the\u00a0Blue Jackets',
+      'Goalie, last played for the\u00a0Columbus Blue Jackets',
     ],
     ['no position leaves the team', { ...player, position: null }, 'Columbus Blue Jackets'],
     ['nothing but the number leaves nothing', { ...player, position: null, team: null }, ''],
@@ -1013,5 +1014,47 @@ describe('normalTrack', () => {
 
   it('never goes below zero', () => {
     expect(normalTrack(inner(320), 3)).toBe(0);
+  });
+});
+
+describe('roleTeamId', () => {
+  const lastGame = (homeId?: string): GameLogEntry => ({
+    type: 'dnp',
+    game: {
+      id: 'nhl-2025020700',
+      league: 'NHL',
+      seasonType: 'REG',
+      gameDate: '2026-01-17',
+      startTimeUtc: '2026-01-18T00:00:00.000Z',
+      status: 'FINAL',
+      endedIn: 'SO',
+      away: { abbrev: 'PIT', score: 3, id: 'nhl-5' },
+      home: { abbrev: 'CBJ', score: 4, id: homeId },
+    },
+    side: 'home',
+    reason: null,
+  });
+  const team = { abbrev: 'COL', name: 'Avalanche' };
+
+  it.each<[string, PlayerResponse, string | null]>([
+    [
+      'his team, not the one he last played for',
+      { ...player, team: { ...team, id: 'nhl-21' }, gameLog: [lastGame('nhl-29')] },
+      'nhl-21',
+    ],
+    [
+      'without a current team, his side of the last game',
+      { ...player, team: null, gameLog: [lastGame('nhl-29')] },
+      'nhl-29',
+    ],
+    [
+      'a team sent without an ID never links to the last game’s',
+      { ...player, team, gameLog: [lastGame('nhl-29')] },
+      null,
+    ],
+    ['a last game sent without IDs', { ...player, team: null, gameLog: [lastGame()] }, null],
+    ['no team and no games', { ...player, team: null, gameLog: [] }, null],
+  ])('%s', (_, p, id) => {
+    expect(roleTeamId(p)).toBe(id);
   });
 });

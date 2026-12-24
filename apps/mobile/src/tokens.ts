@@ -141,6 +141,12 @@ export const layout = {
   dayDotGap: 3,
   statColumn: 34,
   statColumnWide: 52,
+  // A winning percentage ("1.000") or a two-part last ten ("10-0") at type.body.
+  statColumnMid: 44,
+  // An NHL record ("44-13-10") at type.body.
+  statColumnRecord: 72,
+  // A team's place in its standings group: two digits of type.meta.
+  statRank: 17,
   // The fixed name column of a scrolling box score, its inset included.
   statLead: 140,
   // Its narrowest at font scale 1, on a 320 dp phone: an initial and a short surname.
@@ -339,5 +345,6 @@ export const darkTeams: Teams = {
 
 // The Latest pill only; boxes stay flat.
 export const shadow = { float: '0 4px 14px rgba(0, 0, 0, 0.25)' } as const;
+// veil: the page over a table's cut columns, so they show faint until they are whole.
 // swipe: the list at swipeMax under a day swipe, a light dim that says the drag is taken.
-export const opacity = { pressed: 0.6, disabled: 0.4, dimmed: 0.5, swipe: 0.7 } as const;
+export const opacity = { pressed: 0.6, disabled: 0.4, dimmed: 0.5, veil: 0.6, swipe: 0.7 } as const;

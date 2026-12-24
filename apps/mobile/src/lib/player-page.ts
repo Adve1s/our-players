@@ -2,6 +2,7 @@ import {
   type GameLogEntry,
   type LineStats,
   type PlayerResponse,
+  type PublicId,
   type SeasonStatsEntry,
   savePct,
   toi,
@@ -12,7 +13,7 @@ import { DECISIONS, monthDay, PLUS_MINUS, plusMinus, spokenToi, statusLabel } fr
 import { positionName } from './players';
 import { seasonOf } from './search-line';
 import { shootingLine } from './stat-table';
-import { teamName } from './team-names';
+import { currentTeam, teamName } from './team-names';
 
 export type Cell = { label: string; value: string };
 
@@ -70,7 +71,7 @@ export function seasonCells(entry: SeasonStatsEntry): Cell[] {
 const SEASON_TYPES = { PRE: 'Preseason', REG: 'Regular season', POST: 'Playoffs' } as const;
 
 // Data keeps "2025-26"; the heading shows a range with an en dash, like the scores.
-export const seasonHeading = (entry: SeasonStatsEntry): string =>
+export const seasonHeading = (entry: Pick<SeasonStatsEntry, 'seasonType' | 'season'>): string =>
   `${SEASON_TYPES[entry.seasonType]} ${entry.season.replace('-', '–')}`;
 
 // Both YYYY-MM-DD, so the month-day parts compare as strings.
@@ -79,8 +80,10 @@ export function age(birthDate: string, today: string): number {
   return today.slice(5) < birthDate.slice(5) ? years - 1 : years;
 }
 
-// "#17 Right wing, Penguins"; a free agent with no game logged is just "#90 Goalie". Without
-// `number` ("Right wing, Penguins") the hero's number column shows it instead.
+const lastSide = ({ gameLog: [last] }: PlayerResponse) => last?.game[last.side];
+
+// "#17 Right wing, Pittsburgh Penguins"; a free agent with no game logged is just "#90 Goalie". Without
+// `number` ("Right wing, Pittsburgh Penguins") the hero's number column shows it instead.
 export function playerRole(p: PlayerResponse, number = true): string {
   const head = [
     p.jersey === null || !number ? null : `#${p.jersey}`,
@@ -90,11 +93,15 @@ export function playerRole(p: PlayerResponse, number = true): string {
     .join(' ');
   // Without a current team, the side of his last game in words, as Search's row shows it; the no-break
   // space keeps the name with "the" when the line wraps (screen readers read it as a space).
-  const side = p.gameLog[0];
-  const last = side && teamName(p.league, side.game[side.side].abbrev);
-  const team = p.team?.name ?? (last ? `last played for the\u00a0${last}` : '');
+  const last = lastSide(p);
+  const team =
+    currentTeam(p) ?? (last ? `last played for the\u00a0${teamName(p.league, last.abbrev)}` : '');
   return [head, team].filter((part) => part !== '').join(', ');
 }
+
+// The team the role line names, for its link; null when the line names none or it came without an ID.
+export const roleTeamId = (p: PlayerResponse): PublicId | null =>
+  (p.team ?? lastSide(p))?.id ?? null;
 
 type Size = { width: number; height: number };
 
@@ -158,6 +165,10 @@ type Sided = {
   side: GameLogEntry['side'];
 };
 
+// The period a game ran past regulation into, if it did.
+export const extraTime = (endedIn: Sided['game']['endedIn']): 'OT' | 'SO' | null =>
+  endedIn === 'OT' || endedIn === 'SO' ? endedIn : null;
+
 // One side's score ("4–3 SO", the period only once final), its result and where it was played.
 function sideParts({ game, side }: Sided): {
   mark: LogResult['mark'];
@@ -169,7 +180,8 @@ function sideParts({ game, side }: Sided): {
   const where = `${side === 'home' ? 'vs' : '@'} ${opp.abbrev}`;
   if (own.score === null || opp.score === null) return { mark: null, score: null, where };
   if (game.status !== 'FINAL') return { mark: null, score: `${own.score}–${opp.score}`, where };
-  const extra = game.endedIn === 'OT' || game.endedIn === 'SO' ? ` ${game.endedIn}` : '';
+  const ended = extraTime(game.endedIn);
+  const extra = ended ? ` ${ended}` : '';
   const mark = own.score > opp.score ? 'W' : own.score < opp.score ? 'L' : null;
   return { mark, score: `${own.score}–${opp.score}${extra}`, where };
 }
@@ -182,7 +194,11 @@ export function sideResult(entry: Sided): LogResult {
 }
 
 // A final with both scores is settled; anything else keeps its status beside the score.
-export const settled = ({ status, away, home }: Sided['game']): boolean =>
+export const settled = ({
+  status,
+  away,
+  home,
+}: Pick<Sided['game'], 'status' | 'away' | 'home'>): boolean =>
   status === 'FINAL' && away.score !== null && home.score !== null;
 
 // The player's side of a log entry; a game without a final result keeps its status ("137–131 @ DAL, Live").
