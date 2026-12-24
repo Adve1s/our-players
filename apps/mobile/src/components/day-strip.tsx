@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDockDays, useOnline } from '../api/queries';
-import { hasOurPlayers, ourPlayersSuffix, visibleDays } from '../lib/dock-dots';
+import { hasOurPlayers, nearestFirst, ourPlayersSuffix, visibleDays } from '../lib/dock-dots';
 import {
   dayLabel,
   stripCell,
@@ -80,8 +80,14 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
   };
   const here = scrolled?.date === date && scrolled.cell === cell;
   const inView = visibleDays(days, here ? scrolled.x : start, cell, view);
-  const dock = useDockDays(inView, { leagues, countries, favorites, hidden }, online && focused);
-  const dockDay = (d: string) => dock[inView.indexOf(d)];
+  // A finger dragging the strip loads all of it, so the dots are there before a fast scroll reaches them. Not on
+  // opening: most visits never scroll it, and the API allows an address 120 requests a minute.
+  const [dragged, setDragged] = useState<string | null>(null);
+  if (!focused && dragged) setDragged(null);
+  const drag = () => setDragged(date);
+  const load = dragged === date ? nearestFirst(days, inView) : inView;
+  const dock = useDockDays(load, { leagues, countries, favorites, hidden }, online && focused);
+  const dockDay = (d: string) => dock[load.indexOf(d)];
   // biome-ignore lint/correctness/useExhaustiveDependencies: on mount only; later moves are measured.
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ x: start, animated: false });
@@ -126,6 +132,8 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
             onLayout={laidOut((l) => setWidth(l.width))}
             // Web's onScroll fires as a scroll starts and once it has rested; native reports the end.
             onScroll={web ? settle : undefined}
+            // react-native-web never calls onScrollBeginDrag (and RN's types have no onWheel).
+            {...(web ? { onTouchMove: drag, onWheel: drag } : { onScrollBeginDrag: drag })}
             onScrollEndDrag={web ? undefined : settle}
             onMomentumScrollEnd={web ? undefined : settle}
           >

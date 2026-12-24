@@ -23,3 +23,13 @@ export function visibleDays(days: string[], offset: number, cell: number, width:
     return middle >= 0 && middle <= width;
   });
 }
+
+// The whole strip in the order to load it: the days in view, then the rest by how far they are from them.
+export function nearestFirst(days: string[], inView: string[]): string[] {
+  const first = days.indexOf(inView[0] ?? '');
+  const away = (d: string) => {
+    const i = days.indexOf(d);
+    return Math.max(first - i, i - (first + inView.length - 1), 0);
+  };
+  return [...days].sort((a, b) => away(a) - away(b));
+}

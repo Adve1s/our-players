@@ -1,6 +1,6 @@
 import type { DayGameResponse, DayResponse, PlayerRow } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { hasOurPlayers, ourPlayersSuffix, visibleDays } from '../src/lib/dock-dots';
+import { hasOurPlayers, nearestFirst, ourPlayersSuffix, visibleDays } from '../src/lib/dock-dots';
 import { stripCell, stripDays, stripOffset } from '../src/lib/format';
 
 const player = { id: 'nhl-8478402', firstName: 'Bryan', lastName: 'Rust', nationality: null };
@@ -92,5 +92,13 @@ describe('visibleDays', () => {
     expect(visibleDays(days, 0, 64, 320)).toEqual(days.slice(0, 5));
     expect(visibleDays(days, 33, 64, 320)).toEqual(days.slice(1, 6));
     expect(visibleDays(days, 64 * 24, 64, 320)).toEqual(days.slice(24, 29));
+  });
+});
+
+describe('nearestFirst', () => {
+  it('asks for the days in view, then the rest outward from them', () => {
+    const days = stripDays('2026-03-23', 4);
+    const order = nearestFirst(days, days.slice(1, 4));
+    expect(order.map((d) => Number(d.slice(8)))).toEqual([20, 21, 22, 19, 23, 24, 25, 26, 27]);
   });
 });
