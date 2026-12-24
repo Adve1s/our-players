@@ -72,7 +72,8 @@ describe('tonightRows', () => {
         line: '@ COL',
         status: 'Wed 01:00',
         league: 'NHL',
-        label: 'Tonight: Arturs Silovs. Penguins at Avalanche, Wednesday 01:00, NHL, open game',
+        label:
+          'Tonight: Arturs Silovs. Pittsburgh Penguins at Colorado Avalanche, Wednesday 01:00, NHL, open game',
       },
     ]);
   });
@@ -113,7 +114,9 @@ describe('tonightRows', () => {
     const live = { ...pitCol, status: 'LIVE' as const };
     const [row] = rows(dayOf([live]));
     expect(row?.status).toBe('Live');
-    expect(row?.label).toBe('Tonight: Arturs Silovs. Penguins at Avalanche, Live, NHL, open game');
+    expect(row?.label).toBe(
+      'Tonight: Arturs Silovs. Pittsburgh Penguins at Colorado Avalanche, Live, NHL, open game',
+    );
   });
 
   it('gives a two-sided game two rows, away first, each with its own names', () => {
@@ -127,7 +130,7 @@ describe('tonightRows', () => {
       ['home', 'PIT', ['Arturs Silovs', 'Bryan Rust'], 'vs CBJ'],
     ]);
     expect(rows(dayOf([both]))[1]?.label).toBe(
-      'Tonight: Arturs Silovs, Bryan Rust. Penguins versus Blue Jackets, Wednesday 01:00, NHL, open game',
+      'Tonight: Arturs Silovs, Bryan Rust. Pittsburgh Penguins versus Columbus Blue Jackets, Wednesday 01:00, NHL, open game',
     );
   });
 
@@ -136,7 +139,7 @@ describe('tonightRows', () => {
       up('13', 'away', 'Elvis', 'Merzlikins'),
     ]);
     expect(rows(dayOf([cbjPhi]))[0]?.label).toBe(
-      'Tonight: Elvis Merzlikins. Blue Jackets at Flyers, Wednesday 01:00, NHL, open game',
+      'Tonight: Elvis Merzlikins. Columbus Blue Jackets at Philadelphia Flyers, Wednesday 01:00, NHL, open game',
     );
   });
 
@@ -202,8 +205,8 @@ describe('tonightRows with records', () => {
 
   it('says the records in words, your team first', () => {
     expect(withRecords(PIT, COL).map((r) => r.label)).toEqual([
-      'Tonight: Arturs Silovs. Penguins at Avalanche, Wednesday 01:00, NHL, Penguins 35 wins, 18 losses, 15 overtime losses, Avalanche 44 wins, 13 losses, 9 overtime losses, open game',
-      'Tonight: Nathan MacKinnon. Avalanche versus Penguins, Wednesday 01:00, NHL, Avalanche 44 wins, 13 losses, 9 overtime losses, Penguins 35 wins, 18 losses, 15 overtime losses, open game',
+      'Tonight: Arturs Silovs. Pittsburgh Penguins at Colorado Avalanche, Wednesday 01:00, NHL, Pittsburgh Penguins 35 wins, 18 losses, 15 overtime losses, Colorado Avalanche 44 wins, 13 losses, 9 overtime losses, open game',
+      'Tonight: Nathan MacKinnon. Colorado Avalanche versus Pittsburgh Penguins, Wednesday 01:00, NHL, Colorado Avalanche 44 wins, 13 losses, 9 overtime losses, Pittsburgh Penguins 35 wins, 18 losses, 15 overtime losses, open game',
     ]);
   });
 
@@ -214,7 +217,9 @@ describe('tonightRows with records', () => {
       home: { abbrev: 'COL', score: 1, standing: COL },
     });
     expect(row?.line).toBe('2–1 @ COL');
-    expect(row?.label).toBe('Tonight: Arturs Silovs. Penguins at Avalanche, Live, NHL, open game');
+    expect(row?.label).toBe(
+      'Tonight: Arturs Silovs. Pittsburgh Penguins at Colorado Avalanche, Live, NHL, open game',
+    );
   });
 });
 
@@ -250,7 +255,7 @@ describe('tonightRows with favorites', () => {
   it('says favorites first, each as the cards do', () => {
     const [away] = withFavs(['nhl-22']);
     expect(away?.label).toBe(
-      'Tonight: Arturs Silovs, favorite, Sidney Crosby, Kris Letang, Erik Karlsson. Penguins at Avalanche, Wednesday 01:00, NHL, open game',
+      'Tonight: Arturs Silovs, favorite, Sidney Crosby, Kris Letang, Erik Karlsson. Pittsburgh Penguins at Colorado Avalanche, Wednesday 01:00, NHL, open game',
     );
   });
 

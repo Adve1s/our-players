@@ -1,5 +1,5 @@
 import {
-  type Conference,
+  conferenceSchema,
   type League,
   localDate,
   type PublicId,
@@ -31,10 +31,11 @@ import { StatTable } from '../components/stat-table';
 import { errorMessage } from '../lib/errors';
 import { laidOut } from '../lib/laid-out';
 import {
+  CONFERENCE_TITLES,
   isLastSeason,
   LEAD_GAP,
   LEAD_OVERLAP,
-  nicknamesFit,
+  namesFit,
   playoffNote,
   revealOffset,
   standingLabel,
@@ -51,12 +52,8 @@ const LEAGUES: { value: League; label: string }[] = [
   { value: 'NHL', label: 'NHL' },
   { value: 'NBA', label: 'NBA' },
 ];
-const CONFERENCES: { value: Conference; label: string }[] = [
-  { value: 'EAST', label: 'East' },
-  { value: 'WEST', label: 'West' },
-];
 
-// "3 ▌Penguins": the place in the group, muted, then the team; its code where the nicknames have no room.
+// "3 ▌Pittsburgh Penguins": the place in the group, muted, then the team; its code where the names have no room.
 function TeamLead({
   league,
   row,
@@ -103,17 +100,51 @@ function TeamLead({
   );
 }
 
+// A step above its divisions' headings.
+function ConferenceHeading({ title, aside }: { title: string; aside?: string }) {
+  const t = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+        columnGap: t.space.sm,
+        paddingHorizontal: t.space.xs,
+      }}
+    >
+      <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
+        {title}
+      </Text>
+      {aside ? <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{aside}</Text> : null}
+    </View>
+  );
+}
+
+// A division or the wild cards under a heading; the NBA's one list has none but its conference's.
+function Group({ title, children }: { title: string | null; children: ReactNode }) {
+  const t = useTheme();
+  return title === null ? (
+    <View style={{ paddingHorizontal: t.space.xs }}>{children}</View>
+  ) : (
+    <Section title={title} flat>
+      {children}
+    </Section>
+  );
+}
+
 export default function Standings() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const leagues = usePrefs((s) => s.leagues);
-  const { league, conference, team } = standingsParams(useLocalSearchParams(), leagues);
+  const { league, team } = standingsParams(useLocalSearchParams(), leagues);
   const q = useStandings(league);
   const { edge, onScroll } = useBarEdge();
 
   // The `team` parameter's row comes into view once per opening: when both it and the list are laid out, whichever
-  // is last. Measured against the content, so the switches and the groups above it count.
+  // is last. Measured against the content, so the switch and the groups above it count.
   const list = useRef<ScrollViewInstance>(null);
   const content = useRef<ViewInstance>(null);
   const lead = useRef<ViewInstance>(null);
@@ -130,11 +161,17 @@ export default function Standings() {
     });
   };
 
-  const groups = q.data ? standingsGroups(league, conference, q.data.teams) : [];
+  // Both conferences, one under the other.
+  const conferences = conferenceSchema.options
+    .map((conference) => ({
+      conference,
+      groups: q.data ? standingsGroups(league, conference, q.data.teams) : [],
+    }))
+    .filter((c) => c.groups.length > 0);
   const season = q.data?.season ?? null;
   let body: ReactNode;
-  if (groups.length > 0) {
-    const named = nicknamesFit(league, width, fontScale);
+  if (conferences.length > 0) {
+    const named = namesFit(league, width, fontScale);
     body = (
       <View style={[t.column, { padding: t.layout.gutter, paddingBottom: 0, gap: t.space.xl }]}>
         {season !== null && isLastSeason(season, localDate(new Date())) ? (
@@ -144,41 +181,45 @@ export default function Standings() {
             </Caption>
           </View>
         ) : null}
-        {groups.map((g, i) => (
-          <Section
-            key={g.title}
-            flat
-            // The NBA's one list has no division to name it.
-            title={g.title ?? CONFERENCES.find((c) => c.value === conference)?.label ?? ''}
-            aside={i === 0 ? season?.replace('-', '–') : undefined}
-          >
-            <StatTable
-              columns={standingsColumns(league)}
-              rows={g.rows.map((row, n) => {
-                const marked = row.team.id === team;
-                return {
-                  key: row.team.id,
-                  // Every row in the same wrapper; only the marked one is measured.
-                  lead: (
-                    <View
-                      ref={marked ? lead : undefined}
-                      onLayout={marked ? laidOut(reveal) : undefined}
-                    >
-                      <TeamLead league={league} row={row} place={n + 1} named={named} />
-                    </View>
-                  ),
-                  values: standingValues(league, row),
-                  // The amber bar in words, as the box score's "your player".
-                  label: `${standingLabel(league, row)}${marked ? ', the team you came from' : ''}`,
-                  onPress: () => router.push(`/team/${row.team.id}`),
-                  marked,
-                  cut: g.cuts.includes(n),
-                };
-              })}
+        {conferences.map(({ conference, groups }) => (
+          <View key={conference} style={{ gap: t.space.lg }}>
+            <ConferenceHeading
+              title={CONFERENCE_TITLES[conference]}
+              aside={season?.replace('-', '–')}
             />
-            {i === groups.length - 1 ? <Caption>{playoffNote(league)}</Caption> : null}
-          </Section>
+            {groups.map((g) => (
+              <Group key={g.title} title={g.title}>
+                <StatTable
+                  columns={standingsColumns(league)}
+                  rows={g.rows.map((row, n) => {
+                    const marked = row.team.id === team;
+                    return {
+                      key: row.team.id,
+                      // Every row in the same wrapper; only the marked one is measured.
+                      lead: (
+                        <View
+                          ref={marked ? lead : undefined}
+                          onLayout={marked ? laidOut(reveal) : undefined}
+                        >
+                          <TeamLead league={league} row={row} place={n + 1} named={named} />
+                        </View>
+                      ),
+                      values: standingValues(league, row),
+                      // The amber bar in words, as the box score's "your player".
+                      label: `${standingLabel(league, row)}${marked ? ', the team you came from' : ''}`,
+                      onPress: () => router.push(`/team/${row.team.id}`),
+                      marked,
+                      cut: g.cuts.includes(n),
+                    };
+                  })}
+                />
+              </Group>
+            ))}
+          </View>
         ))}
+        <View style={{ paddingHorizontal: t.space.xs }}>
+          <Caption>{playoffNote(league)}</Caption>
+        </View>
       </View>
     );
   } else if (q.data) {
@@ -211,19 +252,13 @@ export default function Standings() {
       >
         {/* Android draws edge to edge: the last row scrolls clear of the navigation bar. */}
         <View ref={content} style={{ paddingBottom: t.layout.gutter + insets.bottom }}>
-          {/* The switches stay in every state, so a league that failed isn't a dead end. */}
-          <View style={[t.column, { padding: t.layout.gutter, gap: t.space.sm }]}>
+          {/* The switch stays in every state, so a league that failed isn't a dead end. */}
+          <View style={[t.column, { padding: t.layout.gutter }]}>
             <Segments
               label="League"
               options={LEAGUES}
               value={league}
               onChange={(to) => router.setParams({ league: to })}
-            />
-            <Segments
-              label="Conference"
-              options={CONFERENCES}
-              value={conference}
-              onChange={(to) => router.setParams({ conference: to })}
             />
           </View>
           {body}

@@ -1,13 +1,14 @@
 import type { GameStanding, GameSummary, League, StandingRow } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  gamePlace,
   isLastSeason,
-  nicknamesFit,
+  namesFit,
   placeText,
   playoffNote,
-  recordsLine,
   recordText,
   revealOffset,
+  rowPlace,
   spokenRecord,
   spokenRecords,
   standingLabel,
@@ -178,46 +179,62 @@ describe('placeText', () => {
   });
 });
 
+describe('rowPlace', () => {
+  const at = (over: Partial<StandingRow>) => row('PIT', { conferenceRank: 6, ...over });
+
+  it('counts the NHL by division, the NBA by conference', () => {
+    expect(rowPlace('NHL', at({ division: 'Metropolitan', divisionRank: 2 }))).toBe(
+      '2nd in Metropolitan',
+    );
+    expect(rowPlace('NBA', at({ conference: 'WEST' }))).toBe('6th in West');
+  });
+
+  it('falls back to the conference for an NHL team without a division place', () => {
+    expect(rowPlace('NHL', at({ division: 'Metropolitan' }))).toBe('6th in East');
+  });
+});
+
+describe('gamePlace', () => {
+  const placed: GameStanding = {
+    ...record(32, 35),
+    place: { conference: 'WEST', rank: 10 },
+  };
+
+  it('shows the conference place in the NBA alone', () => {
+    expect(gamePlace('NBA', placed)).toBe('10th in West');
+    expect(gamePlace('NHL', placed)).toBeNull();
+  });
+
+  it.each([[null], [undefined], [standing(1, 0)]])('is null without a place: %o', (s) => {
+    expect(gamePlace('NBA', s)).toBeNull();
+  });
+});
+
 describe('teamLinkLabel', () => {
   const pit = (standing?: GameStanding | null) => ({ abbrev: 'PIT', score: 3, standing });
 
+  it('says an NBA team’s place too', () => {
+    const s: GameStanding = { ...record(32, 35), place: { conference: 'WEST', rank: 10 } };
+    expect(teamLinkLabel('NBA', { abbrev: 'GS', score: 1, standing: s })).toBe(
+      'Golden State Warriors, 32 wins, 35 losses, 10th in West, open team',
+    );
+  });
+
   it.each<[string, GameStanding | null | undefined, string]>([
     [
-      'the record and the place',
+      'the record, without the NHL’s conference place',
       { ...record(23, 12, 9), place: { conference: 'EAST', rank: 2 } },
-      'Penguins, 23 wins, 12 losses, 9 overtime losses, 2nd in East, open team',
+      'Pittsburgh Penguins, 23 wins, 12 losses, 9 overtime losses, open team',
     ],
     [
       'a record alone',
       standing(0, 0, 0),
-      'Penguins, 0 wins, 0 losses, 0 overtime losses, open team',
+      'Pittsburgh Penguins, 0 wins, 0 losses, 0 overtime losses, open team',
     ],
-    ['no known record', null, 'Penguins, open team'],
-    ['an answer without records', undefined, 'Penguins, open team'],
+    ['no known record', null, 'Pittsburgh Penguins, open team'],
+    ['an answer without records', undefined, 'Pittsburgh Penguins, open team'],
   ])('%s', (_, s, label) => {
     expect(teamLinkLabel('NHL', pit(s))).toBe(label);
-  });
-});
-
-describe('recordsLine', () => {
-  const both = game(standing(32, 35), standing(23, 47));
-
-  it('puts the away team first', () => {
-    expect(recordsLine(both)).toBe('GS 32-35 · DAL 23-47');
-  });
-
-  it('puts the home team first when asked', () => {
-    expect(recordsLine(both, 'home')).toBe('DAL 23-47 · GS 32-35');
-  });
-
-  it('gives the known side alone', () => {
-    expect(recordsLine(game(null, standing(23, 47)))).toBe('DAL 23-47');
-    expect(recordsLine(game(standing(32, 35)))).toBe('GS 32-35');
-  });
-
-  it('is null when no record is known', () => {
-    expect(recordsLine(game(null, null))).toBeNull();
-    expect(recordsLine(game())).toBeNull();
   });
 });
 
@@ -225,9 +242,11 @@ describe('spokenRecords', () => {
   const both = game(standing(32, 35), standing(23, 47));
 
   it('names the teams and spells the records out, in the order asked', () => {
-    expect(spokenRecords(both)).toBe('Warriors 32 wins, 35 losses, Mavericks 23 wins, 47 losses');
+    expect(spokenRecords(both)).toBe(
+      'Golden State Warriors 32 wins, 35 losses, Dallas Mavericks 23 wins, 47 losses',
+    );
     expect(spokenRecords(both, 'home')).toBe(
-      'Mavericks 23 wins, 47 losses, Warriors 32 wins, 35 losses',
+      'Dallas Mavericks 23 wins, 47 losses, Golden State Warriors 32 wins, 35 losses',
     );
   });
 
@@ -371,19 +390,19 @@ describe('standingValues', () => {
 describe('standingLabel', () => {
   it('NHL: team, place, games, record, points and last ten', () => {
     expect(standingLabel('NHL', BUF)).toBe(
-      'Sabres, 2nd in East, 71 games played, 44 wins, 20 losses, 7 overtime losses, 95 points, last 10: 8 wins, 1 loss, 1 overtime loss',
+      'Buffalo Sabres, 1st in Atlantic, 71 games played, 44 wins, 20 losses, 7 overtime losses, 95 points, last 10: 8 wins, 1 loss, 1 overtime loss',
     );
   });
 
   it('NBA: team, place, record, win percentage, games behind and last ten', () => {
     expect(standingLabel('NBA', ATL)).toBe(
-      'Hawks, 6th in East, 46 wins, 36 losses, win percentage .561, 14 games behind, last 10: 6 wins, 4 losses',
+      'Atlanta Hawks, 6th in East, 46 wins, 36 losses, win percentage .561, 14 games behind, last 10: 6 wins, 4 losses',
     );
   });
 
   it('leaves out what is a dash on screen', () => {
     expect(standingLabel('NBA', { ...DET, lastTen: null })).toBe(
-      'Pistons, 1st in East, 60 wins, 22 losses, win percentage .732',
+      'Detroit Pistons, 1st in East, 60 wins, 22 losses, win percentage .732',
     );
   });
 });
@@ -398,33 +417,31 @@ describe('isLastSeason', () => {
 });
 
 describe('standingsParams', () => {
-  it('opens on the first league that is on, East, with no team', () => {
+  it('opens on the first league that is on, with no team', () => {
     expect(standingsParams({}, ['NBA', 'NHL'])).toEqual({
       league: 'NHL',
-      conference: 'EAST',
       team: null,
     });
     expect(standingsParams({}, ['NBA']).league).toBe('NBA');
   });
 
   it('keeps valid parameters, even for a league that is off', () => {
-    const raw = { league: 'NBA', conference: 'WEST', team: 'nba-9' };
+    const raw = { league: 'NBA', team: 'nba-9' };
     expect(standingsParams(raw, ['NHL'])).toEqual(raw);
   });
 
-  it.each([
-    [{ league: 'xyz', conference: 'xyz', team: 'abc' }],
-    [{ league: ['NBA'], conference: ['WEST'], team: ['nba-9'] }],
-  ])('falls back from %o', (raw) => {
-    expect(standingsParams(raw, ['NBA', 'NHL'])).toEqual({
-      league: 'NHL',
-      conference: 'EAST',
-      team: null,
-    });
-  });
+  it.each([[{ league: 'xyz', team: 'abc' }], [{ league: ['NBA'], team: ['nba-9'] }]])(
+    'falls back from %o',
+    (raw) => {
+      expect(standingsParams(raw, ['NBA', 'NHL'])).toEqual({
+        league: 'NHL',
+        team: null,
+      });
+    },
+  );
 });
 
-describe('nicknamesFit', () => {
+describe('namesFit', () => {
   // Window width in dp, font scale.
   it.each<[League, number, number, boolean]>([
     ['NHL', 412, 1, true],
@@ -443,7 +460,7 @@ describe('nicknamesFit', () => {
     // A small font leaves the columns as wide as at 1.
     ['NBA', 380, 0.85, false],
   ])('%s names in a %s dp window at font scale %s: %s', (league, width, scale, fits) => {
-    expect(nicknamesFit(league, width, scale)).toBe(fits);
+    expect(namesFit(league, width, scale)).toBe(fits);
   });
 });
 

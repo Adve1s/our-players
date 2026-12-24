@@ -1,6 +1,6 @@
 import { type DayGameResponse, finalLabel } from '@our-players/shared';
 import { statusLabel } from './format';
-import { type LogResult, logResultLabel, settled, sideResult } from './player-page';
+import { extraTime, type LogResult, logResultLabel, settled, sideResult } from './player-page';
 import { spokenRecords } from './standings';
 import { teamName, withTeamNames } from './team-names';
 
@@ -27,12 +27,29 @@ type Game = Pick<
   'league' | 'status' | 'endedIn' | 'startTimeUtc' | 'gameDate' | 'away' | 'home'
 >;
 
+// What a Today card's band writes between and after the teams' codes: the score alone, your side's first; where
+// it was played; and beside the league the period a tagged final ran to (the W or L already says it is over),
+// else the whole status.
+export function cardBand(
+  game: Game,
+  side: Side,
+  { mark, status }: Pick<SideHeader, 'mark' | 'status'>,
+): { score: string | null; where: '@' | 'vs'; status: string | null } {
+  const own = game[side].score;
+  const opp = game[side === 'away' ? 'home' : 'away'].score;
+  return {
+    score: own === null || opp === null ? null : `${own}–${opp}`,
+    where: side === 'away' ? '@' : 'vs',
+    status: mark ? extraTime(game.endedIn) : settled(game) ? finalLabel(game.endedIn) : status,
+  };
+}
+
 // A matchup line that may break only before the opponent ("GS 137–131 OT" and "@ DAL" each stay whole).
 export const matchupBreaks = (line: string): string =>
   line.replace(/ /g, '\u00A0').replace(/\u00A0(?=(@|vs)\u00A0)/, ' ');
 
-// A Today card's header written from your side: "W PIT 7–2 @ COL", status and league after it. A final's
-// line already names OT or SO, so its status is just "Final". `now`: shown under a "Tonight" eyebrow,
+// A game written from your side: "W PIT 7–2 @ COL", status and league after it (Tonight's line; a card's band
+// draws its own, cardBand). A final's line already names OT or SO, so its status is just "Final". `now`: shown under a "Tonight" eyebrow,
 // where a start within the day drops its weekday; the label keeps it, and ends with the teams' records.
 export function sideHeader(
   game: Game,
@@ -52,7 +69,7 @@ export function sideHeader(
     team,
     line: text,
     status: said(now),
-    // Spoken in words ("Win, Penguins 7–2 at Avalanche"): read aloud, a code is spelt out letter by letter.
+    // Spoken in words ("Win, Pittsburgh Penguins 7–2 at Colorado Avalanche"): read aloud, a code is spelt out letter by letter.
     label: `${logResultLabel({ mark, text: `${teamName(game.league, team)} ${sideResult({ game: withTeamNames(game), side }).text}` })}, ${status}, ${game.league}${records ? `, ${records}` : ''}`,
   };
 }

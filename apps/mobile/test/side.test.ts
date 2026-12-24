@@ -1,6 +1,13 @@
 import type { DayGameResponse, PlayerRow } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { bySide, gameHeader, matchupBreaks, type SideHeader, sideHeader } from '../src/lib/side';
+import {
+  bySide,
+  cardBand,
+  gameHeader,
+  matchupBreaks,
+  type SideHeader,
+  sideHeader,
+} from '../src/lib/side';
 
 // CBJ 4–3 PIT in a shootout, 2026-01-17: your players on both sides.
 const game: DayGameResponse = {
@@ -51,7 +58,7 @@ describe('sideHeader', () => {
         team: 'CBJ',
         line: '4–3 SO @ PIT',
         status: 'Final',
-        label: 'Win, Blue Jackets 4–3 SO at Penguins, Final, NHL',
+        label: 'Win, Columbus Blue Jackets 4–3 SO at Pittsburgh Penguins, Final, NHL',
       },
     ],
     [
@@ -63,7 +70,7 @@ describe('sideHeader', () => {
         team: 'PIT',
         line: '3–4 SO vs CBJ',
         status: 'Final',
-        label: 'Loss, Penguins 3–4 SO vs Blue Jackets, Final, NHL',
+        label: 'Loss, Pittsburgh Penguins 3–4 SO vs Columbus Blue Jackets, Final, NHL',
       },
     ],
     [
@@ -75,7 +82,7 @@ describe('sideHeader', () => {
         team: 'PIT',
         line: '7–2 @ COL',
         status: 'Final',
-        label: 'Win, Penguins 7–2 at Avalanche, Final, NHL',
+        label: 'Win, Pittsburgh Penguins 7–2 at Colorado Avalanche, Final, NHL',
       },
     ],
     [
@@ -94,7 +101,7 @@ describe('sideHeader', () => {
         team: 'PIT',
         line: '@ COL',
         status: 'Sat 04:00',
-        label: 'Penguins at Avalanche, Sat 04:00, NHL',
+        label: 'Pittsburgh Penguins at Colorado Avalanche, Sat 04:00, NHL',
       },
     ],
     [
@@ -106,7 +113,7 @@ describe('sideHeader', () => {
         team: 'PIT',
         line: '3–2 vs CBJ',
         status: 'Live',
-        label: 'Penguins 3–2 vs Blue Jackets, Live, NHL',
+        label: 'Pittsburgh Penguins 3–2 vs Columbus Blue Jackets, Live, NHL',
       },
     ],
     [
@@ -123,7 +130,7 @@ describe('sideHeader', () => {
         team: 'PIT',
         line: 'vs CBJ',
         status: 'Postponed',
-        label: 'Penguins vs Blue Jackets, Postponed, NHL',
+        label: 'Pittsburgh Penguins vs Columbus Blue Jackets, Postponed, NHL',
       },
     ],
   ])('%s', (_, patch, side, header) => {
@@ -146,7 +153,7 @@ describe('sideHeader', () => {
       Date.parse('2026-01-17T12:00:00Z'),
     );
     expect(header.status).toBe('02:00');
-    expect(header.label).toBe('Blue Jackets at Penguins, Sun 02:00, NHL');
+    expect(header.label).toBe('Columbus Blue Jackets at Pittsburgh Penguins, Sun 02:00, NHL');
   });
 
   // A final whose players still wait for stats has its result all the same.
@@ -173,7 +180,7 @@ describe('gameHeader', () => {
       team: 'CBJ',
       line: '4–3 SO @ PIT',
       status: 'Final',
-      label: 'Blue Jackets 4–3 SO at Penguins, Final, NHL',
+      label: 'Columbus Blue Jackets 4–3 SO at Pittsburgh Penguins, Final, NHL',
     });
   });
 
@@ -198,25 +205,60 @@ describe('a header’s label with records', () => {
     away: { ...game.away, standing: { wins: 18, losses: 21, otLosses: 7, place: null } },
     home: { ...game.home, standing: { wins: 23, losses: 14, otLosses: 10, place: null } },
   };
-  const CBJ = 'Blue Jackets 18 wins, 21 losses, 7 overtime losses';
-  const PIT = 'Penguins 23 wins, 14 losses, 10 overtime losses';
+  const CBJ = 'Columbus Blue Jackets 18 wins, 21 losses, 7 overtime losses';
+  const PIT = 'Pittsburgh Penguins 23 wins, 14 losses, 10 overtime losses';
 
   it('says your team’s first', () => {
     expect(sideHeader(recorded, 'home').label).toBe(
-      `Loss, Penguins 3–4 SO vs Blue Jackets, Final, NHL, ${PIT}, ${CBJ}`,
+      `Loss, Pittsburgh Penguins 3–4 SO vs Columbus Blue Jackets, Final, NHL, ${PIT}, ${CBJ}`,
     );
   });
 
   it('says the away team’s first on a two-sided card', () => {
     expect(gameHeader(recorded).label).toBe(
-      `Blue Jackets 4–3 SO at Penguins, Final, NHL, ${CBJ}, ${PIT}`,
+      `Columbus Blue Jackets 4–3 SO at Pittsburgh Penguins, Final, NHL, ${CBJ}, ${PIT}`,
     );
   });
 
   it('leaves out a side whose record is not known', () => {
     expect(sideHeader({ ...recorded, home: game.home }, 'home').label).toBe(
-      `Loss, Penguins 3–4 SO vs Blue Jackets, Final, NHL, ${CBJ}`,
+      `Loss, Pittsburgh Penguins 3–4 SO vs Columbus Blue Jackets, Final, NHL, ${CBJ}`,
     );
+  });
+});
+
+describe('cardBand', () => {
+  const at = (patch: Partial<DayGameResponse>, side: 'away' | 'home') => {
+    const g = { ...game, ...patch };
+    return cardBand(g, side, sideHeader(g, side, 'en-GB', 'Europe/Riga'));
+  };
+
+  it('writes the score alone, your side’s first, the period apart from it', () => {
+    expect(at({}, 'away')).toEqual({ score: '4–3', where: '@', status: 'SO' });
+    expect(at({}, 'home')).toEqual({ score: '3–4', where: 'vs', status: 'SO' });
+  });
+
+  it('leaves the W or L to say a regulation game is over', () => {
+    expect(at({ endedIn: 'REG' }, 'away').status).toBeNull();
+  });
+
+  it('says the final on a two-sided card, which has no W or L', () => {
+    expect(cardBand(game, 'away', gameHeader(game)).status).toBe('Final/SO');
+  });
+
+  it('keeps a live score’s status, and has no score before the start', () => {
+    expect(at({ status: 'LIVE', endedIn: null }, 'away')).toEqual({
+      score: '4–3',
+      where: '@',
+      status: 'Live',
+    });
+    const none = { status: 'SCHEDULED' as const, endedIn: null };
+    const away = { abbrev: 'CBJ', score: null };
+    expect(at({ ...none, away, home: { abbrev: 'PIT', score: null } }, 'away')).toEqual({
+      score: null,
+      where: '@',
+      status: 'Sun 02:00',
+    });
   });
 });
 

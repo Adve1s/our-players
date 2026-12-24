@@ -72,7 +72,7 @@ function BoxName({
   );
 }
 
-// The band atop a side's card under "Your players": "W ▌Blue Jackets" on the plate tint. The plate above
+// The band atop a side's card under "Your players": "W ▌Columbus Blue Jackets" on the plate tint. The plate above
 // already gives the score, so the team stands alone here and is named in words.
 function SideLabel({ game, side }: { game: GameResponse; side: 'away' | 'home' }) {
   const t = useTheme();

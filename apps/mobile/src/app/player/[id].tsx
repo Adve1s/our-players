@@ -54,12 +54,12 @@ import { markOf } from '../../state/prefs';
 import { usePrefs } from '../../state/prefs-store';
 import { pressTint, useHeaderInset, useTheme } from '../../theme';
 
-// The hero sits on the page, not in a box: flag chip, name, "Right wing, Penguins", then the facts
+// The hero sits on the page, not in a box: flag chip, name, "Right wing, Pittsburgh Penguins", then the facts
 // in one muted line ("Age 33 · Born Pontiac, United States"), so the Last game comes up a card sooner.
 // Beside the first three his number, large, after his team's stripe: what a fan knows him by without a
 // photo. Its ink ends on the name's line, so the facts run the full width under both. When the name's
 // longest word wouldn't fit beside it, the number goes back into the role line ("#17 Right wing,
-// Penguins") and the hero is one column.
+// Pittsburgh Penguins") and the hero is one column.
 function Bio({ player }: { player: PlayerResponse }) {
   const t = useTheme();
   const facts = factCells(player, localDate(new Date())).map((f) => `${f.label} ${f.value}`);

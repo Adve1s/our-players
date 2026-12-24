@@ -13,7 +13,7 @@ import { DECISIONS, monthDay, PLUS_MINUS, plusMinus, spokenToi, statusLabel } fr
 import { positionName } from './players';
 import { seasonOf } from './search-line';
 import { shootingLine } from './stat-table';
-import { teamName } from './team-names';
+import { currentTeam, teamName } from './team-names';
 
 export type Cell = { label: string; value: string };
 
@@ -82,8 +82,8 @@ export function age(birthDate: string, today: string): number {
 
 const lastSide = ({ gameLog: [last] }: PlayerResponse) => last?.game[last.side];
 
-// "#17 Right wing, Penguins"; a free agent with no game logged is just "#90 Goalie". Without
-// `number` ("Right wing, Penguins") the hero's number column shows it instead.
+// "#17 Right wing, Pittsburgh Penguins"; a free agent with no game logged is just "#90 Goalie". Without
+// `number` ("Right wing, Pittsburgh Penguins") the hero's number column shows it instead.
 export function playerRole(p: PlayerResponse, number = true): string {
   const head = [
     p.jersey === null || !number ? null : `#${p.jersey}`,
@@ -95,7 +95,7 @@ export function playerRole(p: PlayerResponse, number = true): string {
   // space keeps the name with "the" when the line wraps (screen readers read it as a space).
   const last = lastSide(p);
   const team =
-    p.team?.name ?? (last ? `last played for the\u00a0${teamName(p.league, last.abbrev)}` : '');
+    currentTeam(p) ?? (last ? `last played for the\u00a0${teamName(p.league, last.abbrev)}` : '');
   return [head, team].filter((part) => part !== '').join(', ');
 }
 
@@ -165,6 +165,10 @@ type Sided = {
   side: GameLogEntry['side'];
 };
 
+// The period a game ran past regulation into, if it did.
+export const extraTime = (endedIn: Sided['game']['endedIn']): 'OT' | 'SO' | null =>
+  endedIn === 'OT' || endedIn === 'SO' ? endedIn : null;
+
 // One side's score ("4–3 SO", the period only once final), its result and where it was played.
 function sideParts({ game, side }: Sided): {
   mark: LogResult['mark'];
@@ -176,7 +180,8 @@ function sideParts({ game, side }: Sided): {
   const where = `${side === 'home' ? 'vs' : '@'} ${opp.abbrev}`;
   if (own.score === null || opp.score === null) return { mark: null, score: null, where };
   if (game.status !== 'FINAL') return { mark: null, score: `${own.score}–${opp.score}`, where };
-  const extra = game.endedIn === 'OT' || game.endedIn === 'SO' ? ` ${game.endedIn}` : '';
+  const ended = extraTime(game.endedIn);
+  const extra = ended ? ` ${ended}` : '';
   const mark = own.score > opp.score ? 'W' : own.score < opp.score ? 'L' : null;
   return { mark, score: `${own.score}–${opp.score}${extra}`, where };
 }

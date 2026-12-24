@@ -207,14 +207,14 @@ async function teamWith(
   );
 }
 
-// A team's row, by the start of its label ("Avalanche, 1st in West, …").
+// A team's row, by the start of its label ("Colorado Avalanche, 1st in Central, …").
 const teamRow = (page: Page, team: string) =>
-  page.getByRole('button', { name: new RegExp(`^${team}, \\d+\\w\\w in (East|West), `) });
+  page.getByRole('button', { name: new RegExp(`^${team}, \\d+\\w\\w in `) });
 
 // The teams top to bottom, as the rows' labels name them.
 const rowTeams = (page: Page): Promise<string[]> =>
   page
-    .getByRole('button', { name: / in (East|West), / })
+    .getByRole('button', { name: /, \d+\w\w in / })
     .evaluateAll((rows) => rows.map((r) => r.getAttribute('aria-label')?.split(',')[0] ?? ''));
 
 // A file missing from the export comes back as index.html with 200, so the type is the check.
@@ -470,18 +470,14 @@ async function longNames(page: Page): Promise<void> {
 // Clicks where each team's name, ›, record and place start and end on the plate; each must open that team. By place,
 // not by link: the links are laid over the plate, so only a click shows which one is there.
 // `lines`: the name, and its record and place if the game has them.
-async function plateOpens(
-  page: Page,
-  teams: [name: string, fullName: string][],
-  lines = 3,
-): Promise<void> {
+async function plateOpens(page: Page, teams: string[], lines = 3): Promise<void> {
   const gameTitle = await page.title();
   for (const link of await page.getByRole('link', { name: /, open team$/ }).all()) {
     const { width = 0, height = 0 } = (await link.boundingBox()) ?? {};
     if (width < layout.target || height < layout.target)
       throw new Error(`a team link of ${width} by ${height} dp, under ${layout.target}`);
   }
-  for (const [name, fullName] of teams) {
+  for (const name of teams) {
     const label = page.getByRole('heading').first().getByText(name, { exact: true });
     const points = await label.evaluate((el) => {
       const block = el.parentElement?.parentElement;
@@ -509,7 +505,7 @@ async function plateOpens(
         gameTitle,
       );
       const opened = await page.title();
-      if (opened !== `${fullName} · Our Players`) {
+      if (opened !== `${name} · Our Players`) {
         const what = /^\p{Co}$/u.test(text) ? '›' : text;
         throw new Error(`${name}: a click on "${what}" at ${Math.round(x)} opened ${opened}`);
       }
@@ -528,7 +524,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await tonightScheduled(page);
       await day(page);
-      await seen(page, 'Other games (9)', 'Porzingis', 'GS 33-38', 'DAL 23-48');
+      await seen(page, 'Other games (9)', 'Porzingis', '33-38', '23-48');
       await tonightShown(page);
       await seen(page, 'PIT 35-19-16 vs COL 46-13-10');
     },
@@ -540,10 +536,10 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-03-16');
       // The NHL card's game has no records, so only the NBA card shows them.
-      await seen(page, 'Other games (8)', 'Silovs', 'Rust', 'Porzingis', 'GS 32-35', 'WSH 16-50');
+      await seen(page, 'Other games (8)', 'Silovs', 'Rust', 'Porzingis', '32-35', '16-50');
       await page
         .getByRole('button', {
-          name: 'Win, Penguins 7–2 at Avalanche, Final, NHL, open game',
+          name: 'Win, Pittsburgh Penguins 7–2 at Colorado Avalanche, Final, NHL, open game',
           exact: true,
         })
         .waitFor();
@@ -560,7 +556,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-03-16');
       // Other games starts open; a row's score is split into team parts, so its label finds it.
-      await page.getByRole('button', { name: /Magic 112–124 Hawks/ }).waitFor();
+      await page.getByRole('button', { name: /Orlando Magic 112–124 Atlanta Hawks/ }).waitFor();
       await page
         .getByText('Other games (8)')
         .evaluate((el) => el.scrollIntoView({ block: 'start' }));
@@ -580,7 +576,7 @@ const SHOTS: Shot[] = [
     name: 'not-in-lineup',
     take: async (page) => {
       await day(page, '2026-01-17');
-      await seen(page, 'Not in lineup', 'Merzlikins', 'Silovs', 'CBJ 21-19-7', 'PIT 22-14-10');
+      await seen(page, 'Not in lineup', 'Merzlikins', 'Silovs', '21-19-7', '22-14-10');
     },
   },
   {
@@ -589,7 +585,7 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-10-16');
       // No "Not started" under the name: the plate's start time says it.
-      await seen(page, 'Rust', 'Sat 04:00', 'PIT 0-0-0');
+      await seen(page, 'Rust', 'Sat 04:00', '0-0-0');
       // With their seasons loaded (in each row's label; the season line inside the button isn't read).
       // October: the numbers are last season's, and each label says so.
       for (const name of ['Bryan Rust', 'Arturs Silovs'])
@@ -728,10 +724,16 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await tab(page, 'Search');
       await page
-        .getByRole('button', { name: 'Open Kristaps Porzingis, Warriors, Center', exact: true })
+        .getByRole('button', {
+          name: 'Open Kristaps Porzingis, Golden State Warriors, Center',
+          exact: true,
+        })
         .waitFor();
       await page
-        .getByRole('button', { name: 'Open Bryan Rust, Penguins, Right wing', exact: true })
+        .getByRole('button', {
+          name: 'Open Bryan Rust, Pittsburgh Penguins, Right wing',
+          exact: true,
+        })
         .waitFor();
     },
     after: async (page) => {
@@ -755,7 +757,12 @@ const SHOTS: Shot[] = [
       await seen(page, 'Hidden');
       // The three with no current team take the side of their last game, which loads after the results
       // (one player request each), so the shot waits for all three fills.
-      await seen(page, 'Blue Jackets, Goalie', 'Avalanche, ', 'Wizards, ');
+      await seen(
+        page,
+        'Columbus Blue Jackets, Goalie',
+        'Colorado Avalanche, ',
+        'Washington Wizards, ',
+      );
     },
   },
   {
@@ -773,7 +780,7 @@ const SHOTS: Shot[] = [
       await tab(page, 'Search');
       await search(page, 'merzlikens');
       await seen(page, 'No exact match for “merzlikens”. Players matching “merz”:');
-      await seen(page, 'Blue Jackets, Goalie');
+      await seen(page, 'Columbus Blue Jackets, Goalie');
     },
   },
   {
@@ -1019,9 +1026,9 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await game(page, CBJ_PIT);
       await column(page, 'SO');
-      await seen(page, 'Not in lineup', '15th in East');
+      await seen(page, 'Not in lineup', '21-19-7');
       await page
-        .getByRole('button', { name: /^Elvis Merzlikins, Blue Jackets, .*, your player$/ })
+        .getByRole('button', { name: /^Elvis Merzlikins, Columbus Blue Jackets, .*, your player$/ })
         .waitFor();
       // The box's stats draw once it is measured (Gudbranson's TOI; stat cells are aria-hidden).
       await page.getByText('19:50', { exact: true }).first().waitFor();
@@ -1042,7 +1049,13 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await longNames(page);
       await game(page, LONG_NAMES);
-      await seen(page, 'Timberwolves', 'Trail Blazers', '10th in West', 'No box score yet.');
+      await seen(
+        page,
+        'Minnesota Timberwolves',
+        'Portland Trail Blazers',
+        '10th in West',
+        'No box score yet.',
+      );
     },
   },
   {
@@ -1050,7 +1063,9 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await game(page, 'nhl-2025021067');
       // The score is the plate's heading now; the bar above it has no title.
-      await page.getByRole('heading', { name: /Penguins 7–2 Avalanche/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /Pittsburgh Penguins 7–2 Colorado Avalanche/ })
+        .waitFor();
       await seen(page, 'Silovs');
     },
   },
@@ -1063,7 +1078,7 @@ const SHOTS: Shot[] = [
     },
     // The game without records: its links name the teams alone.
     after: async (page) => {
-      for (const name of ['Bruins, open team', 'Devils, open team'])
+      for (const name of ['Boston Bruins, open team', 'New Jersey Devils, open team'])
         await page.getByRole('link', { name, exact: true }).waitFor();
     },
   },
@@ -1095,7 +1110,9 @@ const SHOTS: Shot[] = [
     name: 'flow-today-to-game',
     take: async (page) => {
       await day(page, '2026-01-17');
-      await page.getByRole('button', { name: /Blue Jackets .* Penguins, .*open game$/ }).click();
+      await page
+        .getByRole('button', { name: /Columbus Blue Jackets .* Pittsburgh Penguins, .*open game$/ })
+        .click();
       await column(page, 'SO');
       // The click leaves the pointer over Merzlikins's row on the game: move off it, or the shot shows its hover tint.
       await page.mouse.move(0, 0);
@@ -1108,13 +1125,13 @@ const SHOTS: Shot[] = [
       await game(page, CBJ_PIT);
       const half = (team: string) =>
         page.getByRole('link', {
-          name: new RegExp(`^${team}, \\d+ wins, .* in East, open team$`),
+          name: new RegExp(`^${team}, \\d+ wins[^A-Z]*, open team$`),
         });
-      await half('Penguins').click();
+      await half('Pittsburgh Penguins').click();
       await titled(page, /^Pittsburgh Penguins · Our Players$/);
       await back(page);
       await titled(page, /^(CBJ|PIT) \d+–\d+ (CBJ|PIT) · Our Players$/);
-      await half('Blue Jackets').click();
+      await half('Columbus Blue Jackets').click();
       await titled(page, /^Columbus Blue Jackets · Our Players$/);
       await seen(page, 'Last games');
       await page.mouse.move(0, 0);
@@ -1154,7 +1171,7 @@ const SHOTS: Shot[] = [
       await player(page, MERZLIKINS);
       await page
         .getByRole('link', {
-          name: 'Goalie, last played for the Blue Jackets, open team',
+          name: 'Goalie, last played for the Columbus Blue Jackets, open team',
           exact: true,
         })
         .click();
@@ -1173,7 +1190,9 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await player(page, PORZINGIS);
       // A Recent games row, not the Last game card above it.
-      await page.getByRole('button', { name: /^Mon, Mar 16, .* at Wizards, .*open game$/ }).click();
+      await page
+        .getByRole('button', { name: /^Mon, Mar 16, .* at Washington Wizards, .*open game$/ })
+        .click();
       await seen(page, 'Mon, Mar 16');
       await titled(page, /WSH · Our Players$/);
       // The click leaves the pointer over a "Your players" row: move off it, or the shot shows its hover tint.
@@ -1184,13 +1203,13 @@ const SHOTS: Shot[] = [
     name: 'standings-nhl',
     take: async (page) => {
       await standings(page);
-      await seen(page, 'Atlantic', 'Metropolitan', 'Wild card', '2025–26');
+      await seen(page, 'Eastern Conference', 'Atlantic', 'Metropolitan', 'Wild card', '2025–26');
       await seen(page, 'The top 3 in each division and two wild cards make the playoffs.');
       await titled(page, /^Standings · Our Players$/);
     },
     after: async (page) => {
       const teams = await rowTeams(page);
-      if (teams.length !== 16) throw new Error(`${teams.length} teams in the East, not 16`);
+      if (teams.length !== 32) throw new Error(`${teams.length} teams, not 32`);
     },
   },
   {
@@ -1206,15 +1225,15 @@ const SHOTS: Shot[] = [
   {
     name: 'standings-nba',
     take: async (page) => {
-      await standings(page, '?league=NBA&conference=WEST');
+      await standings(page, '?league=NBA');
       await seen(page, '2025–26');
-      await teamRow(page, 'Thunder').waitFor();
+      await teamRow(page, 'Oklahoma City Thunder').waitFor();
     },
     // At 360 dp every column still fits: the table takes no sideways scroller of its own.
     after: async (page) => {
       await page.setViewportSize({ width: 360, height: 915 });
       await page.reload();
-      await teamRow(page, 'Thunder').waitFor();
+      await teamRow(page, 'Oklahoma City Thunder').waitFor();
       await daysSettled(page);
       const scrollers = await page.evaluate(
         () =>
@@ -1228,19 +1247,22 @@ const SHOTS: Shot[] = [
   {
     name: 'standings-highlight',
     take: async (page) => {
-      await standings(page, '?league=NBA&conference=WEST&team=nba-9');
+      await standings(page, '?league=NBA&team=nba-9');
       // The mark in words too, on that row alone.
       const marked = page.getByRole('button', { name: /, the team you came from$/ });
       await marked.waitFor();
       const label = (await marked.getAttribute('aria-label')) ?? '';
-      if (!label.startsWith('Warriors, ')) throw new Error(`the marked row is ${label}`);
+      if (!label.startsWith('Golden State Warriors, '))
+        throw new Error(`the marked row is ${label}`);
     },
     after: async (page) => {
       // On a short screen the row starts below the fold, so this one has to scroll to it.
       await page.setViewportSize({ width: 412, height: 600 });
       await page.reload();
       await page.waitForFunction(() => {
-        const row = document.querySelector('[aria-label^="Warriors, "]')?.getBoundingClientRect();
+        const row = document
+          .querySelector('[aria-label^="Golden State Warriors, "]')
+          ?.getBoundingClientRect();
         return row !== undefined && row.top >= 0 && row.bottom <= window.innerHeight;
       });
     },
@@ -1288,7 +1310,7 @@ const SHOTS: Shot[] = [
     name: 'standings-offline',
     take: async (page) => {
       await standings(page);
-      await teamRow(page, 'Penguins').waitFor();
+      await teamRow(page, 'Pittsburgh Penguins').waitFor();
       await page.context().setOffline(true);
       await page.getByRole('radio', { name: 'NBA', exact: true }).click();
       await seen(page, 'Can’t reach the server', 'Try again');
@@ -1299,11 +1321,10 @@ const SHOTS: Shot[] = [
     name: 'flow-today-to-standings',
     take: async (page) => {
       await tab(page, 'Standings');
-      await teamRow(page, 'Penguins').waitFor();
+      await teamRow(page, 'Pittsburgh Penguins').waitFor();
       await page.getByRole('radio', { name: 'NBA', exact: true }).click();
-      await teamRow(page, 'Celtics').waitFor();
-      await page.getByRole('radio', { name: 'West', exact: true }).click();
-      await teamRow(page, 'Warriors').waitFor();
+      await teamRow(page, 'Boston Celtics').waitFor();
+      await teamRow(page, 'Golden State Warriors').waitFor();
       await page.mouse.move(0, 0);
     },
     // Back leaves the page in one step, whatever was switched; then a league that fails to load shows the
@@ -1314,7 +1335,7 @@ const SHOTS: Shot[] = [
       await page.reload();
       await page.context().route(`${API}/v1/standings/NBA`, (r) => r.abort());
       await switchTo(page, 'Standings');
-      await teamRow(page, 'Penguins').waitFor();
+      await teamRow(page, 'Pittsburgh Penguins').waitFor();
       await page.getByRole('radio', { name: 'NBA', exact: true }).click();
       await seen(page, 'Can’t reach the server');
       const left = await rowTeams(page);
@@ -1365,7 +1386,7 @@ const SHOTS: Shot[] = [
         roster: [],
       }));
       await team(page, 'nhl-5');
-      await page.getByRole('heading', { name: 'Penguins', exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Pittsburgh Penguins', exact: true }).waitFor();
       await seen(page, 'No standings yet.', 'No games in the next week.');
       await seen(page, 'No games yet.', 'No players yet.');
     },
@@ -1381,7 +1402,7 @@ const SHOTS: Shot[] = [
         standing: standing && { ...standing, season: '2024-25' },
       }));
       await team(page, 'nhl-5');
-      await seen(page, 'Last season: 6th in East', 'Regular season 2024–25');
+      await seen(page, 'Last season: 2nd in Metropolitan', 'Regular season 2024–25');
     },
   },
   {
@@ -1419,30 +1440,33 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await team(page, 'nhl-5');
       await placeLink(page).click();
-      await teamRow(page, 'Hurricanes').waitFor();
+      await teamRow(page, 'Carolina Hurricanes').waitFor();
       await page.context().setOffline(true);
-      await teamRow(page, 'Hurricanes').click();
+      await teamRow(page, 'Carolina Hurricanes').click();
       await seen(page, 'Can’t reach the server', 'Try again');
       await page.mouse.move(0, 0);
     },
   },
   {
-    // The place opens the team's own conference with its row marked and in view.
+    // The place opens the standings with the team's row marked and in view.
     name: 'flow-team-to-standings',
     take: async (page) => {
       await team(page, 'nhl-5');
       await placeLink(page).click();
-      await page.getByRole('radio', { name: 'East', checked: true }).waitFor();
-      await page.getByRole('button', { name: /^Penguins, .*, the team you came from$/ }).waitFor();
+      await page
+        .getByRole('button', { name: /^Pittsburgh Penguins, .*, the team you came from$/ })
+        .waitFor();
       await page.waitForFunction(() => {
-        const row = document.querySelector('[aria-label^="Penguins, "]')?.getBoundingClientRect();
+        const row = document
+          .querySelector('[aria-label^="Pittsburgh Penguins, "]')
+          ?.getBoundingClientRect();
         return row !== undefined && row.top >= 0 && row.bottom <= window.innerHeight;
       });
       await page.mouse.move(0, 0);
     },
     // A row opens its team; Back twice returns to the first one.
     after: async (page) => {
-      await teamRow(page, 'Hurricanes').click();
+      await teamRow(page, 'Carolina Hurricanes').click();
       await titled(page, /^Carolina Hurricanes · Our Players$/);
       await back(page);
       await titled(page, /^Standings · Our Players$/);
@@ -1556,11 +1580,9 @@ const NARROW = [
 // What else must hold at these widths, where the plate's two names may take a line each.
 const NARROW_CHECKS: Record<string, (page: Page) => Promise<void>> = {
   'game-hockey': async (page) => {
-    const teams: [string, string][] = [
-      ['Blue Jackets', 'Columbus Blue Jackets'],
-      ['Penguins', 'Pittsburgh Penguins'],
-    ];
-    await plateOpens(page, teams);
+    const teams = ['Columbus Blue Jackets', 'Pittsburgh Penguins'];
+    // An NHL game shows no place.
+    await plateOpens(page, teams, 2);
     // Without records a stacked name is one line high, and its link still a full target.
     await page.context().route(
       (url) => url.pathname === `/v1/games/${CBJ_PIT}`,
@@ -1576,15 +1598,12 @@ const NARROW_CHECKS: Record<string, (page: Page) => Promise<void>> = {
       },
     );
     await page.reload();
-    await page.getByRole('link', { name: 'Penguins, open team', exact: true }).waitFor();
+    await page.getByRole('link', { name: 'Pittsburgh Penguins, open team', exact: true }).waitFor();
     await daysSettled(page);
     await plateOpens(page, teams, 1);
   },
   'game-long-names': (page) =>
-    plateOpens(page, [
-      ['Timberwolves', 'Minnesota Timberwolves'],
-      ['Trail Blazers', 'Portland Trail Blazers'],
-    ]),
+    plateOpens(page, ['Minnesota Timberwolves', 'Portland Trail Blazers']),
 };
 
 // A line of type stands a little taller than its line height.

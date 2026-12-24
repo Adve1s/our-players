@@ -2,10 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { DayGameResponse } from '@our-players/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { type LayoutRectangle, Pressable, Text, View } from 'react-native';
-import { linkAreas, nameBoxes, plateFits } from '../lib/game-page';
+import { type LayoutRectangle, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { linkAreas, nameBoxes, namesShareLine, plateFits } from '../lib/game-page';
 import { laidOut } from '../lib/laid-out';
-import { placeText, recordText, teamLinkLabel } from '../lib/standings';
+import { gamePlace, recordText, teamLinkLabel } from '../lib/standings';
 import { teamName } from '../lib/team-names';
 import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
@@ -32,6 +32,7 @@ export function Plate({
   label: string;
 }) {
   const t = useTheme();
+  const { fontScale } = useWindowDimensions();
   const scoreType = t.type.scoreLarge;
   // What each part needs, measured unwrapped, and the row's width: when the scores, the status and
   // their gaps don't fit, the status takes the line under the scores, over the date (scores stay large).
@@ -60,6 +61,10 @@ export function Plate({
     boxes.teams && boxes.names && boxes.away && boxes.home
       ? nameBoxes(boxes.teams, boxes.names, boxes.away, boxes.home, nameInset)
       : null;
+  const sideBySide = namesShareLine(
+    boxes.names ? boxes.names.width - 2 * nameInset : null,
+    fontScale,
+  );
   const areas = linkAreas(boxes.panel?.width ?? 0, placed?.away, placed?.home);
   // A tie or a game without scores leaves both bright.
   const muted = (own: number | null, other: number | null) =>
@@ -123,8 +128,9 @@ export function Plate({
   const h = parts(home, away, true);
   const meta = { color: t.colors.onPlateMuted, ...t.type.meta };
   // The teams in words under their codes (a fan following a player may not know "CBJ"): the away name at
-  // its code's left edge, the home name ending at its code's right edge. When the two don't share a line
-  // the home name takes the next one, still at the right, so a long word ("Timberwolves") never splits.
+  // its code's left edge, the home name ending at its code's right edge. Two long names take two lines each side
+  // by side; where even their words have no room (a large font), the home name goes under the away one, still at
+  // the right, so a long word ("Timberwolves") never splits.
   // Its record and place from before the game wrap with it. A name that opens its team (the page lays the
   // link over the plate) has a ›; the home one hangs under the stripe, so the name still ends at its code's.
   const name = (team: TeamScore, end: boolean) => {
@@ -134,6 +140,7 @@ export function Plate({
       textAlign: end ? ('right' as const) : undefined,
     };
     const { standing } = team;
+    const place = gamePlace(league, standing);
     return (
       <View
         onLayout={at(end ? 'home' : 'away')}
@@ -158,7 +165,7 @@ export function Plate({
           ) : null}
         </View>
         {standing ? <Text style={line}>{recordText(standing)}</Text> : null}
-        {standing?.place ? <Text style={line}>{placeText(standing.place)}</Text> : null}
+        {place ? <Text style={line}>{place}</Text> : null}
       </View>
     );
   };
@@ -177,7 +184,7 @@ export function Plate({
           onLayout={at('names')}
           style={{
             flexDirection: 'row',
-            flexWrap: 'wrap',
+            flexWrap: sideBySide ? 'nowrap' : 'wrap',
             columnGap: t.space.md,
             paddingHorizontal: nameInset,
           }}

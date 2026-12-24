@@ -5,6 +5,7 @@ import type {
   GameResponse,
   League,
 } from '@our-players/shared';
+import { icon, space } from '../tokens';
 import { teamName } from './team-names';
 
 export type PeriodTable = { labels: string[]; rows: { abbrev: string; cells: string[] }[] };
@@ -26,7 +27,7 @@ export function periodTable(game: GameResponse): PeriodTable | null {
 }
 
 // A screen reader gets each number with its period, or "1, 1, 1, 0, 1" can't tell OT from SO; and the
-// team by its nickname, as every spoken label (the cells keep codes).
+// team by its full name, as every spoken label (the cells keep codes).
 export function periodTableLabel(table: PeriodTable, league: League): string {
   const last = table.labels.length - 1;
   const names = table.labels.map((l, i) =>
@@ -57,6 +58,14 @@ export const plateFits = (
   sides: number[],
   gap: number,
 ): boolean => row === null || 2 * Math.max(0, ...sides) + center + 2 * gap <= row;
+
+// The room every full name needs to stand on two lines at type.meta ("Timberwolves" 84.1 dp) and 3 dp to spare.
+// shortcut: measured by hand; measure again when a team with a longer name joins or type.meta's font changes.
+const NAME = 87;
+
+// Whether the plate's two names, each with its ›, stand side by side in their row; until measured, they do.
+export const namesShareLine = (row: number | null, fontScale: number): boolean =>
+  row === null || row >= 2 * (NAME * fontScale + icon.inline) + space.md;
 
 type Size = { width: number; height: number };
 type Box = Size & { x: number; y: number };

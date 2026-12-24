@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TEAM_NAMES, teamName, withTeamNames } from '../src/lib/team-names';
+import { currentTeam, TEAM_NAMES, teamName, withTeamNames } from '../src/lib/team-names';
 import { lightTeams } from '../src/tokens';
 
 describe('TEAM_NAMES', () => {
@@ -11,27 +11,46 @@ describe('TEAM_NAMES', () => {
 
 describe('teamName', () => {
   it.each([
-    ['NHL', 'CBJ', 'Blue Jackets'],
-    ['NHL', 'PIT', 'Penguins'],
-    ['NHL', 'UTA', 'Mammoth'],
-    ['NBA', 'GS', 'Warriors'],
-    ['NBA', 'DAL', 'Mavericks'],
-    ['NBA', 'UTAH', 'Jazz'],
-    ['NBA', 'POR', 'Trail Blazers'],
+    ['NHL', 'CBJ', 'Columbus Blue Jackets'],
+    ['NHL', 'PIT', 'Pittsburgh Penguins'],
+    ['NHL', 'UTA', 'Utah Mammoth'],
+    ['NBA', 'GS', 'Golden State Warriors'],
+    ['NBA', 'DAL', 'Dallas Mavericks'],
+    ['NBA', 'UTAH', 'Utah Jazz'],
+    ['NBA', 'POR', 'Portland Trail Blazers'],
   ] as const)('%s %s is the %s', (league, abbrev, name) => {
     expect(teamName(league, abbrev)).toBe(name);
   });
 
   // The same code means another team in the other league.
   it('reads the code in its own league', () => {
-    expect(teamName('NHL', 'DAL')).toBe('Stars');
-    expect(teamName('NBA', 'BOS')).toBe('Celtics');
+    expect(teamName('NHL', 'DAL')).toBe('Dallas Stars');
+    expect(teamName('NBA', 'BOS')).toBe('Boston Celtics');
   });
 
   // A team the table doesn't know yet (an expansion, a rename) still shows, as its code.
   it('falls back to the code for an unknown team', () => {
     expect(teamName('NHL', 'XYZ')).toBe('XYZ');
     expect(teamName('NBA', 'toString')).toBe('toString');
+  });
+});
+
+describe('currentTeam', () => {
+  const on = (abbrev: string, name: string) => ({
+    league: 'NHL' as const,
+    team: { abbrev, name },
+  });
+
+  it('gives the full name, not the nickname the API sends', () => {
+    expect(currentTeam(on('PIT', 'Penguins'))).toBe('Pittsburgh Penguins');
+  });
+
+  it('keeps the API’s name for a team the table does not know', () => {
+    expect(currentTeam(on('XYZ', 'Comets'))).toBe('Comets');
+  });
+
+  it('is null without a team', () => {
+    expect(currentTeam({ league: 'NHL', team: null })).toBeNull();
   });
 });
 
@@ -46,8 +65,8 @@ describe('withTeamNames', () => {
     expect(withTeamNames(game)).toEqual({
       league: 'NHL',
       status: 'FINAL',
-      away: { abbrev: 'Blue Jackets', score: 4 },
-      home: { abbrev: 'Penguins', score: 3 },
+      away: { abbrev: 'Columbus Blue Jackets', score: 4 },
+      home: { abbrev: 'Pittsburgh Penguins', score: 3 },
     });
   });
 });

@@ -1,6 +1,5 @@
 import {
   type Conference,
-  conferenceSchema,
   type GameStanding,
   type GameSummary,
   type League,
@@ -35,15 +34,33 @@ const CONFERENCES: Record<Conference, string> = { EAST: 'East', WEST: 'West' };
 // shortcut: right up to 20th; a conference has at most 16 teams.
 const SUFFIXES: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' };
 
+const placeIn = (rank: number, where: string) => `${rank}${SUFFIXES[rank] ?? 'th'} in ${where}`;
+
 export const placeText = ({ conference, rank }: { conference: Conference; rank: number }): string =>
-  `${rank}${SUFFIXES[rank] ?? 'th'} in ${CONFERENCES[conference]}`;
+  placeIn(rank, CONFERENCES[conference]);
+
+// A team's place as its league's fans count it: in the NHL by division, whose top three make the playoffs;
+// in the NBA by conference.
+export const rowPlace = (
+  league: League,
+  row: Pick<StandingRow, 'conference' | 'conferenceRank' | 'division' | 'divisionRank'>,
+): string =>
+  league === 'NHL' && row.division !== null && row.divisionRank !== null
+    ? placeIn(row.divisionRank, row.division)
+    : placeText({ conference: row.conference, rank: row.conferenceRank });
+
+// The place a game carries is a conference one, so an NHL game shows none.
+export const gamePlace = (
+  league: League,
+  standing: GameStanding | null | undefined,
+): string | null => (league === 'NBA' && standing?.place ? placeText(standing.place) : null);
 
 // What the link over a team's half of the game page's plate says.
 export const teamLinkLabel = (league: League, { abbrev, standing }: GameSummary['away']): string =>
   [
     teamName(league, abbrev),
     standing ? spokenRecord(standing) : null,
-    standing?.place ? placeText(standing.place) : null,
+    gamePlace(league, standing),
     'open team',
   ]
     .filter((part) => part !== null)
@@ -53,29 +70,21 @@ type Side = 'away' | 'home';
 type Sides = Pick<GameSummary, 'league' | 'away' | 'home'>;
 
 // The known sides' records in reading order; an unknown one is left out, never a dash.
-function knownRecords(
-  game: Sides,
-  first: Side,
-  text: (abbrev: string, standing: GameStanding) => string,
-): string[] {
+export function spokenRecords(game: Sides, first: Side = 'away'): string | null {
   const sides: Side[] = first === 'away' ? ['away', 'home'] : ['home', 'away'];
-  return sides.flatMap((side) => {
+  const known = sides.flatMap((side) => {
     const { abbrev, standing } = game[side];
-    return standing ? [text(abbrev, standing)] : [];
+    return standing ? [`${teamName(game.league, abbrev)} ${spokenRecord(standing)}`] : [];
   });
+  return known.join(', ') || null;
 }
 
-export const recordsLine = (game: Sides, first: Side = 'away'): string | null =>
-  knownRecords(game, first, (abbrev, s) => `${abbrev} ${recordText(s)}`).join(' · ') || null;
+export const CONFERENCE_TITLES: Record<Conference, string> = {
+  EAST: 'Eastern Conference',
+  WEST: 'Western Conference',
+};
 
-export const spokenRecords = (game: Sides, first: Side = 'away'): string | null =>
-  knownRecords(
-    game,
-    first,
-    (abbrev, s) => `${teamName(game.league, abbrev)} ${spokenRecord(s)}`,
-  ).join(', ') || null;
-
-// `cuts`: a line after the nth row.
+// `title`: null for the NBA's one list, which its conference names. `cuts`: a line after the nth row.
 export type StandingsGroup = { title: string | null; rows: StandingRow[]; cuts: number[] };
 
 const group = (title: string | null, rows: StandingRow[], cuts: number[] = []): StandingsGroup => ({
@@ -151,26 +160,24 @@ export const standingsColumns = (league: League): Column[] =>
 export const standingValues = (league: League, row: StandingRow): string[] =>
   COLUMNS[league].map((c) => c.value(row));
 
-// The longest word of a nickname at type.body ("Blackhawks" 80.1 dp, "Timberwolves" 97.1) and 3 dp to spare; two
-// words may take two lines.
+// The room every full name needs to stand on two lines at type.body ("Vegas Golden" 95.8 dp, "Timberwolves" 97.1)
+// and 3 dp to spare.
 // shortcut: measured by hand; measure again when a team with a longer name joins or type.body's font changes.
-const NICKNAME: Record<League, number> = { NHL: 84, NBA: 101 };
+const NAME: Record<League, number> = { NHL: 99, NBA: 101 };
 // What stands before the name: the place and the stripe, with their gaps.
 export const LEAD_GAP = space.xs / 2;
-// A nickname may run this far into StatTable's `space.md` gap before the first column: the column's two digits leave
+// A name may run this far into StatTable's `space.md` gap before the first column: the column's two digits leave
 // half of their own width empty.
 export const LEAD_OVERLAP = space.sm;
 const LEAD = layout.statRank + LEAD_GAP + layout.stripe + 2 * space.xs;
 
-// Whether every nickname has room beside the columns; if not, the whole table shows codes. Reckoned from the window
+// Whether every full name has room beside the columns; if not, the whole table shows codes. Reckoned from the window
 // rather than measured, so the first frame is already right.
-export function nicknamesFit(league: League, windowWidth: number, fontScale: number): boolean {
+export function namesFit(league: League, windowWidth: number, fontScale: number): boolean {
   const widths = COLUMNS[league].map((c) => columnWidth(c.wide, fontScale));
   const stats = widths.reduce((sum, w) => sum + w, 0) + layout.statGap * (widths.length - 1);
   const table = Math.min(windowWidth, layout.maxWidth) - 2 * (layout.gutter + space.xs);
-  return (
-    table - stats - space.md + LEAD_OVERLAP >= (LEAD + NICKNAME[league]) * Math.max(1, fontScale)
-  );
+  return table - stats - space.md + LEAD_OVERLAP >= (LEAD + NAME[league]) * Math.max(1, fontScale);
 }
 
 type Span = { y: number; height: number };
@@ -185,7 +192,7 @@ export const revealOffset = (row: Span, view: Span): number | null =>
 export const standingLabel = (league: League, row: StandingRow): string =>
   [
     teamName(league, row.team.abbrev),
-    placeText({ conference: row.conference, rank: row.conferenceRank }),
+    rowPlace(league, row),
     ...(league === 'NHL'
       ? [
           `${count(row.gamesPlayed, 'game')} played`,
@@ -204,15 +211,14 @@ export const standingLabel = (league: League, row: StandingRow): string =>
 
 export const isLastSeason = (season: string, today: string): boolean => season !== seasonOf(today);
 
-// The standings route's parameters; anything missing or invalid falls back to the first league that is on, East.
+// The standings route's parameters; anything missing or invalid falls back to the first league that is on.
 export function standingsParams(
   raw: Record<string, string | string[] | undefined>,
   leagues: League[],
-): { league: League; conference: Conference; team: PublicId | null } {
+): { league: League; team: PublicId | null } {
   const first = leagueSchema.options.find((l) => leagues.includes(l)) ?? 'NHL';
   return {
     league: leagueSchema.catch(first).parse(raw.league),
-    conference: conferenceSchema.catch('EAST').parse(raw.conference),
     team: pageId(raw.team),
   };
 }

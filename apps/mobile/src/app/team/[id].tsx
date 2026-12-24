@@ -26,8 +26,9 @@ import { TeamGames } from '../../components/team-games';
 import { errorMessage } from '../../lib/errors';
 import { pageId } from '../../lib/format';
 import { seasonHeading } from '../../lib/player-page';
-import { isLastSeason, placeText, recordText, spokenRecord } from '../../lib/standings';
+import { isLastSeason, recordText, rowPlace, spokenRecord } from '../../lib/standings';
 import type { LineKind } from '../../lib/stat-table';
+import { teamName } from '../../lib/team-names';
 import { rosterGroups, rosterLabel, rosterSeason, seasonTiles } from '../../lib/team-page';
 import { usePrefs } from '../../state/prefs-store';
 import { pressTint, useTheme } from '../../theme';
@@ -48,10 +49,10 @@ function Season({ league, row }: { league: League; row: StandingRow }) {
   );
 }
 
-// "2nd in East · 23-12-9 ›": opens the standings at this team.
+// "2nd in Atlantic · 23-12-9 ›": opens the standings at this team.
 function PlaceLink({ league, row }: { league: League; row: StandingRow }) {
   const t = useTheme();
-  const place = `${isLastSeason(row.season, localDate(new Date())) ? 'Last season: ' : ''}${placeText({ conference: row.conference, rank: row.conferenceRank })}`;
+  const place = `${isLastSeason(row.season, localDate(new Date())) ? 'Last season: ' : ''}${rowPlace(league, row)}`;
   // The 48 dp target reaches into the space around the line, which the margins hand back: a little over it,
   // so the tint stays off the name, the rest under it.
   const above = t.space.sm;
@@ -63,7 +64,7 @@ function PlaceLink({ league, row }: { league: League; row: StandingRow }) {
       onPress={() =>
         router.push({
           pathname: '/standings',
-          params: { league, conference: row.conference, team: row.team.id },
+          params: { league, team: row.team.id },
         })
       }
       style={(state) => ({
@@ -184,7 +185,9 @@ export default function TeamPage() {
   const { edge, onScroll } = useBarEdge();
   const data = q.data;
   // The full name comes with the standings row.
-  const name = data ? (data.standing?.team.fullName ?? data.team.name) : null;
+  const name = data
+    ? (data.standing?.team.fullName ?? teamName(data.team.league, data.team.abbrev, data.team.name))
+    : null;
 
   let body: ReactNode;
   if (data && name !== null) {

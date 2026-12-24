@@ -74,8 +74,8 @@ describe('seasonTiles', () => {
     expect(shown(seasonTiles('NBA', nbaRow()))).toEqual([
       'W 32',
       'L 35',
-      'PF/G 114.6',
-      'PA/G 115.0',
+      'PPG 114.6',
+      'OPP PPG 115.0',
       'L10 4-6',
       'STREAK L2',
       'HOME 20-13',
@@ -292,17 +292,20 @@ describe('teamGame', () => {
   it('away, still to play: the opponent’s record and a start with its local weekday', () => {
     expect(seen(game())).toEqual({
       day: 'Sat, Dec 26',
-      where: '@ Hurricanes',
+      where: '@ Carolina Hurricanes',
       record: '27-6-3',
       mark: null,
       status: 'Sun 02:00',
       label:
-        'Sat, Dec 26, at Hurricanes, 27 wins, 6 losses, 3 overtime losses, Sunday 02:00, open game',
+        'Sat, Dec 26, at Carolina Hurricanes, 27 wins, 6 losses, 3 overtime losses, Sunday 02:00, open game',
     });
   });
 
   it('home: the other side', () => {
-    expect(seen(game(), 'CAR')).toMatchObject({ where: 'vs Penguins', record: '23-12-9' });
+    expect(seen(game(), 'CAR')).toMatchObject({
+      where: 'vs Pittsburgh Penguins',
+      record: '23-12-9',
+    });
   });
 
   it('a start on the game day itself has no weekday', () => {
@@ -314,7 +317,7 @@ describe('teamGame', () => {
       mark: 'L',
       status: '3–4 SO',
       label:
-        'Sat, Dec 26, Loss, 3–4 SO at Hurricanes, 27 wins, 6 losses, 3 overtime losses, open game',
+        'Sat, Dec 26, Loss, 3–4 SO at Carolina Hurricanes, 27 wins, 6 losses, 3 overtime losses, open game',
     });
     expect(seen(scored(3, 4, { endedIn: 'SO' }), 'CAR')).toMatchObject({
       mark: 'W',
@@ -341,13 +344,13 @@ describe('teamGame', () => {
     const g = game({ home: { abbrev: 'CAR', score: null, id: 'nhl-12', standing: none } });
     expect(seen(g)).toMatchObject({
       record: null,
-      label: 'Sat, Dec 26, at Hurricanes, Sunday 02:00, open game',
+      label: 'Sat, Dec 26, at Carolina Hurricanes, Sunday 02:00, open game',
     });
   });
 
   it('a game without team IDs still reads', () => {
     const g = game({ away: { abbrev: 'PIT', score: null }, home: { abbrev: 'CAR', score: null } });
-    expect(seen(g).where).toBe('@ Hurricanes');
+    expect(seen(g).where).toBe('@ Carolina Hurricanes');
   });
 
   // An API that was rolled back sends no team IDs.
@@ -361,14 +364,14 @@ describe('teamGame', () => {
 
     it('a home win is still a home win', () => {
       expect(seen(bare({ status: 'FINAL', endedIn: 'REG' }, 1, 4))).toMatchObject({
-        where: 'vs Hurricanes',
+        where: 'vs Carolina Hurricanes',
         mark: 'W',
         status: '4–1',
       });
     });
 
     it('a home game still to play names the opponent', () => {
-      expect(seen(bare({}, null, null)).where).toBe('vs Hurricanes');
+      expect(seen(bare({}, null, null)).where).toBe('vs Carolina Hurricanes');
     });
   });
 });

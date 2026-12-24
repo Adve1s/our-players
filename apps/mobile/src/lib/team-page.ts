@@ -45,8 +45,8 @@ export function seasonTiles(league: League, row: StandingRow): SeasonTile[] {
       : [
           ...tile('W', row.wins),
           ...tile('L', row.losses),
-          ...average('PF/G', row.scoredPerGame, 1),
-          ...average('PA/G', row.allowedPerGame, 1),
+          ...average('PPG', row.scoredPerGame, 1),
+          ...average('OPP PPG', row.allowedPerGame, 1),
         ]),
     ...record('L10', 'last 10', row.lastTen),
     ...tile('STREAK', row.streak),

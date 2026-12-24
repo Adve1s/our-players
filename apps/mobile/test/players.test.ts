@@ -90,7 +90,7 @@ describe('playerMeta', () => {
   // A search row that loaded his last game knows the side he played for; his current team still wins.
   // The last game gives only a code, so it is named in words like a current team.
   it('shows the last game’s team in place of a missing team', () => {
-    expect(playerMeta({ ...porzingis, team: null }, 'DAL')).toBe('Mavericks, Center');
+    expect(playerMeta({ ...porzingis, team: null }, 'DAL')).toBe('Dallas Mavericks, Center');
     expect(playerMeta(porzingis, 'DAL')).toBe('Boston Celtics, Center');
   });
 

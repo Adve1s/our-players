@@ -6,6 +6,7 @@ import {
   compactScore,
   linkAreas,
   nameBoxes,
+  namesShareLine,
   type PeriodTable,
   pastPlate,
   periodTable,
@@ -41,8 +42,8 @@ describe('periodTableLabel', () => {
       ],
     };
     expect(periodTableLabel(table, 'NHL')).toBe(
-      'Blue Jackets, period 1: 1, period 2: 1, period 3: 1, OT: 0, SO: 1, total: 4; ' +
-        'Penguins, period 1: 0, period 2: 2, period 3: 1, OT: 0, SO: 0, total: 3',
+      'Columbus Blue Jackets, period 1: 1, period 2: 1, period 3: 1, OT: 0, SO: 1, total: 4; ' +
+        'Pittsburgh Penguins, period 1: 0, period 2: 2, period 3: 1, OT: 0, SO: 0, total: 3',
     );
   });
 
@@ -52,7 +53,7 @@ describe('periodTableLabel', () => {
       rows: [{ abbrev: 'DAL', cells: ['30', '25', '28', '27', '110'] }],
     };
     expect(periodTableLabel(table, 'NBA')).toBe(
-      'Mavericks, Q1: 30, Q2: 25, Q3: 28, Q4: 27, total: 110',
+      'Dallas Mavericks, Q1: 30, Q2: 25, Q3: 28, Q4: 27, total: 110',
     );
   });
 });
@@ -233,6 +234,18 @@ describe('plateFits', () => {
 
   it('fits before the row is measured', () => {
     expect(plateFits(null, 61, sides, 8)).toBe(true);
+  });
+});
+
+describe('namesShareLine', () => {
+  it.each<[string, number | null, number, boolean]>([
+    ['before it is measured', null, 1, true],
+    ['a 360 dp phone', 280, 1, true],
+    ['a 320 dp phone', 240, 1, true],
+    ['200% zoom', 126, 1, false],
+    ['a 360 dp phone at twice the font', 280, 2, false],
+  ])('%s', (_, row, scale, shares) => {
+    expect(namesShareLine(row, scale)).toBe(shares);
   });
 });
 
