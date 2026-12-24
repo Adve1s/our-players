@@ -10,6 +10,7 @@ import {
   rosterGroups,
   rosterLabel,
   rosterSeason,
+  rosterShortNames,
   seasonTiles,
   teamGame,
 } from '../src/lib/team-page';
@@ -243,6 +244,20 @@ describe('rosterSeason', () => {
 
   it('is left out when nobody has stats', () => {
     expect(rosterSeason([player('Rookie')])).toBeUndefined();
+  });
+});
+
+describe('rosterShortNames', () => {
+  const named = (firstName: string, lastName: string) => ({ firstName, lastName });
+
+  it('gives initials, and full names to players who would read the same', () => {
+    expect(
+      rosterShortNames([
+        named('Jalen', 'Williams'),
+        named('Victor', 'Wembanyama'),
+        named('Jaylin', 'Williams'),
+      ]),
+    ).toEqual(['Jalen Williams', 'V. Wembanyama', 'Jaylin Williams']);
   });
 });
 

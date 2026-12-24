@@ -6,7 +6,7 @@ import {
   type TeamRecord,
   type TeamResponse,
 } from '@our-players/shared';
-import { spokenStart, statusLabel } from './format';
+import { shortName, spokenStart, statusLabel } from './format';
 import {
   type Cell,
   extraTime,
@@ -118,6 +118,19 @@ export function rosterGroups(league: League, roster: TeamResponse['roster']): Ro
 // "2025–26", the season the roster's numbers are from: before a new one starts, last season's.
 export const rosterSeason = (roster: TeamResponse['roster']): string | undefined =>
   roster.find((p) => p.seasonStats !== null)?.seasonStats?.season.replace('-', '–');
+
+// A crowded roster's names, in its order: "V. Wembanyama", but two players who would read the same (Jalen and Jaylin
+// Williams) keep their full names.
+export function rosterShortNames(
+  roster: readonly Pick<RosterPlayer, 'firstName' | 'lastName'>[],
+): string[] {
+  const short = roster.map((p) => shortName(p.firstName, p.lastName));
+  return roster.map((p, i) =>
+    short.filter((s) => s === short[i]).length > 1
+      ? `${p.firstName} ${p.lastName}`
+      : (short[i] ?? ''),
+  );
+}
 
 export const rosterLabel = ({ columns }: RosterGroup, { player, values }: RosterRow): string =>
   [

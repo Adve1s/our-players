@@ -25,13 +25,20 @@ import { Skeleton } from '../../components/skeleton';
 import { StatTable } from '../../components/stat-table';
 import { TeamGames } from '../../components/team-games';
 import { errorMessage } from '../../lib/errors';
-import { pageId, shortName } from '../../lib/format';
+import { pageId } from '../../lib/format';
 import { laidOut } from '../../lib/laid-out';
 import { seasonHeading } from '../../lib/player-page';
 import { isLastSeason, recordText, rowPlace, spokenRecord } from '../../lib/standings';
 import type { LineKind } from '../../lib/stat-table';
 import { teamName } from '../../lib/team-names';
-import { rosterGroups, rosterLabel, rosterSeason, seasonTiles } from '../../lib/team-page';
+import {
+  rosterGroups,
+  rosterLabel,
+  rosterSeason,
+  rosterShortNames,
+  seasonTiles,
+} from '../../lib/team-page';
+import { trustedRoom } from '../../lib/tonight';
 import { usePrefs } from '../../state/prefs-store';
 import { pressTint, useTheme } from '../../theme';
 
@@ -144,7 +151,13 @@ function Roster({ league, roster }: { league: League; roster: TeamResponse['rost
   const [w, setW] = useState<Record<string, number>>({});
   const on = (key: string) =>
     laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
-  const short = roster.some(({ id }) => (w[`need ${id}`] ?? 0) > (w[`room ${id}`] ?? Infinity));
+  const crowded = roster.some(
+    ({ id }) => (w[`need ${id}`] ?? 0) > (trustedRoom(w[`room ${id}`]) ?? Infinity),
+  );
+  const names = crowded
+    ? rosterShortNames(roster)
+    : roster.map((p) => `${p.firstName} ${p.lastName}`);
+  const nameOf = Object.fromEntries(roster.map((p, i) => [p.id, names[i]]));
   const style = (shown: boolean) => ({
     color: t.colors.text,
     ...(shown ? t.type.bodyStrong : t.type.body),
@@ -158,13 +171,13 @@ function Roster({ league, roster }: { league: League; roster: TeamResponse['rost
           title={group.title}
           columns={group.columns}
           rows={group.rows.map((row) => {
-            const { id, firstName, lastName, shown } = row.player;
+            const { id, shown } = row.player;
             return {
               key: id,
               // Yours semibold beside the bar, as in the box score.
               lead: (
                 <Text numberOfLines={1} onLayout={on(`room ${id}`)} style={style(shown)}>
-                  {short ? shortName(firstName, lastName) : `${firstName} ${lastName}`}
+                  {nameOf[id]}
                 </Text>
               ),
               values: row.values,

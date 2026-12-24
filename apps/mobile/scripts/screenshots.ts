@@ -442,7 +442,7 @@ const warriors = ({ roster }: TeamResponse): Partial<TeamResponse> => ({
   ),
 });
 
-// The longest nicknames on both sides, over a real game's scores; without its rows, so no player reads as theirs.
+// The longest team names on both sides, over a real game's scores; without its rows, so no player reads as theirs.
 const LONG_NAMES = 'nba-401810899';
 async function longNames(page: Page): Promise<void> {
   await page.context().route(
