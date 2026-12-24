@@ -62,7 +62,7 @@ export function MarkToggles({
   const mark = usePrefs((s) => markOf(s, player.id));
   const toggleFavorite = usePrefs((s) => s.toggleFavorite);
   const toggleHidden = usePrefs((s) => s.toggleHidden);
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const name = `${player.firstName} ${player.lastName}`;
   const hidden = mark === 'hidden';
   return (
@@ -94,7 +94,7 @@ export function MarkToggles({
               size={t.icon.bar}
               color={hidden ? t.colors.text : t.colors.textMuted}
             />
-            {width >= t.layout.hideWord ? (
+            {width >= t.layout.barButtons + t.layout.hideWord * Math.max(1, fontScale) ? (
               <Text
                 style={{ color: hidden ? t.colors.text : t.colors.textMuted, ...t.type.bodyStrong }}
               >
