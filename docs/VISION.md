@@ -213,7 +213,7 @@ Why common columns plus typed JSON: new sports and positions add a `kind` and a 
 - Player `/player/{id}/landing`: `birthCountry` (alpha-3), position, current team, `featuredStats`, `last5Games`, `seasonTotals` (career, including national-team entries).
 - Games: `/score/{date}`, `/schedule/{date}`, `/gamecenter/{gameId}/boxscore`.
 - Rosters: `/roster/{teamAbbrev}/current`.
-- Bulk season stats: `https://api.nhle.com/stats/rest/en/skater/summary?cayenneExp=seasonId=20262027` (paginated; goalie equivalent).
+- Season stats: `/club-stats/{teamAbbrev}/{seasonId}/{gameType}`, one request per club (the stats REST summary closed in November 2026, D-086).
 - Community docs: https://github.com/Zmalski/NHL-API-Reference
 
 **NBA — ESPN, unofficial, keyless.**

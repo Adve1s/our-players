@@ -3,16 +3,17 @@
 Read this first in every session. **Current state** is rewritten at each `/handoff`; the sections below it are append-only.
 
 ## Current state
-- **Last session:** a fix session after S19b (2026-12-25, branch `fix-home-groups-season`, PR into `main`; D-085): a Home button beside Back on every page, NHL rosters and box scores split into Forwards and Defense, a season panel on upcoming rows that can't be read as a game's numbers, and the day dock's dots loading as soon as a finger drags it.
-- **After the merge:** the web app deploys itself (`deploy-web.yml`). **The box score's split also needs an API deploy** (`deploy/deploy.sh`, docs/DEPLOY.md; no migration): `/v1/games` rows gained `positionGroup`, and until then the box score says "Skaters", as before. The roster split works without it.
+- **Last session:** NHL season stats load again (2026-12-25, branch `fix-nhl-season-stats`, PR into `main`; D-086): they had stood still since about 2026-11-19, and `/health/data` now reports such a stop.
+- **After the merge:** deploy the API (no migration), then run `season-stats --league nhl` once (docs/DEPLOY.md section 3, "Once, after deploying D-086").
+- **Before that:** the fix session after S19b (PR #49, D-085): Home beside Back, Forwards and Defense apart, the season panel, the dock's dots. Merged and live.
 - **Check on the phone** (web can't show it): Home right beside Android's own Back arrow, also on Settings and a player page; dots during a fast drag of the dock.
-- **S19a and S19b are merged.** Production's API runs `659b666`, with S19a's data deployed and backfilled. TalkBack is built but not checked by hand (the owner's choice); wait for a report.
+- **Production** has run `656b813` since 2026-12-24 (S19a, S19b and PR #49, with S19a's data backfilled). TalkBack is built but not checked by hand (the owner's choice); wait for a report.
 - **What works:** the full v1 app on Android and web, with S18's design (D-076), the calmer Today (D-078) and S19b's team and standings screens (D-082 to D-084). The production API sits behind the host's own Caddy (`/opt/server`). Google Play gets app changes with the next release (`docs/store/release.md` → Ship an update).
 - **Host:** monthly maintenance (`docs/SECURITY-CHECKS.md` section 6) done 2026-12-23, next due late January. To check: the TLS certificate (section 4.1) expires 2027-01-23 and should renew itself in late December, the first renewal since Caddy moved; apt held back kernel 6.8.0-163, so look again next time.
-- **Google Play:** 1.2.0 (versionCode 7) went for review on the closed track on 2026-12-12; testers get it once it's published.
+- **Google Play:** 1.2.0 (versionCode 7) went for review on the closed track on 2026-12-12; testers get it once it's published. The next app update is on hold by the owner's choice, so phones keep 1.2.0 and the API must keep working with it.
 - **How to try it:** on the phone against production: `EXPO_PUBLIC_API_URL=https://api.ourplayers.adveis.dev pnpm dev:mobile --clear` (`--tunnel` if phone and laptop aren't on the same Wi-Fi; if the app says "Couldn't refresh", close Expo Go fully and scan the QR again — a reopened project keeps the old bundle). Web dev can't use production (its CORS allows only the web app's origin). Seeded web: `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium pnpm screenshots --serve`, then http://localhost:8091 (clock 2026-03-24; `/?date=2026-01-17` for a two-sided card, `/?date=2026-03-23`, `/player/nhl-8475810`).
 - **Try this session:** the seeded web build above, then `/?date=2026-10-16` (season panels), `/game/nhl-2025020760` and `/team/nhl-5` (Forwards, Defense), and Home from any of them. The owner's dev database needs `pnpm job roster` and `pnpm job standings` once per league (`--league nhl`, `--league nba`) if it is fresh.
-- **Next:** merge this PR, deploy the API, look at https://ourplayers.adveis.dev, then ship an app update to Play with S19b's screens and these fixes (a new `version` in `app.json`). S15 follows once 12+ testers have been opted in for 14 days. On the laptop run the full tests in parts (Known issues).
+- **Next:** merge this PR, deploy the API and run the job above. The Play update with S19b's screens and later fixes waits for the owner's go. S15 follows once 12+ testers have been opted in for 14 days. On the laptop run the full tests in parts (Known issues).
 - **Also open:** if Play's review of 1.2.0 flags anything, fix it in a fix session and ship as in `docs/store/release.md` → Ship an update. Then testers over time (SESSIONS "Between S11 and S15").
 - **Worth checking on a real phone:** the swipe near the screen edge, pull-to-refresh, bottom insets, a light ↔ dark switch with the app open, the largest system font on Tonight's "+N" line.
 - **Where the notes are:** the app `docs/app-notes.md` · production `docs/DEPLOY.md` · Play Store `docs/store/release.md` · security `docs/SECURITY-CHECKS.md`.
@@ -700,3 +701,9 @@ One entry per session, newest last, at most ~12 lines. Format:
 - Reviewer: approve; 0 Critical/Important; two of four minors fixed (Hide's word at large fonts, a VISION line), one in the parking lot, one was stale screenshots.
 - `/code-review` on PR #49: 4 nits, all fixed (the strip loads in waves of four, only on a sideways scroll by hand, and not again when a dragged day comes back; "Regular season" before a playoff game).
 - Verify: typecheck, lint, 2938 tests (`health.test.ts` in parts); 190 screenshots, with a new four-pages-deep `flow-home`. Not checked on a phone.
+
+### fix-nhl-season-stats — NHL season stats load again — 2026-12-25 — PR into `main` (`fix-nhl-season-stats`)
+- Changed: NHL season stats come from `club-stats` per club, a traded player's clubs added up; `/health/data` has a season stats rule; the closed summary's adapter code and its tests are gone, its fixtures stay as the reference.
+- Decisions: D-086.
+- Tests changed on purpose: two expected values in `api-players.test.ts` gained the new source's extra decimal (886.0541, 0.883005); the summary mapper's tests were replaced by `club-stats` ones.
+- Checked live: McDavid 39 GP, Girgensons 32 (the audit's "real: 18" was the frozen number in our own app), 917 rows in 33 requests and 32 s.

@@ -132,6 +132,15 @@ docker compose up -d --wait
 ```
 `/health/data` can answer 503 with `no successful standings run in 50 h` until the first `standings` run has succeeded for both leagues. The scheduler starts one as soon as the API is up.
 
+**Once, after deploying D-086 (NHL season stats):** `/health/data` answers 503 with `NHL: REG season stats not updated since 2026-11-…` until the new stats are in; that is the new check seeing the old outage. The daily run at 11:00 UTC fixes it; to do it at once, **on the host** (the API is down for about a minute):
+```bash
+cd /opt/our-players
+docker compose stop api
+docker compose run --rm api tsx scripts/job.ts season-stats --league nhl
+docker compose up -d --wait
+```
+Success: `"status":"succeeded"` with `"requests":33` and several hundred `rows`. Then `/health/data` answers `{"ok":true}`, and `curl -s https://api.ourplayers.adveis.dev/v1/players/nhl-8478402` shows the `gamesPlayed` nhl.com has for McDavid (39 on 2026-12-25; it stood at 23).
+
 ## 4. Rollback
 
 The previous images stay on the host. **On the host:**
@@ -397,7 +406,7 @@ UptimeRobot, free plan (5-minute checks, email alerts). Create two **HTTP(s)** m
 
 | Monitor | URL | Down means |
 | --- | --- | --- |
-| Our Players data | `https://api.ourplayers.adveis.dev/health/data` | The API answers but data is stale: lines are late, `results` keeps failing, or no `schedule` or `standings` run succeeded for 50 h. |
+| Our Players data | `https://api.ourplayers.adveis.dev/health/data` | The API answers but data is stale: lines are late, `results` keeps failing, no `schedule` or `standings` run succeeded for 50 h, or a league's season stats stopped changing while games were played. |
 | Our Players host | `https://api.ourplayers.adveis.dev/health` | The host, Docker, Caddy, the API or the database is down (or DNS/TLS is broken). |
 
 The first thing to look at:
@@ -405,6 +414,7 @@ The first thing to look at:
 - **Only data down:** `curl -sS https://api.ourplayers.adveis.dev/health/data` names the reasons:
   - `<game-id>: started over 4 h ago, no box score yet`: box scores aren't arriving. Is the scheduler running (`docker compose logs api | grep scheduler`)? Are `results` runs failing (the job-runs query in section 7, and `docker compose logs --tail 200 api | grep '"level":"error"'`)? A game stuck upstream alerts for at most 48 h; after 24 h only a catch-up run polls it again (`docker compose restart api`, whose startup tick is one).
   - `<league>: last 3 results runs failed or partial`: the upstream API is down or changed; the runs' `error` column says which (a partial run logs at `info`, so the `"level":"error"` grep above doesn't show it). If it changed shape, the adapter needs a fix (a session with Claude).
+  - `<league>: REG season stats not updated since <date>` (or `POST`, or `never stored`): games were played, but no player's season numbers changed for two daily runs. Scores and stat lines aren't affected. Read the `error` of that league's `season-stats` runs in `job_runs`; a run that says `succeeded` means the source itself stands still (D-086). Once fixed, run `season-stats` by hand (below) or wait for the daily run at 11:00 UTC.
   - `<league>: no successful schedule run in 50 h`: that league's daily `schedule` job failed twice; same places to look.
   - `<league>: no successful standings run in 50 h`: the league's table can't be read, so its standings and the records on new games are out of date; scores and stat lines aren't affected. Only a fully successful run counts (a failed fetch ends `partial`): read the `error` of the `standings` runs in `job_runs`. In the NBA's opening week, a team with no games yet may be the cause (D-081).
 
