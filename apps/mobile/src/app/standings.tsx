@@ -33,6 +33,7 @@ import { laidOut } from '../lib/laid-out';
 import {
   isLastSeason,
   LEAD_GAP,
+  LEAD_OVERLAP,
   nicknamesFit,
   playoffNote,
   revealOffset,
@@ -54,6 +55,7 @@ const CONFERENCES: { value: Conference; label: string }[] = [
   { value: 'EAST', label: 'East' },
   { value: 'WEST', label: 'West' },
 ];
+
 // "3 ▌Penguins": the place in the group, muted, then the team; its code where the nicknames have no room.
 function TeamLead({
   league,
@@ -75,6 +77,7 @@ function TeamLead({
         flexDirection: 'row',
         alignItems: 'center',
         gap: LEAD_GAP,
+        marginRight: named ? -LEAD_OVERLAP : 0,
         // A code never breaks: with the largest font on a narrow phone it goes under the place instead.
         flexWrap: named ? 'nowrap' : 'wrap',
       }}
@@ -165,7 +168,8 @@ export default function Standings() {
                     </View>
                   ),
                   values: standingValues(league, row),
-                  label: standingLabel(league, row),
+                  // The amber bar in words, as the box score's "your player".
+                  label: `${standingLabel(league, row)}${marked ? ', the team you came from' : ''}`,
                   onPress: () => router.push(`/team/${row.team.id}` as Href),
                   marked,
                   cut: g.cuts.includes(n),

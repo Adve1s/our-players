@@ -63,7 +63,10 @@ export function Segments<T extends string>({
             onKeyDown={
               space &&
               ((e) => {
-                if (step(e.nativeEvent.key)) e.preventDefault();
+                const { key, altKey, ctrlKey, metaKey } = e.nativeEvent;
+                // Alt+Left is the browser's Back.
+                if (altKey || ctrlKey || metaKey) return;
+                if (step(key)) e.preventDefault();
                 else space(e);
               })
             }

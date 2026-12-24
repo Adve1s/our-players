@@ -11,8 +11,9 @@ import { PLUS_MINUS, plusMinus } from './format';
 
 export type LineKind = LineStats['kind'];
 export type ColumnSet = 'today' | 'box';
-// `wide` 'record' fits a three-part record ("44-13-10").
-export type Column = { label: string; wide: boolean | 'record'; strong: boolean };
+// `wide`: 'mid' fits a percentage ("1.000"), 'record' a three-part record ("44-13-10").
+export type ColumnWide = boolean | 'mid' | 'record';
+export type Column = { label: string; wide: ColumnWide; strong: boolean };
 export type RowGroup<R> = { kind: LineKind | null; rows: R[] };
 
 // A stat line has no record column, and its tiles know only wide or not.
@@ -160,9 +161,15 @@ export const boxGroups = <R extends Row>(rows: R[]): RowGroup<R>[] =>
     (group) => group.rows.length > 0,
   );
 
-export function columnWidth(wide: boolean | 'record', fontScale: number): number {
-  const base =
-    wide === 'record' ? layout.statColumnRecord : wide ? layout.statColumnWide : layout.statColumn;
+const COLUMN_WIDTHS = {
+  false: layout.statColumn,
+  mid: layout.statColumnMid,
+  true: layout.statColumnWide,
+  record: layout.statColumnRecord,
+};
+
+export function columnWidth(wide: ColumnWide, fontScale: number): number {
+  const base = COLUMN_WIDTHS[`${wide}`];
   return Math.ceil(base * Math.max(1, fontScale));
 }
 

@@ -313,6 +313,10 @@ describe('standingsColumns', () => {
   it('gives a three-part record the record width, and the last ten a wide one', () => {
     expect(standingsColumns('NHL').map((c) => c.wide)).toEqual([false, 'record', false, true]);
   });
+
+  it('gives the NBA percentage and its two-part last ten a mid width', () => {
+    expect(standingsColumns('NBA').map((c) => c.wide)).toEqual([false, false, 'mid', false, 'mid']);
+  });
 });
 
 describe('standingValues', () => {
@@ -399,13 +403,14 @@ describe('standingsParams', () => {
 });
 
 describe('nicknamesFit', () => {
-  // Window width in dp, font scale. "Timberwolves" beside five NBA columns needs almost all of a 412 dp phone.
+  // Window width in dp, font scale.
   it.each<[League, number, number, boolean]>([
     ['NHL', 412, 1, true],
     ['NBA', 412, 1, true],
-    ['NBA', 411.4, 1, true],
     ['NHL', 393, 1, true],
-    ['NBA', 393, 1, false],
+    ['NBA', 393, 1, true],
+    ['NHL', 360, 1, false],
+    ['NBA', 360, 1, false],
     ['NHL', 320, 1, false],
     ['NBA', 320, 1, false],
     ['NHL', 412, 1.3, false],
@@ -414,7 +419,7 @@ describe('nicknamesFit', () => {
     // The content column stops at 600 dp, however wide the window.
     ['NBA', 1280, 2, false],
     // A small font leaves the columns as wide as at 1.
-    ['NBA', 393, 0.85, false],
+    ['NBA', 380, 0.85, false],
   ])('%s names in a %s dp window at font scale %s: %s', (league, width, scale, fits) => {
     expect(nicknamesFit(league, width, scale)).toBe(fits);
   });

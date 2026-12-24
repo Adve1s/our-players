@@ -141,6 +141,8 @@ export const layout = {
   dayDotGap: 3,
   statColumn: 34,
   statColumnWide: 52,
+  // A winning percentage ("1.000") or a two-part last ten ("10-0") at type.body.
+  statColumnMid: 44,
   // An NHL record ("44-13-10") at type.body.
   statColumnRecord: 72,
   // A team's place in its standings group: two digits of type.meta.

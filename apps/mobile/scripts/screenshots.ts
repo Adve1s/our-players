@@ -948,7 +948,11 @@ const SHOTS: Shot[] = [
     name: 'standings-highlight',
     take: async (page) => {
       await standings(page, '?league=NBA&conference=WEST&team=nba-9');
-      await teamRow(page, 'Warriors').waitFor();
+      // The mark in words too, on that row alone.
+      const marked = page.getByRole('button', { name: /, the team you came from$/ });
+      await marked.waitFor();
+      const label = (await marked.getAttribute('aria-label')) ?? '';
+      if (!label.startsWith('Warriors, ')) throw new Error(`the marked row is ${label}`);
     },
     after: async (page) => {
       // On a short screen the row starts below the fold, so this one has to scroll to it.

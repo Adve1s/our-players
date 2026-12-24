@@ -318,6 +318,11 @@ describe('columnWidth', () => {
     expect(columnWidth(wide, fontScale)).toBe(expected);
   });
 
+  it('a mid column fits between a narrow and a wide one, and grows with the font', () => {
+    expect(columnWidth('mid', 1)).toBe(44);
+    expect(columnWidth('mid', 2)).toBe(88);
+  });
+
   it('a record column has its own width, which grows with the font', () => {
     expect(columnWidth('record', 1)).toBe(layout.statColumnRecord);
     expect(columnWidth('record', 2)).toBe(2 * layout.statColumnRecord);

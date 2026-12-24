@@ -1,8 +1,8 @@
 import type { League } from '@our-players/shared';
 
 // A team standing alone (a heading, a description of a person, anything spoken) is named by its
-// nickname; beside a score or in a table it keeps its code (the
-// standings name their teams where there's room: nicknamesFit). Keyed like tokens.ts' team colours.
+// nickname; beside a score or in a table it keeps its code (the standings name their teams where there's
+// room: nicknamesFit). Keyed like tokens.ts' team colours.
 // shortcut: nicknames as of 2025–26 written here, since game rows carry only codes; upgrade to names from
 // the API (as /v1/players' `team.name`) if a team is renamed or added often.
 export const TEAM_NAMES: Record<League, Record<string, string>> = {

@@ -114,22 +114,23 @@ const cell = (
   { wide = false, strong = false }: Partial<Column> = {},
 ): Cell => ({ label, value, wide, strong });
 
-const L10 = cell('L10', (r) => (r.lastTen === null ? DASH : recordText(r.lastTen)), { wide: true });
+const lastTen = (wide: Column['wide']) =>
+  cell('L10', (r) => (r.lastTen === null ? DASH : recordText(r.lastTen)), { wide });
 const COLUMNS: Record<League, Cell[]> = {
   NHL: [
     cell('GP', (r) => String(r.gamesPlayed)),
     cell('W-L-OTL', recordText, { wide: 'record' }),
     cell('PTS', (r) => String(r.points ?? DASH), { strong: true }),
-    L10,
+    lastTen(true),
   ],
   NBA: [
     cell('W', (r) => String(r.wins), { strong: true }),
     cell('L', (r) => String(r.losses)),
-    // Wide: a perfect "1.000" wraps in a narrow column.
-    cell('PCT', (r) => savePct(r.winPct), { wide: true }),
+    // Mid: a perfect "1.000" wraps in a narrow column.
+    cell('PCT', (r) => savePct(r.winPct), { wide: 'mid' }),
     // `||`: the leader's 0 is a dash too.
     cell('GB', (r) => String(r.gamesBehind || DASH)),
-    L10,
+    lastTen('mid'),
   ],
 };
 
@@ -139,10 +140,14 @@ export const standingsColumns = (league: League): Column[] =>
 export const standingValues = (league: League, row: StandingRow): string[] =>
   COLUMNS[league].map((c) => c.value(row));
 
-// The longest word of a nickname at type.body ("Blackhawks", "Timberwolves"): two words may take two lines.
-const NICKNAME: Record<League, number> = { NHL: 81, NBA: 98 };
+// The longest word of a nickname at type.body ("Blackhawks" 80.1 dp, "Timberwolves" 97.1) and 3 dp to spare; two
+// words may take two lines.
+// shortcut: measured by hand; measure again when a team with a longer name joins or type.body's font changes.
+const NICKNAME: Record<League, number> = { NHL: 84, NBA: 101 };
 // What stands before the name: the place and the stripe, with their gaps.
 export const LEAD_GAP = space.xs / 2;
+// A nickname may run this far into the gap before the first column: its two digits leave half of it empty.
+export const LEAD_OVERLAP = space.sm;
 const LEAD = layout.statRank + LEAD_GAP + layout.stripe + 2 * space.xs;
 
 // Whether every nickname has room beside the columns; if not, the whole table shows codes. Reckoned from the window
@@ -151,7 +156,9 @@ export function nicknamesFit(league: League, windowWidth: number, fontScale: num
   const widths = COLUMNS[league].map((c) => columnWidth(c.wide, fontScale));
   const stats = widths.reduce((sum, w) => sum + w, 0) + layout.statGap * (widths.length - 1);
   const table = Math.min(windowWidth, layout.maxWidth) - 2 * (layout.gutter + space.xs);
-  return table - stats - space.md >= (LEAD + NICKNAME[league]) * Math.max(1, fontScale);
+  return (
+    table - stats - space.md + LEAD_OVERLAP >= (LEAD + NICKNAME[league]) * Math.max(1, fontScale)
+  );
 }
 
 type Span = { y: number; height: number };

@@ -77,8 +77,8 @@ export function Skeleton({
       {' '}
     </Text>
   );
-  // The box score's place: a heading bar over three ruled rows. A page of tables (`table`) has more of them.
-  const section = (widths: `${number}%`[] = ['70%', '85%', '55%']) => (
+  // The box score's place: a heading bar over three ruled rows. The standings (`table`) have more, unruled.
+  const section = (widths: `${number}%`[] = ['70%', '85%', '55%'], ruled = true) => (
     <View style={{ paddingHorizontal: t.space.xs, gap: t.space.sm }}>
       {line('30%', t.space.lg)}
       <View>
@@ -89,7 +89,7 @@ export function Skeleton({
             style={{
               minHeight: t.layout.target,
               justifyContent: 'center',
-              borderTopWidth: i === 0 ? 0 : t.layout.hairline,
+              borderTopWidth: i === 0 || !ruled ? 0 : t.layout.hairline,
               borderTopColor: t.colors.rule,
             }}
           >
@@ -165,7 +165,7 @@ export function Skeleton({
           {section()}
         </>
       ) : shape === 'table' ? (
-        section(['70%', '85%', '55%', '75%', '60%', '80%', '65%', '70%'])
+        section(['70%', '85%', '55%', '75%', '60%', '80%', '65%', '70%'], false)
       ) : (
         [0, 1].map((i) => (
           <View key={i} style={box}>
