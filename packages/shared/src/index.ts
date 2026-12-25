@@ -60,6 +60,7 @@ export type {
 } from './model';
 export { type ResolvedNationality, resolveNationality } from './nationality';
 export {
+  gameNumber,
   PLAY_IN,
   type PlayoffGame,
   type PlayoffSlot,
@@ -67,6 +68,7 @@ export {
   playoffText,
   roundName,
   SERIES_WINS,
+  seriesScore,
 } from './playoffs';
 export { byRosterOrder } from './roster';
 export { seasonLabel } from './season';

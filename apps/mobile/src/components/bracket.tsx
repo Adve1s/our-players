@@ -20,10 +20,11 @@ import {
   MARKS,
   type Mark,
   seriesLabel,
-  showsWins,
+  spotNumber,
   spotText,
   standingText,
 } from '../lib/playoffs';
+import { seriesHref } from '../lib/series';
 import { teamName } from '../lib/team-names';
 import { pressTint, type Theme, useTheme } from '../theme';
 import { Caption } from './caption';
@@ -50,7 +51,7 @@ function MarkIcon({ mark, named = false }: { mark: Mark; named?: boolean }) {
 }
 
 // Two teams, one over the other, each with its seed and its wins; the winner strong, the loser muted, as in Other
-// games. Opens the series' game: under way, next, or the last one played.
+// games. Opens the series' page, or a play-in pair's game.
 function SeriesTile({
   league,
   round,
@@ -69,9 +70,11 @@ function SeriesTile({
 }) {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
-  const { winner, gameId, conference } = series;
+  const { winner, conference } = series;
+  const href = seriesHref(league, round, series);
   const line = (which: 'top' | 'bottom') => {
     const spot = series[which];
+    const number = spotNumber(round, series, which);
     const strong = spot.team !== null && (winner === null || winner === which);
     const style = {
       color: strong ? t.colors.text : t.colors.textMuted,
@@ -97,7 +100,7 @@ function SeriesTile({
         <Text style={{ flex: 1, ...style }}>
           {named && spot.team ? teamName(league, spot.team.abbrev) : spotText(league, round, spot)}
         </Text>
-        {showsWins(round, series) && !spot.standing ? <Text style={style}>{spot.wins}</Text> : null}
+        {number !== null && !spot.standing ? <Text style={style}>{number}</Text> : null}
         {spot.standing ? (
           <Text
             style={{
@@ -141,11 +144,11 @@ function SeriesTile({
   // The surface sits under the button, so its press tint darkens it, not replaces it.
   return (
     <View style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.control }}>
-      {gameId ? (
+      {href ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={label}
-          onPress={() => router.push(`/game/${gameId}`)}
+          onPress={() => router.push(href)}
           style={(state) => ({ ...box, backgroundColor: pressTint(t, state) })}
         >
           {lines}

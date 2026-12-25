@@ -190,6 +190,10 @@ async function standings(page: Page, query = ''): Promise<void> {
   await page.goto(`${WEB}/standings${query}`);
 }
 
+async function series(page: Page, query: string): Promise<void> {
+  await page.goto(`${WEB}/series${query}`);
+}
+
 async function team(page: Page, id: string): Promise<void> {
   await page.goto(`${WEB}/team/${id}`);
 }
@@ -1609,10 +1613,12 @@ const SHOTS: Shot[] = [
       await page.getByRole('radio', { name: 'Bracket', exact: true }).click();
       await page
         .getByRole('button', {
-          name: 'Round 1, M2 Pittsburgh Penguins 1, M3 Philadelphia Flyers 3, open game',
+          name: 'Round 1, M2 Pittsburgh Penguins 1, M3 Philadelphia Flyers 3, open series',
         })
         .click();
-      await shown(page, 'Game 4').first().waitFor();
+      await titled(page, /^Pittsburgh Penguins vs Philadelphia Flyers · Our Players$/);
+      await page.getByRole('button', { name: /^Game 4, .*, open game$/ }).click();
+      await seen(page, 'Your players', 'Game 4');
     },
   },
   {
@@ -1621,6 +1627,94 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await standings(page, '?league=NBA');
       await seen(page, 'East', 'For the 8th seed');
+    },
+    // An API without the series' games: every box opens its game, as before.
+    after: async (page) => {
+      const old = { name: /^Round 1, .*, open game$/ };
+      if ((await page.getByRole('button', old).count()) > 0) throw new Error('no series page');
+      await page.context().route('**/v1/bracket/NBA', async (route) => {
+        const response = await route.fetch({
+          url: route.request().url().replace(API, `http://localhost:${SEEDS.playoffs.port}`),
+        });
+        const json = bracketResponseSchema.parse(await response.json());
+        for (const round of json.rounds) for (const series of round.series) delete series.games;
+        await route.fulfill({ response, json });
+      });
+      await page.reload();
+      await page.getByRole('button', old).first().waitFor();
+    },
+  },
+  {
+    // The play-in's boxes have their games' scores.
+    name: 'standings-bracket-play-in',
+    seed: 'playoffs',
+    take: async (page) => {
+      await standings(page, '?league=NBA');
+      await seen(page, 'For the 8th seed');
+      await page
+        .getByRole('button', {
+          name: /Golden State Warriors 126.* LA Clippers 121|LA Clippers 121.* Golden State Warriors 126/,
+        })
+        .first()
+        .scrollIntoViewIfNeeded();
+      await shown(page, 'Play-In', true).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    },
+  },
+  {
+    // Four games played, the fifth not listed yet.
+    name: 'series-nhl',
+    seed: 'playoffs',
+    take: async (page) => {
+      await series(page, '?league=NHL&round=1&team=nhl-5');
+      await seen(page, 'Round 1', 'PHI leads 3–1', 'Game 1', 'Game 4');
+    },
+  },
+  {
+    // Tonight's game under the ones played.
+    name: 'series-upcoming',
+    seed: 'playoffs',
+    take: async (page) => {
+      await series(page, '?league=NHL&round=1&team=nhl-14');
+      await seen(page, 'Tampa Bay Lightning', 'Game 4', 'Mon 02:00');
+    },
+  },
+  {
+    // Three digits, a whole series.
+    name: 'series-nba',
+    seed: 'summer',
+    take: async (page) => {
+      await series(page, '?league=NBA&round=4&team=nba-18');
+      await seen(page, 'NBA Finals', 'NY wins series 4–1', 'Game 5');
+    },
+  },
+  {
+    name: 'series-not-found',
+    seed: 'playoffs',
+    take: async (page) => {
+      await series(page, '?league=NHL&round=3&team=nhl-5');
+      await seen(page, 'No such series', 'Go to Today');
+    },
+    after: async (page) => {
+      await series(page, '');
+      await seen(page, 'No such series');
+    },
+  },
+  {
+    name: 'series-loading',
+    seed: 'playoffs',
+    take: async (page) => {
+      await page.context().route('**/v1/bracket/*', () => {});
+      await series(page, '?league=NHL&round=1&team=nhl-5');
+      await page.getByRole('progressbar', { name: 'Loading' }).last().waitFor();
+    },
+  },
+  {
+    name: 'series-api-down',
+    seed: 'playoffs',
+    take: async (page) => {
+      await page.context().route('**/v1/bracket/*', (r) => r.abort());
+      await series(page, '?league=NHL&round=1&team=nhl-5');
+      await seen(page, 'Can’t reach the server', 'Try again');
     },
   },
   {
@@ -1900,6 +1994,9 @@ const NARROW = [
   'standings-bracket-nhl',
   'standings-bracket-nba',
   'standings-bracket-final',
+  'standings-bracket-play-in',
+  'series-upcoming',
+  'series-nba',
 ];
 
 // What else must hold at these widths, where the plate's two names may take a line each.

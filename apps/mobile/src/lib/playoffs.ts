@@ -76,9 +76,24 @@ export function bracketTree({
   return whole && final ? { east, west, final } : null;
 }
 
-// Wins stand beside the teams from a series' first known game on; a play-in game's 1 and 0 once it is over.
-export const showsWins = (round: number, { gameId, winner }: BracketSeries): boolean =>
-  round === PLAY_IN ? winner !== null : gameId !== null;
+// What stands beside a team: a series' wins from its first known game on; in the play-in, one game, its points, or
+// from an API that sends no games its 1 or 0 once it is over. null: nothing yet.
+export function spotNumber(
+  round: number,
+  s: BracketSeries,
+  which: 'top' | 'bottom',
+): number | null {
+  const { team, wins } = s[which];
+  if (round !== PLAY_IN) return s.gameId === null ? null : wins;
+  const game = s.games?.[0];
+  if (!game) return s.winner === null ? null : wins;
+  return (game.home.id === team?.id ? game.home : game.away).score;
+}
+
+// A series opens as a page listing its games; the play-in's single games, and any series from an API that doesn't
+// send its games, open the game itself.
+export const opensSeries = (round: number, { games }: BracketSeries): boolean =>
+  round !== PLAY_IN && games !== undefined && games.length > 0;
 
 // The NBA's 7th and 8th seeds come out of the play-in.
 export const spotText = (league: League, round: number, { team }: Spot): string =>
@@ -129,17 +144,20 @@ export function seriesLabel(league: League, round: number, s: BracketSeries): st
     s.conference && spot.seed && spot.team ? `${spot.seed} ${name(spot)}` : name(spot);
   const placed = (spot: Spot) =>
     [seeded(spot), spot.standing && spokenStanding(spot.standing)].filter(Boolean).join(', ');
-  const scored = round !== PLAY_IN && s.top.wins + s.bottom.wins > 0;
-  const sides = scored
-    ? `${seeded(s.top)} ${s.top.wins}, ${seeded(s.bottom)} ${s.bottom.wins}`
-    : s.top.standing || s.bottom.standing
-      ? `${placed(s.top)}, against ${placed(s.bottom)}`
-      : `${seeded(s.top)} against ${seeded(s.bottom)}`;
+  const [top, bottom] = [spotNumber(round, s, 'top'), spotNumber(round, s, 'bottom')];
+  // A play-in game's 1 and 0 aren't said: "won" follows.
+  const scored = round === PLAY_IN ? s.games?.length : s.top.wins + s.bottom.wins > 0;
+  const sides =
+    scored && top !== null && bottom !== null
+      ? `${seeded(s.top)} ${top}, ${seeded(s.bottom)} ${bottom}`
+      : s.top.standing || s.bottom.standing
+        ? `${placed(s.top)}, against ${placed(s.bottom)}`
+        : `${seeded(s.top)} against ${seeded(s.bottom)}`;
   return [
     forEighth(round, s) ? FOR_EIGHTH : null,
     sides,
     s.winner ? `${name(s[s.winner])} won${round === PLAY_IN ? '' : ' the series'}` : null,
-    s.gameId ? 'open game' : null,
+    opensSeries(round, s) ? 'open series' : s.gameId ? 'open game' : null,
   ]
     .filter((part) => part !== null)
     .join(', ');

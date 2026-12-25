@@ -2,6 +2,7 @@ import type {
   BracketSeries,
   BracketStanding,
   GameLogEntry,
+  GameSummary,
   SeasonStatsEntry,
   TeamResponse,
 } from '@our-players/shared';
@@ -15,8 +16,8 @@ import {
   playoffRoster,
   seriesBrief,
   seriesLabel,
-  showsWins,
   spokenSeries,
+  spotNumber,
   spotText,
   standingsView,
   standingText,
@@ -121,14 +122,55 @@ describe('bracketTree', () => {
   });
 });
 
-describe('showsWins', () => {
+// The API's games of a play-in pair: the 7th at home, so the box's order is not the game's.
+const playInGame = (over: Partial<GameSummary> = {}): GameSummary => ({
+  id: 'nba-1',
+  league: 'NBA',
+  seasonType: 'POST',
+  gameDate: '2026-04-15',
+  startTimeUtc: '2026-04-15T23:30:00.000Z',
+  status: 'FINAL',
+  endedIn: 'REG',
+  away: { id: 'nba-19', abbrev: 'ORL', score: 97 },
+  home: { id: 'nba-20', abbrev: 'PHI', score: 109 },
+  playoff: { round: 0, game: 1, awayWins: 0, homeWins: 1 },
+  ...over,
+});
+const playIn = (over: Partial<BracketSeries> = {}) =>
+  series({
+    top: { seed: '7', wins: 1, team: { id: 'nba-20', abbrev: 'PHI' } },
+    bottom: { seed: '8', wins: 0, team: { id: 'nba-19', abbrev: 'ORL' } },
+    winner: 'top',
+    games: [playInGame()],
+    ...over,
+  });
+const unplayed = playInGame({
+  status: 'SCHEDULED',
+  endedIn: null,
+  away: { id: 'nba-19', abbrev: 'ORL', score: null },
+  home: { id: 'nba-20', abbrev: 'PHI', score: null },
+});
+
+describe('the number beside a bracket’s team', () => {
   it.each([
-    ['a series with a game', 1, series(), true],
-    ['a series without one yet', 2, open, false],
-    ['a play-in game still to end', 0, series(), false],
-    ['a play-in game that is over', 0, series({ winner: 'top' }), true],
-  ] as const)('%s', (_, round, s, shown) => {
-    expect(showsWins(round, s)).toBe(shown);
+    ['a series’ wins', 1, series(), [2, 3]],
+    ['nothing before a series has a game', 2, open, [null, null]],
+    ['a play-in game’s points', 0, playIn(), [109, 97]],
+    [
+      'nothing while a play-in game has no score',
+      0,
+      playIn({ winner: null, games: [unplayed] }),
+      [null, null],
+    ],
+    ['a play-in win from an API that sends no games', 0, playIn({ games: undefined }), [1, 0]],
+    [
+      'nothing there before it is over',
+      0,
+      playIn({ games: undefined, winner: null }),
+      [null, null],
+    ],
+  ] as const)('%s', (_, round, s, numbers) => {
+    expect([spotNumber(round, s, 'top'), spotNumber(round, s, 'bottom')]).toEqual(numbers);
   });
 });
 
@@ -167,6 +209,15 @@ describe('seriesLabel', () => {
     );
     expect(seriesLabel('NHL', 4, series({ conference: null }))).toBe(
       'Pittsburgh Penguins 2, Philadelphia Flyers 3, open game',
+    );
+  });
+
+  it('says the play-in game’s points, and that a series opens once its games are known', () => {
+    expect(seriesLabel('NBA', 0, playIn())).toBe(
+      '7 Philadelphia 76ers 109, 8 Orlando Magic 97, Philadelphia 76ers won, open game',
+    );
+    expect(seriesLabel('NHL', 1, series({ games: [playInGame()] }))).toBe(
+      'M2 Pittsburgh Penguins 2, M3 Philadelphia Flyers 3, open series',
     );
   });
 

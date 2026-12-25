@@ -277,6 +277,9 @@ export const bracketSeriesSchema = z.object({
   winner: z.enum(['top', 'bottom']).nullable(),
   // The game to open: under way, else the next one, else the last played. null: none known yet.
   gameId: publicIdSchema.nullable(),
+  // Every game known so far, by start; a play-in pair has one. Optional: a newer app must still parse an API that
+  // was rolled back.
+  games: z.array(gameSummarySchema).optional(),
 });
 export type BracketSeries = z.infer<typeof bracketSeriesSchema>;
 

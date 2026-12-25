@@ -3,7 +3,7 @@
 Read this first in every session. **Current state** is rewritten at each `/handoff`; the sections below it are append-only.
 
 ## Current state
-- **Last session:** the current look, polished (2026-12-25, branch `polish-current`, D-091, proposed). It is one of three candidates: the owner compares it with two from-scratch redesigns (`redesign-a`, `redesign-b`) and picks one. **Merge its PR only if it wins**; else close it, and D-091 goes with it. App only: no server or API change.
+- **Last session:** the current look, polished (2026-12-25, branch `polish-current`, D-091, proposed). It is one of three candidates: the owner compares it with two from-scratch redesigns (`redesign-a`, `redesign-b`) and picks one. **Merge its PR only if it wins**; else close it, and D-091 goes with it. One API change, an added field (`games` in `/v1/bracket/{league}`): after a merge, deploy the API too; until then a series' box opens its game as before.
 - **Before that, the same day:** ready for the playoffs (PR #51, D-087 to D-090, merged) and NHL season stats load again (PR #50, D-086, merged and live).
 - **PR #51's API is live** (seen 2026-12-25: `/v1/bracket/NHL` answers 200 in production).
 - **Early April 2027: a short check of the real playoff schedule** (from about 2027-04-05; the NHL's regular season ends 2027-04-10, the NBA's around 04-11, the play-in follows). It compares what the sources list with what D-087 assumed from last spring:
@@ -153,7 +153,7 @@ Ideas that came up but are out of scope for now.
 - S19a: close the PGlite copies tests open, `health.test.ts` first (Known issues). Worth a small chore.
 - S19a: the NHL's `standings/now` answers with a redirect, so each run makes two back-to-back requests while the polite client counts one. The runner drops a job's `run.fail` text when the job later throws. A standings outage under 50 h raises no alert, but games that start during it can keep an old record until `backfill` is run (DEPLOY.md section 8).
 - S19a, test gaps left on purpose: the hockey-kind guard in a team's roster, the public-ID tie-break, one empty NBA conference (15 teams, no warning), the standings health rule firing together with the others.
-- Playoffs (2026-12-25), nice to have: show a playoff game whose teams or time aren't decided ("TBD", "time to be decided") instead of leaving it out; the next game's date on a series in the bracket; mark the teams of your players in the bracket; a player's series record on his page.
+- Playoffs (2026-12-25), nice to have: show a playoff game whose teams or time aren't decided ("TBD", "time to be decided") instead of leaving it out; the next game's date on a series in the bracket; your players' totals over a series on its page; mark the teams of your players in the bracket; a player's series record on his page.
 - Playoffs, small things left from the PR #51 review: a source that goes on listing an unneeded game flips it SCHEDULED and back to CANCELLED within one run (the end state is right); the Table | Bracket pill disappears for a moment while the other league's bracket loads the first time.
 - Playoffs: the bracket is built from the table on the day the regular season ends. If the `standings` job is down that whole day (NHL: the list is empty from the next day), round 1's seeds come from the table before it; the pairs correct themselves from the games played.
 
@@ -728,9 +728,9 @@ One entry per session, newest last, at most ~12 lines. Format:
 ### polish-current — the current look, polished — 2026-12-25 — PR into `main` (`polish-current`), merge only if the owner picks it
 - Changed: those who played lead Today and those who sat out share one compact card; team color only on your players' games; larger numbers, quiet zeros; standings with the record under the name; team header on a plate; tighter Settings.
 - After the owner's phone check, the same day: Other games has its stripes back; standings have W, L and OTL columns again, names on two lines (city over nickname); all box-score tables of a game share one name column.
-- After the owner's look at the playoffs: a drawn bracket with TBDs; 1 and 0 on play-in games.
+- After the owner's look at the playoffs: a drawn bracket with TBDs; a page per series with its games (`/series`); the real scores on play-in games.
 - Decisions: D-091 (replaces part of D-083 if merged).
 - Reviewer: approve with fixes; 0 Critical, 5 Important, all fixed: names broke mid-word in the sat-out card, the Last game card overflowed at large fonts, a long absence reason ran out of its row on web, a status line that could wrap on Android, a touch target under the next card. The sat-out card also got the team codes and the series line back.
 - Tests changed on purpose: standings columns and name widths, `normalTrack` widths, one tile count. New shots: `sat-out`, `playoffs-sat-out`, with a check that no name breaks inside a word.
 - `/code-review` on PR #53: 8 findings (2 important), all fixed: a player whose game is live got the small sat-out row; the team page's standings link was clipped; the tile layout is now a tested pure function (`tileGrid`).
-- Verify: typecheck, lint; 3074 tests before the review fixes, the app and shared tests again after them (no server file changed); 286 screenshots. Not checked on a phone.
+- Verify: typecheck, lint; all 3119 tests; 312 screenshots. The series page isn't checked on a phone.

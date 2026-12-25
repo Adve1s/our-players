@@ -135,6 +135,7 @@ export default function RootLayout() {
           <Stack.Screen name="player/[id]" options={{ title: 'Player', headerTitle: '' }} />
           <Stack.Screen name="game/[id]" options={{ title: 'Game', headerTitle: '' }} />
           <Stack.Screen name="team/[id]" options={{ title: 'Team', headerTitle: '' }} />
+          <Stack.Screen name="series" options={{ title: 'Series', headerTitle: '' }} />
           <Stack.Screen
             name="install"
             options={{ title: 'Add to Home Screen', headerTitle: barTitle('Add to Home Screen') }}

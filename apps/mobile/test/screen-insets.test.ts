@@ -31,7 +31,7 @@ describe('the bottom of each top-level screen', () => {
     expect(read('app/index.tsx')).toContain('paddingBottom: dock ? 0 : insets.bottom');
   });
 
-  it.each(['search', 'settings', 'standings'])(
+  it.each(['search', 'settings', 'standings', 'series'])(
     '%s keeps its last row above the navigation bar',
     (screen) => {
       const source = read(`app/${screen}.tsx`);
