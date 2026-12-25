@@ -9,6 +9,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useRef } from 'react';
 import { type ScrollViewInstance, View, type ViewInstance } from 'react-native';
 import { useBracket, useStandings } from '../api/queries';
+import { kitOf } from '../lib/kits';
 import { type StandingsView, standingsView } from '../lib/playoffs';
 import {
   CONFERENCE_TITLES,
@@ -43,15 +44,26 @@ function Lead({ league, row, place }: { league: League; row: StandingRow; place:
   const { width, fontScale, tight } = useRoom();
   const { abbrev } = row.team;
   const scale = Math.max(1, fontScale);
+  // The full name where it has the room, the nickname on a phone, the code on a small one or with large text.
+  const full = width / scale >= 620;
+  const name = full
+    ? teamName(league, abbrev)
+    : width / scale >= 390
+      ? kitOf(league, abbrev).nick
+      : abbrev;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: full ? 6 : 5 }}>
       <Txt v="small" c="muted" num style={{ width: 18 * scale, textAlign: 'right' }}>
         {place}
       </Txt>
-      {tight ? null : <Planet league={league} abbrev={abbrev} size={20} />}
-      {/* The shirt and the code on a phone; the full name where it has the room. */}
-      <Txt style={{ flex: 1 }} numberOfLines={1} v="strong">
-        {width / scale >= 620 ? teamName(league, abbrev) : abbrev}
+      {tight ? null : <Planet league={league} abbrev={abbrev} size={full ? 20 : 16} />}
+      <Txt
+        style={{ flex: 1 }}
+        numberOfLines={1}
+        // "Blue Jackets" needs the smaller size to fit beside its figures.
+        v={!full && name.length > 11 ? 'smallStrong' : 'strong'}
+      >
+        {name}
       </Txt>
     </View>
   );
