@@ -272,6 +272,22 @@ describe('loadRecap', () => {
     );
   });
 
+  it('with a filter, loads only the players it keeps and their lines', async () => {
+    const all = await loadRecap(handle.db, DATE);
+    const latvians = await loadRecap(handle.db, DATE, (p) => p.nationality === 'LVA');
+
+    expect(all.players.length).toBeGreaterThan(40);
+    expect(latvians.players.map((p) => p.lastName).sort()).toEqual([
+      'Girgensons',
+      'Merzlikins',
+      'Silovs',
+    ]);
+    const ids = latvians.players.map((p) => p.publicId);
+    expect(latvians.lines).toHaveLength(2);
+    expect(latvians.lines).toEqual(all.lines.filter((l) => ids.includes(l.playerPublicId)));
+    expect(latvians.games).toEqual(all.games);
+  });
+
   it('a day with NHL and NBA games shows a block per league, with Porziņģis in the NBA one', async () => {
     const DAY = '2026-03-16';
     // An NHL game on the NBA fixtures' date: Merzlikins (CBJ, stored by the roster run) in net.
