@@ -3,13 +3,13 @@ import type { PlayerSummary } from '@our-players/shared';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { flag } from '../lib/flags';
 import { playerMeta } from '../lib/players';
 import { useRowPress, useTheme } from '../theme';
-import { FlagChip } from './flag-chip';
 
 type Action = { text: string; label: string; strong: boolean; onPress: () => void };
 
-// Name, then flag chip and "FLA, Defense"; `tag` ("Hidden") sits muted beside the name. A two-line row:
+// Name, then flag and "FLA, Defense"; `tag` ("Hidden") sits muted beside the name. A two-line row:
 // `layout.rowTwoLine` tall, so the name and its meta keep air above and below, as a country row does.
 // `children` are icon buttons beside the name (the star); `action` is a text button at the row's end
 // (Remove, Undo) that tints the whole row as the name does. `chevron` ends a row with nothing else to
@@ -85,19 +85,12 @@ export function PlayerItem({
                 <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{`  ${tag}`}</Text>
               ) : null}
             </Text>
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                columnGap: t.space.sm,
-              }}
-            >
-              {player.nationality ? <FlagChip code={player.nationality} /> : null}
-              <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
-                {playerMeta(player, lastTeam)}
-              </Text>
-            </View>
+            <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>
+              {player.nationality
+                ? `${flag(player.nationality)}\u00a0${player.nationality}\u2002`
+                : null}
+              {playerMeta(player, lastTeam)}
+            </Text>
           </View>
           {chevron ? (
             <Ionicons name="chevron-forward" size={t.icon.inline} color={t.colors.textMuted} />

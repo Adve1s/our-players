@@ -20,7 +20,7 @@ import { Section, SectionHeading } from '../../components/card';
 import { FlatMessage, PageMessage } from '../../components/day-message';
 import { ErrorPage } from '../../components/error-state';
 import { goHome } from '../../components/home-button';
-import { TeamStripe } from '../../components/matchup';
+import { TeamEdge } from '../../components/matchup';
 import { PeriodTableView } from '../../components/period-table';
 import { Plate } from '../../components/plate';
 import { GameRowLine } from '../../components/player-line';
@@ -96,7 +96,7 @@ function SideLabel({ game, side }: { game: GameResponse; side: 'away' | 'home' }
       }}
     >
       {mark ? <ResultTag mark={mark} onPlate /> : null}
-      <TeamStripe league={game.league} abbrev={abbrev} />
+      <TeamEdge league={game.league} abbrev={abbrev} />
       <Text style={{ flexShrink: 1, color: t.colors.onPlate, ...t.type.headingBold }}>{team}</Text>
     </View>
   );

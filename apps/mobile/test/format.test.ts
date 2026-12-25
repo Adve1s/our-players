@@ -10,6 +10,7 @@ import {
   boxNote,
   dateParam,
   dateParamFor,
+  dayDistance,
   dayEyebrow,
   dayLabel,
   dayTitle,
@@ -480,6 +481,22 @@ describe('dayEyebrow', () => {
     ['across a DST change', '2026-03-28', '2026-03-29', 'Last night'],
   ])('%s', (_label, gameDate, today, eyebrow) => {
     expect(dayEyebrow(gameDate, today)).toBe(eyebrow);
+  });
+});
+
+describe('dayDistance', () => {
+  it.each([
+    ['2026-03-23', 'Last night'],
+    ['2026-03-24', 'Tonight'],
+    ['2026-03-25', 'Tomorrow'],
+    ['2026-03-22', '2 nights ago'],
+    ['2026-03-26', 'In 2 days'],
+    ['2026-03-11', '13 nights ago'],
+    ['2026-03-10', '2 weeks ago'],
+    ['2026-01-17', '2 months ago'],
+    ['2026-10-16', 'In 7 months'],
+  ])('%s, seen on 2026-03-24, is %s', (gameDate, text) => {
+    expect(dayDistance(gameDate, '2026-03-24')).toBe(text);
   });
 });
 

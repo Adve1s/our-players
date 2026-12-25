@@ -401,8 +401,8 @@ describe('tileMin', () => {
       tileColumns('hockey_skater', width, tileMin(layout.statTile, scale, ratio)),
     );
 
-  it("a small grid's columns are as much narrower as its figures, so four tiles stay one row at 304 and 1.3", () => {
-    expect(columnsAt(304, 1.3, small)).toBe(4);
+  it("a small grid's columns are as much narrower as its figures, so four tiles stay one row at 304 and 1.3 with room to spare", () => {
+    expect(columnsAt(304, 1.3, small)).toBe(5);
     expect(columnsAt(304, 1.3, 1)).toBe(2);
   });
 

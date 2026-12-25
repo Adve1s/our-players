@@ -96,7 +96,7 @@ export function NormalRows({ heading, rows }: { heading: string; rows: NormalRow
             <Text
               style={{
                 width: t.layout.normalValue * scale,
-                color: t.colors.text,
+                color: row.value === '0' ? t.colors.textMuted : t.colors.text,
                 fontVariant: ['tabular-nums'],
                 ...t.type.stat,
               }}

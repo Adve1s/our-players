@@ -158,18 +158,16 @@ const cell = (
 
 const lastTen = (wide: Column['wide']) =>
   cell('L10', (r) => (r.lastTen === null ? DASH : recordText(r.lastTen)), { wide });
+// The record stands under the team's name, as on Today's cards: a column of it left the names half their room.
 const COLUMNS: Record<League, Cell[]> = {
   NHL: [
     cell('GP', (r) => String(r.gamesPlayed)),
-    cell('W-L-OTL', recordText, { wide: 'record' }),
     cell('PTS', (r) => String(r.points ?? DASH), { strong: true }),
     lastTen(true),
   ],
   NBA: [
-    cell('W', (r) => String(r.wins), { strong: true }),
-    cell('L', (r) => String(r.losses)),
     // Mid: a perfect "1.000" wraps in a narrow column.
-    cell('PCT', (r) => savePct(r.winPct), { wide: 'mid' }),
+    cell('PCT', (r) => savePct(r.winPct), { wide: 'mid', strong: true }),
     // `||`: the leader's 0 is a dash too.
     cell('GB', (r) => String(r.gamesBehind || DASH)),
     lastTen('mid'),
@@ -182,10 +180,10 @@ export const standingsColumns = (league: League): Column[] =>
 export const standingValues = (league: League, row: StandingRow): string[] =>
   COLUMNS[league].map((c) => c.value(row));
 
-// The room every full name needs to stand on two lines at type.body ("Vegas Golden" 95.8 dp, "Timberwolves" 97.1)
-// and 3 dp to spare.
-// shortcut: measured by hand; measure again when a team with a longer name joins or type.body's font changes.
-const NAME: Record<League, number> = { NHL: 99, NBA: 101 };
+// The room every full name needs to stand on two lines at type.bodyStrong ("Vegas Golden", "Timberwolves") and 3 dp
+// to spare; on a 412 dp phone each has one line.
+// shortcut: measured by hand; measure again when a team with a longer name joins or type.bodyStrong's font changes.
+const NAME: Record<League, number> = { NHL: 103, NBA: 104 };
 // What stands before the name: the place and the stripe, with their gaps.
 export const LEAD_GAP = space.xs / 2;
 // A name may run this far into StatTable's `space.md` gap before the first column: the column's two digits leave

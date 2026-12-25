@@ -81,7 +81,7 @@ export function Tonight({ rows: all }: { rows: TonightRow[] }) {
   return (
     // Today's column puts space.md before it.
     <View style={{ marginTop: t.space.xl - t.space.md, gap: t.space.sm }}>
-      <SectionHeading title="Tonight" />
+      <SectionHeading title="Tonight" quiet />
       <View style={{ paddingHorizontal: t.space.xs }}>
         {rows.map((r, i) => {
           const key = `${r.gameId}-${r.side}`;

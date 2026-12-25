@@ -15,6 +15,11 @@ export function bySide<R extends { side: Side }>(rows: readonly R[]): { side: Si
     .filter((g) => g.rows.length > 0);
 }
 
+// A game none of your players took part in: he sat out or wasn't in the lineup. Today keeps those to one small
+// box. A game still to start (or called off) isn't one: his row there says what's coming.
+export const satOut = (rows: readonly { type: string }[]): boolean =>
+  rows.length > 0 && rows.every((r) => r.type === 'dnp' || r.type === 'not-in-lineup');
+
 export type SideHeader = {
   mark: LogResult['mark'];
   team: string;

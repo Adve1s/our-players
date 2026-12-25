@@ -101,6 +101,7 @@ export function StatTable({
   chevron = false,
   title,
   ruled = false,
+  heading = false,
 }: {
   columns: Column[] | null;
   rows: StatTableRow[];
@@ -108,6 +109,8 @@ export function StatTable({
   chevron?: boolean;
   title?: string;
   ruled?: boolean;
+  // The title is a section's heading (a division), not a group's label within one.
+  heading?: boolean;
 }) {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -174,6 +177,8 @@ export function StatTable({
     );
   // How much of the pane's right edge covers cut columns; > 0 says the table scrolls.
   const mask = pane > 0 ? cutMask(widths, gap, view.x, pane, hint) : 0;
+  // A zero steps back, as on Today's cards: in a box score most of the numbers are zeros.
+  const ink = (value: string) => (value === '0' ? t.colors.textMuted : t.colors.text);
   const cell = (i: number, value: string, color: string, type: TextStyle) => (
     <Text
       key={i}
@@ -189,7 +194,16 @@ export function StatTable({
     </Text>
   );
   const titleText = title ? (
-    <Text numberOfLines={1} style={{ color: t.colors.textMuted, ...t.type.label }}>
+    <Text
+      numberOfLines={1}
+      accessibilityRole={heading ? 'header' : undefined}
+      {...(heading ? { 'aria-level': 3 } : {})}
+      style={
+        heading
+          ? { color: t.colors.text, ...t.type.heading }
+          : { color: t.colors.textMuted, ...t.type.label }
+      }
+    >
       {title}
     </Text>
   ) : null;
@@ -330,7 +344,7 @@ export function StatTable({
                             cell(
                               i,
                               v,
-                              t.colors.text,
+                              ink(v),
                               columns?.[i]?.strong ? t.type.bodyStrong : t.type.body,
                             ),
                           )
@@ -499,7 +513,7 @@ export function StatTable({
     content = (
       <>
         {columns ? (
-          <View style={{ flexDirection: 'row', paddingTop: t.space.xs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', paddingTop: t.space.xs }}>
             <View style={{ flex: 1 }}>{titleText}</View>
             <View style={{ flexDirection: 'row', gap }}>
               {columns.map((c, i) => cell(i, c.label, t.colors.textMuted, t.type.label))}
@@ -549,12 +563,7 @@ export function StatTable({
               {row.values ? (
                 <View style={{ flexDirection: 'row', gap }}>
                   {row.values.map((v, i) =>
-                    cell(
-                      i,
-                      v,
-                      t.colors.text,
-                      columns?.[i]?.strong ? t.type.bodyStrong : t.type.body,
-                    ),
+                    cell(i, v, ink(v), columns?.[i]?.strong ? t.type.bodyStrong : t.type.body),
                   )}
                 </View>
               ) : (

@@ -22,7 +22,6 @@ import { useBracket, useStandings } from '../api/queries';
 import { useBarEdge } from '../components/bar-edge';
 import { Bracket } from '../components/bracket';
 import { Caption } from '../components/caption';
-import { Section } from '../components/card';
 import { PageMessage } from '../components/day-message';
 import { ErrorPage } from '../components/error-state';
 import { TeamStripe } from '../components/matchup';
@@ -39,6 +38,7 @@ import {
   LEAD_OVERLAP,
   namesFit,
   playoffNote,
+  recordText,
   revealOffset,
   standingLabel,
   standingsColumns,
@@ -60,7 +60,7 @@ const VIEWS: { value: StandingsView; label: string }[] = [
   { value: 'bracket', label: 'Bracket' },
 ];
 
-// "3 ▌Pittsburgh Penguins": the place in the group, muted, then the team; its code where the names have no room.
+// "3 ▌Pittsburgh Penguins": the place in the group, muted, then the team over its record; its code where the names have no room.
 function TeamLead({
   league,
   row,
@@ -89,6 +89,8 @@ function TeamLead({
       <Text
         style={{
           width: t.layout.statRank * Math.max(1, fontScale),
+          // On web a long name squeezes it otherwise, and the stripes step out of line.
+          flexShrink: 0,
           textAlign: 'right',
           fontVariant: ['tabular-nums'],
           color: t.colors.textMuted,
@@ -99,9 +101,16 @@ function TeamLead({
       </Text>
       <View style={{ flexShrink: 1, flexDirection: 'row', gap: t.space.xs }}>
         <TeamStripe league={league} abbrev={abbrev} />
-        <Text style={{ flexShrink: 1, color: t.colors.text, ...t.type.body }}>
-          {named ? teamName(league, abbrev) : abbrev}
-        </Text>
+        <View style={{ flexShrink: 1 }}>
+          <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
+            {named ? teamName(league, abbrev) : abbrev}
+          </Text>
+          <Text
+            style={{ color: t.colors.textMuted, fontVariant: ['tabular-nums'], ...t.type.meta }}
+          >
+            {recordText(row)}
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -121,23 +130,11 @@ function ConferenceHeading({ title, aside }: { title: string; aside?: string }) 
         paddingHorizontal: t.space.xs,
       }}
     >
-      <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
+      <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.subtitle }}>
         {title}
       </Text>
       {aside ? <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{aside}</Text> : null}
     </View>
-  );
-}
-
-// A division or the wild cards under a heading; the NBA's one list has none but its conference's.
-function Group({ title, children }: { title: string | null; children: ReactNode }) {
-  const t = useTheme();
-  return title === null ? (
-    <View style={{ paddingHorizontal: t.space.xs }}>{children}</View>
-  ) : (
-    <Section title={title} flat>
-      {children}
-    </Section>
   );
 }
 
@@ -221,8 +218,11 @@ export default function Standings() {
               aside={season?.replace('-', '–')}
             />
             {groups.map((g) => (
-              <Group key={g.title} title={g.title}>
+              <View key={g.title} style={{ paddingHorizontal: t.space.xs }}>
+                {/* The division on its columns' own line; the NBA's one list has only its conference's heading. */}
                 <StatTable
+                  title={g.title ?? undefined}
+                  heading
                   columns={standingsColumns(league)}
                   rows={g.rows.map((row, n) => {
                     const marked = row.team.id === team;
@@ -246,7 +246,7 @@ export default function Standings() {
                     };
                   })}
                 />
-              </Group>
+              </View>
             ))}
           </View>
         ))}

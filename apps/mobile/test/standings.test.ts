@@ -400,30 +400,30 @@ const ATL = row('ATL', {
 
 describe('standingsColumns', () => {
   it.each([
-    ['NHL', ['GP', 'W-L-OTL', 'PTS', 'L10'], 'PTS'],
-    ['NBA', ['W', 'L', 'PCT', 'GB', 'L10'], 'W'],
+    ['NHL', ['GP', 'PTS', 'L10'], 'PTS'],
+    ['NBA', ['PCT', 'GB', 'L10'], 'PCT'],
   ] as const)('%s has its columns, the headline one strong', (league, labels, headline) => {
     const cols = standingsColumns(league);
     expect(cols.map((c) => c.label)).toEqual(labels);
     expect(cols.filter((c) => c.strong).map((c) => c.label)).toEqual([headline]);
   });
 
-  it('gives a three-part record the record width, and the last ten a wide one', () => {
-    expect(standingsColumns('NHL').map((c) => c.wide)).toEqual([false, 'record', false, true]);
+  it('gives a three-part last ten a wide column (the record stands under the name)', () => {
+    expect(standingsColumns('NHL').map((c) => c.wide)).toEqual([false, false, true]);
   });
 
   it('gives the NBA percentage and its two-part last ten a mid width', () => {
-    expect(standingsColumns('NBA').map((c) => c.wide)).toEqual([false, false, 'mid', false, 'mid']);
+    expect(standingsColumns('NBA').map((c) => c.wide)).toEqual(['mid', false, 'mid']);
   });
 });
 
 describe('standingValues', () => {
   it('NHL', () => {
-    expect(standingValues('NHL', BUF)).toEqual(['71', '44-20-7', '95', '8-1-1']);
+    expect(standingValues('NHL', BUF)).toEqual(['71', '95', '8-1-1']);
   });
 
   it('NBA, with a dash for the leader’s games behind', () => {
-    expect(standingValues('NBA', DET)).toEqual(['60', '22', '.732', '–', '8-2']);
+    expect(standingValues('NBA', DET)).toEqual(['.732', '–', '8-2']);
   });
 
   it.each([
@@ -431,16 +431,16 @@ describe('standingValues', () => {
     [3.5, '3.5'],
     [null, '–'],
   ])('%s games behind is %s', (gamesBehind, text) => {
-    expect(standingValues('NBA', { ...ATL, gamesBehind })[3]).toBe(text);
+    expect(standingValues('NBA', { ...ATL, gamesBehind })[1]).toBe(text);
   });
 
   it('a missing last ten is a dash', () => {
-    expect(standingValues('NHL', { ...BUF, lastTen: null })[3]).toBe('–');
-    expect(standingValues('NBA', { ...DET, lastTen: null })[4]).toBe('–');
+    expect(standingValues('NHL', { ...BUF, lastTen: null })[2]).toBe('–');
+    expect(standingValues('NBA', { ...DET, lastTen: null })[2]).toBe('–');
   });
 
   it('a perfect win percentage keeps its 1', () => {
-    expect(standingValues('NBA', { ...DET, winPct: 1 })[2]).toBe('1.000');
+    expect(standingValues('NBA', { ...DET, winPct: 1 })[0]).toBe('1.000');
   });
 });
 
@@ -513,17 +513,19 @@ describe('namesFit', () => {
     ['NBA', 412, 1, true],
     ['NHL', 393, 1, true],
     ['NBA', 393, 1, true],
-    ['NHL', 360, 1, false],
-    ['NBA', 360, 1, false],
-    ['NHL', 320, 1, false],
-    ['NBA', 320, 1, false],
-    ['NHL', 412, 1.3, false],
-    ['NBA', 412, 1.3, false],
-    ['NBA', 1280, 1.3, true],
+    ['NHL', 320, 1, true],
+    ['NBA', 320, 1, true],
+    ['NHL', 305, 1, false],
+    ['NBA', 308, 1, false],
+    ['NHL', 412, 1.3, true],
+    ['NBA', 412, 1.3, true],
+    ['NHL', 360, 1.3, false],
+    ['NBA', 360, 1.3, false],
+    ['NBA', 1280, 2, true],
     // The content column stops at 600 dp, however wide the window.
-    ['NBA', 1280, 2, false],
+    ['NBA', 1280, 2.2, false],
     // A small font leaves the columns as wide as at 1.
-    ['NBA', 380, 0.85, false],
+    ['NBA', 308, 0.85, false],
   ])('%s names in a %s dp window at font scale %s: %s', (league, width, scale, fits) => {
     expect(namesFit(league, width, scale)).toBe(fits);
   });

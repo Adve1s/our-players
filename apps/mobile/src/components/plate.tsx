@@ -9,6 +9,7 @@ import { gamePlace, recordText, teamLinkLabel } from '../lib/standings';
 import { teamName } from '../lib/team-names';
 import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
+import { TeamEdge } from './matchup';
 import { Measure } from './measure';
 
 type TeamScore = DayGameResponse['away'];
@@ -59,31 +60,18 @@ export function Plate({
           : { ...p, [key]: l };
       }),
     );
-  const nameInset = t.layout.stripe + t.space.sm;
   const placed =
     boxes.teams && boxes.names && boxes.away && boxes.home
-      ? nameBoxes(boxes.teams, boxes.names, boxes.away, boxes.home, nameInset)
+      ? nameBoxes(boxes.teams, boxes.names, boxes.away, boxes.home, 0)
       : null;
-  const sideBySide = namesShareLine(
-    boxes.names ? boxes.names.width - 2 * nameInset : null,
-    fontScale,
-  );
+  const sideBySide = namesShareLine(boxes.names ? boxes.names.width : null, fontScale);
   const areas = linkAreas(boxes.panel?.width ?? 0, placed?.away, placed?.home);
   // A tie or a game without scores leaves both bright.
   const muted = (own: number | null, other: number | null) =>
     own !== null && other !== null && own < other;
-  const parts = (team: TeamScore, other: TeamScore, end: boolean) => {
+  const parts = (team: TeamScore, other: TeamScore) => {
     const abbrev = (
-      <View style={{ flexDirection: end ? 'row-reverse' : 'row', gap: t.space.sm }}>
-        <View
-          style={{
-            width: t.layout.stripe,
-            borderRadius: t.radius.full,
-            backgroundColor: t.teams[league][team.abbrev] ?? t.colors.border,
-          }}
-        />
-        <Text style={{ color: t.colors.onPlate, ...t.type.heading }}>{team.abbrev}</Text>
-      </View>
+      <Text style={{ color: t.colors.onPlate, ...t.type.heading }}>{team.abbrev}</Text>
     );
     const score =
       team.score === null ? null : (
@@ -127,16 +115,16 @@ export function Plate({
       <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>{league}</Text>
     </View>
   );
-  const a = parts(away, home, false);
-  const h = parts(home, away, true);
+  const a = parts(away, home);
+  const h = parts(home, away);
   const meta = { color: t.colors.onPlateMuted, ...t.type.meta };
   // The teams in words under their codes (a fan following a player may not know "CBJ"): the away name at
   // its code's left edge, the home name ending at its code's right edge. Two long names take two lines each side
   // by side; where even their words have no room (a large font), the home name goes under the away one, still at
   // the right, so a long word ("Timberwolves") never splits.
   // Its record and place wrap with it. A name that opens its team (the page lays the
-  // link over the plate) has a chevron at its outer end, mirrored as the sides are, hanging under the stripe so the
-  // name keeps its code's edge.
+  // link over the plate) has a chevron at its outer end, mirrored as the sides are, hanging in the panel's padding
+  // so the name keeps its code's edge.
   const name = (team: TeamScore, end: boolean) => {
     const line = {
       ...meta,
@@ -160,14 +148,14 @@ export function Plate({
           style={{
             flexDirection: end ? 'row' : 'row-reverse',
             alignItems: 'center',
-            [end ? 'marginRight' : 'marginLeft']: team.id ? -t.icon.inline : undefined,
+            [end ? 'marginRight' : 'marginLeft']: team.id ? -t.icon.mark : undefined,
           }}
         >
           <Text style={{ flexShrink: 1, ...line }}>{teamName(league, team.abbrev)}</Text>
           {team.id ? (
             <Ionicons
               name={end ? 'chevron-forward' : 'chevron-back'}
-              size={t.icon.inline}
+              size={t.icon.mark}
               color={t.colors.onPlateMuted}
             />
           ) : null}
@@ -194,7 +182,6 @@ export function Plate({
             flexDirection: 'row',
             flexWrap: sideBySide ? 'nowrap' : 'wrap',
             columnGap: t.space.md,
-            paddingHorizontal: nameInset,
           }}
         >
           {name(away, false)}
@@ -248,6 +235,8 @@ export function Plate({
       >
         {content}
       </View>
+      <TeamEdge league={league} abbrev={away.abbrev} />
+      <TeamEdge league={league} abbrev={home.abbrev} end />
       {(['away', 'home'] as const).map((side) => {
         const team = side === 'away' ? away : home;
         return team.id ? (

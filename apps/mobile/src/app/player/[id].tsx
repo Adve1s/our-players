@@ -22,7 +22,6 @@ import { ErrorPage } from '../../components/error-state';
 import { FlagChip } from '../../components/flag-chip';
 import { goHome } from '../../components/home-button';
 import { MarkToggles } from '../../components/mark-button';
-import { TeamStripe } from '../../components/matchup';
 import { Measure } from '../../components/measure';
 import { NormalRows } from '../../components/normal-rows';
 import { Notice } from '../../components/notice';
@@ -35,7 +34,6 @@ import { pageId, rowLabel, rowNote, rowText } from '../../lib/format';
 import { laidOut } from '../../lib/laid-out';
 import {
   baseline,
-  capHeight,
   factCells,
   jerseyFits,
   type LogResult,
@@ -103,6 +101,9 @@ function Bio({ player }: { player: PlayerResponse }) {
     );
   const role = playerRole(player, !jersey);
   const team = player.team?.abbrev ?? lastTeam(player);
+  // In his team's color, as on his sweater: the page's one large thing, and what tells one player's page
+  // from the next without a photo or a logo.
+  const number = (team && t.teams[player.league][team]) || t.colors.textMuted;
   const column =
     player.jersey === null ? null : (
       // A drawn number, so an image to the screen reader, read after the role line, as the fallback's
@@ -113,21 +114,9 @@ function Bio({ player }: { player: PlayerResponse }) {
         accessibilityLabel={`Number ${player.jersey}`}
         style={{ flexDirection: 'row', gap: t.space.sm }}
       >
-        {team ? (
-          // The stripe runs the figures' ink, not their line box.
-          <View
-            style={{
-              flexDirection: 'row',
-              marginTop: baseline(t.type.jersey, fontScale) - capHeight(t.type.jersey, fontScale),
-              height: capHeight(t.type.jersey, fontScale),
-            }}
-          >
-            <TeamStripe league={player.league} abbrev={team} />
-          </View>
-        ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-          <Text style={{ color: t.colors.textMuted, ...t.type.jerseyHash }}>#</Text>
-          <Text style={{ color: t.colors.textMuted, ...t.type.jersey }}>{player.jersey}</Text>
+          <Text style={{ color: number, ...t.type.jerseyHash }}>#</Text>
+          <Text style={{ color: number, ...t.type.jersey }}>{player.jersey}</Text>
         </View>
       </View>
     );

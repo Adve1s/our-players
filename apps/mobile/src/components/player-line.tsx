@@ -20,17 +20,15 @@ import {
 import { teamName } from '../lib/team-names';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, type Theme, useTheme } from '../theme';
-import { FONTS } from '../tokens';
 import { DotLine } from './dot-line';
 import { Measure } from './measure';
 import { Bar, usePulse } from './skeleton';
 
-// A tile's figure; a goalie's decision ("W", "OTL") is a word, so it takes the text face at the same size.
+// A tile's figure. A game's zeros step back, so on a page of lines the goal or the assist is what the eye meets.
 const valueStyle = (t: Theme, value: string, small: boolean) => ({
-  color: t.colors.text,
+  color: !small && value === '0' ? t.colors.textMuted : t.colors.text,
   fontVariant: ['tabular-nums' as const],
   ...(small ? t.type.statSmall : t.type.stat),
-  ...(/^[A-Z]+$/.test(value) ? { fontFamily: FONTS.bold } : null),
 });
 
 // A number over its muted label, on one line; `small` is the season grid, one step under a game's tiles.
@@ -53,6 +51,9 @@ export function StatTile({
     </>
   );
 }
+
+// Shares of five columns, four narrow and one wide.
+const LENT = { wide: 1.4, rest: 0.9 };
 
 // Tiles in fixed columns, as many per row as the sport takes (lib/stat-table), so a goalie's numbers
 // sit under another goalie's and the season grid under the last game; a goalie's wide SV/SA and SV%
@@ -78,11 +79,18 @@ export function TileGrid({
   const [width, setWidth] = useState<number | null>(null);
   const [needs, setNeeds] = useState<number[]>([]);
   const grid = (ratio: number) => {
-    const n = balancedColumns(
-      kind,
-      tiles.length,
-      tileColumns(kind, width, tileMin(t.layout.statTile, fontScale, ratio)),
-    );
+    const min = tileMin(t.layout.statTile, fontScale, ratio);
+    // A hockey season takes one line where every tile has room (seven at 412 dp), rather than 5 + 2.
+    // Basketball's eight go 4 + 4, and so do a team's tiles.
+    const line =
+      small &&
+      ratio < 1 &&
+      kind !== 'basketball_player' &&
+      width !== null &&
+      width / tiles.length >= t.layout.tileLine * Math.max(1, fontScale);
+    const n = line
+      ? tiles.length
+      : balancedColumns(kind, tiles.length, Math.min(small ? 4 : 5, tileColumns(kind, width, min)));
     const spans = tileSpans(
       kind,
       tiles.map((tile) => tile.wide ?? false),
@@ -92,7 +100,17 @@ export function TileGrid({
   };
   // A small grid's columns are as much narrower as its figures, unless one then doesn't fit.
   const scaled = small ? grid(t.type.statSmall.fontSize / t.type.stat.fontSize) : null;
-  const { n, spans, fits } = scaled?.fits ? scaled : grid(1);
+  const full = scaled?.fits ? scaled : grid(1);
+  const { n } = full;
+  // A skater's ice time is the one figure too wide for a fifth of a phone: it borrows from the other four, on
+  // every skater's line alike, so a "9:45" stands in the same column as the "14:03" above it.
+  const lent =
+    !small && kind === 'hockey_skater' && tiles.length === n
+      ? tiles.map((tile) => (tile.wide ? LENT.wide : LENT.rest))
+      : null;
+  const lends = lent !== null && tilesFit(width, lent, n, t.space.xs, needs);
+  const spans = lends ? lent : full.spans;
+  const fits = full.fits || lends;
   const step = small || !fits;
   const need = (i: number) =>
     laidOut(({ width: v }) =>
@@ -203,6 +221,8 @@ export function PlayerLine({
   const cols = line ? columns(line.kind, 'today') : null;
   // Basketball's shooting, the one line the tiles leave out (the box score has it in columns).
   const shooting = line ? shootingLine(line) : null;
+  // He sat out: his name and the reason on one line, a size under the names with numbers.
+  const out = typeof caption === 'string' && !line;
   return (
     <>
       {divider ? (
@@ -216,7 +236,7 @@ export function PlayerLine({
           minHeight: t.layout.target,
           justifyContent: 'center',
           gap: t.space.sm,
-          paddingVertical: t.space.md,
+          paddingVertical: out ? t.space.sm : t.space.md,
           // The tint reaches a little past the text, so a pressed row isn't cut at its letters.
           marginHorizontal: -t.space.sm,
           paddingHorizontal: t.space.sm,
@@ -225,8 +245,21 @@ export function PlayerLine({
         })}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: t.colors.text, ...t.type.heading }}>
+          <View
+            style={
+              out
+                ? {
+                    flex: 1,
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'baseline',
+                    justifyContent: 'space-between',
+                    columnGap: t.space.md,
+                  }
+                : { flex: 1 }
+            }
+          >
+            <Text style={{ color: t.colors.text, ...(out ? t.type.bodyStrong : t.type.heading) }}>
               {title}
               {star ? <Text style={{ color: t.colors.accent }}>{'\u00a0★'}</Text> : null}
             </Text>

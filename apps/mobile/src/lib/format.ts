@@ -247,6 +247,23 @@ export function dayEyebrow(gameDate: string, today: string): string | null {
   return EYEBROWS[days] ?? null;
 }
 
+// How far the day is from tonight, for the days without a word of their own: the newest night can be two or
+// three days back over a holiday, and its date alone doesn't say so.
+export function dayDistance(gameDate: string, today: string): string {
+  const named = dayEyebrow(gameDate, today);
+  if (named !== null) return named;
+  const days = Math.round((utc(gameDate).getTime() - utc(today).getTime()) / 86_400_000);
+  const past = days < 0;
+  const n = Math.abs(days);
+  const [count, unit] =
+    n < 14
+      ? [n, past ? 'night' : 'day']
+      : n < 60
+        ? [Math.round(n / 7), 'week']
+        : [Math.round(n / 30.4), 'month'];
+  return past ? `${count} ${unit}s ago` : `In ${count} ${unit}s`;
+}
+
 // One line in a box score's name column; NHL already sends some first names as "B.".
 export function shortName(first: string, last: string): string {
   const initial = [...first][0];

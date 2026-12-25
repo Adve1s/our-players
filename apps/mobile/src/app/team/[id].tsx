@@ -32,7 +32,6 @@ import { laidOut } from '../../lib/laid-out';
 import { seasonHeading } from '../../lib/player-page';
 import { countsAsPlayoffs, playoffRoster } from '../../lib/playoffs';
 import { isLastSeason, recordText, rowPlace, spokenRecord } from '../../lib/standings';
-import type { LineKind } from '../../lib/stat-table';
 import { teamName } from '../../lib/team-names';
 import {
   rosterGroups,
@@ -45,19 +44,15 @@ import { trustedRoom } from '../../lib/tonight';
 import { usePrefs } from '../../state/prefs-store';
 import { pressTint, useTheme } from '../../theme';
 
-// How many tiles a row: points to streak fill the NHL's five; the NBA's eight go 4 + 4.
-const TILES: Record<League, LineKind> = { NHL: 'hockey_skater', NBA: 'basketball_player' };
-
-// The wide tiles (the NHL's home and away) in a grid of their own: among seven tiles they'd get one column each.
+// Four columns in both leagues: the NHL's seven tiles go 4 + 3, the NBA's eight 4 + 4, all on the same lines.
 function Season({ league, row }: { league: League; row: StandingRow }) {
-  const t = useTheme();
-  const tiles = seasonTiles(league, row);
-  const wide = tiles.filter((tile) => tile.wide);
   return (
-    <View style={{ gap: t.space.sm }}>
-      <TileGrid kind={TILES[league]} tiles={tiles.filter((tile) => !tile.wide)} small accessible />
-      {wide.length > 0 ? <TileGrid kind={TILES[league]} tiles={wide} small accessible /> : null}
-    </View>
+    <TileGrid
+      kind="basketball_player"
+      tiles={seasonTiles(league, row).map(({ wide: _, ...tile }) => tile)}
+      small
+      accessible
+    />
   );
 }
 

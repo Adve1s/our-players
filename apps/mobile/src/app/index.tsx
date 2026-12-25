@@ -36,6 +36,7 @@ import { ErrorPage } from '../components/error-state';
 import { Chip, FlagChip } from '../components/flag-chip';
 import { GameCard } from '../components/game-card';
 import { LatestCell } from '../components/latest-cell';
+import { NotPlaying } from '../components/not-playing';
 import { Notice } from '../components/notice';
 import { OtherGames } from '../components/other-games';
 import { Skeleton } from '../components/skeleton';
@@ -48,6 +49,7 @@ import { errorMessage } from '../lib/errors';
 import {
   dateParam,
   dateParamFor,
+  dayDistance,
   dayEyebrow,
   dayTitle,
   latestDate,
@@ -57,7 +59,7 @@ import {
 import { laidOut } from '../lib/laid-out';
 import { loadingSummary, nightSummary, otherPrefs } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
-import { bySide } from '../lib/side';
+import { bySide, satOut } from '../lib/side';
 import { latestNight, tenseDay, tonightDate as tonightOf, tonightRows } from '../lib/tonight';
 import type { StoredPrefs } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
@@ -334,7 +336,7 @@ export default function Today() {
       onPress={() => router.navigate('/settings')}
       onFocus={toTop}
       style={(state) => ({
-        alignSelf: 'flex-start',
+        maxWidth: '100%',
         flexDirection: 'row',
         alignItems: 'center',
         gap: t.space.xs,
@@ -356,9 +358,9 @@ export default function Today() {
     </Pressable>
   );
   // Without a day yet there is no date to name, so the title is just "Today". The eyebrow is relative
-  // to Tonight's game day ("Last night"), and the chips say whose night this is.
+  // to Tonight's game day ("Last night", "3 nights ago").
   const header = (d: string | null) => {
-    const eyebrow = d === null ? null : dayEyebrow(d, tense);
+    const eyebrow = d === null ? null : dayDistance(d, tense);
     return (
       <View
         style={[
@@ -366,14 +368,14 @@ export default function Today() {
           {
             padding: t.space.lg,
             paddingHorizontal: t.layout.gutter + t.space.xs,
-            gap: t.space.sm,
+            paddingBottom: t.space.sm,
             // Lying over the list, only the chips take touches; a drag anywhere else scrolls it.
             pointerEvents: 'box-none',
           },
         ]}
       >
-        {/* The eyebrow line and the chip row are always there, so the header holds one height and
-            the list under it starts at one y on every day. */}
+        {/* The eyebrow line is always there, so the header holds one height and the list under it starts
+            at one y on every day. */}
         <View style={{ pointerEvents: 'none' }}>
           <Text
             aria-hidden={eyebrow ? undefined : true}
@@ -392,15 +394,6 @@ export default function Today() {
             {d === null ? 'Today' : dayTitle(d)}
           </Text>
         </View>
-        {countries.length > 0
-          ? follows(
-              `Following ${countries.map(countryLabel).join(', ')}`,
-              countries.map((c) => <FlagChip key={c} code={c} />),
-            )
-          : favorites.length > 0
-            ? // Favorites alone: the chip says whose night it is all the same.
-              follows(`Following ${favoriteCount}`, <Chip star text={favoriteCount} />)
-            : follows('Not following anyone', <Chip text="Not following anyone" />)}
         <View
           style={{
             position: 'absolute',
@@ -417,6 +410,32 @@ export default function Today() {
       </View>
     );
   };
+  // "Your players" and, at the line's other end, whose: the chips of what Today follows. With many
+  // countries they take the lines under it.
+  const yoursHeading = (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        columnGap: t.space.md,
+        rowGap: t.space.xs,
+        paddingRight: t.space.xs,
+      }}
+    >
+      <SectionHeading title="Your players" quiet />
+      {countries.length > 0
+        ? follows(
+            `Following ${countries.map(countryLabel).join(', ')}`,
+            countries.map((c) => <FlagChip key={c} code={c} />),
+          )
+        : favorites.length > 0
+          ? // Favorites alone: the chip says whose night it is all the same.
+            follows(`Following ${favoriteCount}`, <Chip star text={favoriteCount} />)
+          : follows('Not following anyone', <Chip text="Not following anyone" />)}
+    </View>
+  );
   // An error is printed where the first box would sit, with the dock under it when there is a day to step from;
   // a section under Today's own h1, so the tab keeps Today's title.
   const failed = (error: unknown) => (
@@ -517,10 +536,10 @@ export default function Today() {
       // Meta is in but no selected league has a game day.
       if (meta.data) return bare(<PageMessage text="No games yet." section />);
       if (meta.isError || offline) return bare(failed(meta.error));
-      return bare(<Skeleton />);
+      return bare(<Skeleton heading={yoursHeading} />);
     }
     if (day.isError || offline) return bare(failed(day.error));
-    return bare(<Skeleton />);
+    return bare(<Skeleton heading={yoursHeading} />);
   }
 
   // date is non-null with data: without one there is no day.
@@ -550,7 +569,7 @@ export default function Today() {
     />
   );
   // A swiped day on its way: its title, its place in the dock, and the skeleton in its list.
-  if (skeleton) return page(asked, strip(asked), <Skeleton />);
+  if (skeleton) return page(asked, strip(asked), <Skeleton heading={yoursHeading} />);
 
   const today = localToday;
   const prefs = { leagues, countries, favorites, hidden };
@@ -595,10 +614,21 @@ export default function Today() {
         ))}
       </View>
     ) : null;
-  // One box per game; with your players on both sides it splits into the two teams inside.
-  const yours = shown.map((g) => (
-    <GameCard key={g.id} game={g} sides={bySide(g.rows)} seasons={seasons} now={near} />
-  ));
+  // One box per game; with your players on both sides it splits into the two teams inside. The games they
+  // sat out share one small box under the rest.
+  const missed = shown.filter((g) => satOut(g.rows));
+  const yours = (
+    <>
+      {shown
+        .filter((g) => !satOut(g.rows))
+        .map((g) => (
+          <GameCard key={g.id} game={g} sides={bySide(g.rows)} seasons={seasons} now={near} />
+        ))}
+      {missed.length > 0 ? (
+        <NotPlaying games={missed.map((g) => ({ game: g, sides: bySide(g.rows) }))} now={near} />
+      ) : null}
+    </>
+  );
 
   return page(
     data.gameDate,
@@ -628,7 +658,7 @@ export default function Today() {
               day's cards stand dimmed. */}
       <View style={{ gap: message ? t.space.md : t.space.sm }}>
         <View style={{ gap: t.space.xs }}>
-          <SectionHeading title="Your players" />
+          {yoursHeading}
           {message ? (
             <Text style={muted}>
               {summary && data.games.length > 0 ? (

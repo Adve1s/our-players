@@ -63,8 +63,7 @@ function CountryItem({ row, onPress }: { row: CountryRow; onPress: () => void })
           alignItems: 'center',
           gap: t.space.md,
           paddingVertical: t.space.sm,
-          // With its counts it is a two-line row, as tall as a player's.
-          minHeight: counts ? t.layout.rowTwoLine : t.layout.target,
+          minHeight: t.layout.target,
           // The tint reaches a little past the text; the divider above keeps its inset.
           marginHorizontal: -t.space.sm,
           paddingHorizontal: t.space.sm,
@@ -82,18 +81,35 @@ function CountryItem({ row, onPress }: { row: CountryRow; onPress: () => void })
         >
           {`${flag(row.code)} ${row.code}`}
         </Text>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: t.colors.text, ...t.type.body }}>{row.name}</Text>
+        {/* The name and its counts on one line, so the list is short; a long pair wraps. */}
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'baseline',
+            justifyContent: 'space-between',
+            columnGap: t.space.sm,
+          }}
+        >
+          <Text
+            style={{ color: t.colors.text, ...(row.selected ? t.type.bodyStrong : t.type.body) }}
+          >
+            {row.name}
+          </Text>
           {counts ? <Caption>{counts}</Caption> : null}
         </View>
-        {row.selected ? (
-          // Grows with the text it marks.
-          <Ionicons
-            name="checkmark"
-            size={t.icon.bar * Math.max(1, fontScale)}
-            color={t.colors.accent}
-          />
-        ) : null}
+        {/* The check's room stays on every row, so the counts stand in one column. */}
+        <View style={{ width: t.icon.bar * Math.max(1, fontScale) }}>
+          {row.selected ? (
+            // Grows with the text it marks.
+            <Ionicons
+              name="checkmark"
+              size={t.icon.bar * Math.max(1, fontScale)}
+              color={t.colors.accent}
+            />
+          ) : null}
+        </View>
       </Pressable>
     </>
   );
@@ -242,6 +258,7 @@ function PlayerList({
       aside={counted && n > 0 ? `${n} ${n === 1 ? 'player' : 'players'}` : undefined}
       // An empty list is one line under its heading, not a card holding it; the card comes with rows.
       flat={view === 'empty'}
+      list={view === 'rows'}
     >
       {body}
     </Section>
@@ -385,7 +402,7 @@ export default function Settings() {
             ) : null}
           </View>
 
-          <Section title="Leagues">
+          <Section title="Leagues" list={leagues.length > 1}>
             {/* No gap between rows: each draws its own divider. */}
             <View>
               {LEAGUES.map((l, i) => {
@@ -429,10 +446,9 @@ export default function Settings() {
               on the page under it, lg clear of the card. */}
           <View style={{ gap: t.space.sm }}>
             <SectionHeading title="About" />
-            <Card>
-              {/* One list with hairlines between; the rows' targets reach into the box's padding, so
-                  the space around each label matches the space around the box's text elsewhere. */}
-              <View style={{ marginVertical: -t.space.md }}>
+            <Card list>
+              {/* One list with hairlines between. */}
+              <View>
                 <LinkRow
                   role="link"
                   label="Privacy policy"

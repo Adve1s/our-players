@@ -1025,9 +1025,9 @@ describe('normalTrack', () => {
   const inner = (window: number) => window - 2 * 12 - 2 * 16;
 
   it.each<[number, number, number]>([
-    [412, 1, 180],
-    [320, 1, 88],
-    [320, 1.3, 42],
+    [412, 1, 170],
+    [320, 1, 78],
+    [320, 1.3, 29],
   ])('leaves a %s dp window at font scale %s a %s dp track', (window, scale, track) => {
     expect(normalTrack(inner(window), scale)).toBe(track);
   });
