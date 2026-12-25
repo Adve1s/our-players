@@ -1,4 +1,6 @@
 # The API's site file for the Caddy that serves every app on the host (docs/DEPLOY.md, section 1).
 api.ourplayers.adveis.dev {
+	# gzip only: the Android app asks for nothing else, and zstd would cost Caddy more memory.
+	encode gzip
 	reverse_proxy our-players-api:3001
 }
