@@ -65,14 +65,16 @@ if [[ $ship_only -eq 1 ]]; then
   exit 0
 fi
 
-# The image a rollback would go back to.
-previous=$(ssh "$target" "cd $remote_dir && docker compose ps api --format '{{.Image}}'")
+# The image a rollback would go back to; empty if none runs healthy. Not `compose ps`: once this deploy has moved a
+# tag, it shows the running container's image as a bare sha256.
+previous=$(ssh "$target" "docker inspect -f '{{if eq .State.Health.Status \"healthy\"}}{{.Config.Image}}{{end}}' our-players-api-1 2>/dev/null || true")
 # --wait returns once db and api report healthy (or fails if one doesn't).
-ssh "$target" "cd $remote_dir && docker compose up -d --wait && docker compose ps"
+ssh "$target" "cd $remote_dir && docker compose up -d --wait --wait-timeout 180 && docker compose ps"
 # Keeps the previous site file if Caddy rejects this one.
 ssh "$target" "$add_site our-players" < deploy/our-players.caddy
 ssh "$target" "cd $remote_dir && curl -fsS --retry 5 --retry-delay 3 --retry-all-errors \"https://\$(grep '^API_HOST=' .env | cut -d= -f2)/health\" && echo"
-# Keeps this version and the one it replaced. Without a replaced one (first deploy, same commit again) nothing goes.
+# Keeps this version and the one it replaced. Without a healthy other one (first deploy, same commit again, a fix
+# after a broken version) nothing goes.
 if [[ -n $previous && $previous != "$image" ]]; then
   ssh "$target" "docker images localhost/our-players-api --format '{{.Repository}}:{{.Tag}}' | grep -vxF -e '$image' -e '$previous' | xargs -r docker rmi" ||
     echo "warning: some old images weren't removed (docs/DEPLOY.md, section 4)" >&2

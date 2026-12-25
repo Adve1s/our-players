@@ -11,11 +11,15 @@ x-logging: &logging
     max-size: 10m
     max-file: "5"
 
+# Memory limits: several apps share the host's 1 GB, so one that runs away is killed and restarted by itself instead of
+# starving the rest. memswap_limit is memory and swap together, or it could still fill the swap everyone shares.
 services:
   db:
     # The Debian image is built with ICU, which search's `collate "und-x-icu"` needs.
     image: postgres:17
     restart: unless-stopped
+    mem_limit: 192m
+    memswap_limit: 256m
     environment:
       POSTGRES_USER: our_players
       POSTGRES_DB: our_players
@@ -49,6 +53,11 @@ services:
     # localhost/ because podman prefixes local images with it; Docker accepts the same name.
     image: localhost/our-players-api:${API_TAG:?set API_TAG in .env}
     restart: unless-stopped
+    # Its jobs peak near 70 MB, a health check adds about 40 for a moment. One-off jobs get the same limit each.
+    mem_limit: 256m
+    memswap_limit: 384m
+    # Node as PID 1 would ignore Ctrl-C in a one-off job (docker compose run).
+    init: true
     environment:
       DATABASE_URL: postgres://our_players:${POSTGRES_PASSWORD}@db:5432/our_players
       CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS in .env}
@@ -67,7 +76,7 @@ services:
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3001/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       start_period: 2m
-      start_interval: 2s
+      start_interval: 5s
       interval: 5m
       timeout: 5s
       retries: 3

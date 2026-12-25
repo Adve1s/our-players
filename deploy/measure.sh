@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Prints what the stack uses on the host: memory, disk, response sizes and times. Reads only; same output format
 # for every version, so a run before and after a deploy can be compared. See docs/DEPLOY.md, section 7.
+# It sends 86 requests and the API allows 120 a minute, so wait a minute between two runs.
 # Usage, on your computer: ssh root@<server-ip> 'bash -s' < deploy/measure.sh
 set -euo pipefail
 cd /opt/our-players

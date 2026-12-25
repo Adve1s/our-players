@@ -27,3 +27,5 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
+      # The deployed bundle; its image is only built on the owner's machine.
+      - run: pnpm --filter @our-players/server build
