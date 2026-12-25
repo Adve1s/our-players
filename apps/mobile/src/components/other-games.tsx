@@ -49,19 +49,21 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
   const title = `Other games (${games.length})`;
   const { width, fontScale } = useWindowDimensions();
   const scale = Math.max(1, fontScale);
-  // Two tiles a row while each still holds its padding, the widest abbreviation and score
+  // Two tiles a row while each still holds its padding, the stripe, the widest abbreviation and score
   // ("UTAH", "143") at the current font scale; otherwise one.
   // Printed on the page, the grid reaches past the column by its tiles' padding less the heading's
-  // inset, so codes and scores line up with the heading's text and chevron.
+  // inset, so stripes and scores line up with the heading's text and chevron.
   const reach = t.space.sm - t.space.xs;
   const inner = Math.min(width, t.layout.maxWidth) - 2 * t.layout.gutter + 2 * reach - t.space.lg;
-  const need = 2 * t.space.sm + (t.layout.abbrevSlot + t.layout.scoreSlot) * scale;
+  // A team's stripe and the gap after it (TeamLine).
+  const lead = t.layout.stripe + 1.5 * t.space.xs;
+  const need = 2 * t.space.sm + lead + (t.layout.abbrevSlot + t.layout.scoreSlot) * scale;
   const columns = inner / 2 >= need ? 2 : 1;
   // The widest abbreviation's slot holds the gap after it too.
   // What a status may take beside the names in a tile of `span` tiles a row: its maxWidth, so it wraps
   // past this.
   const room = (span: number, across = inner) =>
-    across / span - 2 * t.space.sm - t.layout.abbrevSlot * scale;
+    across / span - 2 * t.space.sm - lead - t.layout.abbrevSlot * scale;
   // A lone game keeps the left column's width unless its status, measured unwrapped below, would wrap
   // there; until measured it counts as fitting. The grid's own laid-out width, once known, stands in for
   // the window's, which a zoomed web page doesn't shrink.
@@ -101,7 +103,10 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
           color: t.colors.textMuted,
           fontVariant: ['tabular-nums'],
           ...t.type.meta,
-          ...(inline ? { flexShrink: 1, textAlign: 'right' as const, maxWidth: room(span) } : null),
+          ...(inline
+            ? { flexShrink: 1, textAlign: 'right' as const, maxWidth: room(span) }
+            : // Under the abbreviations, past the stripe.
+              { marginLeft: lead }),
         }}
       >
         {status}
@@ -123,8 +128,8 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
           <View style={{ flexGrow: 1, gap: t.space.xs / 2 }}>
-            <TeamLine team={g.away} other={g.home} />
-            <TeamLine team={g.home} other={g.away} />
+            <TeamLine league={g.league} team={g.away} other={g.home} />
+            <TeamLine league={g.league} team={g.home} other={g.away} />
           </View>
           {status !== null && inline ? statusText : null}
           {scored ? (
@@ -136,7 +141,9 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
         </View>
         {status !== null && !inline ? statusText : null}
         {series ? (
-          <DotLine text={series} style={{ color: t.colors.textMuted, ...t.type.meta }} />
+          <View style={{ marginLeft: lead }}>
+            <DotLine text={series} style={{ color: t.colors.textMuted, ...t.type.meta }} />
+          </View>
         ) : null}
       </Pressable>
     );

@@ -55,8 +55,7 @@ export function TeamEdge({
 
 // One side of an Other games tile at body size, quieter than your players' lines: the winner strong, the
 // loser muted, a tie or a game without scores both strong. The tile's button carries the label, so the
-// abbreviation (TeamLine) and score (TeamScore) are only what the eye reads. No stripes: on Today a team's
-// color marks your players' games, and twenty more of them outshone the cards.
+// abbreviation (TeamLine) and score (TeamScore) are only what the eye reads.
 function sideStyle(t: Theme, team: Team, other: Team) {
   const loser = team.score !== null && other.score !== null && team.score < other.score;
   return {
@@ -66,19 +65,30 @@ function sideStyle(t: Theme, team: Team, other: Team) {
   };
 }
 
-type Side = { team: Team; other: Team };
+type Side = { league: DayGameResponse['league']; team: Team; other: Team };
 
-export function TeamLine({ team, other }: Side) {
+export function TeamLine({ league, team, other }: Side) {
   const t = useTheme();
   return (
-    // Never squeezed: a status beside the names shrinks or wraps instead (Other games).
-    <Text numberOfLines={1} style={{ flexShrink: 0, ...sideStyle(t, team, other) }}>
-      {team.abbrev}
-    </Text>
+    // The stripe's own margin handed back, so it stands on the heading's text edge.
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: t.space.xs,
+        marginLeft: -t.space.xs / 2,
+      }}
+    >
+      <TeamStripe league={league} abbrev={team.abbrev} />
+      {/* Never squeezed: a status beside the names shrinks or wraps instead (Other games). */}
+      <Text numberOfLines={1} style={{ flexShrink: 0, ...sideStyle(t, team, other) }}>
+        {team.abbrev}
+      </Text>
+    </View>
   );
 }
 
-export function TeamScore({ team, other }: Side) {
+export function TeamScore({ team, other }: Omit<Side, 'league'>) {
   const t = useTheme();
   return <Text style={sideStyle(t, team, other)}>{team.score}</Text>;
 }
