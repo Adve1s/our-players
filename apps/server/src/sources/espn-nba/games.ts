@@ -1,4 +1,12 @@
-import type { EndedIn, Game, GameStatus, PeriodScore, Team } from '@our-players/shared';
+import {
+  type EndedIn,
+  type Game,
+  type GameStatus,
+  type PeriodScore,
+  PLAY_IN,
+  type PlayoffSlot,
+  type Team,
+} from '@our-players/shared';
 import type { z } from 'zod';
 import { lookup, parsePayload, SEASON_TYPES, seasonFromYear, toTeam } from './common';
 import { type scoreboardEventSchema, scoreboardSchema } from './schemas';
@@ -19,6 +27,10 @@ const STATUS: Readonly<Record<string, GameStatus>> = {
   STATUS_CANCELED: 'CANCELLED',
 };
 const REGULATION_PERIODS = 4;
+const PLAY_IN_SEASON = 5;
+const ROUNDS: Readonly<Record<string, number>> = { RD16: 1, QTR: 2, SEMI: 3, FINAL: 4 };
+// "NBA Play-In - East - 7th Place vs 8th Place": which of a conference's three play-in games it is.
+const PLAY_IN_GAMES = [/7th Place vs 8th/, /9th Place vs 10th/, /8th Seed/];
 
 function side(e: RawEvent, homeAway: 'home' | 'away', where: string): RawCompetitor {
   const c = e.competitions[0].competitors.find((x) => x.homeAway === homeAway);
@@ -52,10 +64,37 @@ function periodScores(home: RawCompetitor, away: RawCompetitor, where: string): 
   }));
 }
 
-// null for a game we skip: an unknown season type (play-in, All-Star) or status, with a warning (D-035).
+// The round and the game's number in it ("East Semifinals - Game 4").
+function playoffSlot(e: RawEvent, where: string, warnings: string[]): PlayoffSlot | null {
+  const [competition] = e.competitions;
+  const headline = competition.notes?.map((n) => n.headline).join(' ') ?? '';
+  if (e.season.type === PLAY_IN_SEASON) {
+    const game = PLAY_IN_GAMES.findIndex((g) => g.test(headline)) + 1;
+    if (game === 0) warnings.push(`${where}: unknown play-in game "${headline}"`);
+    return { round: PLAY_IN, game: game || null };
+  }
+  const code = competition.type?.abbreviation;
+  const round = code === undefined ? undefined : lookup(ROUNDS, code);
+  if (round === undefined) {
+    warnings.push(`${where}: unknown playoff round "${code}"`);
+    return null;
+  }
+  const game = Number(/Game (\d+)/.exec(headline)?.[1] ?? 0);
+  if (game === 0) warnings.push(`${where}: no game number in "${headline}"`);
+  return { round, game: game || null };
+}
+
+// A bracket spot nobody has won yet comes as a made-up team. ESPN numbers the NBA's 30 teams 1 to 30; preseason
+// guests have IDs of their own, so only the postseason can ask for one of the 30.
+const undecided = (id: string, postseason: boolean): boolean =>
+  !/^\d+$/.test(id) || Number(id) < 1 || (postseason && Number(id) > 30);
+
+// null for a game we skip, with a warning: an unknown season type (All-Star) or status (D-035), an undecided team
+// or a start time still open.
 function toGame(e: RawEvent, gameDate: string, warnings: string[]): Game | null {
   const where = `espn-nba scoreboard: game ${e.id}`;
-  const seasonType = lookup(SEASON_TYPES, e.season.type);
+  const seasonType =
+    e.season.type === PLAY_IN_SEASON ? 'POST' : lookup(SEASON_TYPES, e.season.type);
   if (!seasonType) {
     warnings.push(`${where}: unknown season type ${e.season.type}, game skipped`);
     return null;
@@ -67,6 +106,15 @@ function toGame(e: RawEvent, gameDate: string, warnings: string[]): Game | null 
   }
   const home = side(e, 'home', where);
   const away = side(e, 'away', where);
+  const tbd = [away, home].find((c) => undecided(c.team.id, seasonType === 'POST'));
+  if (tbd) {
+    warnings.push(`${where}: team ${tbd.team.abbreviation} undecided, game skipped`);
+    return null;
+  }
+  if (status === 'SCHEDULED' && e.competitions[0].timeValid === false) {
+    warnings.push(`${where}: no start time yet, game skipped`);
+    return null;
+  }
   const started = status === 'LIVE' || status === 'FINAL';
   const periods = started ? periodScores(home, away, where) : null;
   let endedIn: EndedIn | null = null;
@@ -91,6 +139,7 @@ function toGame(e: RawEvent, gameDate: string, warnings: string[]): Game | null 
     awayScore: started ? score(away, where) : null,
     periodScores: periods,
     endedIn,
+    ...(seasonType === 'POST' ? { playoff: playoffSlot(e, where, warnings) } : {}),
   };
 }
 

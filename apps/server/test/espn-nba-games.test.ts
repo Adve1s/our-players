@@ -339,22 +339,22 @@ describe('mapScoreboard: games it skips with a warning', () => {
     expect(warnings[0]).toContain('"STATUS_X"');
   });
 
-  it('skips a game with season type 5 and keeps the others', () => {
+  it('skips a game with season type 4 and keeps the others', () => {
     const raw = scoreboard('2026-03-16');
-    obj(rawEvent(raw, '401810839'), 'season').type = 5;
+    obj(rawEvent(raw, '401810839'), 'season').type = 4;
     const { games } = mapScoreboard(raw, '2026-03-16');
     expect(games.map((g) => g.externalId)).not.toContain('401810839');
     expect(games).toHaveLength(7);
   });
 
-  it('warns once about season type 5, naming endpoint, event and value', () => {
+  it('warns once about season type 4, naming endpoint, event and value', () => {
     const raw = scoreboard('2026-03-16');
-    obj(rawEvent(raw, '401810839'), 'season').type = 5;
+    obj(rawEvent(raw, '401810839'), 'season').type = 4;
     const { warnings } = mapScoreboard(raw, '2026-03-16');
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('espn-nba scoreboard');
     expect(warnings[0]).toContain('401810839');
-    expect(warnings[0]).toMatch(/\b5\b/);
+    expect(warnings[0]).toMatch(/\b4\b/);
   });
 });
 

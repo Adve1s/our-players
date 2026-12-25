@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import {
+  bracketResponseSchema,
   countriesResponseSchema,
   dayResponseSchema,
   errorResponseSchema,
@@ -69,6 +70,7 @@ export function createApiClient(baseUrl: string, fetch: FetchLike) {
       get('/v1/players', playersResponseSchema, { ids: ids.join(',') }),
     player: (id: string) => get(`/v1/players/${seg(id)}`, playerResponseSchema),
     standings: (league: League) => get(`/v1/standings/${seg(league)}`, standingsResponseSchema),
+    bracket: (league: League) => get(`/v1/bracket/${seg(league)}`, bracketResponseSchema),
     team: (id: string, prefs: Prefs) =>
       get(`/v1/teams/${seg(id)}`, teamResponseSchema, prefsQuery(prefs)),
     countries: (leagues: ReadonlySet<League>) =>

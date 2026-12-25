@@ -36,6 +36,22 @@ describe('bySide', () => {
   });
 });
 
+it('a playoff game’s label says its series, not the teams’ records', () => {
+  const standing = { wins: 41, losses: 25, otLosses: 16, place: null };
+  const playoff = { round: 1, game: 4, awayWins: 1, homeWins: 3 };
+  const g: DayGameResponse = {
+    ...game,
+    seasonType: 'POST',
+    endedIn: 'REG',
+    away: { ...game.away, standing },
+    home: { ...game.home, standing },
+    playoff,
+  };
+  expect(sideHeader(g, 'home').label).toBe(
+    'Loss, Pittsburgh Penguins 3–4 vs Columbus Blue Jackets, Final, NHL, Round 1, Game 4, Pittsburgh Penguins leads 3–1',
+  );
+});
+
 describe('sideHeader', () => {
   const at = (patch: Partial<DayGameResponse>, side: 'away' | 'home') =>
     sideHeader({ ...game, ...patch }, side, 'en-GB', 'Europe/Riga');

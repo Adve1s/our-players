@@ -4,6 +4,7 @@ import {
   type GameLogEntry,
   localDate,
   type PlayerResponse,
+  playoffText,
   type SeasonStatsEntry,
 } from '@our-players/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -48,6 +49,7 @@ import {
   seasonCells,
   seasonHeading,
 } from '../../lib/player-page';
+import { logGroups, spokenSeries } from '../../lib/playoffs';
 import { lastTeam, logDay, logSeasons } from '../../lib/search-line';
 import { columns, todayGroups, values } from '../../lib/stat-table';
 import { withTeamNames } from '../../lib/team-names';
@@ -268,7 +270,13 @@ function HiddenNote({ player, unfavorited }: { player: PlayerResponse; unfavorit
 function logLabel(entry: GameLogEntry, player: PlayerResponse, brief = false): string {
   // Spoken with the teams in words; the caption on screen keeps the code beside the score.
   const game = withTeamNames(entry.game);
-  const head = `${logDay(game.gameDate, localDate(new Date()))}, ${logResultLabel(logResult({ ...entry, game }))}`;
+  const head = [
+    logDay(game.gameDate, localDate(new Date())),
+    logResultLabel(logResult({ ...entry, game })),
+    spokenSeries(entry.game),
+  ]
+    .filter(Boolean)
+    .join(', ');
   if (brief) return `${head}, open game`;
   const label = rowLabel({ ...entry, player }, game.status, game[entry.side].abbrev);
   return `${head}, ${label}, open game`;
@@ -301,6 +309,7 @@ function LastGame({
 }) {
   const t = useTheme();
   const normal = normalRows(entry, seasons);
+  const series = playoffText(entry.game);
   const note = normal && entry.type === 'line' ? normalNote(entry.line) : null;
   return (
     <Section title="Last game">
@@ -308,7 +317,14 @@ function LastGame({
       <View style={{ marginVertical: -t.space.md }}>
         <PlayerLine
           title={logDay(entry.game.gameDate, localDate(new Date()))}
-          caption={<ResultCaption {...logResult(entry)} />}
+          caption={
+            <>
+              <ResultCaption {...logResult(entry)} />
+              {series ? (
+                <DotLine text={series} style={{ color: t.colors.textMuted, ...t.type.meta }} />
+              ) : null}
+            </>
+          }
           line={!normal && entry.type === 'line' ? entry.line : null}
           note={rowNote({ ...entry, player }, entry.game.status)}
           label={logLabel(entry, player, normal !== null)}
@@ -366,14 +382,18 @@ function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntr
     >
       {/* One table per run of the same kind (a DNP joins its run), so one header; no gap between them. */}
       <View>
-        {todayGroups(log).map((group) => (
-          <StatTable
-            key={group.rows[0]?.game.id}
-            columns={group.kind ? columns(group.kind, 'today') : null}
-            rows={group.rows.map(row)}
-            chevron
-          />
-        ))}
+        {/* The playoffs apart from the regular season, each named. */}
+        {logGroups(log).map((stretch) =>
+          todayGroups(stretch.log).map((group, i) => (
+            <StatTable
+              key={group.rows[0]?.game.id}
+              title={(i === 0 && stretch.title) || undefined}
+              columns={group.kind ? columns(group.kind, 'today') : null}
+              rows={group.rows.map(row)}
+              chevron
+            />
+          )),
+        )}
       </View>
     </Section>
   );

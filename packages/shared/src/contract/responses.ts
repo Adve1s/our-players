@@ -9,7 +9,8 @@ import {
   seasonTypeSchema,
 } from '../enums';
 import { publicIdSchema } from '../ids';
-import { gameStandingSchema, standingSchema } from '../standings';
+import { playoffGameSchema } from '../playoffs';
+import { conferenceSchema, gameStandingSchema, standingSchema } from '../standings';
 import {
   basketballPlayerStatsSchema,
   hockeyGoalieStatsSchema,
@@ -63,6 +64,8 @@ export const gameSummarySchema = z.object({
   endedIn: endedInSchema.nullable(),
   away: teamScore,
   home: teamScore,
+  // Optional: a newer app must still parse an API that was rolled back.
+  playoff: playoffGameSchema.nullish(),
 });
 export type GameSummary = z.infer<typeof gameSummarySchema>;
 
@@ -251,6 +254,43 @@ export const standingsResponseSchema = z.object({
 });
 export type StandingsResponse = z.infer<typeof standingsResponseSchema>;
 
+// `seed` is the place that earned the spot ("A1", "WC2"; the NBA's "7"), known before its team can be.
+const bracketStanding = z.object({
+  wins: z.int().min(0),
+  losses: z.int().min(0),
+  points: z.int().min(0).nullable(), // null for the NBA
+  // What no result can take away any more: the seed, or at least a playoff spot.
+  secured: z.enum(['seed', 'spot']).nullable(),
+});
+export type BracketStanding = z.infer<typeof bracketStanding>;
+const bracketSide = z.object({
+  seed: z.string().nullable(),
+  team: z.object({ id: publicIdSchema, abbrev: z.string() }).nullable(),
+  wins: z.int().min(0),
+  // The team's regular season so far, only while the bracket is projected.
+  standing: bracketStanding.nullish(),
+});
+export const bracketSeriesSchema = z.object({
+  conference: conferenceSchema.nullable(), // null: the final
+  top: bracketSide,
+  bottom: bracketSide,
+  winner: z.enum(['top', 'bottom']).nullable(),
+  // The game to open: under way, else the next one, else the last played. null: none known yet.
+  gameId: publicIdSchema.nullable(),
+});
+export type BracketSeries = z.infer<typeof bracketSeriesSchema>;
+
+export const bracketResponseSchema = z.object({
+  league: leagueSchema,
+  season: z.string().nullable(),
+  // projected: the first round if the playoffs started from today's table.
+  state: z.enum(['projected', 'started', 'finished']),
+  // Rounds in order, the East's series first; two neighbours of one round meet in the next. Empty until the
+  // regular season's last weeks.
+  rounds: z.array(z.object({ round: z.int().min(0), series: z.array(bracketSeriesSchema) })),
+});
+export type BracketResponse = z.infer<typeof bracketResponseSchema>;
+
 export const teamResponseSchema = z.object({
   team: z.object({
     id: publicIdSchema,
@@ -267,7 +307,9 @@ export const teamResponseSchema = z.object({
       positionGroup: positionGroupSchema.nullable(),
       jersey: z.string().nullable(),
       shown: z.boolean(),
-      seasonStats: seasonStatsEntrySchema.nullable(),
+      seasonStats: seasonStatsEntrySchema.nullable(), // the regular season
+      // Optional: a newer app must still parse an API that was rolled back.
+      playoffStats: seasonStatsEntrySchema.nullish(),
     }),
   ),
 });

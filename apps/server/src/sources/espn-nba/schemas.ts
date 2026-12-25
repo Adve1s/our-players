@@ -30,6 +30,10 @@ export const scoreboardEventSchema = z.object({
     z.object({
       competitors: z.array(competitor),
       type: z.object({ abbreviation: z.string() }).optional(),
+      // "East Semifinals - Game 4": the only place that numbers a playoff game.
+      notes: z.array(z.object({ headline: z.string().optional() })).optional(),
+      // false: the start is a placeholder.
+      timeValid: z.boolean().optional(),
     }),
   ),
 });

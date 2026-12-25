@@ -222,6 +222,30 @@ describe('cardPreviews', () => {
     expect(captions(cardPreviews(on(gameDate), [rust]))).toEqual([caption]);
   });
 
+  const inPlayoffs = (gamesPlayed: number): SeasonStatsEntry => ({
+    ...skater,
+    seasonType: 'POST',
+    stats: { ...skater.stats, gamesPlayed, goals: 1 },
+  });
+  const playoffGame = { gameDate: '2026-04-25', seasonType: 'POST' as const };
+
+  it('before a playoff game, his playoffs from his second game on', () => {
+    const p = seasonPreview([skater, inPlayoffs(2)]);
+    expect(cardPreviews(playoffGame, [p])).toMatchObject([
+      { caption: 'Playoffs · 2 GP', label: 'Playoffs, 2 GP, 1 G, 36 A, 65 PTS, −3 +/−' },
+    ]);
+  });
+
+  it('after one playoff game still his regular season', () => {
+    const p = seasonPreview([skater, inPlayoffs(1)]);
+    expect(captions(cardPreviews(playoffGame, [p]))).toEqual(['Regular season · 72 GP']);
+  });
+
+  it('never his playoffs before a game of another season type', () => {
+    const p = seasonPreview([skater, inPlayoffs(12)]);
+    expect(captions(cardPreviews(on('2026-10-02'), [p]))).toEqual(['Last season · 72 GP']);
+  });
+
   it('before a playoff game, they are the regular season’s, and say so', () => {
     const game = { gameDate: '2026-06-10', seasonType: 'POST' as const };
     expect(captions(cardPreviews(game, [rust, seasonPreview([basketball])]))).toEqual([

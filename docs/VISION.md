@@ -108,7 +108,7 @@ The rule is implemented once, as a pure function in `packages/shared/src/selecti
 | Accounts with sync | Preferences are a versioned object keyed by stable public IDs, ready to move into `users` / `user_prefs` tables |
 | Dedicated PC web experience | Same API; only layouts change |
 
-Team pages and standings were on this list until S19 (D-081): their data and API came with S19a, their screens with S19b (D-082).
+The playoff bracket came on 2026-12-25 (D-089). Team pages and standings were on this list until S19 (D-081): their data and API came with S19a, their screens with S19b (D-082).
 
 ## 6. Architecture
 
@@ -190,7 +190,7 @@ Postgres everywhere (PGlite locally and in tests). Drizzle schema in `apps/serve
 | `teams` | `id`, `league`, `source`, `external_id`, `abbrev`, `name` | Unique (`source`, `external_id`) |
 | `players` | `id`, `public_id`, `league`, names, `search_name`, `position`, `position_group`, `current_team_id`, `jersey`, `birth_date`, `birth_city`, `birth_country`, `nationality`, `nationality_source`, `active`, `updated_at` | `public_id` = `<league>-<source id>`; `search_name` = lowercase, diacritics removed; `nationality` (alpha-3 or null) and `nationality_source` (`birth`/`override`) per §7, recomputed by the roster job |
 | `player_external_ids` | `player_id`, `source`, `external_id` | Lets a later backup source map onto the same player |
-| `games` | `id`, `public_id`, `league`, `season` ("2026-27"), `season_type` (PRE/REG/POST), `game_date`, `start_time_utc`, `status`, `home_team_id`, `away_team_id`, scores, `period_scores` (jsonb), `ended_in` (REG/OT/SO), `final_at`, `boxscore_fetched_at`, `corrected_at`, `away_standing`, `home_standing` (jsonb), `source`, `external_id` | `status` ∈ SCHEDULED, LIVE, FINAL, POSTPONED, CANCELLED. The two standings hold each team's wins, losses, overtime losses and place in its conference before the game; null when unknown |
+| `games` | `id`, `public_id`, `league`, `season` ("2026-27"), `season_type` (PRE/REG/POST), `game_date`, `start_time_utc`, `status`, `home_team_id`, `away_team_id`, scores, `period_scores` (jsonb), `ended_in` (REG/OT/SO), `final_at`, `boxscore_fetched_at`, `corrected_at`, `away_standing`, `home_standing` (jsonb), `source`, `external_id` | `status` ∈ SCHEDULED, LIVE, FINAL, POSTPONED, CANCELLED. `playoff_round` (0 = the NBA's play-in) and `playoff_game` are set on playoff games (D-087). The two standings hold each team's wins, losses, overtime losses and place in its conference before the game; null when unknown |
 | `standings` | `team_id`, `season`, `full_name`, `conference`, `division`, conference/division/wild-card rank, `games_played`, `wins`, `losses`, `ot_losses`, `points`, `win_pct`, `games_behind`, scored and allowed per game, `last_ten`, `streak`, `home`, `away`, `updated_at` | One row per team: the current table only. Division, overtime losses and points are null for the NBA, games behind for the NHL |
 | `stat_lines` | `game_id`, `player_id`, `team_id`, `kind`, `played`, `dnp_reason`, `starter`, `stats` (jsonb), `updated_at` | PK (`game_id`, `player_id`); `kind` ∈ `hockey_skater`, `hockey_goalie`, `basketball_player`; `stats` validated by a zod schema per kind |
 | `season_stats` | `player_id`, `season`, `season_type`, `kind`, `basis` (`totals`/`per_game`), `stats` (jsonb), `fetched_at` | NHL gives totals; ESPN's overview gives per-game averages — stored as given |
@@ -251,7 +251,8 @@ All responses are JSON validated by zod schemas in `packages/shared/src/contract
 | `GET /v1/players?ids=` | player summaries for a list of IDs (favorites and hidden lists) |
 | `GET /v1/players/{playerId}` | bio, nationality with its source, season stats, last 10 game lines |
 | `GET /v1/standings/{league}` | the league's current table (`NHL` or `NBA`): `season`, `updatedAt` and every team's row; the app does the playoff grouping |
-| `GET /v1/teams/{teamId}?<prefs>` | team, its standings row (or null), up to 3 next games, last 5 final games, and the active roster with season stats and shown players marked |
+| `GET /v1/bracket/{league}` | the league's playoff bracket (D-089): `state` (projected, started, finished) and the rounds with each series' teams, seeds, wins, winner and the game to open; before the playoffs each team's record so far and whether its spot or seed is locked (D-090) |
+| `GET /v1/teams/{teamId}?<prefs>` | team, its standings row (or null), up to 3 next games, last 5 final games, and the active roster with regular-season and playoff stats and shown players marked |
 | `GET /v1/countries?leagues=` | countries (by sporting nationality) that have active players, with counts per league |
 | `GET /health` | Liveness for the host's health check: 200 when the DB answers, plus the last successful run per job. Never fails because upstream data is stale |
 | `GET /health/data` | Freshness for the uptime monitor: 503 when, during the season, results have gone stale, or when a league had no successful `schedule` or `standings` run for 50 h |

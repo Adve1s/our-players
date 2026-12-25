@@ -5,6 +5,7 @@ import {
   type DayResponse,
   type GameResponse,
   localDate,
+  playoffText,
 } from '@our-players/shared';
 import { type QueryState, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -31,6 +32,7 @@ import { boxNote, pageId, rowLabel, scoreText, shortName, statusLabel } from '..
 import { boxSections, cachedGame, compactScore, pastPlate, periodTable } from '../../lib/game-page';
 import { laidOut } from '../../lib/laid-out';
 import { sideResult } from '../../lib/player-page';
+import { spokenSeries } from '../../lib/playoffs';
 import { logDay } from '../../lib/search-line';
 import { cardPreviews, previewIds } from '../../lib/season-preview';
 import { bySide } from '../../lib/side';
@@ -167,7 +169,10 @@ function PlateBlock({
         status={status}
         league={g.league}
         when={when}
-        label={[g.league, scoreText(withTeamNames(g)), status, when].filter(Boolean).join(', ')}
+        series={playoffText(g)}
+        label={[g.league, scoreText(withTeamNames(g)), status, spokenSeries(g), when]
+          .filter(Boolean)
+          .join(', ')}
       />
     </View>
   );

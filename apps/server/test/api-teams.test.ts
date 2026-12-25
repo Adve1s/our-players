@@ -357,6 +357,29 @@ describe('GET /v1/teams/:teamId on hand-made data', () => {
     ]);
   });
 
+  it('a player comes once, with his regular season and his playoffs apart', async () => {
+    const skater = { ...girgensons, currentTeamExternalId: '29' };
+    await upsertGames(handle.db, [nhlGame]);
+    await upsertPlayers(handle.db, [skater, mate(skater, '1', 'Adams')], NO_OVERRIDES);
+    const inPlayoffs = skaterSeason(skater.publicId, { seasonType: 'POST' });
+    await upsertSeasonStats(handle.db, [
+      skaterSeason(skater.publicId),
+      { ...inPlayoffs, stats: { ...inPlayoffs.stats, gamesPlayed: 2 } },
+      skaterSeason('nhl-1'),
+    ]);
+
+    const { roster } = await team();
+
+    const gamesOf = (stats: { stats: { gamesPlayed: number } } | null | undefined) =>
+      stats?.stats.gamesPlayed ?? null;
+    expect(
+      roster.map((p) => [p.lastName, gamesOf(p.seasonStats), gamesOf(p.playoffStats)]),
+    ).toEqual([
+      ['Girgensons', 5, 2],
+      ['Adams', 5, null],
+    ]);
+  });
+
   it('in the preseason the roster keeps last season’s stats', async () => {
     const skater = { ...girgensons, currentTeamExternalId: '29' };
     await upsertGames(handle.db, [

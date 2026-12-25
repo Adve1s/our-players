@@ -6,6 +6,7 @@ import type { Server } from 'node:http';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import {
+  bracketResponseSchema,
   type DayGameResponse,
   dayResponseSchema,
   gameResponseSchema,
@@ -25,8 +26,12 @@ const WEB_PORT = 8091;
 const API = `http://localhost:${API_PORT}`;
 const WEB = `http://localhost:${WEB_PORT}`;
 const OUT = resolve('.screenshots');
-// apps/server/scripts/screenshot-api.ts serves with this clock.
-const SEED_NOW = new Date('2026-03-24T12:00:00Z');
+// apps/server/scripts/screenshot-api.ts serves these seeds with these clocks; the web build asks the first.
+const SEEDS = {
+  march: { port: API_PORT, now: new Date('2026-03-24T12:00:00Z') },
+  playoffs: { port: 3102, now: new Date('2026-04-26T12:00:00Z') },
+  summer: { port: 3103, now: new Date('2026-07-15T12:00:00Z') },
+} as const;
 const WEB_DIR = join(OUT, 'web');
 // Twice react-native-web's 100 ms scroll-end delay.
 const SCROLL_QUIET_MS = 200;
@@ -89,6 +94,7 @@ function run(cmd: string, args: string[], env: NodeJS.ProcessEnv): Promise<void>
 type Shot = {
   name: string;
   prefs?: Partial<StoredPrefs>;
+  seed?: keyof typeof SEEDS; // march when left out
   take: (page: Page) => Promise<void>;
   after?: (page: Page) => Promise<void>;
 };
@@ -1384,6 +1390,201 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    // Most of the season the API sends no rounds: only the table, whatever the address asks for.
+    name: 'standings-no-bracket',
+    take: async (page) => {
+      await page.context().route('**/v1/bracket/*', async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json()), rounds: [] } });
+      });
+      await standings(page, '?league=NHL&view=bracket');
+      await seen(page, 'Eastern Conference');
+      if ((await page.getByRole('radio', { name: 'Bracket' }).count()) > 0)
+        throw new Error('a bracket is offered without rounds');
+    },
+  },
+  {
+    name: 'standings-bracket-projected',
+    take: async (page) => {
+      await standings(page, '?league=NHL&view=bracket');
+      await seen(page, 'If the playoffs started today', 'Round 1', 'Sure of a playoff spot');
+    },
+  },
+  {
+    // The last week, when some seeds are locked: the March table with a few teams' marks set.
+    name: 'standings-bracket-locked',
+    take: async (page) => {
+      await page.context().route('**/v1/bracket/NHL', async (route) => {
+        const response = await route.fetch();
+        const json = bracketResponseSchema.parse(await response.json());
+        for (const { top, bottom } of json.rounds.flatMap((r) => r.series)) {
+          if (top.standing) top.standing.secured = 'seed';
+          if (bottom.standing) bottom.standing.secured = bottom.seed === 'WC2' ? null : 'spot';
+        }
+        await route.fulfill({ response, json });
+      });
+      await standings(page, '?league=NHL&view=bracket');
+      await seen(page, 'Sure of a playoff spot', 'Seed locked');
+    },
+  },
+  {
+    // The widest line: a four-letter code, its record and a mark.
+    name: 'standings-bracket-locked-nba',
+    take: async (page) => {
+      await page.context().route('**/v1/bracket/NBA', async (route) => {
+        const response = await route.fetch();
+        const json = bracketResponseSchema.parse(await response.json());
+        for (const { top, bottom } of json.rounds.flatMap((r) => r.series)) {
+          if (top.standing) top.standing.secured = 'seed';
+          if (bottom.standing) bottom.standing.secured = null;
+          if (top.team?.abbrev === 'OKC') top.team.abbrev = 'UTAH';
+        }
+        await route.fulfill({ response, json });
+      });
+      await standings(page, '?league=NBA&view=bracket');
+      await seen(page, 'UTAH', 'Seed locked');
+    },
+  },
+  {
+    name: 'standings-bracket-projected-nba',
+    take: async (page) => {
+      await standings(page, '?league=NBA&view=bracket');
+      await seen(page, 'Round 1', 'Play-In');
+    },
+  },
+  {
+    name: 'playoffs-today',
+    seed: 'playoffs',
+    prefs: { favorites: [RUST] },
+    take: async (page) => {
+      await day(page);
+      await seen(page, 'Silovs', 'Rust', 'Round 1', 'Tonight', 'Girgensons', 'PHI leads 3–1');
+    },
+  },
+  {
+    name: 'playoffs-play-in',
+    seed: 'playoffs',
+    take: async (page) => {
+      await day(page, '2026-04-15');
+      await seen(page, 'Porzingis', 'Play-In', '9th vs 10th', '7th vs 8th');
+    },
+  },
+  {
+    // The day's games to come, with the season going in.
+    name: 'playoffs-upcoming',
+    seed: 'playoffs',
+    take: async (page) => {
+      await day(page, '2026-04-26');
+      await seen(page, 'Girgensons', 'Round 1');
+    },
+  },
+  {
+    name: 'playoffs-game',
+    seed: 'playoffs',
+    prefs: { favorites: [RUST] },
+    take: async (page) => {
+      await game(page, 'nhl-2025030144');
+      await seen(page, 'Your players', 'Round 1', 'Game 4', 'PHI leads 3–1');
+    },
+  },
+  {
+    name: 'playoffs-player',
+    seed: 'playoffs',
+    take: async (page) => {
+      await player(page, RUST);
+      await seen(page, 'Playoffs 2025–26', 'Regular season 2025–26');
+      // Hidden from screen readers: each row's label says it.
+      await page.getByText('vs Playoffs avg').waitFor();
+    },
+  },
+  {
+    // One play-in game is no form: against his regular season.
+    name: 'playoffs-player-play-in',
+    seed: 'playoffs',
+    take: async (page) => {
+      await player(page, PORZINGIS);
+      await seen(page, 'Play-In', 'Recent games');
+    },
+  },
+  {
+    name: 'playoffs-team',
+    seed: 'playoffs',
+    take: async (page) => {
+      await team(page, 'nhl-5');
+      await seen(page, 'Last games', 'Roster');
+    },
+  },
+  {
+    name: 'playoffs-team-roster',
+    seed: 'playoffs',
+    take: async (page) => {
+      await team(page, 'nhl-5');
+      await page.getByRole('radio', { name: 'Playoffs', exact: true, checked: true }).waitFor();
+      await shown(page, 'Roster', true).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    },
+    after: async (page) => {
+      await page.getByRole('radio', { name: 'Regular season', exact: true }).click();
+      await page.getByRole('button', { name: /^Sidney Crosby, 68 GP, / }).waitFor();
+    },
+  },
+  {
+    // The bracket opens by itself once the playoffs are on, and the table stays one tap away.
+    name: 'standings-bracket-nhl',
+    seed: 'playoffs',
+    take: async (page) => {
+      await standings(page, '?league=NHL');
+      await seen(page, 'Round 1', 'the winners of a column’s first two series meet next');
+    },
+    after: async (page) => {
+      await page.getByRole('radio', { name: 'Table', exact: true }).click();
+      await seen(page, 'The final regular-season table.');
+      await page.getByRole('radio', { name: 'Bracket', exact: true }).click();
+      await page
+        .getByRole('button', {
+          name: 'M2 Pittsburgh Penguins 1, M3 Philadelphia Flyers 3, open game',
+        })
+        .click();
+      await shown(page, 'Game 4').first().waitFor();
+    },
+  },
+  {
+    name: 'standings-bracket-nba',
+    seed: 'playoffs',
+    take: async (page) => {
+      await standings(page, '?league=NBA');
+      await seen(page, 'Round 1', 'For the 8th seed');
+    },
+  },
+  {
+    name: 'standings-bracket-final',
+    seed: 'summer',
+    take: async (page) => {
+      await standings(page, '?league=NHL');
+      await seen(page, 'won the Stanley Cup', 'Stanley Cup Final');
+    },
+  },
+  {
+    name: 'standings-table-final',
+    seed: 'playoffs',
+    take: async (page) => {
+      await standings(page, '?league=NHL&view=table');
+      await seen(page, 'The final regular-season table.');
+    },
+  },
+  {
+    name: 'standings-bracket-api-down',
+    take: async (page) => {
+      await page.context().route('**/v1/bracket/*', (route) => route.abort());
+      await standings(page, '?view=bracket');
+      await page.getByRole('button', { name: 'Try again' }).waitFor();
+    },
+    // Unasked, the table opens as if there were no bracket.
+    after: async (page) => {
+      await standings(page);
+      await seen(page, 'Pittsburgh Penguins');
+    },
+  },
+  {
     name: 'team-nhl',
     take: async (page) => {
       await team(page, 'nhl-5');
@@ -1617,6 +1818,17 @@ const NARROW = [
   'upcoming',
   'not-in-lineup',
   'player-skater',
+  'playoffs-today',
+  'playoffs-game',
+  'playoffs-player',
+  'playoffs-team',
+  'standings-bracket-locked',
+  'standings-bracket-locked-nba',
+  'standings-bracket-projected-nba',
+  'playoffs-team-roster',
+  'standings-bracket-nhl',
+  'standings-bracket-nba',
+  'standings-bracket-final',
 ];
 
 // What else must hold at these widths, where the plate's two names may take a line each.
@@ -1654,16 +1866,23 @@ const SLACK = 3;
 type Cut = { text: string; how: 'ellipsis' | 'edge' | 'page' };
 const allowedCut = (name: string, width: number, { text, how }: Cut): boolean =>
   // The box score's names end in "…" by design (D-078).
-  (name === 'game-hockey' && how === 'ellipsis' && /^\p{Lu}\. /u.test(text)) ||
+  ((name === 'game-hockey' || name === 'playoffs-game') &&
+    how === 'ellipsis' &&
+    /^\p{Lu}\. /u.test(text)) ||
   // A team page's roster names keep to one line (D-083).
-  (name.startsWith('team-') && how === 'ellipsis' && /^\p{Lu}\. /u.test(text)) ||
+  (/^(playoffs-)?team/.test(name) && how === 'ellipsis' && /^\p{Lu}\. /u.test(text)) ||
   // The bar's one-line score of an NBA game, too long beside Back; the plate and the tab's name have it whole.
   (name === 'game-long-names' &&
     width === 206 &&
     how === 'ellipsis' &&
     /^(MIN 137|–|131 POR)$/.test(text)) ||
   // The last game's time on ice pushes its difference 5 dp into the card's padding: whole, just not in line.
-  (name === 'player-skater' && width === 206 && how === 'edge' && text === '−2:52');
+  (width === 206 &&
+    how === 'edge' &&
+    ((name === 'player-skater' && text === '−2:52') ||
+      (name === 'playoffs-player' && text === '−1:25'))) ||
+  // A stretch's name over the narrow name column: "Regular sea…".
+  (name === 'playoffs-player' && width === 206 && how === 'ellipsis' && text === 'Regular season');
 
 // Fails on text that can't be read whole: cut by an ellipsis or a line limit, outside the sides of a box it stands
 // in (the window included), or above or below a box that hides its overflow. And on a page that scrolls sideways.
@@ -1752,8 +1971,15 @@ async function capture(
     locale: 'en-GB',
   });
   // The API's fixed clock, so date-relative text ("Last night") matches the seed; time still runs.
-  await context.clock.install({ time: SEED_NOW });
+  const { port, now } = SEEDS[shot.seed ?? 'march'];
+  await context.clock.install({ time: now });
   try {
+    // First, so a shot's own mocks win over it.
+    if (port !== API_PORT)
+      await context.route(`${API}/**`, async (route) => {
+        const url = route.request().url().replace(API, `http://localhost:${port}`);
+        await route.continue({ url });
+      });
     if (shot.prefs) {
       const state = { ...DEFAULT_PREFS, ...shot.prefs };
       await context.addInitScript(
@@ -1794,9 +2020,16 @@ async function cleanup(): Promise<void> {
   await browser?.close();
 }
 
+// `--only playoffs,bracket`: the shots whose name has one of these.
+const onlyAt = process.argv.indexOf('--only');
+const only = onlyAt < 0 ? null : (process.argv[onlyAt + 1] ?? '').split(',');
+const wanted = (name: string) => only === null || only.some((part) => name.includes(part));
+
 async function main(): Promise<void> {
   await step('check ports', async () => {
-    for (const url of [API, WEB]) if (await answers(url)) throw new Error(`${url} already answers`);
+    const apis = Object.values(SEEDS).map(({ port }) => `http://localhost:${port}`);
+    for (const url of [...apis, WEB])
+      if (await answers(url)) throw new Error(`${url} already answers`);
   });
   await step('start API', () =>
     waitForReady(
@@ -1851,7 +2084,7 @@ async function main(): Promise<void> {
     }
   } else {
     for (const colorScheme of ['light', 'dark'] as const) {
-      for (const shot of SHOTS) {
+      for (const shot of SHOTS.filter(({ name }) => wanted(name))) {
         const file = join(OUT, `${colorScheme}-${shot.name}.png`);
         await step(`${colorScheme}-${shot.name}`, () =>
           capture(b, shot, {
@@ -1863,7 +2096,7 @@ async function main(): Promise<void> {
         );
         written.push(file);
       }
-      for (const name of NARROW) {
+      for (const name of NARROW.filter(wanted)) {
         const shot = SHOTS.find((s) => s.name === name);
         if (!shot) throw new Error(`no shot named ${name}`);
         for (const width of NARROW_WIDTHS) {

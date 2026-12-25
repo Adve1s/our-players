@@ -1,4 +1,9 @@
-import type { DayGameResponse, PlayerRow, PublicId } from '@our-players/shared';
+import {
+  type DayGameResponse,
+  type PlayerRow,
+  type PublicId,
+  playoffText,
+} from '@our-players/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -10,6 +15,7 @@ import { cardBand, gameHeader, sideHeader } from '../lib/side';
 import { recordText, shownStanding } from '../lib/standings';
 import { teamName } from '../lib/team-names';
 import { pressTint, useTheme } from '../theme';
+import { DotLine } from './dot-line';
 import { TeamStripe } from './matchup';
 import { Measure } from './measure';
 import { GameRowLine } from './player-line';
@@ -81,6 +87,7 @@ export function GameCard({
       </View>
     );
   };
+  const series = playoffText(game);
   const gap = lanes ? t.space.sm : t.space.xs;
   // Without a score, its status takes the score's place.
   const middle = (
@@ -149,6 +156,8 @@ export function GameCard({
             <View style={{ flex: 1, alignItems: 'flex-end' }}>{team(true, gap)}</View>
           </View>
           {lanes ? null : middle}
+          {/* A playoff game's series, where the records stand on other days. */}
+          {series ? <DotLine text={series} center style={muted} /> : null}
           <Measure>
             <View onLayout={on('left')}>{team(false)}</View>
             <View onLayout={on('middle')}>{middle}</View>

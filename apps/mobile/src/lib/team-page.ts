@@ -16,6 +16,7 @@ import {
   settled,
   sideResult,
 } from './player-page';
+import { seriesBrief, spokenSeries } from './playoffs';
 import { logDay } from './search-line';
 import { cardBand } from './side';
 import { recordText, shownStanding, spokenRecord } from './standings';
@@ -156,7 +157,7 @@ export type TeamGame = {
 };
 
 // A game from one team's side, by its code: a game's team IDs may be missing (a rolled-back API).
-// `record` is the opponent's (shownStanding), null where it isn't known.
+// `record` is the opponent's (shownStanding), null where it isn't known; for a playoff game, the series.
 export function teamGame(
   g: GameSummary,
   abbrev: string,
@@ -179,14 +180,14 @@ export function teamGame(
   return {
     day,
     where,
-    record: standing ? recordText(standing) : null,
+    record: standing ? recordText(standing) : seriesBrief(g),
     mark,
     status: score?.join('–') ?? text,
     note: score === null ? null : settled(g) ? extraTime(g.endedIn) : word,
     label: [
       day,
       logResultLabel(sideResult(entry)),
-      standing ? spokenRecord(standing) : null,
+      standing ? spokenRecord(standing) : spokenSeries(g),
       status,
       'open game',
     ]

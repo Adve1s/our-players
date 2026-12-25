@@ -132,6 +132,11 @@ export const standingsQuery = (league: League) =>
 
 export const useStandings = (league: League) => useQuery(standingsQuery(league));
 
+export const bracketQuery = (league: League) =>
+  queryOptions({ queryKey: ['bracket', league], queryFn: () => api.bracket(league) });
+
+export const useBracket = (league: League) => useQuery(bracketQuery(league));
+
 export const teamQuery = (id: PublicId | null, prefs: StoredPrefs) =>
   queryOptions({
     queryKey: ['team', id, prefs.leagues, prefs.countries, prefs.favorites, prefs.hidden],

@@ -112,7 +112,7 @@ export async function loadPlayer(
   }).where(eq(players.publicId, publicId));
   if (!row) return null;
 
-  // VISION §4.4: the regular season, plus the playoffs when present; the preseason is left out.
+  // VISION §4.4: the playoffs when present, then the regular season; the preseason is left out.
   // Owner (PR #14): until the regular season starts, last season's stats.
   const season = await currentSeason(db, row.league, now, { skipPreseason: true });
   const stats =
@@ -134,7 +134,7 @@ export async function loadPlayer(
               inArray(seasonStats.seasonType, ['REG', 'POST']),
             ),
           )
-          .orderBy(asc(seasonStats.seasonType), asc(seasonStats.kind));
+          .orderBy(desc(seasonStats.seasonType), asc(seasonStats.kind));
 
   const log = await db
     .select({

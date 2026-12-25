@@ -59,6 +59,16 @@ export type {
   Team,
 } from './model';
 export { type ResolvedNationality, resolveNationality } from './nationality';
+export {
+  PLAY_IN,
+  type PlayoffGame,
+  type PlayoffSlot,
+  playoffGameSchema,
+  playoffText,
+  roundName,
+  SERIES_WINS,
+} from './playoffs';
+export { byRosterOrder } from './roster';
 export { seasonLabel } from './season';
 export { isShown, type Prefs, type SelectablePlayer } from './selection';
 export {

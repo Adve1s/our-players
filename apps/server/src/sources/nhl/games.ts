@@ -1,4 +1,12 @@
-import type { EndedIn, Game, GameStatus, PeriodScore, SeasonType, Team } from '@our-players/shared';
+import type {
+  EndedIn,
+  Game,
+  GameStatus,
+  PeriodScore,
+  PlayoffSlot,
+  SeasonType,
+  Team,
+} from '@our-players/shared';
 import type { z } from 'zod';
 import { lookup, parsePayload, seasonFromId, toTeam } from './common';
 import {
@@ -6,6 +14,7 @@ import {
   scheduleSchema,
   type scoreGameSchema,
   scoreSchema,
+  undecidedId,
 } from './schemas';
 
 type RawGame = z.output<typeof scheduleGameSchema>;
@@ -72,6 +81,13 @@ function periodScores(g: RawGame, goals: RawGoals): PeriodScore[] | null {
   }));
 }
 
+function playoffSlot(g: RawGame, where: string, warnings: string[]): PlayoffSlot | null {
+  if (g.seriesStatus)
+    return { round: g.seriesStatus.round, game: g.seriesStatus.gameNumberOfSeries };
+  warnings.push(`${where}: no seriesStatus`);
+  return null;
+}
+
 // null for a game we skip.
 function toGame(
   endpoint: string,
@@ -103,16 +119,21 @@ function toGame(
     periodScores:
       goals && (gameStatus === 'LIVE' || gameStatus === 'FINAL') ? periodScores(g, goals) : null,
     endedIn: gameStatus === 'FINAL' ? endedIn(g, where) : null,
+    ...(seasonType === 'POST' ? { playoff: playoffSlot(g, where, warnings) } : {}),
   };
 }
 
 function collect(
   endpoint: string,
   dated: { g: RawGame; gameDate: string; goals: RawGoals | null }[],
+  rawGames: unknown[],
 ): NhlGames {
   const games: Game[] = [];
   const teams = new Map<string, Team>();
-  const warnings: string[] = [];
+  const warnings = rawGames
+    .map(undecidedId)
+    .filter((id) => id !== null)
+    .map((id) => `nhl ${endpoint}: game ${id}: team undecided, game skipped`);
   for (const { g, gameDate, goals } of dated) {
     const game = toGame(endpoint, g, gameDate, goals, warnings);
     if (!game) continue;
@@ -128,6 +149,7 @@ export function mapScore(raw: unknown): NhlGames {
   return collect(
     'score',
     games.map((g) => ({ g, gameDate: g.gameDate, goals: g.goals ?? [] })),
+    (raw as { games: unknown[] }).games,
   );
 }
 
@@ -137,5 +159,7 @@ export function mapSchedule(raw: unknown): NhlGames {
   return collect(
     'schedule',
     gameWeek.flatMap((day) => day.games.map((g) => ({ g, gameDate: day.date, goals: null }))),
+    // Just parsed, so it has this shape.
+    (raw as { gameWeek: { games: unknown[] }[] }).gameWeek.flatMap((day) => day.games),
   );
 }

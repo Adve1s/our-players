@@ -60,26 +60,30 @@ export async function upsertGames(db: Db, list: readonly Game[]): Promise<number
     ]),
   );
   // Every game is checked before anything is written: one bad game rejects the batch.
-  const rows = batch.map(({ homeTeamExternalId, awayTeamExternalId, startTimeUtc, ...g }) => {
-    const fail = (problem: string): never => {
-      throw new Error(`game ${g.publicId}: ${problem}`);
-    };
-    if (SOURCE_LEAGUES[g.source] !== g.league) {
-      fail(`league ${g.league} does not fit source ${g.source}`);
-    }
-    if (homeTeamExternalId === awayTeamExternalId) fail('home and away are the same team');
-    const teamId = (externalId: string) => {
-      const { id, league } = team(g.source, externalId);
-      if (league !== g.league) fail(`team ${g.source}/${externalId} is in league ${league}`);
-      return id;
-    };
-    return {
-      ...g,
-      startTimeUtc: new Date(startTimeUtc),
-      homeTeamId: teamId(homeTeamExternalId),
-      awayTeamId: teamId(awayTeamExternalId),
-    };
-  });
+  const rows = batch.map(
+    ({ homeTeamExternalId, awayTeamExternalId, startTimeUtc, playoff, ...g }) => {
+      const fail = (problem: string): never => {
+        throw new Error(`game ${g.publicId}: ${problem}`);
+      };
+      if (SOURCE_LEAGUES[g.source] !== g.league) {
+        fail(`league ${g.league} does not fit source ${g.source}`);
+      }
+      if (homeTeamExternalId === awayTeamExternalId) fail('home and away are the same team');
+      const teamId = (externalId: string) => {
+        const { id, league } = team(g.source, externalId);
+        if (league !== g.league) fail(`team ${g.source}/${externalId} is in league ${league}`);
+        return id;
+      };
+      return {
+        ...g,
+        startTimeUtc: new Date(startTimeUtc),
+        homeTeamId: teamId(homeTeamExternalId),
+        awayTeamId: teamId(awayTeamExternalId),
+        playoffRound: playoff?.round ?? null,
+        playoffGame: playoff?.game ?? null,
+      };
+    },
+  );
   const { set, setWhere } = conflictUpdate(
     games,
     [
@@ -99,18 +103,28 @@ export async function upsertGames(db: Db, list: readonly Game[]): Promise<number
     ],
     'updatedAt',
   );
-  // A feed without period scores (schedule, a postponed game) keeps the stored ones but updates the rest.
-  const periodScores = sql`coalesce(excluded.period_scores, ${games.periodScores})`;
+  // A feed without period scores (schedule, a postponed game) keeps the stored ones but updates the rest; one that
+  // doesn't name a playoff game's round keeps that too, or a finished series would lose a win for good.
+  const kept = {
+    periodScores: sql`coalesce(excluded.period_scores, ${games.periodScores})`,
+    playoffRound: sql`coalesce(excluded.playoff_round, ${games.playoffRound})`,
+    playoffGame: sql`coalesce(excluded.playoff_game, ${games.playoffGame})`,
+  };
   const written = await db
     .insert(games)
     .values(rows)
     .onConflictDoUpdate({
       target: games.publicId,
       // finalAt, boxscoreFetchedAt and correctedAt are the jobs' bookkeeping, not the model's.
-      set: { ...set, periodScores },
+      set: { ...set, ...kept },
       // A stale feed (a FINAL game listed as LIVE) skips the row whole.
       setWhere: and(
-        or(setWhere, sql`${games.periodScores} is distinct from ${periodScores}`),
+        or(
+          setWhere,
+          sql`${games.periodScores} is distinct from ${kept.periodScores}`,
+          sql`${games.playoffRound} is distinct from ${kept.playoffRound}`,
+          sql`${games.playoffGame} is distinct from ${kept.playoffGame}`,
+        ),
         sql`not (${games.status} = 'FINAL' and excluded.status <> 'FINAL')`,
       ),
     })

@@ -1,5 +1,6 @@
 import { usGameDay } from '@our-players/shared';
 import { upsertGames } from '../db/games';
+import { cancelUnneeded } from '../db/playoffs';
 import { upsertTeams } from '../db/teams';
 import { ADAPTERS } from './adapters';
 import type { Job } from './runner';
@@ -11,4 +12,5 @@ export const scheduleJob: Job = async (ctx, run, args) => {
   for (const w of warnings) run.log.warn(w);
   run.add('teams', await upsertTeams(ctx.db, teams));
   run.add('games', await upsertGames(ctx.db, games));
+  run.add('unneeded', await cancelUnneeded(ctx.db, args.league));
 };

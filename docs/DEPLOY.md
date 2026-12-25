@@ -141,6 +141,8 @@ docker compose up -d --wait
 ```
 Success: `"status":"succeeded"` with `"requests":33` and several hundred `rows`. Then `/health/data` answers `{"ok":true}`, and `curl -s https://api.ourplayers.adveis.dev/v1/players/nhl-8478402` shows the `gamesPlayed` nhl.com has for McDavid (39 on 2026-12-25; it stood at 23).
 
+**The playoff release (D-087)** has a migration (`0003_playoffs.sql`, two empty columns) that runs by itself at the start; nothing to run by hand. Check: `curl -sS https://api.ourplayers.adveis.dev/v1/bracket/NHL | head -c 300; echo` answers `{"league":"NHL","season":"2026-27","state":"projected","rounds":[]}` until about early March (D-089), then round 1's pairs. Rolling back is safe: the older version ignores the columns.
+
 ## 4. Rollback
 
 The previous images stay on the host. **On the host:**
@@ -413,6 +415,7 @@ The first thing to look at:
 - **Both down:** `ssh root@<server-ip>`, then `cd /opt/our-players && docker compose ps && docker compose logs --tail 100 api`, and the same for `caddy` in `/opt/server`. If SSH doesn't answer, look at the Linode in the Linode console (running? CPU/memory graphs) and use its web console (Lish).
 - **Only data down:** `curl -sS https://api.ourplayers.adveis.dev/health/data` names the reasons:
   - `<game-id>: started over 4 h ago, no box score yet`: box scores aren't arriving. Is the scheduler running (`docker compose logs api | grep scheduler`)? Are `results` runs failing (the job-runs query in section 7, and `docker compose logs --tail 200 api | grep '"level":"error"'`)? A game stuck upstream alerts for at most 48 h; after 24 h only a catch-up run polls it again (`docker compose restart api`, whose startup tick is one).
+    A game still live alerts only 8 h after its start, as a playoff game can take six (D-087).
   - `<league>: last 3 results runs failed or partial`: the upstream API is down or changed; the runs' `error` column says which (a partial run logs at `info`, so the `"level":"error"` grep above doesn't show it). If it changed shape, the adapter needs a fix (a session with Claude).
   - `<league>: REG season stats not updated since <date>` (or `POST`, or `never stored`): games were played, but no player's season numbers changed for two daily runs. Scores and stat lines aren't affected. Read the `error` of that league's `season-stats` runs in `job_runs`; a run that says `succeeded` means the source itself stands still (D-086). Once fixed, run `season-stats` by hand (below) or wait for the daily run at 11:00 UTC.
   - `<league>: no successful schedule run in 50 h`: that league's daily `schedule` job failed twice; same places to look.

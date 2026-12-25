@@ -279,12 +279,16 @@ describe('shownStanding', () => {
     );
   });
 
-  it.each<[string, Partial<GameSummary>]>([
-    ['a live game', { status: 'LIVE', endedIn: null }],
-    ['a playoff final', { seasonType: 'POST' }],
-  ])('leaves %s as it was', (_, over) => {
-    expect(shownStanding(ended(over, [137, 131]), 'away')).toEqual({ ...record(32, 35), place });
+  it('is null for a playoff game, whose line is its series', () => {
+    expect(shownStanding(ended({ seasonType: 'POST' }, [137, 131]), 'away')).toBeNull();
   });
+
+  it.each<[string, Partial<GameSummary>]>([['a live game', { status: 'LIVE', endedIn: null }]])(
+    'leaves %s as it was',
+    (_, over) => {
+      expect(shownStanding(ended(over, [137, 131]), 'away')).toEqual({ ...record(32, 35), place });
+    },
+  );
 
   it('is null when the record isn’t known', () => {
     expect(shownStanding(ended({}, [137, 131], [null, null]), 'away')).toBeNull();

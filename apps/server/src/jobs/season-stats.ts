@@ -1,6 +1,7 @@
 import { seasonTypeSchema } from '@our-players/shared';
 import { and, eq, lte } from 'drizzle-orm';
 import { currentSeason, playedOrPlaying } from '../db/games';
+import { notPlayIn } from '../db/playoffs';
 import { games, players } from '../db/schema';
 import { upsertSeasonStats } from '../db/season-stats';
 import { ADAPTERS } from './adapters';
@@ -26,6 +27,7 @@ export const seasonStatsJob: Job = async (ctx, run, args) => {
         eq(games.season, season),
         lte(games.startTimeUtc, now),
         playedOrPlaying,
+        notPlayIn,
       ),
     );
   const types = seasonTypeSchema.options.filter((t) =>

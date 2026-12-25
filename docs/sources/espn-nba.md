@@ -48,6 +48,15 @@ Recorded 2026-12-23.
 - **Records on the scoreboard**: `competitors[].records[]`, the entry with `type` `"total"`. On a regular-season final it includes that game (ATL `"37-31"` after winning on 2026-03-16), so `mapRecordsBefore` takes the result off using `competitors[].winner`. Playoff finals carry the regular-season record unchanged (OKC `"64-18"`, `espn-nba/scoreboard/2026-04-25.json`).
 - **The Cup final carries no `records`** (`espn-nba/scoreboard/2025-12-16.json`, season type 2, `competitions[].type.abbreviation` `"CC"`): it counts for no team's record, so its teams get none.
 
+## Playoffs
+Recorded 2026-12-25 from spring 2026 (`espn-nba/scoreboard/2026-04-14.json` to `2026-06-13.json`, every day with games).
+
+- **Play-in games have season type 5** (2026-04-14, 04-15, 04-17), playoff games type 3. There are no play-in player stats: `byathlete` with type 5 answers old playoff numbers. We store them as POST, round 0 (D-087).
+- The round is `competitions[].type.abbreviation` (`RD16`, `QTR`, `SEMI`, `FINAL`). The game number is only in the headline (`competitions[].notes[].headline`, "East 1st Round - Game 3"). `competitions[].series` holds the series score; we count it ourselves.
+- **Undecided teams**: ESPN's NFL playoff schedule has teams with IDs `-1` and `-2` named TBD, a placeholder time and `timeValid` false. The NBA's hasn't been observed; the adapter skips such games, and scheduled ones with `timeValid` false, with a warning.
+- **No bracket found**: six likely addresses answer 404, and a date range on the scoreboard answers 400.
+- `byathlete` for a season type that hasn't started has no `pagination`, which throws; the job asks only for types with a started game.
+
 ## Answers to VISION §9
 
 ### Q1 Game-day convention

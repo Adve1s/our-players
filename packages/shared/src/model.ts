@@ -9,6 +9,7 @@ import type {
   StatKind,
 } from './enums';
 import type { PublicId } from './ids';
+import type { PlayoffSlot } from './playoffs';
 import type { BasketballPlayerStats, HockeyGoalieStats, HockeySkaterStats } from './stats';
 
 // What adapters return and repositories store. Ingestion bookkeeping and nationality
@@ -56,6 +57,7 @@ export type Game = {
   awayScore: number | null;
   periodScores: PeriodScore[] | null;
   endedIn: EndedIn | null;
+  playoff?: PlayoffSlot | null; // only a POST game has one; null when the source doesn't say
 };
 
 type StatLineBase = {
