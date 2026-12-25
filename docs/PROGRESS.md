@@ -727,6 +727,7 @@ One entry per session, newest last, at most ~12 lines. Format:
 
 ### polish-current — the current look, polished — 2026-12-25 — PR into `main` (`polish-current`), merge only if the owner picks it
 - Changed: those who played lead Today and those who sat out share one compact card; team color only on your players' games; larger numbers, quiet zeros; standings with the record under the name; team header on a plate; tighter Settings.
+- After the owner's phone check, the same day: Other games has its stripes back; standings have W, L and OTL columns again, names on two lines (city over nickname); all box-score tables of a game share one name column.
 - Decisions: D-091 (replaces part of D-083 if merged).
 - Reviewer: approve with fixes; 0 Critical, 5 Important, all fixed: names broke mid-word in the sat-out card, the Last game card overflowed at large fonts, a long absence reason ran out of its row on web, a status line that could wrap on Android, a touch target under the next card. The sat-out card also got the team codes and the series line back.
 - Tests changed on purpose: standings columns and name widths, `normalTrack` widths, one tile count. New shots: `sat-out`, `playoffs-sat-out`, with a check that no name breaks inside a word.
