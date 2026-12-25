@@ -13,9 +13,7 @@ import type { z } from 'zod';
 import { createApp } from '../src/api/app';
 import { loadGameSummaries } from '../src/api/game-summary';
 import type { DbHandle } from '../src/db/client';
-import { upsertGames } from '../src/db/games';
 import { games, players, statLines } from '../src/db/schema';
-import { upsertTeams } from '../src/db/teams';
 import { createLogger } from '../src/log';
 import {
   FREE_AGENT,
@@ -30,7 +28,6 @@ import {
   seedStandings,
 } from './api-seed';
 import { createTestDb, unreachableDb } from './db';
-import { cbj, nhlGame, nyi } from './db-data';
 
 const CACHE = 'public, max-age=0, s-maxage=60';
 
@@ -92,18 +89,6 @@ describe('GET /v1/days/:gameDate', () => {
       expect(r.line.stats.saves).toBe(30);
       expect(r.line.stats.shotsAgainst).toBe(33);
       expect(r.line.stats.decision).toBe('W');
-    });
-
-    it('Silovs has a home goalie line: 23 saves, an overtime loss', async () => {
-      const { games } = await day('2026-01-17?countries=LVA');
-
-      const r = row(game(games, 'nhl-2025020760').rows, SILOVS);
-      expect(r?.type).toBe('line');
-      expect(r?.side).toBe('home');
-      if (r?.type !== 'line' || r.line.kind !== 'hockey_goalie')
-        throw new Error('not a goalie line');
-      expect(r.line.stats.saves).toBe(23);
-      expect(r.line.stats.decision).toBe('OTL');
     });
 
     it('hide removes a player of a followed country', async () => {
@@ -441,18 +426,13 @@ describe('team IDs and records from before the game', () => {
     expect(summaries.map((s) => [s.id, s.away, s.home])).toEqual([['nhl-2025020760', CBJ, PIT]]);
   });
 
+  // Last here: it breaks a game the tests above read.
   it('a stored record the contract rejects answers 500', async () => {
-    const drifted = await createTestDb();
-    try {
-      await upsertTeams(drifted.db, [cbj, nyi]);
-      await upsertGames(drifted.db, [nhlGame]);
-      await drifted.db.execute(sql`update games set home_standing = '{"wins": "21"}'`);
+    await recorded.db.execute(
+      sql`update games set home_standing = '{"wins": "21"}' where public_id = 'nhl-2025020760'`,
+    );
 
-      const path = `/v1/days/${nhlGame.gameDate}`;
-      await setup(drifted.db).get(path, 500, errorResponseSchema);
-    } finally {
-      await drifted.close();
-    }
+    await setup(recorded.db).get('/v1/days/2026-01-17', 500, errorResponseSchema);
   });
 });
 

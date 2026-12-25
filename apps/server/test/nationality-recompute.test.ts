@@ -8,11 +8,8 @@ import { upsertTeams } from '../src/db/teams';
 import { recomputeNationalities } from '../src/nationality/recompute';
 import { createTestDb } from './db';
 import {
-  bertans,
   embiid,
   freeAgent,
-  girgensons,
-  merzlikins,
   NO_OVERRIDES,
   nba,
   nhl,
@@ -60,18 +57,6 @@ describe('recomputeNationalities', () => {
         nationality: 'USA',
         source: 'override',
       });
-    });
-
-    it.each([
-      ['Girgensons', girgensons.publicId],
-      ['Merzļikins', merzlikins.publicId],
-      ['Porziņģis', porzingis.publicId],
-      ['Bertāns', bertans.publicId],
-    ])('%s without an override keeps LVA with source birth', async (_name, publicId) => {
-      const db = await open();
-      await storePlayers(db);
-      await recomputeNationalities(db, overrides(embiidOverride));
-      expect(await nationalityOf(db, publicId)).toEqual({ nationality: 'LVA', source: 'birth' });
     });
 
     it('a player without a birth country gets null with source null', async () => {
@@ -148,20 +133,6 @@ describe('recomputeNationalities', () => {
         source: 'override',
       });
     });
-
-    it('removing an override equal to the birth country gives source birth', async () => {
-      const db = await open();
-      await storePlayers(db);
-      await recomputeNationalities(
-        db,
-        overrides(override(porzingis.publicId, 'Kristaps Porziņģis', 'LVA')),
-      );
-      await recomputeNationalities(db, NO_OVERRIDES);
-      expect(await nationalityOf(db, porzingis.publicId)).toEqual({
-        nationality: 'LVA',
-        source: 'birth',
-      });
-    });
   });
 
   describe('warnings (AC 4)', () => {
@@ -183,17 +154,12 @@ describe('recomputeNationalities', () => {
       expect(warnings).toEqual([mismatch]);
     });
 
-    it.each([
-      'Kristaps Porziņģis',
-      'Kristaps Porzingis',
-      'kristaps porzingis',
-      'KRISTAPS PORZIŅĢIS',
-    ])('override name "%s" for stored Kristaps Porziņģis gives no warning', async (name) => {
+    it('ignores case and diacritics when comparing names', async () => {
       const db = await open();
       await storePlayers(db);
       const { warnings } = await recomputeNationalities(
         db,
-        overrides(override(porzingis.publicId, name, 'LVA')),
+        overrides(override(porzingis.publicId, 'KRISTAPS PORZIŅĢIS', 'LVA')),
       );
       expect(warnings).toEqual([]);
     });

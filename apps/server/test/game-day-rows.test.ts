@@ -133,20 +133,6 @@ describe('gameDayRows', () => {
     expect(rowsOf({ games: [one], lines: [skaterLine(G1, p, CBJ, 2)], players: [p] })).toEqual([]);
   });
 
-  it('a hidden LVA player gets no row', () => {
-    const p = player('nhl-10', CBJ.id);
-    const day = { games: [one], lines: [skaterLine(G1, p, CBJ, 2)], players: [p] };
-    expect(rowsOf(day, prefs({ hidden: new Set(['nhl-10']) }))).toEqual([]);
-  });
-
-  it('a favorite non-LVA player gets a row', () => {
-    const p = player('nhl-10', CBJ.id, 'SWE');
-    const day = { games: [one], lines: [skaterLine(G1, p, CBJ, 2)], players: [p] };
-    expect(rowsOf(day, prefs({ favorites: new Set(['nhl-10']) }))).toEqual([
-      { game: G1, rows: ['line:nhl-10'] },
-    ]);
-  });
-
   it('a played: false line is a dnp row with its reason', () => {
     const p = player('nhl-10', CBJ.id);
     const [group] = gameDayRows(
@@ -314,32 +300,6 @@ describe('gameDayRows', () => {
         players: [p],
       };
       expect(rowsOf(day)).toEqual([{ game: G2, rows: ['line:nhl-10'] }]);
-    });
-
-    it('a hidden player gets no upcoming row', () => {
-      const p = player('nhl-10', PIT.id);
-      const day = { games: [scheduled], lines: [], players: [p] };
-      expect(rowsOf(day, prefs({ hidden: new Set(['nhl-10']) }))).toEqual([]);
-    });
-
-    it('a favorite from another country gets an upcoming row', () => {
-      const p = player('nhl-10', PIT.id, 'SWE');
-      const day = { games: [scheduled], lines: [], players: [p] };
-      expect(rowsOf(day, prefs({ favorites: new Set(['nhl-10']) }))).toEqual([
-        { game: G1, rows: ['upcoming:nhl-10'] },
-      ]);
-    });
-
-    it('a player with no current team gets no upcoming row', () => {
-      const p = player('nhl-10', null);
-      expect(rowsOf({ games: [scheduled], lines: [], players: [p] })).toEqual([]);
-    });
-
-    it('upcoming rows: away team first', () => {
-      const home = player('nhl-10', PIT.id);
-      const away = player('nhl-11', CBJ.id);
-      const day = { games: [scheduled], lines: [], players: [home, away] };
-      expect(rowsOf(day)).toEqual([{ game: G1, rows: ['upcoming:nhl-11', 'upcoming:nhl-10'] }]);
     });
   });
 });

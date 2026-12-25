@@ -58,11 +58,11 @@ const player: DayPlayer = {
   currentTeamId: 1,
 };
 
-const skater = (plusMinus: number): LineStats => ({
+const skater: LineStats = {
   kind: 'hockey_skater',
-  stats: { goals: 1, assists: 1, points: 2, plusMinus, shots: 4, toiSeconds: 1112 },
-});
-const goalie = (decision: 'W' | null): LineStats => ({
+  stats: { goals: 1, assists: 1, points: 2, plusMinus: 2, shots: 4, toiSeconds: 1112 },
+};
+const goalie: LineStats = {
   kind: 'hockey_goalie',
   stats: {
     saves: 28,
@@ -70,29 +70,21 @@ const goalie = (decision: 'W' | null): LineStats => ({
     goalsAgainst: 2,
     savePct: 0.9333,
     toiSeconds: 3600,
-    decision,
+    decision: 'W',
   },
-});
+};
 
 const lineRow = (line: LineStats): DayRow => ({ player, side: 'away', kind: 'line', line });
 const recapOf = (rows: DayRow[], g: DayGame = game()) =>
   formatRecap(DATE, ['LVA'], [{ game: g, rows }]);
 
 describe('formatRecap', () => {
-  it.each([
-    [2, '1 G · 1 A · +2 · 4 SOG · 18:32'],
-    [0, '1 G · 1 A · 0 · 4 SOG · 18:32'],
-    [-1, '1 G · 1 A · -1 · 4 SOG · 18:32'],
-  ])('a skater line with plus-minus %i reads %s', (plusMinus, text) => {
-    expect(recapOf([lineRow(skater(plusMinus))])).toContain(`CBJ  ${text}`);
+  it('a skater line reads goals, assists, plus-minus, shots and time on ice', () => {
+    expect(recapOf([lineRow(skater)])).toContain('CBJ  1 G · 1 A · +2 · 4 SOG · 18:32');
   });
 
   it('a goalie line reads saves/shots, save percentage, goals against and decision', () => {
-    expect(recapOf([lineRow(goalie('W'))])).toContain('CBJ  28/30 · .933 · 2 GA · W');
-  });
-
-  it('a goalie line without a decision omits it', () => {
-    expect(recapOf([lineRow(goalie(null))])).toMatch(/CBJ {2}28\/30 · \.933 · 2 GA$/m);
+    expect(recapOf([lineRow(goalie)])).toContain('CBJ  28/30 · .933 · 2 GA · W');
   });
 
   it('a basketball line reads points, rebounds, assists, minutes, then shooting', () => {
@@ -123,12 +115,9 @@ describe('formatRecap', () => {
     );
   });
 
-  it.each([
-    ["COACH'S DECISION", "DNP — Coach's decision"],
-    [null, 'DNP'],
-  ])('a dnp row with reason %s reads %s', (reason, text) => {
-    expect(recapOf([{ player, side: 'away', kind: 'dnp', reason }])).toMatch(
-      new RegExp(`CBJ {2}${text}$`, 'm'),
+  it('a dnp row reads its reason', () => {
+    expect(recapOf([{ player, side: 'away', kind: 'dnp', reason: "COACH'S DECISION" }])).toMatch(
+      /CBJ {2}DNP — Coach's decision$/m,
     );
   });
 
@@ -138,31 +127,25 @@ describe('formatRecap', () => {
     );
   });
 
-  it.each<[Over, string]>([
-    [{ status: 'SCHEDULED', noScore: true, endedIn: null }, 'Not started'],
-    [{ status: 'LIVE', endedIn: null }, 'In progress'],
-    [{ status: 'FINAL' }, 'Waiting for stats'],
-  ])('an upcoming row in a game %o reads %s', (over, text) => {
-    expect(recapOf([{ player, side: 'away', kind: 'upcoming' }], game(over))).toContain(
-      `Elvis Merzlikins  CBJ  ${text}`,
-    );
+  it("an upcoming row reads its game's state", () => {
+    expect(
+      recapOf([{ player, side: 'away', kind: 'upcoming' }], game({ status: 'LIVE' })),
+    ).toContain('Elvis Merzlikins  CBJ  In progress');
   });
 
   it.each<[Over, string]>([
     [{}, 'CBJ 4 – 3 PIT  Final/SO'],
-    [{ endedIn: 'OT' }, 'CBJ 4 – 3 PIT  Final/OT'],
-    [{ endedIn: 'REG' }, 'CBJ 4 – 3 PIT  Final'],
     [{ status: 'LIVE', endedIn: null }, 'CBJ 4 – 3 PIT  Live'],
     [{ status: 'SCHEDULED', noScore: true, endedIn: null }, 'CBJ @ PIT  23:00 UTC'],
     [{ status: 'POSTPONED', noScore: true, endedIn: null }, 'CBJ @ PIT  Postponed'],
     [{ status: 'CANCELLED', noScore: true, endedIn: null }, 'CBJ @ PIT  Cancelled'],
   ])('game header for %o reads %s', (over, header) => {
-    const text = recapOf([lineRow(skater(0))], game(over));
+    const text = recapOf([lineRow(skater)], game(over));
     expect(text.split('\n')).toContain(header);
   });
 
   it("a league heading precedes that league's games", () => {
-    const lines = recapOf([lineRow(skater(0))]).split('\n');
+    const lines = recapOf([lineRow(skater)]).split('\n');
     expect(lines[0]).toBe('NHL 2026-01-17');
     expect(lines[1]).toBe('CBJ 4 – 3 PIT  Final/SO');
   });

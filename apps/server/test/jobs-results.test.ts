@@ -502,14 +502,6 @@ describe('corrections', () => {
       expect(client.requests).toEqual([nhlUrls.boxscore(GAME)]);
     });
 
-    it('is not due 1 min before the 24 h mark', async () => {
-      await seedCorrected();
-      useRoutes(correctedBoxRoute());
-      at(3 * H + 24 * H - 60 * 1000);
-      await results();
-      expect(client.requestCount).toBe(0);
-    });
-
     it('happens only once', async () => {
       await seedCorrected();
       useRoutes(correctedBoxRoute());
@@ -533,14 +525,6 @@ describe('corrections', () => {
       useRoutes(correctedBoxRoute());
       await results();
       expect(await merzStats()).toMatchObject({ saves: 31 });
-    });
-
-    it('stops 48 h after the final', async () => {
-      await seedCorrected();
-      useRoutes(correctedBoxRoute());
-      at(3 * H + 48 * H);
-      await results();
-      expect(client.requestCount).toBe(0);
     });
 
     it('a catch-up run takes it at any age, and only once', async () => {

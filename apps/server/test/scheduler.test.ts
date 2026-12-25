@@ -22,8 +22,6 @@ let lines: { level: LogLevel; line: string }[];
 let client: ReturnType<typeof fakeClient>;
 let ctx: JobContext;
 
-// Migrating the template once can exceed the default hook timeout under a full parallel run.
-
 beforeEach(async () => {
   handle = await createTestDb();
   await upsertTeams(handle.db, [cbj, nyi]);

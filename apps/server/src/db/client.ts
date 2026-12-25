@@ -155,7 +155,7 @@ function isAlive(pid: number): boolean {
   }
 }
 
-// Exported so tests can wrap a clone of a migrated template (see test/db.ts).
+// Exported so tests can keep hold of the client (see test/db.ts).
 export function pgliteHandle(client: PGlite): DbHandle {
   const db = drizzlePglite(client);
   return {
