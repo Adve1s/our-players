@@ -23,7 +23,7 @@ export function Figures({
           key={f.label}
           accessible
           accessibilityLabel={f.spoken ?? `${f.label} ${f.value}`}
-          style={{ width: f.wide ? cell * 2 : cell }}
+          style={{ width: f.wide && cell < 90 * fontScale ? cell * 2 : cell }}
         >
           <Txt v="figure" num>
             {f.value}

@@ -240,7 +240,7 @@ function Mine({
       }}
     >
       {cells.map((cell) => (
-        <View key={cell.label} style={{ minWidth: 58, paddingRight: space.md }}>
+        <View key={cell.label} style={{ minWidth: 54, paddingRight: space.sm }}>
           <Txt v="strong" num>
             {cell.value}
           </Txt>
@@ -258,7 +258,7 @@ function Mine({
       style={{
         flexDirection: 'row',
         flexWrap: tight ? 'wrap' : 'nowrap',
-        gap: space.lg,
+        gap: space.md,
         paddingVertical: space.md,
         borderRadius: 0,
       }}
@@ -269,7 +269,7 @@ function Mine({
         name={player.lastName}
         number={number}
         white={wearsWhite(game.league, row.side)}
-        width={width < 340 ? 72 : 104}
+        width={width < 340 ? 72 : 88}
       />
       <View style={{ flex: 1, gap: space.xs }}>
         <View>
