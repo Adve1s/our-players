@@ -33,7 +33,8 @@ export function Horizon({ dusk = false, height }: { dusk?: boolean; height?: num
     <LinearGradient
       aria-hidden
       colors={[a, b, ...rest]}
-      style={{ height: height ?? (wide ? 130 : 150) }}
+      // Laid a pixel over its neighbours: where the screen's pixels don't fall on whole ones, a seam would show.
+      style={{ height: (height ?? (wide ? 130 : 150)) + 2, marginVertical: -1 }}
     />
   );
 }

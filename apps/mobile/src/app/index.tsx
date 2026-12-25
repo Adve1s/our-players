@@ -47,13 +47,13 @@ export default function Nights() {
   const scroll = useRef<ScrollViewInstance>(null);
   // How many nights are strung on below the first, and where each begins.
   const [older, setOlder] = useState(1);
-  const places = useRef(new Map<string, number>());
+  // Each night takes itself out as it goes, so nothing here outlives its river.
+  const [places] = useState(() => new Map<string, number>());
   const [seen, setSeen] = useState<string | null>(null);
   const top = n.date;
   // Another first night is another river.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `top` is what starts it over.
   useEffect(() => {
-    places.current.clear();
     setOlder(1);
     setSeen(null);
     scroll.current?.scrollTo({ y: 0, animated: false });
@@ -148,14 +148,14 @@ export default function Nights() {
           ) : null}
           {n.tonight && n.tonight.rows.length > 0 ? <Tonight rows={n.tonight.rows} /> : null}
         </NightWords>
-        <NightSky day={data} prefs={prefs} />
+        <NightSky day={data} prefs={prefs} first />
         {data.prevGameDate && !n.stale ? (
           <OlderNights
             key={data.gameDate}
             date={data.prevGameDate}
             left={older - 1}
             prefs={prefs}
-            place={(d, y) => places.current.set(d, y)}
+            places={places}
           />
         ) : null}
         {older >= NIGHTS_MAX ? (
@@ -178,12 +178,10 @@ export default function Nights() {
         onScroll={(e) => {
           const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
           const at = contentOffset.y + 160;
-          const past = [...places.current]
-            .filter(([, y]) => y <= at)
-            .sort((a, b) => b[1] - a[1])[0];
+          const past = [...places].filter(([, y]) => y <= at).sort((a, b) => b[1] - a[1])[0];
           setSeen(past?.[0] ?? null);
           // The next one down is asked for a screen before it is reached.
-          const strung = places.current.size + 1;
+          const strung = places.size + 1;
           if (
             contentOffset.y + 2 * layoutMeasurement.height > contentSize.height &&
             older < NIGHTS_MAX &&

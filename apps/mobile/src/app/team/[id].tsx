@@ -49,7 +49,7 @@ function Roster({
   roster: TeamResponse['roster'];
   inPlayoffs: boolean;
 }) {
-  const { width, fontScale } = useRoom();
+  const { width, tight, fontScale } = useRoom();
   // Both seasons once anyone has playoff numbers, opening on the playoffs while they count (countsAsPlayoffs).
   const playoffs = playoffRoster(regular);
   const [chosen, setChosen] = useState<'POST' | 'REG' | null>(null);
@@ -82,9 +82,11 @@ function Roster({
                 key: id,
                 lead: (
                   <View style={{ flexDirection: 'row', gap: space.sm }}>
-                    <Txt num c="muted" style={{ width: 24 * Math.max(1, fontScale) }}>
-                      {jersey ?? ''}
-                    </Txt>
+                    {tight ? null : (
+                      <Txt num c="muted" style={{ width: 24 * Math.max(1, fontScale) }}>
+                        {jersey ?? ''}
+                      </Txt>
+                    )}
                     <Txt v={shown ? 'strong' : 'body'} numberOfLines={1} style={{ flex: 1 }}>
                       {nameOf[id]}
                     </Txt>
@@ -104,7 +106,7 @@ function Roster({
 }
 
 function Hero({ data, name }: { data: TeamResponse; name: string }) {
-  const { width, wide } = useRoom();
+  const { width, wide, tight } = useRoom();
   const { team, standing } = data;
   const size = wide ? 200 : Math.min(130, width * 0.32);
   const place = standing
@@ -112,17 +114,22 @@ function Hero({ data, name }: { data: TeamResponse; name: string }) {
     : null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: wide ? 32 : space.lg }}>
-      <Planet league={team.league} abbrev={team.abbrev} size={size} />
+      {tight ? null : <Planet league={team.league} abbrev={team.abbrev} size={size} />}
       <View style={{ flex: 1 }}>
         <Heading level={1} v="name" style={width < 340 ? { fontSize: 27, lineHeight: 33 } : null}>
           {name}
         </Heading>
         {standing && place ? (
           <TextLink
-            label={`${place}, ${recordText(standing)}`}
+            label={place}
             spoken={`${place}, ${spokenRecord(standing)}, open standings`}
             to={{ pathname: '/standings', params: { league: team.league, team: team.id } }}
           />
+        ) : null}
+        {standing ? (
+          <Txt aria-hidden c="muted" num>
+            {recordText(standing)}
+          </Txt>
         ) : null}
       </View>
     </View>
@@ -162,8 +169,13 @@ function Schedule({ data }: { data: TeamResponse }) {
         <View style={{ flex: 1 }}>
           <Txt v="strong">{row.where.replace(/^@/, 'at')}</Txt>
           <Txt v="small" c="muted" num>
-            {[row.day, row.record].filter(Boolean).join(', ')}
+            {[row.day, g.playoff ? null : row.record].filter(Boolean).join(', ')}
           </Txt>
+          {g.playoff && row.record ? (
+            <Txt v="small" c="muted" num>
+              {row.record.replaceAll(' · ', ', ')}
+            </Txt>
+          ) : null}
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Txt v="strong" num>

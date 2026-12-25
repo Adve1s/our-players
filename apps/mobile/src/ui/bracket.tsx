@@ -58,7 +58,7 @@ function Series({
           <Txt
             v="small"
             c="muted"
-            style={{ width: (league === 'NHL' ? 30 : 16) * Math.max(1, fontScale) }}
+            style={{ width: (league === 'NHL' ? 36 : 16) * Math.max(1, fontScale) }}
           >
             {spot.seed ?? ''}
           </Txt>
@@ -244,7 +244,13 @@ export function Bracket({ bracket }: { bracket: BracketResponse }) {
         >
           {final ? <Series league={league} round={round} series={final} marks={[]} named /> : null}
           {east.length + west.length > 0 ? (
-            <View style={{ flexDirection: stacked ? 'column' : 'row', gap: space.md }}>
+            <View
+              style={{
+                flexDirection: stacked ? 'column' : 'row',
+                gap: wide ? space.xxl : space.md,
+                maxWidth: 760,
+              }}
+            >
               {(
                 [
                   ['West', west],

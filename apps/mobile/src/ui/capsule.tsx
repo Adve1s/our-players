@@ -51,7 +51,9 @@ export function Capsule() {
   const c = useDark() ? DARK : LIGHT;
   const path = usePathname();
   const insets = useSafeAreaInsets();
-  const { tight } = useRoom();
+  const { width, tight, fontScale } = useRoom();
+  // A small phone: a day's name still fits beside the two words, with less air and no calendar.
+  const small = width / Math.max(1, Math.min(1.3, fontScale)) < 370;
   const label = useRiver((s) => s.label);
   const pick = useRiver((s) => s.pick);
   if (useKeyboardUp()) return null;
@@ -83,7 +85,7 @@ export function Capsule() {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: small && !tight ? space.sm + 2 : space.lg,
     borderRadius: 28,
   } as const;
   return (
@@ -119,11 +121,13 @@ export function Capsule() {
             { backgroundColor: home ? c.on : pressed ? c.edge : undefined },
           ]}
         >
-          <Icon
-            name={home ? 'calendar-outline' : 'moon-outline'}
-            size={20}
-            color={home ? c.onInk : c.ink}
-          />
+          {small && home ? null : (
+            <Icon
+              name={home ? 'calendar-outline' : 'moon-outline'}
+              size={20}
+              color={home ? c.onInk : c.ink}
+            />
+          )}
           {tight && !home ? null : (
             <Txt
               v="strong"

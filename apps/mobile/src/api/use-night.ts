@@ -1,4 +1,4 @@
-import { addDays, type DayResponse, localDate, type PublicId } from '@our-players/shared';
+import { addDays, type DayResponse, localDate } from '@our-players/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -6,7 +6,6 @@ import { dayMessage, refreshBanner } from '../lib/day-message';
 import { neighbours } from '../lib/day-swipe';
 import { dayEyebrow, latestDate } from '../lib/format';
 import { loadingSummary, nightSummary, otherPrefs } from '../lib/night-summary';
-import { LAST_GAMES_MAX } from '../lib/search-line';
 import { previewIds } from '../lib/season-preview';
 import { latestNight, tenseDay, tonightDate as tonightOf, tonightRows } from '../lib/tonight';
 import type { StoredPrefs } from '../state/prefs';
@@ -16,7 +15,6 @@ import {
   useCountries,
   useDay,
   useDockDays,
-  useLastGames,
   useMeta,
   useOnline,
   usePlayers,
@@ -134,19 +132,6 @@ export function useNight(param: string | null) {
     retry,
     refresh,
   };
-}
-
-// Shirt numbers for rows from an API that doesn't send them yet, from the players' own pages (which a tap then
-// opens from cache); a crowd keeps its shirts without, rather than ask for a page each.
-export function useNumbers(
-  players: readonly { id: PublicId; jersey?: string | null | undefined }[],
-): (p: { id: PublicId; jersey?: string | null | undefined }) => string | null {
-  const online = useOnline();
-  const missing = [...new Set(players.filter((p) => p.jersey === undefined).map((p) => p.id))];
-  const ids = missing.length > LAST_GAMES_MAX ? [] : missing;
-  const pages = useLastGames(ids, online);
-  return (p) =>
-    p.jersey === undefined ? (pages[ids.indexOf(p.id)]?.data?.jersey ?? null) : p.jersey;
 }
 
 export function useNightSeasons(games: Parameters<typeof previewIds>[0]) {

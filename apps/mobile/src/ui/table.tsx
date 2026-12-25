@@ -1,8 +1,9 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, View, type ViewInstance } from 'react-native';
 import { laidOut } from '../lib/laid-out';
 import { type Column, columnWidth } from '../lib/stat-table';
-import { ToneContext, tint, useColors, useRoom, useSky } from '../theme';
+import { ToneContext, tint, useColors, useDark, useRoom, useSky } from '../theme';
 import { layout, space, type Tone } from '../tokens';
 import { useGutter } from './page';
 import { Txt } from './text';
@@ -44,8 +45,11 @@ export function Table({
 }) {
   const c = useColors();
   const sky = useSky();
-  const { width, fontScale } = useRoom();
+  const { width, wide, tight, fontScale } = useRoom();
+  const dark = useDark();
   const gutter = useGutter();
+  // Rows run past the words on both sides: to the window's edge on a phone, so the ground is a ground.
+  const bleed = wide ? space.md : gutter;
   const scale = Math.max(1, fontScale);
   const [room, setRoom] = useState(width - 2 * gutter);
   const [over, setOver] = useState<{ key: string; pressed: boolean } | null>(null);
@@ -59,7 +63,10 @@ export function Table({
   // Scrolling, the names give up room for at least three columns.
   const lead = scrolls
     ? Math.round(
-        Math.min(leadMin * scale, Math.max(room * 0.42, room - (widths[0] ?? 0) * 3 - 3 * GAP)),
+        Math.min(
+          leadMin * scale,
+          Math.max(room * (tight ? 0.58 : 0.42), room - (widths[0] ?? 0) * 3 - 3 * GAP),
+        ),
       )
     : room - figures;
   const heightOf = (row: Row) => (row.text ? rowHeight + 14 : rowHeight) * scale;
@@ -90,6 +97,20 @@ export function Table({
             : undefined,
   });
 
+  // The light at the horizon: the last of the sky before the ground, or the first of the play-in's band.
+  const glowOf = (row: Row) => {
+    const i = rows.indexOf(row);
+    const low = row.zone === 'day' && rows[i + 1]?.zone === 'ground';
+    if (!low && !(row.zone === 'dusk' && rows[i - 1]?.zone === 'day')) return null;
+    return (
+      <LinearGradient
+        aria-hidden
+        colors={[sky.day.wall, dark ? sky.dusk.panel : sky.dusk.wall]}
+        style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
+      />
+    );
+  };
+
   const header = (
     <View
       style={{
@@ -97,6 +118,7 @@ export function Table({
         height: head,
         alignItems: 'flex-end',
         paddingBottom: 4,
+        paddingRight: bleed,
         borderBottomWidth: 1,
         borderBottomColor: c.line,
       }}
@@ -122,8 +144,9 @@ export function Table({
       aria-hidden
       tabIndex={-1}
       importantForAccessibility="no-hide-descendants"
-      style={box(row)}
+      style={[box(row), { paddingRight: bleed }]}
     >
+      {glowOf(row)}
       {zoned(
         row,
         <View style={{ flexDirection: 'row' }}>
@@ -144,13 +167,17 @@ export function Table({
   );
 
   return (
-    <View onLayout={laidOut((l) => setRoom(l.width))} style={{ flexDirection: 'row' }}>
-      <View style={{ width: Math.max(0, lead) }}>
+    <View
+      onLayout={laidOut((l) => setRoom(l.width - 2 * bleed))}
+      style={{ flexDirection: 'row', marginHorizontal: -bleed }}
+    >
+      <View style={{ width: Math.max(0, lead) + bleed }}>
         <View
           style={{
             height: head,
             justifyContent: 'flex-end',
             paddingBottom: 4,
+            paddingLeft: bleed,
             borderBottomWidth: 1,
             borderBottomColor: c.line,
           }}
@@ -174,8 +201,9 @@ export function Table({
             {...press(row)}
             accessibilityRole="button"
             accessibilityLabel={row.label}
-            style={[box(row), { paddingLeft: row.zone ? space.sm : 0 }]}
+            style={[box(row), { paddingLeft: bleed }]}
           >
+            {glowOf(row)}
             {zoned(
               row,
               <>
@@ -202,7 +230,7 @@ export function Table({
           {rows.map(figuresOf)}
         </ScrollView>
       ) : (
-        <View style={{ width: figures }}>
+        <View style={{ width: figures + bleed }}>
           {header}
           {rows.map(figuresOf)}
         </View>

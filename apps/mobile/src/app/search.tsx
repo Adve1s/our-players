@@ -143,36 +143,39 @@ function AllTeams({ room }: { room: number }) {
   const { leagues, tables } = useTeams();
   const { fontScale } = useRoom();
   const n = Math.max(2, Math.floor(room / (74 * Math.max(1, fontScale))));
-  return leagues.map((league) => {
-    const teams = [...(tables[league].data?.teams ?? [])].sort((a, b) =>
-      teamName(league, a.team.abbrev).localeCompare(teamName(league, b.team.abbrev)),
-    );
-    if (teams.length === 0) return null;
-    return (
-      <Section key={league} title={`${league} teams`}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.xs }}>
-          {teams.map(({ team }) => (
-            <Tap
-              key={team.id}
-              accessibilityRole="link"
-              accessibilityLabel={teamName(league, team.abbrev)}
-              onPress={() => router.push(`/team/${team.id}`)}
-              style={{
-                width: Math.floor(room / n),
-                minHeight: 66,
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 2,
-              }}
-            >
-              <Planet league={league} abbrev={team.abbrev} size={34} />
-              <Txt v="small">{team.abbrev}</Txt>
-            </Tap>
-          ))}
-        </View>
-      </Section>
-    );
-  });
+  // Always in one order, whichever was switched on last.
+  return (['NHL', 'NBA'] as const)
+    .filter((l) => leagues.includes(l))
+    .map((league) => {
+      const teams = [...(tables[league].data?.teams ?? [])].sort((a, b) =>
+        teamName(league, a.team.abbrev).localeCompare(teamName(league, b.team.abbrev)),
+      );
+      if (teams.length === 0) return null;
+      return (
+        <Section key={league} title={`${league} teams`}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.xs }}>
+            {teams.map(({ team }) => (
+              <Tap
+                key={team.id}
+                accessibilityRole="link"
+                accessibilityLabel={teamName(league, team.abbrev)}
+                onPress={() => router.push(`/team/${team.id}`)}
+                style={{
+                  width: Math.floor(room / n),
+                  minHeight: 66,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 2,
+                }}
+              >
+                <Planet league={league} abbrev={team.abbrev} size={34} />
+                <Txt v="small">{team.abbrev}</Txt>
+              </Tap>
+            ))}
+          </View>
+        </Section>
+      );
+    });
 }
 
 // One field for everything: players, teams, days, pages.
@@ -228,56 +231,72 @@ export default function Find() {
     );
   else found = elsewhere ? null : <Txt>Nothing matches “{term}”.</Txt>;
 
-  const room = Math.min(width - 2 * gutter, 760);
+  const page = width - 2 * gutter;
+  // A desktop lays the teams beside the field and your favorites.
+  const beside = wide && idle && page >= 900;
+  const room = Math.min(page, 760);
+  const left = beside ? 420 : room;
   return (
     <Page title="Find">
       <PageTitle>Find</PageTitle>
-      <View style={{ paddingHorizontal: gutter, gap: space.xl, width: room + 2 * gutter }}>
-        <View style={{ gap: space.sm }}>
-          <Field
-            value={query}
-            onChangeText={setQuery}
-            label="A player, team or day"
-            maxLength={SEARCH_MAX}
-            autoFocus={wide}
-          />
-          {query === '' ? <Txt c="muted">Try a name, “penguins” or “16 march”.</Txt> : null}
-          {query !== '' && idle ? <Txt c="muted">Type at least 2 letters.</Txt> : null}
+      <View
+        style={{
+          paddingHorizontal: gutter,
+          flexDirection: beside ? 'row' : 'column',
+          gap: beside ? 72 : space.xl,
+        }}
+      >
+        <View style={{ gap: space.xl, width: left }}>
+          <View style={{ gap: space.sm }}>
+            <Field
+              value={query}
+              onChangeText={setQuery}
+              label="A player, team or day"
+              maxLength={SEARCH_MAX}
+              autoFocus={wide}
+            />
+            {query === '' ? <Txt c="muted">Try a name, “penguins” or “16 march”.</Txt> : null}
+            {query !== '' && idle ? <Txt c="muted">Type at least 2 letters.</Txt> : null}
+          </View>
+          {idle ? (
+            <>
+              <Favorites />
+              <View style={{ minHeight: layout.target }}>
+                <Way
+                  icon="options-outline"
+                  label="Countries, leagues and hidden players"
+                  to="/settings"
+                />
+              </View>
+            </>
+          ) : (
+            <View style={{ gap: space.lg }}>
+              {elsewhere ? (
+                <View>
+                  {day ? (
+                    <Way
+                      icon="moon-outline"
+                      label={dayTitle(day)}
+                      to={{ pathname: '/', params: { date: day } }}
+                    />
+                  ) : null}
+                  {teams.map((t) => (
+                    <TeamRow key={t.id} {...t} />
+                  ))}
+                  {pages.map((p) => (
+                    <Way key={p.label} icon="arrow-forward" label={p.label} to={p.to} />
+                  ))}
+                </View>
+              ) : null}
+              {found}
+            </View>
+          )}
         </View>
         {idle ? (
-          <>
-            <Favorites />
-            <View style={{ minHeight: layout.target }}>
-              <Way
-                icon="options-outline"
-                label="Countries, leagues and hidden players"
-                to="/settings"
-              />
-            </View>
-            <AllTeams room={room} />
-          </>
-        ) : (
-          <View style={{ gap: space.lg }}>
-            {elsewhere ? (
-              <View>
-                {day ? (
-                  <Way
-                    icon="moon-outline"
-                    label={dayTitle(day)}
-                    to={{ pathname: '/', params: { date: day } }}
-                  />
-                ) : null}
-                {teams.map((t) => (
-                  <TeamRow key={t.id} {...t} />
-                ))}
-                {pages.map((p) => (
-                  <Way key={p.label} icon="arrow-forward" label={p.label} to={p.to} />
-                ))}
-              </View>
-            ) : null}
-            {found}
+          <View style={{ gap: space.xl, width: beside ? page - left - 72 : room }}>
+            <AllTeams room={beside ? page - left - 72 : room} />
           </View>
-        )}
+        ) : null}
       </View>
     </Page>
   );

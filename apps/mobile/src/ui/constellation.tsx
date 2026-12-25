@@ -11,8 +11,9 @@ import { ComesOut, Star, starSize } from './star';
 import { Txt } from './text';
 
 type Played = Extract<GameLogEntry, { type: 'line' }>;
-const HEIGHT = 190;
-const TOP = 34;
+// From the best night a star can have to the worst, and the room its rays need above and below.
+const SPREAD = 122;
+const RAYS = 30;
 
 // His last games, oldest on the left: the better the night, the higher and the brighter its star. The line across
 // the middle is a usual night. Every star opens its game.
@@ -36,15 +37,21 @@ export function Constellation({
     .reverse();
   if (games.length < 3) return null;
   const step = room / games.length;
+  const glows = games.map((entry) => glow(entry, seasons));
+  // Only the part of the sky he was in: a poor run needs no empty dark above it.
+  const best = Math.max(0.5, ...glows);
+  const worst = Math.min(0.5, ...glows);
+  const yOf = (g: number) => RAYS + (best - g) * SPREAD;
+  const height = Math.max(96, yOf(worst) + RAYS);
   const at = games.map((entry, i) => {
-    const g = glow(entry, seasons);
-    return { entry, g, x: step * (i + 0.5), y: TOP + (1 - g) * (HEIGHT - 2 * TOP) };
+    const g = glows[i] ?? 0;
+    return { entry, g, x: step * (i + 0.5), y: yOf(g) };
   });
-  const usual = HEIGHT / 2;
+  const usual = yOf(0.5);
   return (
     <View>
-      <View style={{ height: HEIGHT, width: room }}>
-        <Svg aria-hidden width={room} height={HEIGHT} style={{ position: 'absolute' }}>
+      <View style={{ height, width: room }}>
+        <Svg aria-hidden width={room} height={height} style={{ position: 'absolute' }}>
           <SvgLine
             x1={0}
             y1={usual}
@@ -82,7 +89,7 @@ export function Constellation({
               style={{
                 position: 'absolute',
                 left: x - Math.max(step, 24) / 2,
-                top: Math.max(0, Math.min(HEIGHT - layout.target, y - layout.target / 2)),
+                top: Math.max(0, Math.min(height - layout.target, y - layout.target / 2)),
                 width: Math.max(step, 24),
                 height: layout.target,
               }}
@@ -93,7 +100,7 @@ export function Constellation({
                   left: (Math.max(step, 24) - size) / 2,
                   top:
                     y -
-                    Math.max(0, Math.min(HEIGHT - layout.target, y - layout.target / 2)) -
+                    Math.max(0, Math.min(height - layout.target, y - layout.target / 2)) -
                     size / 2,
                 }}
               >

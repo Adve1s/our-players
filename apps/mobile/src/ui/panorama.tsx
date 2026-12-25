@@ -1,16 +1,17 @@
 import type { CountryCode, DayGameResponse, PublicId } from '@our-players/shared';
 import { LinearGradient } from 'expo-linear-gradient';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Line as SvgLine } from 'react-native-svg';
-import { byHour, lanes, localHour, sinceNoon, span } from '../lib/sky';
+import { byHour, joins, lanes, localHour, sinceNoon, span, untangle } from '../lib/sky';
 import { useColors, useDark, useRoom } from '../theme';
 import { HORIZON, space } from '../tokens';
 import { type Light, LightWords } from './lights';
 import { ComesOut, Star, starSize } from './star';
 import { Txt } from './text';
 
-const LANE = 158;
-const LABEL = 270;
+const LANE = 172;
+const LABEL = 300;
 const LANES = 3;
 // The words keep to the dark between dusk and dawn.
 const EDGE = 0.09;
@@ -29,7 +30,26 @@ export function panorama(lights: readonly Light[], width: number, fontScale: num
     width * (1 - EDGE),
     LANES,
   );
-  return placed && { placed, hours, xOf };
+  return placed && { placed: untangle(placed, LABEL, width * EDGE), hours, xOf };
+}
+
+// The strip of night it hangs in: dusk at its left end, dawn at its right.
+export function Strip({ children }: { children: ReactNode }) {
+  const dark = useDark();
+  const [day, , apricot, brick, , steel, night] = dark ? HORIZON.dark : HORIZON.light;
+  return (
+    <View>
+      <LinearGradient
+        aria-hidden
+        start={{ x: 0, y: 0.5 }}
+        end={{ x: 1, y: 0.5 }}
+        colors={[day, apricot, brick, steel, night, night, steel, brick, apricot, day]}
+        locations={[0, 0.012, 0.03, 0.058, 0.09, 0.91, 0.942, 0.97, 0.988, 1]}
+        style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
+      />
+      {children}
+    </View>
+  );
 }
 
 export function Panorama({
@@ -42,29 +62,19 @@ export function Panorama({
   countryOf: (id: PublicId, code: CountryCode | null) => string | null;
 }) {
   const c = useColors();
-  const dark = useDark();
   const { width } = useRoom();
   const { placed, hours, xOf } = view;
   const rows = Math.max(1, ...placed.map((p) => p.lane + 1));
   const height = rows * LANE + 70;
   const yOf = (lane: number) => 58 + lane * LANE;
-  const [day, , apricot, brick, , steel, night] = dark ? HORIZON.dark : HORIZON.light;
   const ticks = [];
   for (let h = Math.ceil(hours.from / 2) * 2; h <= hours.to; h += 2) ticks.push((h + 12) % 24);
   return (
     <View style={{ height }}>
-      <LinearGradient
-        aria-hidden
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        colors={[brick, steel, night, night, steel, apricot, day]}
-        locations={[0, 0.045, 0.085, 0.915, 0.95, 0.985, 1]}
-        style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
-      />
       <Svg aria-hidden width={width} height={height} style={{ position: 'absolute' }}>
         {placed.slice(1).map((p, i) => {
           const from = placed[i];
-          return from ? (
+          return from && joins(from, p) ? (
             <SvgLine
               key={p.item.row.player.id}
               x1={from.x}
@@ -122,7 +132,8 @@ export function Panorama({
             <View
               style={{
                 position: 'absolute',
-                top: 12,
+                // Under the star, so the line that comes in level passes over the words.
+                top: 34,
                 width: LABEL - 44,
                 ...(left ? { left: x - LABEL } : { left: x + 44 - space.xs }),
               }}

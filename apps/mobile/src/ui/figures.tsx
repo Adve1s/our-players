@@ -24,7 +24,7 @@ export function Figures({
           key={f.label}
           accessible
           accessibilityLabel={f.spoken ?? `${f.label} ${f.value}`}
-          style={{ width: f.wide ? cell * 2 : cell }}
+          style={{ width: f.wide && cell < 90 * fontScale ? cell * 2 : cell }}
         >
           <Txt v="figure" num>
             {f.value}
@@ -46,16 +46,19 @@ export function AgainstUsual({ heading, rows }: { heading: string; rows: NormalR
   return (
     <View style={{ gap: space.sm }}>
       <Txt v="small" c="muted" aria-hidden>
-        {`${heading.replace(/^vs /, 'Against his ').replace(/avg$/, 'average')}, the mark in the middle`}
+        {`${heading
+          .replace(/^vs /, 'Against his ')
+          .replace('Playoffs', 'playoff')
+          .replace(/avg$/, 'average')}, the mark in the middle`}
       </Txt>
       {rows.map((r) => {
         const track = (
           <View
             key="track"
             style={[
-              { height: 34, marginHorizontal: 10, justifyContent: 'center' },
+              { height: 34, justifyContent: 'center' },
               // A line of its own under the figures.
-              tight ? { width: '100%' } : { flex: 1 },
+              tight ? { width: '100%' } : { flex: 1, marginHorizontal: 10 },
             ]}
           >
             <View style={{ height: 1, backgroundColor: c.muted }} />

@@ -74,5 +74,27 @@ export function lanes<T>(
   return placed;
 }
 
+// A label hangs under its star, to one side. Where the line to the next star would run down through it, it hangs on
+// the other side, if there is room for `width` between `edge` and the star and no line comes up from there.
+export const untangle = <T>(
+  placed: readonly Placed<T>[],
+  width: number,
+  edge: number,
+): Placed<T>[] =>
+  placed.map((p, i) => {
+    const next = placed[i + 1];
+    const before = placed[i - 1];
+    if (!next || joins(p, next) || (before && before.lane > p.lane)) return p;
+    const from = p.x - width;
+    const free = placed.every(
+      (o) => o === p || o.lane !== p.lane || o.x > p.x || o.x + (o.left ? 24 : width) <= from,
+    );
+    return from >= edge && free ? { ...p, left: true } : p;
+  });
+
+// Whether a line from one star to the next (always further right) keeps clear of both their labels.
+export const joins = <T>(a: Placed<T>, b: Placed<T>): boolean =>
+  b.x - a.x < 30 || !((b.lane > a.lane && !a.left) || (b.lane < a.lane && b.left));
+
 export const startOf = (h: { game: Pick<DayGameResponse, 'startTimeUtc'> }): string =>
   h.game.startTimeUtc;

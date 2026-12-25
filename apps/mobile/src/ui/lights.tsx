@@ -47,10 +47,13 @@ export function gameWords({ game, row }: Hung): string {
 export function LightWords({
   light,
   right = false,
+  withGame = true,
   country,
 }: {
   light: Light;
   right?: boolean;
+  // Teammates one under the other: only the last of them says how the game went.
+  withGame?: boolean;
   country: string | null;
 }) {
   const { game, row, form, favorite } = light;
@@ -99,21 +102,23 @@ export function LightWords({
           </Txt>
         )}
       </Tap>
-      <Tap
-        accessibilityRole="link"
-        accessibilityLabel={`${scoreText(withTeamNames(game))}, ${statusLabel(game)}${series ? `, ${spokenSeries(game)}` : ''}, open game`}
-        onPress={() => router.push(`/game/${game.id}`)}
-        style={{ minHeight: layout.target, justifyContent: 'center' }}
-      >
-        <Txt v="strong" c={game.status === 'LIVE' ? 'horn' : 'paint'} num style={{ textAlign }}>
-          {gameWords(light)}
-        </Txt>
-        {series ? (
-          <Txt v="small" c="muted" num style={{ textAlign }}>
-            {series}
+      {withGame ? (
+        <Tap
+          accessibilityRole="link"
+          accessibilityLabel={`${scoreText(withTeamNames(game))}, ${statusLabel(game)}${series ? `, ${spokenSeries(game)}` : ''}, open game`}
+          onPress={() => router.push(`/game/${game.id}`)}
+          style={{ minHeight: layout.target, justifyContent: 'center', marginTop: -space.xs }}
+        >
+          <Txt v="strong" c={game.status === 'LIVE' ? 'horn' : 'paint'} num style={{ textAlign }}>
+            {gameWords(light)}
           </Txt>
-        ) : null}
-      </Tap>
+          {series ? (
+            <Txt v="small" c="muted" num style={{ textAlign }}>
+              {series}
+            </Txt>
+          ) : null}
+        </Tap>
+      ) : null}
     </View>
   );
 }
@@ -167,6 +172,18 @@ export function FaintGame({ game, width }: { game: DayGameResponse; width: numbe
   );
 }
 
+const sameGame = (a: Light, b: Light | undefined) =>
+  b !== undefined && a.game.id === b.game.id && a.row.side === b.row.side;
+
+// Teammates together, in the night's order.
+const sides = (lights: readonly Light[]): Light[][] =>
+  lights.reduce<Light[][]>((groups, light) => {
+    const own = groups.find((g) => sameGame(light, g[0]));
+    if (own) own.push(light);
+    else groups.push([light]);
+    return groups;
+  }, []);
+
 const AXIS = 62;
 const SKY = 78;
 // Where the stars of a night stand across the column of sky: uneven, as stars are, and the same every time.
@@ -177,12 +194,16 @@ const drift = (i: number) => (DRIFT[i % DRIFT.length] ?? 0.5) * SKY;
 function LightRow({
   light,
   order,
+  first,
   last,
+  withGame,
   country,
 }: {
   light: Light;
   order: number;
+  first: boolean;
   last: boolean;
+  withGame: boolean;
   country: string | null;
 }) {
   const c = useColors();
@@ -197,7 +218,7 @@ function LightRow({
     <View style={{ flexDirection: 'row' }} onLayout={laidOut((l) => setHeight(l.height))}>
       <View aria-hidden style={{ width: SKY }}>
         <Svg width={SKY} height={height} style={{ position: 'absolute', top: 0, left: 0 }}>
-          {order > 0 ? (
+          {first ? null : (
             <SvgLine
               x1={above}
               y1={0}
@@ -207,7 +228,7 @@ function LightRow({
               strokeWidth={1}
               opacity={0.6}
             />
-          ) : null}
+          )}
           {last ? null : (
             <SvgLine
               x1={x}
@@ -226,8 +247,8 @@ function LightRow({
           </ComesOut>
         </View>
       </View>
-      <View style={{ flex: 1, paddingBottom: space.md }}>
-        <LightWords light={light} country={country} />
+      <View style={{ flex: 1, paddingBottom: withGame ? space.md : 0 }}>
+        <LightWords light={light} withGame={withGame} country={country} />
       </View>
     </View>
   );
@@ -262,6 +283,8 @@ export function Hours({
   // Large text needs the whole width: the hour then stands over its row and the sky beside it goes.
   const axis = tight ? 0 : AXIS * scale;
   const columnsRoom = room - axis;
+  // A desktop sets the teams side by side, each its own constellation.
+  const abreast = Math.max(1, Math.floor(columnsRoom / (360 * scale)));
   const n = Math.max(1, Math.floor(columnsRoom / (128 * Math.max(1, fontScale))));
   return (
     <View style={{ gap: space.lg }}>
@@ -281,22 +304,37 @@ export function Hours({
               </Txt>
             </View>
             <View style={{ flex: tight ? undefined : 1 }}>
-              {mine.map((light) =>
-                tight ? (
+              {tight ? (
+                mine.map((light, i) => (
                   <LightWords
                     key={light.row.player.id}
                     light={light}
+                    withGame={!sameGame(light, mine[i + 1])}
                     country={countryOf(light.row.player.id, light.row.player.nationality)}
                   />
-                ) : (
-                  <LightRow
-                    key={light.row.player.id}
-                    light={light}
-                    order={order.get(light) ?? 0}
-                    last={(order.get(light) ?? 0) === order.size - 1}
-                    country={countryOf(light.row.player.id, light.row.player.nationality)}
-                  />
-                ),
+                ))
+              ) : (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                  {(abreast > 1 ? sides(mine) : [mine]).map((group) => (
+                    <View key={group[0]?.row.player.id} style={{ width: columnsRoom / abreast }}>
+                      {group.map((light, i) => (
+                        <LightRow
+                          key={light.row.player.id}
+                          light={light}
+                          order={order.get(light) ?? 0}
+                          withGame={!sameGame(light, group[i + 1])}
+                          first={abreast > 1 ? i === 0 : (order.get(light) ?? 0) === 0}
+                          last={
+                            abreast > 1
+                              ? i === group.length - 1
+                              : (order.get(light) ?? 0) === order.size - 1
+                          }
+                          country={countryOf(light.row.player.id, light.row.player.nationality)}
+                        />
+                      ))}
+                    </View>
+                  ))}
+                </View>
               )}
               {faint.length > 0 ? (
                 <View

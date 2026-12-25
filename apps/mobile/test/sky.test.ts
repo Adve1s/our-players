@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byHour, lanes, localHour, sinceNoon, span, toneAt } from '../src/lib/sky';
+import { byHour, joins, lanes, localHour, sinceNoon, span, toneAt, untangle } from '../src/lib/sky';
 
 describe('the hour of a game', () => {
   it('is the fan’s own', () => {
@@ -50,5 +50,24 @@ describe('lanes', () => {
   });
   it('gives up on a crowd', () => {
     expect(lanes(at(1, 2, 3, 4), 200, 1000, 3)).toBeNull();
+  });
+});
+
+describe('the line between the stars', () => {
+  const star = (x: number, lane: number, left = false) => ({ item: x, x, lane, left });
+  it('would run through a label hanging on its side', () => {
+    expect(joins(star(300, 0), star(500, 1))).toBe(false);
+    expect(joins(star(300, 0, true), star(500, 1))).toBe(true);
+    expect(joins(star(300, 0), star(700, 0))).toBe(true);
+    expect(joins(star(300, 1), star(500, 0, true))).toBe(false);
+  });
+  it('gets out of the way by turning the label, where the window has room for it', () => {
+    const turned = (x: number) => untangle([star(x, 0), star(x + 200, 1)], 200, 50)[0]?.left;
+    expect(turned(300)).toBe(true);
+    expect(turned(200)).toBe(false);
+  });
+  it('leaves a label that would land on another', () => {
+    const placed = [star(260, 0), star(500, 0), star(700, 1)];
+    expect(untangle(placed, 200, 50)[1]?.left).toBe(false);
   });
 });

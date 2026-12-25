@@ -1,30 +1,60 @@
 import type { CountryCode, DayResponse } from '@our-players/shared';
 import { router } from 'expo-router';
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useEffect, useMemo } from 'react';
 import { View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { useDay, useLastGames, useOnline } from '../api/queries';
 import { useNightSeasons } from '../api/use-night';
 import { flag } from '../lib/flags';
 import { dayTitle } from '../lib/format';
 import { headline } from '../lib/headline';
+import { laidOut } from '../lib/laid-out';
 import { hung, satOut } from '../lib/rail';
 import { LAST_GAMES_MAX } from '../lib/search-line';
 import { cardPreviews } from '../lib/season-preview';
 import { localHour, toneAt } from '../lib/sky';
 import type { StoredPrefs } from '../state/prefs';
 import { useRiver } from '../state/river';
-import { useRoom } from '../theme';
+import { useColors, useRoom } from '../theme';
 import { layout, space } from '../tokens';
 import { Icon, Tap } from './button';
 import { FaintGame, Hours, lightOf } from './lights';
 import { useGutter } from './page';
-import { Panorama, panorama } from './panorama';
+import { Panorama, panorama, Strip } from './panorama';
 import { Band, Horizon } from './sky';
 import { ErrorLine, LoadingSky } from './states';
 import { Heading, Txt } from './text';
 
+// The games nobody of yours was in, as they look before they are lit: one far star each.
+function Specks({ n }: { n: number }) {
+  const c = useColors();
+  return (
+    <Svg aria-hidden width={Math.min(n, 12) * 11 + 4} height={30}>
+      {Array.from({ length: Math.min(n, 12) }, (_, i) => (
+        <Circle
+          // biome-ignore lint/suspicious/noArrayIndexKey: they are only counted.
+          key={i}
+          cx={6 + i * 11}
+          cy={5 + ((i * 17 + 9) % 21)}
+          r={1.4 + ((i * 7) % 3) * 0.45}
+          fill={c.star}
+          opacity={0.75}
+        />
+      ))}
+    </Svg>
+  );
+}
+
 // The dark part of one night: its stars, and the other games when they are lit.
-export function NightSky({ day, prefs }: { day: DayResponse; prefs: StoredPrefs }) {
+export function NightSky({
+  day,
+  prefs,
+  first = false,
+}: {
+  day: DayResponse;
+  prefs: StoredPrefs;
+  first?: boolean;
+}) {
   const { width, wide, fontScale } = useRoom();
   const gutter = useGutter();
   const online = useOnline();
@@ -61,48 +91,52 @@ export function NightSky({ day, prefs }: { day: DayResponse; prefs: StoredPrefs 
   // Where the games are on by daylight there is no dawn to cross.
   const tone = tones.every((t) => t === 'day') ? 'day' : 'night';
   const n = Math.max(1, Math.floor(room / 150));
+  const sky = (
+    <>
+      {view ? <Panorama view={view} others={show ? [] : others} countryOf={countryOf} /> : null}
+      <View style={{ paddingHorizontal: gutter, paddingBottom: space.sm, gap: space.lg }}>
+        {!view && (lights.length > 0 || show) ? (
+          <Hours lights={lights} others={show ? others : []} room={room} countryOf={countryOf} />
+        ) : null}
+        {view && show && others.length > 0 ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingTop: space.md }}>
+            {[...others]
+              .sort((a, b) => a.startTimeUtc.localeCompare(b.startTimeUtc))
+              .map((g) => (
+                <FaintGame key={g.id} game={g} width={Math.floor(room / n)} />
+              ))}
+          </View>
+        ) : null}
+        {people.length > 0 && others.length > 0 ? (
+          <Tap
+            aria-expanded={lit}
+            onPress={() => light(!lit)}
+            style={{
+              minHeight: layout.target,
+              flexDirection: 'row',
+              alignItems: 'center',
+              alignSelf: 'flex-start',
+              gap: space.sm,
+              paddingRight: space.md,
+            }}
+          >
+            <Icon name={lit ? 'eye-off-outline' : 'eye-outline'} size={20} />
+            <Txt v="strong">
+              {lit
+                ? 'Hide the other games'
+                : `Show ${others.length === 1 ? 'the other game' : `${others.length} other games`}`}
+            </Txt>
+            {lit || view || width < 360 ? null : <Specks n={others.length} />}
+          </Tap>
+        ) : null}
+      </View>
+    </>
+  );
   return (
     <>
-      {tone === 'night' && !view ? <Horizon /> : null}
-      <Band tone={tone}>
-        {view ? <Panorama view={view} others={show ? [] : others} countryOf={countryOf} /> : null}
-        <View style={{ paddingHorizontal: gutter, paddingBottom: space.sm, gap: space.lg }}>
-          {!view && (lights.length > 0 || show) ? (
-            <Hours lights={lights} others={show ? others : []} room={room} countryOf={countryOf} />
-          ) : null}
-          {view && show && others.length > 0 ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingTop: space.md }}>
-              {[...others]
-                .sort((a, b) => a.startTimeUtc.localeCompare(b.startTimeUtc))
-                .map((g) => (
-                  <FaintGame key={g.id} game={g} width={Math.floor(room / n)} />
-                ))}
-            </View>
-          ) : null}
-          {people.length > 0 && others.length > 0 ? (
-            <Tap
-              aria-expanded={lit}
-              onPress={() => light(!lit)}
-              style={{
-                minHeight: layout.target,
-                flexDirection: 'row',
-                alignItems: 'center',
-                alignSelf: 'flex-start',
-                gap: space.sm,
-                paddingRight: space.md,
-              }}
-            >
-              <Icon name={lit ? 'eye-off-outline' : 'eye-outline'} size={20} />
-              <Txt v="strong">
-                {lit
-                  ? 'Hide the other games'
-                  : `Show ${others.length === 1 ? 'the other game' : `${others.length} other games`}`}
-              </Txt>
-            </Tap>
-          ) : null}
-        </View>
-      </Band>
-      {tone === 'night' ? <Horizon dusk height={wide ? 90 : 130} /> : null}
+      {tone === 'night' && !view ? <Horizon height={first ? 150 : 110} /> : null}
+      <Band tone={tone}>{view ? <Strip>{sky}</Strip> : sky}</Band>
+      {tone === 'night' && !view ? <Horizon dusk height={wide ? 90 : 110} /> : null}
     </>
   );
 }
@@ -146,7 +180,10 @@ export function NightWords({
       <Heading
         level={first ? 1 : 2}
         v={first ? 'title' : 'heading'}
-        style={[{ maxWidth: 860 }, first && wide ? { fontSize: 46, lineHeight: 54 } : null]}
+        style={[
+          { maxWidth: first && wide ? 1080 : 860 },
+          first && wide ? { fontSize: 46, lineHeight: 54 } : null,
+        ]}
       >
         {text}
       </Heading>
@@ -160,17 +197,18 @@ export function OlderNights({
   date,
   left,
   prefs,
-  place,
+  places,
 }: {
   date: string;
   left: number;
   prefs: StoredPrefs;
-  // Tells the page where a night begins.
-  place: (date: string, y: number) => void;
+  // Where each night begins, for the page to know which one it shows.
+  places: Map<string, number>;
 }) {
   const day = useDay(date, prefs);
   const { data } = day;
   const gutter = useGutter();
+  useEffect(() => () => void places.delete(date), [places, date]);
   if (!data || day.isPlaceholderData)
     return (
       <View style={{ paddingHorizontal: gutter, paddingTop: space.xl }}>
@@ -183,7 +221,8 @@ export function OlderNights({
     );
   return (
     <>
-      <View onLayout={(e) => place(date, e.nativeEvent.layout.y)}>
+      {/* Its own key: react-native-web measures only a view born with onLayout, not the loading one taken over. */}
+      <View key="night" onLayout={laidOut((l) => places.set(date, l.y))}>
         <NightWords
           day={data}
           prefs={prefs}
@@ -192,7 +231,7 @@ export function OlderNights({
         <NightSky day={data} prefs={prefs} />
       </View>
       {left > 0 && data.prevGameDate ? (
-        <OlderNights date={data.prevGameDate} left={left - 1} prefs={prefs} place={place} />
+        <OlderNights date={data.prevGameDate} left={left - 1} prefs={prefs} places={places} />
       ) : null}
     </>
   );

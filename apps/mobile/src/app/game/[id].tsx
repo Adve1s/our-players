@@ -56,9 +56,11 @@ function Score({ game }: { game: AnyGame }) {
     const other = game[side === 'away' ? 'home' : 'away'].score;
     return game.status === 'FINAL' && own !== null && other !== null && own < other;
   };
-  const digits = Math.min(wide ? 104 : 74, width * 0.17);
+  // Three digits a side: smaller figures, and the planets stand further out, so they never meet.
+  const long = Math.max(game.away.score ?? 0, game.home.score ?? 0) > 99;
+  const digits = Math.min(wide ? 104 : 74, width * (long ? 0.135 : 0.17));
   // On a phone the planets are half out of the picture; a desktop has room for them whole.
-  const inset = wide ? Math.max(gutter, width / 2 - 560) : -size * 0.52;
+  const inset = wide ? Math.max(gutter, width / 2 - 560) : -size * (long ? 0.64 : 0.52);
   return (
     <View>
       {/* One heading for the page, read as one line; the drawings and figures under it are its picture. */}
@@ -68,7 +70,7 @@ function Score({ game }: { game: AnyGame }) {
         accessibilityLabel={label}
         {...{ 'aria-level': 1 }}
       >
-        <View aria-hidden style={{ height: size * (wide ? 1 : 0.92), overflow: 'hidden' }}>
+        <View aria-hidden style={{ height: size + 2, overflow: 'hidden' }}>
           <View style={{ position: 'absolute', left: inset, top: 0 }}>
             <Planet league={game.league} abbrev={game.away.abbrev} size={size} />
           </View>
@@ -226,7 +228,7 @@ function Periods({ game }: { game: GameResponse }) {
   );
 }
 
-// One of yours in this game: his shirt, what he did, and his whole line spelled out in labelled figures.
+// One of yours in this game: his star, what he did, and his whole line spelled out in labelled figures.
 function Mine({
   row,
   game,
@@ -264,7 +266,7 @@ function Mine({
       }}
     >
       {cells.map((cell) => (
-        <View key={cell.label} style={{ minWidth: 58, paddingRight: space.md }}>
+        <View key={cell.label} style={{ minWidth: 60, paddingRight: space.sm }}>
           <Txt v="strong" num>
             {cell.value}
           </Txt>
@@ -282,13 +284,13 @@ function Mine({
       style={{
         flexDirection: 'row',
         flexWrap: tight ? 'wrap' : 'nowrap',
-        gap: space.lg,
+        gap: space.md,
         paddingVertical: space.md,
         borderRadius: 0,
       }}
     >
       {tight ? null : (
-        <View style={{ width: 64, alignItems: 'center' }}>
+        <View style={{ width: 48, alignItems: 'center' }}>
           <Star
             glow={bright}
             size={line ? starSize(bright, 0.95) : 40}
