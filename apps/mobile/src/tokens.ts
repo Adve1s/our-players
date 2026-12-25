@@ -161,6 +161,8 @@ export const layout = {
   seedSlot: 34,
   // What a team's season so far and its mark take over its wins there, at font scale 1.
   bracketAside: 24,
+  // The lines between two rounds of the drawn bracket.
+  bracketLine: 14,
   // The fixed name column of a scrolling box score, its inset included.
   statLead: 140,
   // Its narrowest at font scale 1, on a 320 dp phone: an initial and a short surname.

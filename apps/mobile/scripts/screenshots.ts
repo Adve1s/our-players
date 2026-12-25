@@ -1597,15 +1597,19 @@ const SHOTS: Shot[] = [
     seed: 'playoffs',
     take: async (page) => {
       await standings(page, '?league=NHL');
-      await seen(page, 'Round 1', 'the winners of a column’s first two series meet next');
+      await seen(page, 'East', 'West');
     },
     after: async (page) => {
+      // Drawn whole: 7 series a conference and the final, undecided ones too.
+      await seen(page, 'Stanley Cup Final', 'TBD');
+      const tiles = await page.getByLabel(/^(Round \d|Conference Final), /).count();
+      if (tiles !== 14) throw new Error(`${tiles} series in the bracket’s two halves, not 14`);
       await page.getByRole('radio', { name: 'Table', exact: true }).click();
       await seen(page, 'The final regular-season table.');
       await page.getByRole('radio', { name: 'Bracket', exact: true }).click();
       await page
         .getByRole('button', {
-          name: 'M2 Pittsburgh Penguins 1, M3 Philadelphia Flyers 3, open game',
+          name: 'Round 1, M2 Pittsburgh Penguins 1, M3 Philadelphia Flyers 3, open game',
         })
         .click();
       await shown(page, 'Game 4').first().waitFor();
@@ -1616,7 +1620,7 @@ const SHOTS: Shot[] = [
     seed: 'playoffs',
     take: async (page) => {
       await standings(page, '?league=NBA');
-      await seen(page, 'Round 1', 'For the 8th seed');
+      await seen(page, 'East', 'For the 8th seed');
     },
   },
   {

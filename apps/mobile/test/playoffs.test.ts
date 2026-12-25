@@ -10,10 +10,12 @@ import {
   bracketMarks,
   bracketNote,
   bracketRounds,
+  bracketTree,
   logGroups,
   playoffRoster,
   seriesBrief,
   seriesLabel,
+  showsWins,
   spokenSeries,
   spotText,
   standingsView,
@@ -87,6 +89,46 @@ describe('bracketRounds', () => {
     ]);
     expect(first).toMatchObject({ east: [series()], west: [west], final: null });
     expect(last).toMatchObject({ east: [], west: [], final });
+  });
+});
+
+describe('bracketTree', () => {
+  const west = { conference: 'WEST' as const };
+  const round = (n: number, count: number) => ({
+    round: n,
+    series: [...Array(count).fill(open), ...Array(count).fill({ ...open, ...west })],
+  });
+  const final = { round: 4, series: [{ ...open, conference: null }] };
+  const rounds = [round(1, 4), round(2, 2), round(3, 1), final];
+
+  it('a conference’s rounds from the first, undecided pairs too, and the final apart', () => {
+    const tree = bracketTree({ state: 'started', rounds });
+    expect(tree?.east.map((r) => r.length)).toEqual([4, 2, 1]);
+    expect(tree?.west.map((r) => r.length)).toEqual([4, 2, 1]);
+    expect(tree?.west.flat().every((s) => s.conference === 'WEST')).toBe(true);
+    expect(tree?.final).toEqual(final.series[0]);
+  });
+
+  it('leaves the play-in out', () => {
+    const tree = bracketTree({ state: 'started', rounds: [round(0, 3), ...rounds] });
+    expect(tree?.east.map((r) => r.length)).toEqual([4, 2, 1]);
+  });
+
+  it('none before the playoffs, or when a round isn’t whole', () => {
+    expect(bracketTree({ state: 'projected', rounds: [round(1, 4)] })).toBeNull();
+    expect(bracketTree({ state: 'started', rounds: rounds.slice(0, 3) })).toBeNull();
+    expect(bracketTree({ state: 'started', rounds: [round(1, 3), ...rounds.slice(1)] })).toBeNull();
+  });
+});
+
+describe('showsWins', () => {
+  it.each([
+    ['a series with a game', 1, series(), true],
+    ['a series without one yet', 2, open, false],
+    ['a play-in game still to end', 0, series(), false],
+    ['a play-in game that is over', 0, series({ winner: 'top' }), true],
+  ] as const)('%s', (_, round, s, shown) => {
+    expect(showsWins(round, s)).toBe(shown);
   });
 });
 

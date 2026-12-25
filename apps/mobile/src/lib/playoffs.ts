@@ -57,6 +57,29 @@ export const bracketRounds = (rounds: Rounds): BracketRound[] =>
     }))
     .reverse();
 
+type Tree = { east: BracketSeries[][]; west: BracketSeries[][]; final: BracketSeries };
+const TREE_ROUNDS = [1, 2, 3];
+
+// The whole way to the final, each conference's rounds from the first (4, 2 and 1 series), undecided pairs too: they
+// show who meets whom next. null before the playoffs, when only round 1 is known.
+export function bracketTree({
+  state,
+  rounds,
+}: Pick<BracketResponse, 'state' | 'rounds'>): Tree | null {
+  if (state === 'projected') return null;
+  const of = (conference: 'EAST' | 'WEST' | null, round: number) =>
+    rounds.find((r) => r.round === round)?.series.filter((s) => s.conference === conference) ?? [];
+  const east = TREE_ROUNDS.map((n) => of('EAST', n));
+  const west = TREE_ROUNDS.map((n) => of('WEST', n));
+  const final = of(null, 4)[0];
+  const whole = [east, west].every((side) => side.map((r) => r.length).join() === '4,2,1');
+  return whole && final ? { east, west, final } : null;
+}
+
+// Wins stand beside the teams from a series' first known game on; a play-in game's 1 and 0 once it is over.
+export const showsWins = (round: number, { gameId, winner }: BracketSeries): boolean =>
+  round === PLAY_IN ? winner !== null : gameId !== null;
+
 // The NBA's 7th and 8th seeds come out of the play-in.
 export const spotText = (league: League, round: number, { team }: Spot): string =>
   team?.abbrev ?? (league === 'NBA' && round === 1 ? 'Play-In' : 'TBD');
