@@ -1,139 +1,96 @@
-// The S17 token set (design doc "Token set (approved)"). No react-native import, so Vitest can load it.
+// "Dressing room" (docs/redesign/DIRECTIONS.md): a painted wall, a steel rail, a wooden bench. The shirts on it
+// (lib/kits.ts) bring every other colour, so nothing here competes with a team's.
+export type Colors = {
+  wall: string;
+  // A step off the wall: fields, tiles, the tab bar, the row of one of yours.
+  panel: string;
+  line: string;
+  ink: string;
+  muted: string;
+  // Gloss paint: links, buttons, what is switched on.
+  paint: string;
+  onPaint: string;
+  // Live, and what went wrong.
+  horn: string;
+  railTop: string;
+  railBottom: string;
+  hanger: string;
+  bench: string;
+  benchEdge: string;
+  // Drawn round a dark shirt so it doesn't sink into a dark wall.
+  seam: string;
+  hover: string;
+  pressed: string;
+};
 
-export type ColorRole =
-  | 'background'
-  | 'surface'
-  | 'chrome'
-  | 'plate'
-  | 'onPlate'
-  | 'onPlateMuted'
-  | 'season'
-  | 'text'
-  | 'textMuted'
-  | 'textDisabled'
-  | 'border'
-  | 'rule'
-  | 'accent'
-  | 'accentWash'
-  | 'fill'
-  | 'hover'
-  | 'pressed'
-  | 'thumb'
-  | 'switchOn'
-  | 'danger';
-
-export type Colors = Record<ColorRole, string>;
-
-// textDisabled is for disabled controls only, so it's exempt from 4.5:1; test/tokens.test.ts checks the rest.
 export const light: Colors = {
-  background: '#F1F1EF',
-  surface: '#FFFFFF',
-  // The day dock and the tab bar: the cards' white here; dark sets it a step below them.
-  chrome: '#FFFFFF',
-  // A light raised tint with ink on it, so the score strip never outweighs the players under it.
-  plate: '#E6E7E3',
-  onPlate: '#17191C',
-  onPlateMuted: '#5B6068',
-  // The box around an upcoming player's season numbers: fainter than the plate, so it isn't tied to the score.
-  season: '#F4F4F2',
-  text: '#17191C',
-  textMuted: '#5B6068',
-  textDisabled: '#A3A6AB',
-  border: '#E3E3E0',
-  // Hairlines printed on the page, not on a card: a step darker than border, so they read on the grey.
-  rule: '#D6D6D2',
-  accent: '#8C5200',
-  accentWash: '#FCEBCB',
-  // Neutral tonal fill: secondary buttons and the Hidden pill, never amber.
-  fill: '#E6E7E3',
-  // Translucent ink over whatever a row or button sits on: web hover, then press.
-  hover: '#17191C08',
-  pressed: '#17191C10',
-  // A switch: a light thumb on the amber track when on; off, a muted thumb on the neutral fill.
-  thumb: '#FFFFFF',
-  switchOn: '#8C5200',
-  danger: '#B3261E',
+  wall: '#CFE3D8',
+  panel: '#E3F0E9',
+  line: '#A3C2B4',
+  ink: '#10261F',
+  muted: '#38564B',
+  paint: '#0F5540',
+  onPaint: '#F4FBF7',
+  horn: '#A81E1B',
+  railTop: '#F4FAF7',
+  railBottom: '#86A498',
+  hanger: '#56756A',
+  bench: '#CF9A62',
+  benchEdge: '#9A6434',
+  seam: '#10261F26',
+  hover: '#10261F0C',
+  pressed: '#10261F1A',
 };
 
 export const dark: Colors = {
-  background: '#000000',
-  surface: '#202327',
-  // The day dock and the tab bar, recessed like the plate so the bottom of a night screen isn't its heaviest block.
-  chrome: '#0E1012',
-  // Recessed below the surface, as in light, so a game's score band never outshines the players under it.
-  plate: '#0E1012',
-  onPlate: '#DADCE0',
-  onPlateMuted: '#B4B9C0',
-  // Raised above the surface, where the plate is recessed: two dark blocks in one card read as one thing.
-  season: '#2A2E32',
-  text: '#ECEDEF',
-  textMuted: '#A2A7AF',
-  textDisabled: '#5E6268',
-  border: '#303439',
-  // On black, border already reads.
-  rule: '#303439',
-  accent: '#FFB547',
-  accentWash: '#3A2F1C',
-  fill: '#33383E',
-  hover: '#ECEDEF0A',
-  pressed: '#ECEDEF14',
-  // The on track is a deeper amber than the accent, so the light thumb stands out on it.
-  thumb: '#F5F5F4',
-  switchOn: '#B87400',
-  danger: '#F2B8B5',
+  wall: '#17382E',
+  panel: '#204A3D',
+  line: '#3A6A5A',
+  ink: '#EDF6F1',
+  muted: '#C0D9CE',
+  paint: '#A5E3C6',
+  onPaint: '#0C2A20',
+  horn: '#FFB0A3',
+  railTop: '#C9DDD4',
+  railBottom: '#5E7F73',
+  hanger: '#8FB0A4',
+  bench: '#A87443',
+  benchEdge: '#6F4722',
+  seam: '#EDF6F170',
+  hover: '#EDF6F10F',
+  pressed: '#EDF6F121',
 };
 
-// Weight comes from the static family, never fontWeight, so Android doesn't synthesize bold.
 export const FONTS = {
-  regular: 'InstrumentSans_400Regular',
-  medium: 'InstrumentSans_500Medium',
-  semiBold: 'InstrumentSans_600SemiBold',
-  bold: 'InstrumentSans_700Bold',
-  // The same family at its condensed width (assets/fonts): a scoreboard's figures, large without the room.
-  numeral: 'InstrumentSansCondensed_700Bold',
+  text: 'SofiaSans_400Regular',
+  strong: 'SofiaSans_700Bold',
+  // Tackle-twill lettering: the shirts, and the figures and headings that belong with them.
+  block: 'Teko_700Bold',
 } as const;
 
-// Every face above (OS/2: capHeight 720, typo ascender 970, descender −250 of 1000 units) draws its caps
-// 0.72 em tall, centred in a line box: lib/player-page's capHeight and baseline place a line's ink.
-export const CAP_EM = 0.72;
-
+// Teko draws small for its size, so its sizes run larger than they look.
 export const type = {
-  score: { fontFamily: FONTS.bold, fontSize: 30, lineHeight: 34 },
-  scoreLarge: { fontFamily: FONTS.numeral, fontSize: 44, lineHeight: 46 },
-  title: { fontFamily: FONTS.bold, fontSize: 26, lineHeight: 32 },
-  heading: { fontFamily: FONTS.semiBold, fontSize: 17, lineHeight: 22 },
-  // A winning side on a slim plate; the losing side keeps heading's weight, muted.
-  headingBold: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 22 },
-  // A player's headline numbers, the largest thing in his row; 28 is the ceiling a goalie's "30/33" leaves.
-  stat: { fontFamily: FONTS.numeral, fontSize: 28, lineHeight: 30 },
-  // The season grid, one step under a game's tiles.
-  statSmall: { fontFamily: FONTS.numeral, fontSize: 22, lineHeight: 24 },
-  // The player page's jersey number beside his name, what a fan knows him by without a photo; the "#"
-  // smaller, and its line height puts its top level with the figures' (CAP_EM: the caps start at
-  // lineHeight / 2 − 0.36 × fontSize in a line box, 8.96 at 64/64, 8.6 at 40/46).
-  jersey: { fontFamily: FONTS.numeral, fontSize: 64, lineHeight: 64 },
-  jerseyHash: { fontFamily: FONTS.numeral, fontSize: 40, lineHeight: 46 },
-  body: { fontFamily: FONTS.regular, fontSize: 15, lineHeight: 20 },
-  bodyStrong: { fontFamily: FONTS.semiBold, fontSize: 15, lineHeight: 20 },
-  meta: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 18 },
-  label: { fontFamily: FONTS.semiBold, fontSize: 12, lineHeight: 16 },
+  title: { fontFamily: FONTS.block, fontSize: 50, lineHeight: 50 },
+  name: { fontFamily: FONTS.block, fontSize: 42, lineHeight: 42 },
+  heading: { fontFamily: FONTS.block, fontSize: 30, lineHeight: 34 },
+  feat: { fontFamily: FONTS.block, fontSize: 34, lineHeight: 36 },
+  figure: { fontFamily: FONTS.block, fontSize: 28, lineHeight: 30 },
+  sub: { fontFamily: FONTS.strong, fontSize: 17, lineHeight: 23 },
+  body: { fontFamily: FONTS.text, fontSize: 16, lineHeight: 22 },
+  strong: { fontFamily: FONTS.strong, fontSize: 16, lineHeight: 22 },
+  small: { fontFamily: FONTS.text, fontSize: 14, lineHeight: 19 },
+  smallStrong: { fontFamily: FONTS.strong, fontSize: 14, lineHeight: 19 },
 } as const;
+export type TypeRole = keyof typeof type;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { tag: 4, control: 8, sheet: 12, full: 999 } as const;
-// Milliseconds.
-// tapGuard: how long the dock ignores presses after Latest, while a day slides under the finger.
-// A day swipe's release: the old day leaving, the new one arriving, a short drag easing back.
-export const motion = {
-  press: 100,
-  expand: 200,
-  pulse: 900,
-  tapGuard: 400,
-  swipeOut: 120,
-  swipeIn: 200,
-  swipeBack: 160,
-} as const;
-export const icon = { mark: 14, inline: 16, bar: 22 } as const;
+export const CAP_EM = 0.72;
+
+// Widths the page switches at: two columns and the side rail from `wide` on.
+export const WIDE = 900;
+export const SIDE_RAIL = 208;
+
+// Sizes the helpers in lib/ reckon with, at font scale 1.
 export const layout = {
   target: 48,
   maxWidth: 600,
@@ -213,151 +170,3 @@ export const layout = {
   swipeMax: 96,
   swipeExit: 128,
 } as const;
-// Team color stripes beside abbreviations, never text or under text. A stripe marks a side as
-// a graphic, so each reaches 3:1 on its scheme's surface and plate (test/tokens.test.ts):
-// the team's own hue, darkened for light and lightened for dark where it has to be.
-export type Teams = Record<'NHL' | 'NBA', Record<string, string>>;
-
-export const lightTeams: Teams = {
-  NHL: {
-    ANA: '#DD560C',
-    BOS: '#AD7700',
-    BUF: '#2E6FD8',
-    CGY: '#D2001C',
-    CAR: '#CE1126',
-    CHI: '#CF0A2C',
-    COL: '#236192',
-    CBJ: '#C8102E',
-    DAL: '#00843D',
-    DET: '#CE1126',
-    EDM: '#EB4600',
-    FLA: '#C8102E',
-    LAK: '#778287',
-    MIN: '#2E7D4F',
-    MTL: '#AF1E2D',
-    NSH: '#AD7700',
-    NJD: '#CE1126',
-    NYI: '#D65B0B',
-    NYR: '#0038A8',
-    OTT: '#DA1A32',
-    PHI: '#EA4502',
-    PIT: '#AA7702',
-    SJS: '#006D75',
-    SEA: '#358D8D',
-    STL: '#1E56B0',
-    TBL: '#2453A6',
-    TOR: '#2A5BB0',
-    UTA: '#2784D6',
-    VAN: '#00843D',
-    VGK: '#987E45',
-    WSH: '#C8102E',
-    WPG: '#004C97',
-  },
-  NBA: {
-    ATL: '#E03A3E',
-    BOS: '#007A33',
-    BKN: '#818185',
-    CHA: '#00788C',
-    CHI: '#CE1141',
-    CLE: '#9A2045',
-    DAL: '#00538C',
-    DEN: '#A47A01',
-    DET: '#C8102E',
-    GS: '#A67A00',
-    HOU: '#CE1141',
-    IND: '#AE7702',
-    LAC: '#C8102E',
-    LAL: '#AD7702',
-    MEM: '#5D76A9',
-    MIA: '#B87005',
-    MIL: '#2F7D32',
-    MIN: '#236192',
-    NO: '#C8102E',
-    NY: '#CF630A',
-    OKC: '#007AC1',
-    ORL: '#0077C0',
-    PHI: '#006BB6',
-    PHX: '#DA5819',
-    POR: '#E03A3E',
-    SAC: '#724BB3',
-    SA: '#6B8493',
-    TOR: '#CE1141',
-    UTAH: '#753BBD',
-    WSH: '#E31837',
-  },
-};
-
-export const darkTeams: Teams = {
-  NHL: {
-    ANA: '#F47A38',
-    BOS: '#FFB81C',
-    BUF: '#4E85DE',
-    CGY: '#FF2C48',
-    CAR: '#F04659',
-    CHI: '#F63D5D',
-    COL: '#358BCF',
-    CBJ: '#F04460',
-    DAL: '#009B48',
-    DET: '#F04659',
-    EDM: '#FF4C00',
-    FLA: '#F04460',
-    LAK: '#A2AAAD',
-    MIN: '#38975F',
-    MTL: '#E25665',
-    NSH: '#FFB81C',
-    NJD: '#F04659',
-    NYI: '#F47D30',
-    NYR: '#3F7FFF',
-    OTT: '#EA4D60',
-    PHI: '#F74902',
-    PIT: '#FCB514',
-    SJS: '#0095A0',
-    SEA: '#99D9D9',
-    STL: '#4C85E0',
-    TBL: '#5484DA',
-    TOR: '#5786D7',
-    UTA: '#71AFE5',
-    VAN: '#009B48',
-    VGK: '#B4975A',
-    WSH: '#F04460',
-    WPG: '#0683FF',
-  },
-  NBA: {
-    ATL: '#E45458',
-    BOS: '#009B41',
-    BKN: '#A1A1A4',
-    CHA: '#0092AB',
-    CHI: '#F0446F',
-    CLE: '#DC5880',
-    DAL: '#0089E8',
-    DEN: '#FEC524',
-    DET: '#F04460',
-    GS: '#FFC72C',
-    HOU: '#F0446F',
-    IND: '#FDBB30',
-    LAC: '#F04460',
-    LAL: '#FDB927',
-    MEM: '#7187B4',
-    MIA: '#F9A01B',
-    MIL: '#39993D',
-    MIN: '#358BCF',
-    NO: '#F04460',
-    NY: '#F58426',
-    OKC: '#008CDD',
-    ORL: '#008ADF',
-    PHI: '#0089E9',
-    PHX: '#E56020',
-    POR: '#E45458',
-    SAC: '#9578C6',
-    SA: '#C4CED4',
-    TOR: '#F0446F',
-    UTAH: '#9D72D3',
-    WSH: '#EC4A63',
-  },
-};
-
-// The Latest pill only; boxes stay flat.
-export const shadow = { float: '0 4px 14px rgba(0, 0, 0, 0.25)' } as const;
-// veil: the page over a table's cut columns, so they show faint until they are whole.
-// swipe: the list at swipeMax under a day swipe, a light dim that says the drag is taken.
-export const opacity = { pressed: 0.6, disabled: 0.4, dimmed: 0.5, veil: 0.6, swipe: 0.7 } as const;

@@ -22,11 +22,11 @@ describe('zero-height boxes', () => {
     const zero = files(src)
       .filter((f) => /\bheight: 0\b/.test(readFileSync(f, 'utf8')))
       .map((f) => f.pathname.slice(src.pathname.length));
-    expect(zero).toEqual(['components/measure.tsx']);
+    expect(zero).toEqual(['ui/measure.tsx']);
   });
 
   it('Measure lays its children out in an absolute box inside its zero-height clip', () => {
-    const source = readFileSync(new URL('components/measure.tsx', src), 'utf8');
+    const source = readFileSync(new URL('ui/measure.tsx', src), 'utf8');
     const clip = source.indexOf('height: 0');
     const inner = source.indexOf("position: 'absolute'", clip);
     expect(inner).toBeGreaterThan(clip);

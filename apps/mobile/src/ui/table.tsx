@@ -1,0 +1,198 @@
+import { type ReactNode, useState } from 'react';
+import { Pressable, ScrollView, View, type ViewInstance } from 'react-native';
+import { laidOut } from '../lib/laid-out';
+import { type Column, columnWidth } from '../lib/stat-table';
+import { tint, useColors, useRoom } from '../theme';
+import { layout, space } from '../tokens';
+import { useGutter } from './page';
+import { Txt } from './text';
+
+export type Row = {
+  key: string;
+  lead: ReactNode;
+  values: string[] | null;
+  // In place of figures, under the lead: why there are none.
+  text?: string | undefined;
+  // The whole row in words: the figures alone mean nothing read aloud.
+  label: string;
+  onPress: () => void;
+  // One of yours, or the team you came from.
+  marked?: boolean;
+  // The playoff line runs under this row.
+  cut?: string | undefined;
+  ref?: ((v: ViewInstance | null) => void) | undefined;
+};
+
+const GAP = 10;
+
+// Names on the left, figures on the right. When the figures don't fit, they alone scroll sideways and the names stay.
+export function Table({
+  title,
+  columns,
+  rows,
+  leadMin = 150,
+  rowHeight = 46,
+}: {
+  title?: string;
+  columns: Column[];
+  rows: Row[];
+  // What the names need at font scale 1.
+  leadMin?: number;
+  rowHeight?: number;
+}) {
+  const c = useColors();
+  const { width, fontScale } = useRoom();
+  const gutter = useGutter();
+  const scale = Math.max(1, fontScale);
+  const [room, setRoom] = useState(width - 2 * gutter);
+  const [over, setOver] = useState<{ key: string; pressed: boolean } | null>(null);
+  const least = columns.map((col) => columnWidth(col.wide, fontScale));
+  // Room to spare goes between the figures too, so a wide row's names don't stand a page away from them.
+  const spare = room - least.reduce((sum, w) => sum + w + GAP, 0) - 260 * scale;
+  const more = Math.max(0, Math.min(40, Math.floor(spare / Math.max(1, columns.length))));
+  const widths = least.map((w) => w + more);
+  const figures = widths.reduce((sum, w) => sum + w + GAP, 0);
+  const scrolls = figures + leadMin * scale > room;
+  // Scrolling, the names give up room for at least three columns.
+  const lead = scrolls
+    ? Math.round(
+        Math.min(leadMin * scale, Math.max(room * 0.42, room - (widths[0] ?? 0) * 3 - 3 * GAP)),
+      )
+    : room - figures;
+  const heightOf = (row: Row) => (row.text ? rowHeight + 14 : rowHeight) * scale;
+  const head = 30 * scale;
+
+  const press = (row: Row) => ({
+    onPress: row.onPress,
+    onHoverIn: () => setOver({ key: row.key, pressed: false }),
+    onHoverOut: () => setOver(null),
+    onPressIn: () => setOver({ key: row.key, pressed: true }),
+    onPressOut: () => setOver(null),
+  });
+  const box = (row: Row) => ({
+    height: heightOf(row),
+    justifyContent: 'center' as const,
+    borderBottomWidth: row.cut ? 3 : 1,
+    borderBottomColor: row.cut ? c.paint : c.line,
+    backgroundColor:
+      over?.key === row.key
+        ? tint(c, { pressed: over.pressed, hovered: true })
+        : row.marked
+          ? c.panel
+          : undefined,
+  });
+
+  const header = (
+    <View
+      style={{
+        flexDirection: 'row',
+        height: head,
+        alignItems: 'flex-end',
+        paddingBottom: 4,
+        borderBottomWidth: 1,
+        borderBottomColor: c.line,
+      }}
+    >
+      {columns.map((col, i) => (
+        <Txt
+          key={col.label}
+          v="smallStrong"
+          c="muted"
+          numberOfLines={1}
+          style={{ width: (widths[i] ?? 0) + GAP, textAlign: 'right' }}
+        >
+          {col.label}
+        </Txt>
+      ))}
+    </View>
+  );
+  const figuresOf = (row: Row) => (
+    <Pressable
+      key={row.key}
+      {...press(row)}
+      // The name's half carries the label; one stop per row.
+      aria-hidden
+      tabIndex={-1}
+      importantForAccessibility="no-hide-descendants"
+      style={box(row)}
+    >
+      <View style={{ flexDirection: 'row' }}>
+        {columns.map((col, i) => (
+          <Txt
+            key={col.label}
+            v={col.strong ? 'strong' : 'body'}
+            num
+            numberOfLines={1}
+            style={{ width: (widths[i] ?? 0) + GAP, textAlign: 'right' }}
+          >
+            {row.values?.[i] ?? ''}
+          </Txt>
+        ))}
+      </View>
+    </Pressable>
+  );
+
+  return (
+    <View onLayout={laidOut((l) => setRoom(l.width))} style={{ flexDirection: 'row' }}>
+      <View style={{ width: Math.max(0, lead) }}>
+        <View
+          style={{
+            height: head,
+            justifyContent: 'flex-end',
+            paddingBottom: 4,
+            borderBottomWidth: 1,
+            borderBottomColor: c.line,
+          }}
+        >
+          {title ? (
+            <Txt
+              v="smallStrong"
+              c="muted"
+              numberOfLines={1}
+              accessibilityRole="header"
+              {...{ 'aria-level': 3 }}
+            >
+              {title}
+            </Txt>
+          ) : null}
+        </View>
+        {rows.map((row) => (
+          <Pressable
+            key={row.key}
+            ref={row.ref}
+            {...press(row)}
+            accessibilityRole="button"
+            accessibilityLabel={row.label}
+            style={[box(row), { paddingLeft: row.marked ? space.sm : 0 }]}
+          >
+            {row.lead}
+            {row.text ? (
+              <Txt v="small" c="muted" numberOfLines={1}>
+                {row.text}
+              </Txt>
+            ) : null}
+          </Pressable>
+        ))}
+      </View>
+      {scrolls ? (
+        <ScrollView
+          horizontal
+          // A visible bar on web says there is more; the cut column says it on a phone.
+          showsHorizontalScrollIndicator
+          contentContainerStyle={{ flexDirection: 'column' }}
+          style={{ flex: 1, borderLeftWidth: 1, borderLeftColor: c.line }}
+        >
+          {header}
+          {rows.map(figuresOf)}
+        </ScrollView>
+      ) : (
+        <View style={{ width: figures }}>
+          {header}
+          {rows.map(figuresOf)}
+        </View>
+      )}
+    </View>
+  );
+}
+
+export const ROW = layout.target;

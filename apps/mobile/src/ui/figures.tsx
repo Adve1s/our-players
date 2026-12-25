@@ -1,0 +1,100 @@
+import { View } from 'react-native';
+import type { NormalRow } from '../lib/player-page';
+import { useColors, useRoom } from '../theme';
+import { space } from '../tokens';
+import { Txt } from './text';
+
+// A season's figures, each over its name, in as many equal columns as fit.
+export function Figures({
+  cells,
+  room,
+}: {
+  cells: readonly { label: string; value: string; spoken?: string | undefined; wide?: boolean }[];
+  // The width they have, known by the caller.
+  room: number;
+}) {
+  const { fontScale } = useRoom();
+  const n = Math.max(2, Math.min(8, Math.floor(room / (76 * Math.max(1, fontScale)))));
+  const cell = Math.floor(room / n);
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.md }}>
+      {cells.map((f) => (
+        <View
+          key={f.label}
+          accessible
+          accessibilityLabel={f.spoken ?? `${f.label} ${f.value}`}
+          style={{ width: f.wide ? cell * 2 : cell }}
+        >
+          <Txt v="figure" num>
+            {f.value}
+          </Txt>
+          <Txt v="small" c="muted">
+            {f.label}
+          </Txt>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// His last game against his own average: the mark in the middle of each track is a usual night, the bar is this one.
+export function AgainstUsual({ heading, rows }: { heading: string; rows: NormalRow[] }) {
+  const c = useColors();
+  const { fontScale } = useRoom();
+  const scale = Math.max(1, fontScale);
+  return (
+    <View style={{ gap: space.sm }}>
+      <Txt v="small" c="muted" aria-hidden>
+        {`${heading.replace(/^vs /, 'Against his ').replace(/avg$/, 'average')}, the mark in the middle`}
+      </Txt>
+      {rows.map((r) => (
+        <View
+          key={r.stat}
+          accessible
+          accessibilityLabel={r.label}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}
+        >
+          <View style={{ width: 82 * scale, flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+            <Txt v="figure" num>
+              {r.value}
+            </Txt>
+            <Txt v="small" c="muted">
+              {r.stat}
+            </Txt>
+          </View>
+          <View style={{ flex: 1, height: 22, justifyContent: 'center' }}>
+            <View style={{ height: 10, backgroundColor: c.panel }}>
+              <View
+                style={{
+                  width: `${Math.round(r.share * 100)}%`,
+                  height: 10,
+                  backgroundColor: r.better ? c.paint : c.muted,
+                }}
+              />
+            </View>
+            <View
+              style={{
+                position: 'absolute',
+                left: '50%',
+                marginLeft: -1.5,
+                width: 3,
+                top: 0,
+                bottom: 0,
+                backgroundColor: c.ink,
+                borderWidth: 0,
+              }}
+            />
+          </View>
+          <Txt
+            v={r.better ? 'strong' : 'body'}
+            c={r.better ? 'paint' : 'muted'}
+            num
+            style={{ width: 58 * scale, textAlign: 'right' }}
+          >
+            {r.multiple ?? r.delta}
+          </Txt>
+        </View>
+      ))}
+    </View>
+  );
+}

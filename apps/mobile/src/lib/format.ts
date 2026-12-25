@@ -239,6 +239,9 @@ export function rowNote(row: PlayerRow, status: GameStatus): string | null {
   return rowText(row, status)[0] ?? null;
 }
 
+// Under a player's name while there is no line: a game that hasn't begun, is on, or waits for its box score.
+export const upcomingLine = (status: GameStatus): string => upcomingText(status);
+
 const EYEBROWS: Record<number, string> = { [-1]: 'Last night', 0: 'Tonight', 1: 'Tomorrow' };
 
 // today is the game day Today counts from (lib/tonight tenseDay), so "last night" is the day before it.

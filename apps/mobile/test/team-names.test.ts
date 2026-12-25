@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { KITS } from '../src/lib/kits';
 import { currentTeam, TEAM_NAMES, teamName, withTeamNames } from '../src/lib/team-names';
-import { lightTeams } from '../src/tokens';
 
 describe('TEAM_NAMES', () => {
-  // Every team with a stripe colour has a name, and no name lacks a stripe.
-  it.each(['NHL', 'NBA'] as const)('names the same %s teams as the stripe colours', (league) => {
-    expect(Object.keys(TEAM_NAMES[league]).sort()).toEqual(Object.keys(lightTeams[league]).sort());
+  // Every team with a shirt has a name, and no name lacks a shirt.
+  it.each(['NHL', 'NBA'] as const)('names the same %s teams as the shirts', (league) => {
+    expect(Object.keys(TEAM_NAMES[league]).sort()).toEqual(Object.keys(KITS[league]).sort());
   });
 });
 
