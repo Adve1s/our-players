@@ -3,22 +3,22 @@
 Read this first in every session. **Current state** is rewritten at each `/handoff`; the sections below it are append-only.
 
 ## Current state
-- **Last session:** ready for the playoffs (2026-12-25, branch `playoffs`, on top of `fix-nhl-season-stats`; D-087 to D-089): play-in games, the series on every playoff game, a bracket in the standings, playoff stats that say so.
-- **Before that, the same day:** NHL season stats load again (branch `fix-nhl-season-stats`, PR #50 into `main`; D-086): they had stood still since about 2026-11-19, and `/health/data` now reports such a stop.
-- **After the merges:** PR #50 merges first. Deploy, then run `season-stats --league nhl` once (docs/DEPLOY.md section 3, "Once, after deploying D-086"). The playoff PR adds a migration that runs by itself and nothing to run by hand.
+- **Last session:** ready for the playoffs (2026-12-25, branch `playoffs`, PR #51; D-087 to D-089): play-in games, the series on every playoff game, a bracket in the standings, playoff stats that say so.
+- **Before that, the same day:** NHL season stats load again (PR #50, D-086; merged and live): they had stood still since about 2026-11-19, and `/health/data` now reports such a stop.
+- **After the merge:** deploy the API. The migration runs by itself, nothing to run by hand (docs/DEPLOY.md section 3, "The playoff release").
 - **Early April 2027: a short check of the real playoff schedule** (from about 2027-04-05; the NHL's regular season ends 2027-04-10, the NBA's around 04-11, the play-in follows). It compares what the sources list with what D-087 assumed from last spring:
   1. ESPN `scoreboard?dates=<each play-in day and the first weekend>`: is the play-in season type 5; what do undecided teams look like (we expect IDs that aren't positive, or an ID over 30) and is `timeValid` false on games without a time; do the headlines still say "Game N"?
   2. NHL `schedule/<first playoff week>`: does every game have `seriesStatus`; how does it list undecided teams?
   3. Production: `/v1/bracket/NHL` and `/v1/bracket/NBA` against nhl.com and nba.com; no "TBD" team in `teams`; warnings of the `schedule` runs in the log.
   4. After the first round 1 night: series scores right on Today, `/health/data` ok, `season-stats` has POST rows two days later.
 - **Check on the phone** (web can't show it): Home right beside Android's own Back arrow, also on Settings and a player page; dots during a fast drag of the dock.
-- **Production** has run `656b813` since 2026-12-24 (S19a, S19b and PR #49, with S19a's data backfilled). TalkBack is built but not checked by hand (the owner's choice); wait for a report.
+- **Production** has run `dfadccd` since 2026-12-25 (up to PR #50; NHL season stats reloaded, `/health/data` ok). TalkBack is built but not checked by hand (the owner's choice); wait for a report.
 - **What works:** the full v1 app on Android and web, with S18's design (D-076), the calmer Today (D-078) and S19b's team and standings screens (D-082 to D-084). The production API sits behind the host's own Caddy (`/opt/server`). Google Play gets app changes with the next release (`docs/store/release.md` → Ship an update).
 - **Host:** monthly maintenance (`docs/SECURITY-CHECKS.md` section 6) done 2026-12-23, next due late January. To check: the TLS certificate (section 4.1) expires 2027-01-23 and should renew itself in late December, the first renewal since Caddy moved; apt held back kernel 6.8.0-163, so look again next time.
 - **Google Play:** 1.2.0 (versionCode 7) went for review on the closed track on 2026-12-12; testers get it once it's published. The next app update is on hold by the owner's choice, so phones keep 1.2.0 and the API must keep working with it.
 - **How to try it:** on the phone against production: `EXPO_PUBLIC_API_URL=https://api.ourplayers.adveis.dev pnpm dev:mobile --clear` (`--tunnel` if phone and laptop aren't on the same Wi-Fi; if the app says "Couldn't refresh", close Expo Go fully and scan the QR again — a reopened project keeps the old bundle). Web dev can't use production (its CORS allows only the web app's origin). Seeded web: `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium pnpm screenshots --serve`, then http://localhost:8091 (clock 2026-03-24; `/?date=2026-01-17` for a two-sided card, `/?date=2026-03-23`, `/player/nhl-8475810`).
 - **Try this session:** the seeded web build above has the March seed only; `pnpm screenshots --only playoffs,bracket` writes the playoff screens to `apps/mobile/.screenshots/`. From the session before: `/?date=2026-10-16` (season panels), `/game/nhl-2025020760` and `/team/nhl-5` (Forwards, Defense), and Home from any of them. The owner's dev database needs `pnpm job roster` and `pnpm job standings` once per league (`--league nhl`, `--league nba`) if it is fresh.
-- **Next:** merge PR #50, then the playoff PR, deploy the API and run the job above. The Play update with S19b's screens and later fixes waits for the owner's go. S15 follows once 12+ testers have been opted in for 14 days. On the laptop run the full tests in parts (Known issues).
+- **Next:** merge the playoff PR (#51) and deploy the API. The Play update with S19b's screens and later fixes waits for the owner's go. S15 follows once 12+ testers have been opted in for 14 days. On the laptop run the full tests in parts (Known issues).
 - **Also open:** if Play's review of 1.2.0 flags anything, fix it in a fix session and ship as in `docs/store/release.md` → Ship an update. Then testers over time (SESSIONS "Between S11 and S15").
 - **Worth checking on a real phone:** the swipe near the screen edge, pull-to-refresh, bottom insets, a light ↔ dark switch with the app open, the largest system font on Tonight's "+N" line.
 - **Where the notes are:** the app `docs/app-notes.md` · production `docs/DEPLOY.md` · Play Store `docs/store/release.md` · security `docs/SECURITY-CHECKS.md`.
@@ -715,7 +715,7 @@ One entry per session, newest last, at most ~12 lines. Format:
 - Tests changed on purpose: two expected values in `api-players.test.ts` gained the new source's extra decimal (886.0541, 0.883005); the summary mapper's tests were replaced by `club-stats` ones.
 - Checked live: McDavid 39 GP, Girgensons 32 (the audit's "real: 18" was the frozen number in our own app), 917 rows in 33 requests and 32 s.
 
-### playoffs — ready for the playoffs — 2026-12-25 — PR into `fix-nhl-season-stats`, then `main` (`playoffs`)
+### playoffs — ready for the playoffs — 2026-12-25 — PR #51 into `main` (`playoffs`)
 - Changed: play-in games stored (round 0); round, game and series score on every game; unneeded games cancelled; undecided teams and times left out; `GET /v1/bracket/{league}`; bracket view in the standings; series lines on Today, the game, team and player pages; playoff numbers from a player's second playoff game; LIVE alarm after 8 h.
 - Decisions: D-087, D-088, D-089.
 - Tested on last spring's recorded data from the play-in to the finals; the NHL bracket equals the league's own. Built in the tests, as it can't be recorded yet: games to come, undecided teams, unknown start times, an unneeded game 7.
