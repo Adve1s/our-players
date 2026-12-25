@@ -1,8 +1,11 @@
+import type { PGlite } from '@electric-sql/pglite';
 import type { Prefs } from '@our-players/shared';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type DbHandle, openPglite } from '../src/db/client';
 import { upsertGames, upsertStatLines } from '../src/db/games';
 import { upsertPlayers } from '../src/db/players';
+import { players, statLines } from '../src/db/schema';
 import { upsertTeams } from '../src/db/teams';
 import {
   type DayGame,
@@ -286,6 +289,33 @@ describe('loadRecap', () => {
     expect(latvians.lines).toHaveLength(2);
     expect(latvians.lines).toEqual(all.lines.filter((l) => ids.includes(l.playerPublicId)));
     expect(latvians.games).toEqual(all.games);
+  });
+
+  it('a box score stored while it loads brings no line without its player', async () => {
+    const { db } = handle;
+    const silovs = eq(players.publicId, 'nhl-8481668');
+    const [player] = await db.select({ id: players.id }).from(players).where(silovs);
+    if (!player) throw new Error('Silovs is not stored');
+    const lines = await db.delete(statLines).where(eq(statLines.playerId, player.id)).returning();
+    expect(lines).toHaveLength(1);
+    // Now only the line ties him to the day.
+    await db.update(players).set({ currentTeamId: null }).where(silovs);
+
+    const { $client: client } = db as unknown as { $client: PGlite };
+    const query = client.query.bind(client);
+    let reads = 0;
+    const spy = vi.spyOn(client, 'query').mockImplementation(async (...args) => {
+      const result = await query(...args);
+      // The games are the first read; this lands between the two that follow.
+      if (++reads === 2) await db.insert(statLines).values(lines);
+      return result as never;
+    });
+    const day = await loadRecap(db, DATE);
+    spy.mockRestore();
+
+    expect(reads).toBeGreaterThan(2);
+    const ids = day.players.map((p) => p.publicId);
+    expect(day.lines.filter((l) => !ids.includes(l.playerPublicId))).toEqual([]);
   });
 
   it('a day with NHL and NBA games shows a block per league, with Porziņģis in the NBA one', async () => {

@@ -70,6 +70,32 @@ export async function loadRecap(
   const gameIds = gameRows.map((g) => g.id);
   const teamIds = gameRows.flatMap((g) => [g.awayId, g.homeId]);
 
+  const linesOf = (playerIds?: number[]) =>
+    db
+      .select({
+        gamePublicId: games.publicId,
+        playerPublicId: players.publicId,
+        teamExternalId: teams.externalId,
+        teamId: statLines.teamId,
+        kind: statLines.kind,
+        played: statLines.played,
+        dnpReason: statLines.dnpReason,
+        starter: statLines.starter,
+        stats: statLines.stats,
+      })
+      .from(statLines)
+      .innerJoin(games, eq(games.id, statLines.gameId))
+      .innerJoin(players, eq(players.id, statLines.playerId))
+      .innerJoin(teams, eq(teams.id, statLines.teamId))
+      .where(
+        and(
+          inArray(statLines.gameId, gameIds),
+          playerIds && inArray(statLines.playerId, playerIds),
+        ),
+      );
+  // Read before the players, or a box score stored in between brings a line without its player.
+  const allLines = keep ? undefined : await linesOf();
+
   const involved = await db
     .select({
       id: players.id,
@@ -95,34 +121,7 @@ export async function loadRecap(
       ),
     );
   const kept = keep ? involved.filter(keep) : involved;
-
-  const lineRows = await db
-    .select({
-      gamePublicId: games.publicId,
-      playerPublicId: players.publicId,
-      teamExternalId: teams.externalId,
-      teamId: statLines.teamId,
-      kind: statLines.kind,
-      played: statLines.played,
-      dnpReason: statLines.dnpReason,
-      starter: statLines.starter,
-      stats: statLines.stats,
-    })
-    .from(statLines)
-    .innerJoin(games, eq(games.id, statLines.gameId))
-    .innerJoin(players, eq(players.id, statLines.playerId))
-    .innerJoin(teams, eq(teams.id, statLines.teamId))
-    .where(
-      and(
-        inArray(statLines.gameId, gameIds),
-        // Without a filter this would send some 1,000 IDs to say "all of them".
-        keep &&
-          inArray(
-            statLines.playerId,
-            kept.map((p) => p.id),
-          ),
-      ),
-    );
+  const lineRows = allLines ?? (await linesOf(kept.map((p) => p.id)));
 
   return {
     games: gameRows.map((g) => ({
