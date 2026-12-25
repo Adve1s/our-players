@@ -174,11 +174,19 @@ const COLUMNS: Record<League, Cell[]> = {
   ],
 };
 
-export const standingsColumns = (league: League): Column[] =>
-  COLUMNS[league].map(({ label, wide, strong }) => ({ label, wide, strong }));
+// Beside a code (`named` false) a long record has no room under it, so it ends the columns, which scroll there.
+const RECORDS: Record<League, Cell> = {
+  NHL: cell('W-L-OTL', recordText, { wide: 'record' }),
+  NBA: cell('W-L', recordText, { wide: true }),
+};
+const cells = (league: League, named: boolean) =>
+  named ? COLUMNS[league] : [...COLUMNS[league], RECORDS[league]];
 
-export const standingValues = (league: League, row: StandingRow): string[] =>
-  COLUMNS[league].map((c) => c.value(row));
+export const standingsColumns = (league: League, named = true): Column[] =>
+  cells(league, named).map(({ label, wide, strong }) => ({ label, wide, strong }));
+
+export const standingValues = (league: League, row: StandingRow, named = true): string[] =>
+  cells(league, named).map((c) => c.value(row));
 
 // The room every full name needs to stand on two lines at type.bodyStrong ("Vegas Golden", "Timberwolves") and 3 dp
 // to spare; on a 412 dp phone each has one line.
@@ -186,9 +194,6 @@ export const standingValues = (league: League, row: StandingRow): string[] =>
 const NAME: Record<League, number> = { NHL: 103, NBA: 104 };
 // What stands before the name: the place and the stripe, with their gaps.
 export const LEAD_GAP = space.xs / 2;
-// A name may run this far into StatTable's `space.md` gap before the first column: the column's two digits leave
-// half of their own width empty.
-export const LEAD_OVERLAP = space.sm;
 const LEAD = layout.statRank + LEAD_GAP + layout.stripe + 2 * space.xs;
 
 // Whether every full name has room beside the columns; if not, the whole table shows codes. Reckoned from the window
@@ -197,7 +202,7 @@ export function namesFit(league: League, windowWidth: number, fontScale: number)
   const widths = COLUMNS[league].map((c) => columnWidth(c.wide, fontScale));
   const stats = widths.reduce((sum, w) => sum + w, 0) + layout.statGap * (widths.length - 1);
   const table = Math.min(windowWidth, layout.maxWidth) - 2 * (layout.gutter + space.xs);
-  return table - stats - space.md + LEAD_OVERLAP >= (LEAD + NAME[league]) * Math.max(1, fontScale);
+  return table - stats - space.md >= (LEAD + NAME[league]) * Math.max(1, fontScale);
 }
 
 type Span = { y: number; height: number };

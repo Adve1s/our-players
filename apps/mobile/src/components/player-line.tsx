@@ -54,14 +54,16 @@ export function StatTile({
 
 // Shares of five columns, four narrow and one wide.
 const LENT = { wide: 1.4, rest: 0.9 };
+// And a goalie's: SV/SA, SV%, GA, DEC. "30/33" is the widest figure of all and a goals-against the narrowest.
+const GOALIE = [1.7, 1.4, 0.9, 1];
+const SHARES = 5;
 
 // Tiles in fixed columns, as many per row as the sport takes (lib/stat-table), so a goalie's numbers
-// sit under another goalie's and the season grid under the last game; a goalie's wide SV/SA and SV%
-// take a column and a half, which puts GA and DEC under a skater's SOG and TOI. Fewer columns when the width or
-// a large font needs it, in even rows; `accessible` makes each tile one stop for the screen reader (the season grid).
+// sit under another goalie's; his wide SV/SA and SV% borrow from GA and DEC (GOALIE). Fewer columns when the
+// width or a large font needs it, in even rows; `accessible` makes each tile one stop for the screen reader (the season grid).
 // A game's line whose figure is wider than its column (a narrow window at a large zoom) sets the whole
 // line a step smaller, so a "30/33" never breaks over two lines; the small grid has no smaller step, so
-// it keeps the wider columns instead.
+// it takes wider columns instead, fewer to a row.
 export function TileGrid({
   kind,
   tiles,
@@ -78,7 +80,7 @@ export function TileGrid({
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState<number | null>(null);
   const [needs, setNeeds] = useState<number[]>([]);
-  const grid = (ratio: number) => {
+  const grid = (ratio: number, most = small ? 4 : 5) => {
     const min = tileMin(t.layout.statTile, fontScale, ratio);
     // A hockey season takes one line where every tile has room (seven at 412 dp), rather than 5 + 2.
     // Basketball's eight go 4 + 4, and so do a team's tiles.
@@ -90,7 +92,7 @@ export function TileGrid({
       width / tiles.length >= t.layout.tileLine * Math.max(1, fontScale);
     const n = line
       ? tiles.length
-      : balancedColumns(kind, tiles.length, Math.min(small ? 4 : 5, tileColumns(kind, width, min)));
+      : balancedColumns(kind, tiles.length, Math.min(most, tileColumns(kind, width, min)));
     const spans = tileSpans(
       kind,
       tiles.map((tile) => tile.wide ?? false),
@@ -100,15 +102,19 @@ export function TileGrid({
   };
   // A small grid's columns are as much narrower as its figures, unless one then doesn't fit.
   const scaled = small ? grid(t.type.statSmall.fontSize / t.type.stat.fontSize) : null;
-  const full = scaled?.fits ? scaled : grid(1);
-  const { n } = full;
+  let full = scaled?.fits ? scaled : grid(1);
+  // A season's figures are never cut: a team's "17-10-8" on a narrow phone takes a wider column instead.
+  while (small && !full.fits && full.n > 1) full = grid(1, full.n - 1);
   // A skater's ice time is the one figure too wide for a fifth of a phone: it borrows from the other four, on
   // every skater's line alike, so a "9:45" stands in the same column as the "14:03" above it.
   const lent =
-    !small && kind === 'hockey_skater' && tiles.length === n
+    !small && kind === 'hockey_skater' && tiles.length === full.n
       ? tiles.map((tile) => (tile.wide ? LENT.wide : LENT.rest))
-      : null;
-  const lends = lent !== null && tilesFit(width, lent, n, t.space.xs, needs);
+      : !small && kind === 'hockey_goalie' && tiles.length <= GOALIE.length
+        ? GOALIE.slice(0, tiles.length)
+        : null;
+  const lends = lent !== null && tilesFit(width, lent, SHARES, t.space.xs, needs);
+  const n = lends ? SHARES : full.n;
   const spans = lends ? lent : full.spans;
   const fits = full.fits || lends;
   const step = small || !fits;

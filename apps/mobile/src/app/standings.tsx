@@ -35,7 +35,6 @@ import {
   CONFERENCE_TITLES,
   isLastSeason,
   LEAD_GAP,
-  LEAD_OVERLAP,
   namesFit,
   playoffNote,
   recordText,
@@ -81,7 +80,6 @@ function TeamLead({
         flexDirection: 'row',
         alignItems: 'center',
         gap: LEAD_GAP,
-        marginRight: named ? -LEAD_OVERLAP : 0,
         // A code never breaks: with the largest font on a narrow phone it goes under the place instead.
         flexWrap: named ? 'nowrap' : 'wrap',
       }}
@@ -105,11 +103,13 @@ function TeamLead({
           <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
             {named ? teamName(league, abbrev) : abbrev}
           </Text>
-          <Text
-            style={{ color: t.colors.textMuted, fontVariant: ['tabular-nums'], ...t.type.meta }}
-          >
-            {recordText(row)}
-          </Text>
+          {named ? (
+            <Text
+              style={{ color: t.colors.textMuted, fontVariant: ['tabular-nums'], ...t.type.meta }}
+            >
+              {recordText(row)}
+            </Text>
+          ) : null}
         </View>
       </View>
     </View>
@@ -219,11 +219,21 @@ export default function Standings() {
             />
             {groups.map((g) => (
               <View key={g.title} style={{ paddingHorizontal: t.space.xs }}>
-                {/* The division on its columns' own line; the NBA's one list has only its conference's heading. */}
+                {/* The division on its columns' own line, over codes on a line of its own ("Metropolitan" has no
+                    room there); the NBA's one list has only its conference's heading. */}
+                {g.title && !named ? (
+                  <Text
+                    accessibilityRole="header"
+                    {...{ 'aria-level': 3 }}
+                    style={{ color: t.colors.text, ...t.type.heading }}
+                  >
+                    {g.title}
+                  </Text>
+                ) : null}
                 <StatTable
-                  title={g.title ?? undefined}
+                  title={named ? (g.title ?? undefined) : undefined}
                   heading
-                  columns={standingsColumns(league)}
+                  columns={standingsColumns(league, named)}
                   rows={g.rows.map((row, n) => {
                     const marked = row.team.id === team;
                     return {
@@ -237,7 +247,7 @@ export default function Standings() {
                           <TeamLead league={league} row={row} place={n + 1} named={named} />
                         </View>
                       ),
-                      values: standingValues(league, row),
+                      values: standingValues(league, row, named),
                       // The amber bar in words, as the box score's "your player".
                       label: `${standingLabel(league, row)}${marked ? ', the team you came from' : ''}`,
                       onPress: () => router.push(`/team/${row.team.id}`),

@@ -16,6 +16,7 @@ import {
   RefreshControl,
   type ScrollViewInstance,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -75,6 +76,7 @@ const ACTION_LABELS = {
 
 export default function Today() {
   const t = useTheme();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const leagues = usePrefs((s) => s.leagues);
   const countries = usePrefs((s) => s.countries);
@@ -361,6 +363,11 @@ export default function Today() {
   // to Tonight's game day ("Last night", "3 nights ago").
   const header = (d: string | null) => {
     const eyebrow = d === null ? null : dayDistance(d, tense);
+    const buttons = 3 * t.layout.target - inset;
+    // A narrow window or a large font: a word would break in what the buttons leave.
+    const under =
+      windowWidth - 2 * (t.layout.gutter + t.space.xs) - buttons <
+      t.layout.eyebrow * Math.max(1, fontScale);
     return (
       <View
         style={[
@@ -382,8 +389,9 @@ export default function Today() {
             style={{
               // The buttons' targets reach up into the header's padding; the line grows to their
               // bottom, so the title starts under them, and its text stops short of the glyphs.
-              minHeight: t.layout.target - t.space.lg,
-              marginRight: 3 * t.layout.target - inset,
+              ...(under
+                ? { paddingTop: t.layout.target - t.space.lg }
+                : { minHeight: t.layout.target - t.space.lg, marginRight: buttons }),
               color: t.colors.textMuted,
               ...t.type.bodyStrong,
             }}
@@ -657,7 +665,7 @@ export default function Today() {
               who played, and the count only competed with their stats. While new prefs load, the old
               day's cards stand dimmed. */}
       <View style={{ gap: message ? t.space.md : t.space.sm }}>
-        <View style={{ gap: t.space.xs }}>
+        <View style={{ gap: t.space.sm }}>
           {yoursHeading}
           {message ? (
             <Text style={muted}>

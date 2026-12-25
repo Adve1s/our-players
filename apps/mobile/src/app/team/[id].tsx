@@ -19,7 +19,7 @@ import { PageMessage } from '../../components/day-message';
 import { DotLine } from '../../components/dot-line';
 import { ErrorPage } from '../../components/error-state';
 import { goHome } from '../../components/home-button';
-import { TeamStripe } from '../../components/matchup';
+import { TeamEdge } from '../../components/matchup';
 import { Measure } from '../../components/measure';
 import { TileGrid } from '../../components/player-line';
 import { Segments } from '../../components/segments';
@@ -92,17 +92,17 @@ function PlaceLink({ league, row }: { league: League; row: StandingRow }) {
       <View style={{ flexShrink: 1 }}>
         <DotLine
           text={`${place} · ${recordText(row)}`}
-          style={{ color: t.colors.textMuted, fontVariant: ['tabular-nums'], ...t.type.body }}
+          style={{ color: t.colors.onPlateMuted, fontVariant: ['tabular-nums'], ...t.type.body }}
         />
       </View>
       <View style={{ justifyContent: 'center' }}>
-        <Ionicons name="chevron-forward" size={t.icon.inline} color={t.colors.textMuted} />
+        <Ionicons name="chevron-forward" size={t.icon.inline} color={t.colors.onPlateMuted} />
       </View>
     </Pressable>
   );
 }
 
-// On the page, not in a box, as the player page's: the stripe beside the name and the place under it.
+// The plate a game's score stands on, with the team's color down its edge: the same team, the same look.
 function Hero({
   team,
   name,
@@ -110,9 +110,17 @@ function Hero({
 }: Pick<TeamResponse, 'team' | 'standing'> & { name: string }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', gap: t.space.sm, paddingHorizontal: t.space.xs }}>
-      <TeamStripe league={team.league} abbrev={team.abbrev} />
-      <View style={{ flex: 1, gap: t.space.xs }}>
+    <View
+      style={{
+        backgroundColor: t.colors.plate,
+        borderRadius: t.radius.sheet,
+        overflow: 'hidden',
+        paddingHorizontal: t.space.lg,
+        paddingVertical: t.space.md,
+      }}
+    >
+      <TeamEdge league={team.league} abbrev={team.abbrev} />
+      <View style={{ gap: t.space.xs }}>
         {/* The name keeps most of the line; where that leaves the league no room (a large font), it goes under. */}
         <View
           style={{
@@ -128,13 +136,13 @@ function Hero({
               flexGrow: 1,
               flexShrink: 1,
               flexBasis: '80%',
-              color: t.colors.text,
+              color: t.colors.onPlate,
               ...t.type.title,
             }}
           >
             {name}
           </Text>
-          <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{team.league}</Text>
+          <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>{team.league}</Text>
         </View>
         {standing ? <PlaceLink league={team.league} row={standing} /> : null}
       </View>

@@ -412,6 +412,17 @@ describe('standingsColumns', () => {
     expect(standingsColumns('NHL').map((c) => c.wide)).toEqual([false, false, true]);
   });
 
+  it.each([
+    ['NHL', 'W-L-OTL', '44-20-7'],
+    ['NBA', 'W-L', '60-22'],
+  ] as const)(
+    '%s ends with the record beside codes, which have no room under them',
+    (league, label, text) => {
+      expect(standingsColumns(league, false).at(-1)?.label).toBe(label);
+      expect(standingValues(league, league === 'NHL' ? BUF : DET, false).at(-1)).toBe(text);
+    },
+  );
+
   it('gives the NBA percentage and its two-part last ten a mid width', () => {
     expect(standingsColumns('NBA').map((c) => c.wide)).toEqual(['mid', false, 'mid']);
   });
@@ -515,8 +526,8 @@ describe('namesFit', () => {
     ['NBA', 393, 1, true],
     ['NHL', 320, 1, true],
     ['NBA', 320, 1, true],
-    ['NHL', 305, 1, false],
-    ['NBA', 308, 1, false],
+    ['NHL', 313, 1, false],
+    ['NBA', 316, 1, false],
     ['NHL', 412, 1.3, true],
     ['NBA', 412, 1.3, true],
     ['NHL', 360, 1.3, false],
@@ -525,7 +536,7 @@ describe('namesFit', () => {
     // The content column stops at 600 dp, however wide the window.
     ['NBA', 1280, 2.2, false],
     // A small font leaves the columns as wide as at 1.
-    ['NBA', 308, 0.85, false],
+    ['NBA', 316, 0.85, false],
   ])('%s names in a %s dp window at font scale %s: %s', (league, width, scale, fits) => {
     expect(namesFit(league, width, scale)).toBe(fits);
   });

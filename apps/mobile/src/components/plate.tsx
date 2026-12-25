@@ -3,7 +3,7 @@ import type { DayGameResponse } from '@our-players/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { type LayoutRectangle, Pressable, Text, useWindowDimensions, View } from 'react-native';
-import { linkAreas, nameBoxes, namesShareLine, plateFits } from '../lib/game-page';
+import { CHEVRON_INSET, linkAreas, nameBoxes, namesShareLine, plateFits } from '../lib/game-page';
 import { laidOut } from '../lib/laid-out';
 import { gamePlace, recordText, teamLinkLabel } from '../lib/standings';
 import { teamName } from '../lib/team-names';
@@ -123,8 +123,8 @@ export function Plate({
   // by side; where even their words have no room (a large font), the home name goes under the away one, still at
   // the right, so a long word ("Timberwolves") never splits.
   // Its record and place wrap with it. A name that opens its team (the page lays the
-  // link over the plate) has a chevron at its outer end, mirrored as the sides are, hanging in the panel's padding
-  // so the name keeps its code's edge.
+  // link over the plate) has a chevron at its outer end, mirrored as the sides are. The chevron stands on
+  // the code's edge: hanging in the padding, it ran into the team's color.
   const name = (team: TeamScore, end: boolean) => {
     const line = {
       ...meta,
@@ -148,7 +148,7 @@ export function Plate({
           style={{
             flexDirection: end ? 'row' : 'row-reverse',
             alignItems: 'center',
-            [end ? 'marginRight' : 'marginLeft']: team.id ? -t.icon.mark : undefined,
+            [end ? 'marginRight' : 'marginLeft']: team.id ? -CHEVRON_INSET : undefined,
           }}
         >
           <Text style={{ flexShrink: 1, ...line }}>{teamName(league, team.abbrev)}</Text>

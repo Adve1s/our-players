@@ -174,6 +174,8 @@ export const layout = {
   // too narrow for both drops the word, or Hide's target would lie over Home's.
   barButtons: 210,
   hideWord: 60,
+  // Today's eyebrow at font scale 1 ("Tomorrow"): with less beside the header's buttons it goes under them.
+  eyebrow: 72,
   // A stat tile column's narrowest width at font scale 1: a goalie's "30/33" and its gap fit it.
   statTile: 60,
   // The same in a season's grid when all its tiles stand on one line ("17:05", "TOI/GP").

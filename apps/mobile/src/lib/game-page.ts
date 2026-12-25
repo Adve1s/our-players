@@ -5,7 +5,7 @@ import type {
   GameResponse,
   League,
 } from '@our-players/shared';
-import { space } from '../tokens';
+import { icon, space } from '../tokens';
 import { teamName } from './team-names';
 
 export type PeriodTable = { labels: string[]; rows: { abbrev: string; cells: string[] }[] };
@@ -62,10 +62,13 @@ export const plateFits = (
 // The room every full name needs to stand on two lines at type.meta ("Timberwolves" 84.1 dp) and 3 dp to spare.
 // shortcut: measured by hand; measure again when a team with a longer name joins or type.meta's font changes.
 const NAME = 87;
+// The chevron beside a name that opens its team, less the empty margin of its glyph.
+export const CHEVRON_INSET = space.xs;
+const CHEVRON = icon.mark - CHEVRON_INSET;
 
 // Whether the plate's two names stand side by side in their row; until measured, they do.
 export const namesShareLine = (row: number | null, fontScale: number): boolean =>
-  row === null || row >= 2 * NAME * fontScale + space.md;
+  row === null || row >= 2 * (NAME * fontScale + CHEVRON) + space.md;
 
 type Size = { width: number; height: number };
 type Box = Size & { x: number; y: number };
