@@ -20,9 +20,10 @@ internet ──443/80──▶ the host's Caddy (TLS) ──▶ api:3001 (Hono +
 - **`/opt/our-players` on the host:** `compose.yaml` (copied from the repo's `deploy/` by `deploy/deploy.sh`) and `.env` (secrets; it exists only on the host and is never committed).
 - **Compose project `our-players`:** services `db`, `api`; volume `our-players_pgdata` (the database).
 - **The host's Caddy** holds ports 80 and 443 for every app on the host and gets the TLS certificates. It's a separate Compose project in `/opt/server`, kept in the owner's private `server` repo. It reaches only the API, as `our-players-api` on the network `web-our-players`, which that project creates. `deploy.sh` installs our site file, `deploy/our-players.caddy`, with `/opt/server/add-site`.
-- **The API image** `localhost/our-players-api:<git-short-sha>` is built on your computer and streamed to the host over ssh (no registry). Old images stay on the host for rollbacks.
+- **The API image** `localhost/our-players-api:<git-short-sha>` is built on your computer and streamed to the host over ssh (no registry). The host keeps the running image and the one it replaced, for a rollback.
 - **Migrations** run on every API start (and before every job), so a deploy that brings a migration applies it by itself.
 - **Logs:** Docker keeps up to 5 × 10 MB per service. The API's request log (path, status, ms; no query string, no IP) is the access log. Caddy writes no access log; its error log has query strings and client IPs filtered out, and gives no reason for a failed request (a 502), so look at the API's log.
+- **Memory limits:** API 256 MB, Postgres 192 MB, each with a little swap on top (`deploy/compose.yaml`). A container that passes its limit is killed and restarted alone; a one-off `docker compose run` job has its own limit and isn't restarted (exit code 137). To see whether it happened: `docker inspect -f '{{.Name}} restarts={{.RestartCount}}' our-players-api-1 our-players-db-1` and `dmesg -T | grep -i 'out of memory'`.
 - **On the host, every script runs inside the API container:** `docker compose run --rm api node <script>.mjs …`. In production the server refuses to start without `CORS_ORIGINS` and `DATABASE_URL`, and `docker compose run` passes both. The image holds bundled files and no shell: `docker compose exec api sh` doesn't work, and an image from before D-092 (after a rollback) wants `tsx scripts/<script>.ts` instead of `node <script>.mjs`.
 - **Long manual jobs** (a `backfill` of more than one day, `season-stats`): run `docker compose stop api` first and `docker compose up -d --wait` after. The job lock is per process, so the scheduler inside the running API could start the same job alongside yours. Short jobs can run with the API up.
 
@@ -147,13 +148,13 @@ Success: `"status":"succeeded"` with `"requests":33` and several hundred `rows`.
 
 ## 4. Rollback
 
-The previous images stay on the host. **On the host:**
+The image the last deploy replaced stays on the host. To go back further, check out that commit on your computer and deploy it. **On the host:**
 ```bash
 cd /opt/our-players
 grep '^API_TAG=' .env
 docker images localhost/our-players-api
 ```
-The first line is the version running now; the list shows every shipped tag, newest first. Pick the one before it (`git log --oneline` on your computer shows which commit each tag is) and put it in place of `<previous-tag>`:
+The first line is the version running now; the list shows the tags still on the host, newest first. Pick the one before it (`git log --oneline` on your computer shows which commit each tag is) and put it in place of `<previous-tag>`:
 ```bash
 sed -i 's/^API_TAG=.*/API_TAG=<previous-tag>/' .env
 docker compose up -d --wait
@@ -167,7 +168,7 @@ The compose file and the Caddy site file stay at the newer version; an older ima
 
 **Rolled back to a version without standings** (before S19a)? It writes no team records. After deploying the newer version again, wait for a successful `standings` run of each league, then run the `backfill` from section 8 ("no successful standings run in 50 h") for both leagues and the days in between.
 
-**Pruning old images.** `deploy.sh` does it: after a healthy deploy it keeps the new image and the one it replaced, and removes the rest. By hand (each image is ~160 MB, ~310 MB from before D-092; the disk is 25 GB):
+**Pruning old images.** `deploy.sh` does it: after a healthy deploy it keeps the new image and the one it replaced, and removes the rest. By hand (`docker images` on Docker 29 shows about 324 MB "disk usage" and 160 MB "content" per image, 585 and 259 from before D-092; the disk is 25 GB):
 ```bash
 docker images localhost/our-players-api
 docker rmi localhost/our-players-api:<old-tag>
@@ -411,6 +412,12 @@ docker compose run --rm api node latency.mjs --date <YYYY-MM-DD>
 docker compose run --rm api node latency.mjs --date <YYYY-MM-DD> --countries LVA,USA,CAN
 ```
 Paste both outputs. For comparison, locally on PGlite (2,881 games, 91,339 lines, 2025-12-23): LVA p95 128.8 ms, LVA,USA,CAN p95 424.7 ms. On the host (2026-10-25, 314 games, 8,155 lines, 2026-10-24): LVA p50 24.1 / p95 42.7 / max 151.5 ms; LVA,USA,CAN p50 101.6 / p95 222.3 / max 334.1 ms.
+
+**The real playoff schedule, once, in early April 2027.** From about 2027-04-05 (the NHL's regular season ends 2027-04-10, the NBA's around 04-11, the play-in follows). It compares what the sources list with what D-087 assumed from last spring:
+1. ESPN `scoreboard?dates=<each play-in day and the first weekend>`: is the play-in season type 5; what do undecided teams look like (we expect IDs that aren't positive, or an ID over 30) and is `timeValid` false on games without a time; do the headlines still say "Game N"?
+2. NHL `schedule/<first playoff week>`: does every game have `seriesStatus`; how does it list undecided teams (one with a positive ID would be stored as a team, and `/v1/bracket/NHL` would answer 500)?
+3. Production: `/v1/bracket/NHL` and `/v1/bracket/NBA` against nhl.com and nba.com, the check and lock marks too (never earlier than the leagues'; a few days later is normal, D-090); no "TBD" team in `teams`; warnings of the `schedule` runs in the log.
+4. After the first round 1 night: series scores right on Today, `/health/data` ok, `season-stats` has POST rows two days later.
 
 ## 8. Monitoring
 
