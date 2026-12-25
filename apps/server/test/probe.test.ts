@@ -13,8 +13,7 @@ const NAMES = [
   'nhl boxscore',
   'nhl roster',
   'nhl player-landing',
-  'nhl skater-summary',
-  'nhl goalie-summary',
+  'nhl club-stats',
   'espn scoreboard',
   'espn summary',
   'espn teams',
@@ -33,7 +32,7 @@ describe('probeTargets', () => {
   it('uses today and the season that started this year from October on', () => {
     const targets = probeTargets(new Date('2026-10-22T12:00:00Z'));
     expect(urlOf(targets, 'nhl score')).toBe(nhlUrls.score('2026-10-22'));
-    expect(urlOf(targets, 'nhl skater-summary')).toBe(nhlUrls.summary('skater', '20262027', 2));
+    expect(urlOf(targets, 'nhl club-stats')).toBe(nhlUrls.clubStats('PIT', '20262027', 2));
     expect(urlOf(targets, 'espn byathlete')).toBe(espnUrls.byathlete('2027', 2, 1));
   });
 
@@ -41,7 +40,7 @@ describe('probeTargets', () => {
     'uses the season that started last year before October (%s)',
     (now) => {
       const targets = probeTargets(new Date(now));
-      expect(urlOf(targets, 'nhl skater-summary')).toBe(nhlUrls.summary('skater', '20252026', 2));
+      expect(urlOf(targets, 'nhl club-stats')).toBe(nhlUrls.clubStats('PIT', '20252026', 2));
       expect(urlOf(targets, 'espn byathlete')).toBe(espnUrls.byathlete('2026', 2, 1));
     },
   );
@@ -64,7 +63,7 @@ describe('runProbe', () => {
     const { lines, failed } = await runProbe(targets, { userAgent: UA, fetch, minIntervalMs: 0 });
 
     expect(failed).toBe(0);
-    expect(lines).toHaveLength(14);
+    expect(lines).toHaveLength(13);
     targets.forEach((t, i) => {
       expect(lines[i]?.startsWith('ok   200')).toBe(true);
       expect(lines[i]).toContain(t.name);

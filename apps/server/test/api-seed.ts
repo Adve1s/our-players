@@ -15,6 +15,7 @@ import { createTestDb } from './db';
 import { freeAgent, girgensons, NO_OVERRIDES } from './db-data';
 import { fakeClient } from './fake-client';
 import { loadFixture } from './fixtures';
+import { clubStatsRoutes } from './nhl-club-stats';
 
 export const MERZLIKINS = 'nhl-8478007';
 export const SILOVS = 'nhl-8481668';
@@ -94,16 +95,7 @@ export async function seedApiDb(): Promise<DbHandle> {
       [espnUrls.summary('401810839')]: loadFixture('espn-nba', 'summary', '401810839'),
       [espnUrls.summary('401810899')]: loadFixture('espn-nba', 'summary', '401810899'),
       [espnUrls.athlete('3102531')]: loadFixture('espn-nba', 'athlete', '3102531'),
-      [nhlUrls.summary('skater', '20252026', 2)]: loadFixture(
-        'nhl',
-        'skater-summary-reg-all',
-        '20252026',
-      ),
-      [nhlUrls.summary('goalie', '20252026', 2)]: loadFixture(
-        'nhl',
-        'goalie-summary-reg-all',
-        '20252026',
-      ),
+      ...clubStatsRoutes(2),
       [espnUrls.byathlete('2026', 2, 1)]: byathletePageOne(),
     }),
     now: () => new Date(`${ROSTER_DAY}T12:00:00Z`),

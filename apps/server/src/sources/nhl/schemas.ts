@@ -129,12 +129,12 @@ export const playerLandingSchema = z.object({
   currentTeamId: z.int().optional(),
 });
 
-export const skaterSummarySchema = z.object({
-  total: z.int(),
-  data: z.array(
+export const clubStatsSchema = z.object({
+  season: z.string(),
+  gameType: z.int(),
+  skaters: z.array(
     z.object({
       playerId: z.int(),
-      seasonId: z.int(),
       gamesPlayed: z.int(),
       goals: z.int(),
       assists: z.int(),
@@ -142,27 +142,23 @@ export const skaterSummarySchema = z.object({
       plusMinus: z.int(),
       shots: z.int(),
       penaltyMinutes: z.int(),
-      ppGoals: z.int(),
-      timeOnIcePerGame: z.number(),
+      powerPlayGoals: z.int(),
+      avgTimeOnIcePerGame: z.number(),
     }),
   ),
-});
-
-export const goalieSummarySchema = z.object({
-  total: z.int(),
-  data: z.array(
+  goalies: z.array(
     z.object({
       playerId: z.int(),
-      seasonId: z.int(),
       gamesPlayed: z.int(),
       gamesStarted: z.int(),
       wins: z.int(),
       losses: z.int(),
-      otLosses: z.int(),
+      overtimeLosses: z.int(),
       saves: z.int(),
       shotsAgainst: z.int(),
       goalsAgainst: z.int(),
-      savePct: z.number().nullable(),
+      // Absent or null for a goalie who faced no shot is unseen, but the old source did it.
+      savePercentage: z.number().nullish(),
       goalsAgainstAverage: z.number(),
       shutouts: z.int(),
       timeOnIce: z.int(),

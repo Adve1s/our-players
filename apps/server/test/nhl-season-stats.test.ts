@@ -1,224 +1,186 @@
 import type { SeasonStats } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { mapGoalieSummary, mapSkaterSummary } from '../src/sources/nhl/season-stats';
+import { mapClubStats, mergeClubStats } from '../src/sources/nhl/season-stats';
 import { loadFixture } from './fixtures';
-import { list, obj, only } from './json';
+import { list, only } from './json';
 
-// The fixture directory is the variant; the endpoint in error messages is skater-summary / goalie-summary.
-const summary = (variant: string) => loadFixture('nhl', variant, '20252026');
+const raw = (club: string, gameType: 2 | 3 = 2) =>
+  loadFixture('nhl', 'club-stats', `${club}-20252026-${gameType}`);
+const merged = (...raws: unknown[]) => mergeClubStats(raws.map(mapClubStats));
 
-function row(seasonStats: SeasonStats[], playerId: string): SeasonStats {
+function row(seasonStats: SeasonStats[], playerId: number): SeasonStats {
   return only(seasonStats, (s) => s.playerPublicId === `nhl-${playerId}`, `row of ${playerId}`);
 }
 
-function rawRow(raw: unknown, playerId: number) {
-  return only(list(raw, 'data'), (r) => r.playerId === playerId, `raw row ${playerId}`);
-}
+const rawRow = (payload: unknown, group: 'skaters' | 'goalies', playerId: number) =>
+  only(list(payload, group), (r) => r.playerId === playerId, `raw row ${playerId}`);
 
-describe('mapSkaterSummary: skater-summary-reg (gameTypeId 2)', () => {
-  const result = () => mapSkaterSummary(summary('skater-summary-reg'), 'REG');
-  const kolesar = () => row(result().seasonStats, '8478434');
+const KULAK = 8476967;
+const CARLSON = 8474590;
+const SKINNER = 8479973;
 
-  it('maps Kolesar 8478434 to his regular-season totals as given', () => {
-    expect(kolesar().stats).toEqual({
-      gamesPlayed: 82,
-      goals: 6,
-      assists: 11,
-      points: 17,
-      plusMinus: -14,
-      shots: 67,
-      pim: 55,
-      powerPlayGoals: 0,
-      toiPerGameSeconds: 692.2317,
+describe('a player with one club', () => {
+  it('keeps the skater totals as the source gives them', () => {
+    // Crosby, PIT 2025-26.
+    const crosby = row(merged(raw('PIT')), 8471675);
+    const source = rawRow(raw('PIT'), 'skaters', 8471675);
+    expect(crosby).toMatchObject({
+      season: '2025-26',
+      seasonType: 'REG',
+      kind: 'hockey_skater',
+      basis: 'totals',
+    });
+    expect(crosby.stats).toEqual({
+      gamesPlayed: source.gamesPlayed,
+      goals: source.goals,
+      assists: source.assists,
+      points: source.points,
+      plusMinus: source.plusMinus,
+      shots: source.shots,
+      pim: source.penaltyMinutes,
+      powerPlayGoals: source.powerPlayGoals,
+      toiPerGameSeconds: source.avgTimeOnIcePerGame,
     });
   });
 
-  it('marks the row hockey_skater totals', () => {
-    expect(kolesar().kind).toBe('hockey_skater');
-    expect(kolesar().basis).toBe('totals');
-  });
-
-  it('normalizes seasonId 20252026 to "2025-26"', () => {
-    expect(kolesar().season).toBe('2025-26');
-  });
-
-  it('uses the season type the caller passed', () => {
-    expect(kolesar().seasonType).toBe('REG');
-  });
-
-  it('returns the total 940 and one row per data entry (50)', () => {
-    expect(result().total).toBe(940);
-    expect(result().seasonStats).toHaveLength(50);
-  });
-});
-
-describe('mapSkaterSummary: skater-summary (no game type filter)', () => {
-  const result = () => mapSkaterSummary(summary('skater-summary'), 'REG');
-
-  it('maps traded Tsyplakov 8484958 (NYI,NJD) to one row with gamesPlayed 49', () => {
-    const rows = result().seasonStats.filter((s) => s.playerPublicId === 'nhl-8484958');
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.stats.gamesPlayed).toBe(49);
-  });
-
-  it('returns the total 977', () => {
-    expect(result().total).toBe(977);
+  it("keeps the goalie's rates as the source gives them, unrounded", () => {
+    expect(row(merged(raw('EDM')), SKINNER).stats).toEqual({
+      gamesPlayed: 23,
+      gamesStarted: 23,
+      wins: 11,
+      losses: 8,
+      otLosses: 4,
+      saves: 508,
+      shotsAgainst: 570,
+      goalsAgainst: 62,
+      savePct: 0.891228,
+      goalsAgainstAverage: 2.825352,
+      shutouts: 2,
+      toiSeconds: 78999,
+    });
   });
 });
 
-describe('mapSkaterSummary: skater-summary-lva', () => {
-  const result = () => mapSkaterSummary(summary('skater-summary-lva'), 'REG');
-
-  it('maps Girgensons 8476878: gamesPlayed 81, toiPerGameSeconds 870.037 unrounded', () => {
-    const s = row(result().seasonStats, '8476878').stats;
-    expect(s.gamesPlayed).toBe(81);
-    expect(s.toiPerGameSeconds).toBe(870.037);
-  });
-
-  it('maps ppGoals to powerPlayGoals and penaltyMinutes to pim (Balinskis 8484304: 3, 30)', () => {
-    const s = row(result().seasonStats, '8484304').stats;
-    expect(s.powerPlayGoals).toBe(3);
-    expect(s.pim).toBe(30);
-  });
-
-  it('returns all 5 rows and the total 5', () => {
-    expect(result().seasonStats).toHaveLength(5);
-    expect(result().total).toBe(5);
-  });
-});
-
-describe('mapGoalieSummary: goalie-summary-reg (gameTypeId 2)', () => {
-  const result = () => mapGoalieSummary(summary('goalie-summary-reg'), 'REG');
-  const kochetkov = () => row(result().seasonStats, '8481611');
-
-  it('maps Kochetkov 8481611 to his totals as given', () => {
-    expect(kochetkov().stats).toEqual({
-      gamesPlayed: 9,
-      gamesStarted: 8,
-      wins: 6,
-      losses: 2,
-      otLosses: 0,
-      saves: 170,
-      shotsAgainst: 189,
-      goalsAgainst: 19,
-      savePct: 0.89947,
-      goalsAgainstAverage: 2.32581,
-      shutouts: 1,
-      toiSeconds: 29409,
+describe('a traded player', () => {
+  it('gets one row with the totals of both clubs (Carlson, WSH 55 GP and ANA 16)', () => {
+    const { stats } = row(merged(raw('WSH'), raw('ANA')), CARLSON);
+    expect(stats).toMatchObject({
+      gamesPlayed: 71,
+      goals: 14,
+      assists: 46,
+      points: 60,
+      plusMinus: 9,
+      shots: 153,
+      pim: 32,
+      powerPlayGoals: 2,
     });
   });
 
-  it('marks the row hockey_goalie totals for 2025-26 with the season type passed', () => {
-    const k = kochetkov();
-    expect(k.kind).toBe('hockey_goalie');
-    expect(k.basis).toBe('totals');
-    expect(k.season).toBe('2025-26');
-    expect(k.seasonType).toBe('REG');
+  it('gets one row for three clubs (Kulak, EDM, PIT and COL)', () => {
+    const { stats } = row(merged(raw('EDM'), raw('PIT'), raw('COL')), KULAK);
+    expect(stats).toMatchObject({ gamesPlayed: 83, goals: 1, assists: 11, plusMinus: -4 });
   });
 
-  it('returns the total 98', () => {
-    expect(result().total).toBe(98);
-  });
-});
-
-describe('mapGoalieSummary: goalie-summary (no game type filter)', () => {
-  const result = () => mapGoalieSummary(summary('goalie-summary'), 'REG');
-
-  it('maps Tarasov 8480193 to his totals as given', () => {
-    expect(row(result().seasonStats, '8480193').stats).toEqual({
-      gamesPlayed: 33,
-      gamesStarted: 31,
-      wins: 13,
-      losses: 15,
-      otLosses: 3,
-      saves: 828,
-      shotsAgainst: 925,
-      goalsAgainst: 97,
-      savePct: 0.89513,
-      goalsAgainstAverage: 3.05404,
-      shutouts: 0,
-      toiSeconds: 114340,
-    });
-  });
-
-  it('returns the total 100 and 50 rows', () => {
-    expect(result().total).toBe(100);
-    expect(result().seasonStats).toHaveLength(50);
+  it('has goalie rates over both clubs, not one of them (Skinner, EDM and PIT)', () => {
+    const { stats } = row(merged(raw('EDM'), raw('PIT')), SKINNER);
+    expect(stats).toMatchObject({ gamesPlayed: 50, wins: 23, losses: 17, otLosses: 9 });
+    expect(stats.savePct).toBeCloseTo(0.88792, 5);
+    expect(stats.goalsAgainstAverage).toBeCloseTo(2.91586, 5);
   });
 });
 
-describe('season summaries: inputs no fixture contains (mutated copies)', () => {
-  it('omits savePct when the source gives null (no fixture row has one)', () => {
-    const raw = summary('goalie-summary');
-    rawRow(raw, 8480193).savePct = null;
-    const s = row(mapGoalieSummary(raw, 'REG').seasonStats, '8480193').stats;
-    expect(s).not.toHaveProperty('savePct');
-    expect(s.saves).toBe(828);
+// The league-wide summary, recorded before the source closed it, is what the clubs must add up to.
+describe('all 32 clubs of 2025-26 against the league summary of the same season', () => {
+  const clubs = list(loadFixture('nhl', 'schedule-calendar', '2025-12-01'), 'teams').map((t) =>
+    raw(String(t.abbrev)),
+  );
+  const all = merged(...clubs);
+  const summary = (kind: 'skater' | 'goalie') =>
+    list(loadFixture('nhl', `${kind}-summary-reg-all`, '20252026'), 'data');
+
+  it('lists the same 940 skaters with the same totals', () => {
+    const skaters = all.filter((s) => s.kind === 'hockey_skater');
+    expect(skaters).toHaveLength(940);
+    for (const r of summary('skater')) {
+      const { toiPerGameSeconds, ...counts } = row(skaters, Number(r.playerId)).stats;
+      expect(counts, String(r.skaterFullName)).toEqual({
+        gamesPlayed: r.gamesPlayed,
+        goals: r.goals,
+        assists: r.assists,
+        points: r.points,
+        plusMinus: r.plusMinus,
+        shots: r.shots,
+        pim: r.penaltyMinutes,
+        powerPlayGoals: r.ppGoals,
+      });
+      expect(toiPerGameSeconds, String(r.skaterFullName)).toBeCloseTo(
+        Number(r.timeOnIcePerGame),
+        3,
+      );
+    }
   });
 
-  it('normalizes seasonId 20262027 to "2026-27"', () => {
-    const raw = summary('skater-summary-lva');
-    rawRow(raw, 8476878).seasonId = 20262027;
-    expect(row(mapSkaterSummary(raw, 'REG').seasonStats, '8476878').season).toBe('2026-27');
-  });
-
-  it.each(['PRE', 'POST'] as const)('passes season type %s through', (seasonType) => {
-    const { seasonStats } = mapSkaterSummary(summary('skater-summary-lva'), seasonType);
-    expect(row(seasonStats, '8476878').seasonType).toBe(seasonType);
+  it('lists the same 98 goalies with the same totals', () => {
+    const goalies = all.filter((s) => s.kind === 'hockey_goalie');
+    expect(goalies).toHaveLength(98);
+    for (const r of summary('goalie')) {
+      const { savePct, goalsAgainstAverage, ...counts } = row(goalies, Number(r.playerId)).stats;
+      expect(counts, String(r.goalieFullName)).toEqual({
+        gamesPlayed: r.gamesPlayed,
+        gamesStarted: r.gamesStarted,
+        wins: r.wins,
+        losses: r.losses,
+        otLosses: r.otLosses,
+        saves: r.saves,
+        shotsAgainst: r.shotsAgainst,
+        goalsAgainst: r.goalsAgainst,
+        shutouts: r.shutouts,
+        toiSeconds: r.timeOnIce,
+      });
+      expect(savePct, String(r.goalieFullName)).toBeCloseTo(Number(r.savePct), 4);
+      expect(goalsAgainstAverage).toBeCloseTo(Number(r.goalsAgainstAverage), 4);
+    }
   });
 });
 
-describe('season summaries: errors', () => {
-  it('throws on a seasonId that is not two consecutive years (20252027)', () => {
-    const raw = summary('skater-summary-lva');
-    rawRow(raw, 8476878).seasonId = 20252027;
-    expect(() => mapSkaterSummary(raw, 'REG')).toThrow(/^nhl skater-summary/);
+it('reads the playoffs from gameType 3 (Skinner, PIT: 3 GP, 0 wins)', () => {
+  const skinner = row(merged(raw('PIT', 3)), SKINNER);
+  expect(skinner.seasonType).toBe('POST');
+  expect(skinner.stats).toMatchObject({ gamesPlayed: 3, wins: 0, losses: 3 });
+});
+
+it('gives no rows for a club that missed the playoffs', () => {
+  expect(merged(raw('CHI', 3))).toEqual([]);
+});
+
+describe('inputs no fixture contains (mutated copies)', () => {
+  it.each([null, undefined])('leaves savePct out when the source gives %s', (value) => {
+    const payload = raw('EDM');
+    rawRow(payload, 'goalies', SKINNER).savePercentage = value;
+    expect(row(merged(payload), SKINNER).stats).not.toHaveProperty('savePct');
   });
 
-  it('throws on a goalie seasonId that is not 8 digits (2025)', () => {
-    const raw = summary('goalie-summary-reg');
-    rawRow(raw, 8481611).seasonId = 2025;
-    expect(() => mapGoalieSummary(raw, 'REG')).toThrow(/^nhl goalie-summary/);
+  it('leaves savePct out for a traded goalie who faced no shot anywhere', () => {
+    const payloads = [raw('EDM'), raw('PIT')];
+    for (const p of payloads) {
+      Object.assign(rawRow(p, 'goalies', SKINNER), { shotsAgainst: 0, saves: 0 });
+    }
+    expect(row(merged(...payloads), SKINNER).stats).not.toHaveProperty('savePct');
   });
 
   it.each([
-    ['skater-summary', 'a row without playerId', 8484958, 'playerId', undefined],
-    ['skater-summary-reg', 'goals as a string', 8478434, 'goals', '6'],
-    ['skater-summary-lva', 'timeOnIcePerGame as a string', 8476878, 'timeOnIcePerGame', '870'],
-  ] as const)(
-    '%s with %s throws "nhl skater-summary: invalid payload"',
-    (variant, _what, playerId, field, value) => {
-      const raw = summary(variant);
-      const r = rawRow(raw, playerId);
-      if (value === undefined) delete r[field];
-      else r[field] = value;
-      expect(() => mapSkaterSummary(raw, 'REG')).toThrow(/^nhl skater-summary: invalid payload/);
-    },
-  );
-
-  it('skater summary without total throws "nhl skater-summary: invalid payload"', () => {
-    const raw = summary('skater-summary-lva');
-    delete obj(raw).total;
-    expect(() => mapSkaterSummary(raw, 'REG')).toThrow(/^nhl skater-summary: invalid payload/);
+    ['skaters', KULAK, 'goals', '6'],
+    ['skaters', KULAK, 'avgTimeOnIcePerGame', undefined],
+    ['goalies', SKINNER, 'saves', undefined],
+  ] as const)('throws on a %s row of %i with %s %s', (group, id, field, value) => {
+    const payload = raw('EDM');
+    rawRow(payload, group, id)[field] = value;
+    expect(() => mapClubStats(payload)).toThrow(/^nhl club-stats: invalid payload/);
   });
 
-  it.each([
-    ['goalie-summary', 'a row without saves', 8480193, 'saves', undefined],
-    ['goalie-summary-reg', 'wins as a string', 8481611, 'wins', '6'],
-  ] as const)(
-    '%s with %s throws "nhl goalie-summary: invalid payload"',
-    (variant, _what, playerId, field, value) => {
-      const raw = summary(variant);
-      const r = rawRow(raw, playerId);
-      if (value === undefined) delete r[field];
-      else r[field] = value;
-      expect(() => mapGoalieSummary(raw, 'REG')).toThrow(/^nhl goalie-summary: invalid payload/);
-    },
-  );
-
-  it('goalie summary without data throws "nhl goalie-summary: invalid payload"', () => {
-    const raw = summary('goalie-summary-reg');
-    delete obj(raw).data;
-    expect(() => mapGoalieSummary(raw, 'REG')).toThrow(/^nhl goalie-summary: invalid payload/);
+  it('throws on a game type it does not know', () => {
+    expect(() => mapClubStats({ ...(raw('CHI', 3) as object), gameType: 4 })).toThrow(
+      'nhl club-stats: unknown gameType 4',
+    );
   });
 });

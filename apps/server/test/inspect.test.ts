@@ -20,7 +20,7 @@ describe('inspectFixture', () => {
 
   it('rejects an endpoint without a mapper, listing the valid ones', async () => {
     await expect(inspectFixture('nhl', 'right-rail', '2025020760')).rejects.toThrow(
-      'unknown endpoint "right-rail" for nhl; valid: score, schedule, boxscore, roster, player-landing, skater-summary-reg, goalie-summary-reg',
+      'unknown endpoint "right-rail" for nhl; valid: score, schedule, boxscore, roster, player-landing, club-stats',
     );
   });
 

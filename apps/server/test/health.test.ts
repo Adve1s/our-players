@@ -1,19 +1,22 @@
 import {
   dataHealthResponseSchema,
   errorResponseSchema,
+  type Game,
   healthResponseSchema,
 } from '@our-players/shared';
 import { and, eq, sql } from 'drizzle-orm';
-import { beforeAll, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/api/app';
 import type { Db } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { finishJobRun, type JobStatus, startJobRun } from '../src/db/job-runs';
-import { jobRuns } from '../src/db/schema';
+import { upsertPlayers } from '../src/db/players';
+import { games, jobRuns, seasonStats } from '../src/db/schema';
+import { upsertSeasonStats } from '../src/db/season-stats';
 import { upsertTeams } from '../src/db/teams';
 import { createLogger } from '../src/jobs/runner';
 import { createTestDb } from './db';
-import { cbj, nhlGame, nyi } from './db-data';
+import { cbj, girgensons, NO_OVERRIDES, nhlGame, nhlSeasonStats, nyi } from './db-data';
 
 // The first createTestDb() migrates this file's template (~3 s, longer under parallel load).
 beforeAll(async () => (await createTestDb()).close(), 30_000);
@@ -178,6 +181,79 @@ it('GET /health/data does not count a partial standings run as a success', async
   const message = errorResponseSchema.parse(await res.json()).error.message;
   expect(message).toContain('NHL: no successful standings run in 50 h');
   expect(message).not.toContain('NBA');
+});
+
+describe('GET /health/data and the season stats', () => {
+  const HOUR = 3_600_000;
+  const daysAgo = (days: number) => new Date(NOW.getTime() - days * 24 * HOUR);
+  const finalGame = (id: string, start: Date, over: Partial<Game> = {}): Game => ({
+    ...nhlGame,
+    publicId: `nhl-${id}`,
+    externalId: id,
+    status: 'FINAL',
+    startTimeUtc: start.toISOString(),
+    ...over,
+  });
+
+  async function health(list: Game[], stored: { at: Date; seasonType: 'REG' | 'POST' }[]) {
+    const { app, handle } = await dataSetup();
+    await upsertTeams(handle.db, [cbj, nyi]);
+    await upsertPlayers(handle.db, [girgensons], NO_OVERRIDES);
+    await upsertGames(handle.db, list);
+    // Box scores in, so only the season stats can be late.
+    await handle.db.update(games).set({ boxscoreFetchedAt: NOW });
+    for (const { at, seasonType } of stored) {
+      await upsertSeasonStats(handle.db, [{ ...nhlSeasonStats, seasonType }]);
+      await handle.db
+        .update(seasonStats)
+        .set({ fetchedAt: at })
+        .where(eq(seasonStats.seasonType, seasonType));
+    }
+    const res = await app.request('/health/data');
+    const body: unknown = await res.json();
+    await handle.close();
+    return res.status === 200 ? 'ok' : errorResponseSchema.parse(body).error.message;
+  }
+
+  it('is stale when games were played but the stats stopped changing', async () => {
+    const message = await health(
+      [finalGame('1', daysAgo(30)), finalGame('2', daysAgo(3))],
+      [{ at: daysAgo(20), seasonType: 'REG' }],
+    );
+    expect(message).toBe('NHL: REG season stats not updated since 2026-02-25');
+  });
+
+  it('is stale when the playoffs run without playoff stats, though the regular season has them', async () => {
+    const message = await health(
+      [finalGame('1', daysAgo(9)), finalGame('2', daysAgo(3), { seasonType: 'POST' })],
+      [{ at: daysAgo(8), seasonType: 'REG' }],
+    );
+    expect(message).toBe('NHL: POST season stats never stored');
+  });
+
+  it('is fine two days after a game, before the second daily run has had its chance', async () => {
+    const message = await health(
+      [finalGame('1', daysAgo(9)), finalGame('2', daysAgo(2))],
+      [{ at: daysAgo(8), seasonType: 'REG' }],
+    );
+    expect(message).toBe('ok');
+  });
+
+  it('is fine in the summer, months after the last game and the last change', async () => {
+    const message = await health(
+      [finalGame('1', daysAgo(90)), finalGame('2', daysAgo(60), { seasonType: 'POST' })],
+      [
+        { at: daysAgo(89), seasonType: 'REG' },
+        { at: daysAgo(59), seasonType: 'POST' },
+      ],
+    );
+    expect(message).toBe('ok');
+  });
+
+  it('asks no stats of a season that has only had preseason games', async () => {
+    const preseason = finalGame('1', daysAgo(5), { seasonType: 'PRE', season: '2026-27' });
+    expect(await health([preseason], [])).toBe('ok');
+  });
 });
 
 it('GET /health/data answers 503 UNAVAILABLE when the database is closed', async () => {

@@ -66,10 +66,7 @@ export const ADAPTERS: Record<League, LeagueAdapter> = {
     player: nhl.fetchPlayerLanding,
     teams: nhl.fetchScheduleCalendar,
     roster: nhl.fetchRoster,
-    seasonStats: async (client, season, seasonType) => [
-      ...(await nhl.fetchSkaterSummary(client, season, seasonType)),
-      ...(await nhl.fetchGoalieSummary(client, season, seasonType)),
-    ],
+    seasonStats: nhl.fetchSeasonStats,
     standings: (client) => nhl.fetchStandings(client),
     recordsBefore: nhl.fetchRecordsBefore,
   },

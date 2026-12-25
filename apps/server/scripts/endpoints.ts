@@ -17,6 +17,12 @@ export const endpoints = {
     'right-rail': (gameId) => `${NHL}/gamecenter/${e(gameId)}/right-rail`,
     roster: nhlUrls.roster,
     'player-landing': nhlUrls.playerLanding,
+    // The id names club, season and game type: "EDM-20252026-2".
+    'club-stats': (id) => {
+      const [club = '', seasonId = '', gameType = ''] = id.split('-');
+      return nhlUrls.clubStats(club, seasonId, gameType);
+    },
+    // The stats REST reports below refuse every season since 2026-11-19 (D-086).
     'skater-summary': (seasonId) =>
       `${NHL_STATS}/skater/summary?cayenneExp=seasonId=${e(seasonId)}`,
     'goalie-summary': (seasonId) =>
@@ -31,8 +37,6 @@ export const endpoints = {
       `${NHL_STATS}/skater/summary?cayenneExp=${encodeURIComponent(`seasonId=${seasonId} and gameTypeId=2`)}`,
     'goalie-summary-reg': (seasonId) =>
       `${NHL_STATS}/goalie/summary?cayenneExp=${encodeURIComponent(`seasonId=${seasonId} and gameTypeId=2`)}`,
-    'skater-summary-reg-all': (seasonId) => nhlUrls.summary('skater', seasonId, 2),
-    'goalie-summary-reg-all': (seasonId) => nhlUrls.summary('goalie', seasonId, 2),
     'goalie-bios-lva': (seasonId) =>
       `${NHL_STATS}/goalie/bios?cayenneExp=${encodeURIComponent(`seasonId=${seasonId} and nationalityCode="LVA"`)}`,
   },
