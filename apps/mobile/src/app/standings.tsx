@@ -37,7 +37,6 @@ import {
   LEAD_GAP,
   namesFit,
   playoffNote,
-  recordText,
   revealOffset,
   standingLabel,
   standingsColumns,
@@ -45,7 +44,7 @@ import {
   standingsParams,
   standingValues,
 } from '../lib/standings';
-import { teamName } from '../lib/team-names';
+import { nameLines } from '../lib/team-names';
 import { usePrefs } from '../state/prefs-store';
 import { useTheme } from '../theme';
 
@@ -59,7 +58,8 @@ const VIEWS: { value: StandingsView; label: string }[] = [
   { value: 'bracket', label: 'Bracket' },
 ];
 
-// "3 ▌Pittsburgh Penguins": the place in the group, muted, then the team over its record; its code where the names have no room.
+// "3 ▌Pittsburgh / Penguins": the place in the group, muted, then the team, its city over its nickname in every row, so
+// the rows are equal; its code where the names have no room.
 function TeamLead({
   league,
   row,
@@ -74,6 +74,7 @@ function TeamLead({
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
   const { abbrev } = row.team;
+  const [city, name] = named ? nameLines(row.team) : [null, abbrev];
   return (
     <View
       style={{
@@ -100,16 +101,8 @@ function TeamLead({
       <View style={{ flexShrink: 1, flexDirection: 'row', gap: t.space.xs }}>
         <TeamStripe league={league} abbrev={abbrev} />
         <View style={{ flexShrink: 1 }}>
-          <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>
-            {named ? teamName(league, abbrev) : abbrev}
-          </Text>
-          {named ? (
-            <Text
-              style={{ color: t.colors.textMuted, fontVariant: ['tabular-nums'], ...t.type.meta }}
-            >
-              {recordText(row)}
-            </Text>
-          ) : null}
+          {city ? <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{city}</Text> : null}
+          <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{name}</Text>
         </View>
       </View>
     </View>
@@ -233,7 +226,7 @@ export default function Standings() {
                 <StatTable
                   title={named ? (g.title ?? undefined) : undefined}
                   heading
-                  columns={standingsColumns(league, named)}
+                  columns={standingsColumns(league)}
                   rows={g.rows.map((row, n) => {
                     const marked = row.team.id === team;
                     return {
@@ -247,7 +240,7 @@ export default function Standings() {
                           <TeamLead league={league} row={row} place={n + 1} named={named} />
                         </View>
                       ),
-                      values: standingValues(league, row, named),
+                      values: standingValues(league, row),
                       // The amber bar in words, as the box score's "your player".
                       label: `${standingLabel(league, row)}${marked ? ', the team you came from' : ''}`,
                       onPress: () => router.push(`/team/${row.team.id}`),

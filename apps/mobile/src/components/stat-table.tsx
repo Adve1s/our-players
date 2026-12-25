@@ -18,7 +18,6 @@ import {
   leadWidth,
 } from '../lib/stat-table';
 import { pressTint, useRowPress, useTheme } from '../theme';
-import { Measure } from './measure';
 
 // One empty line of header type: a header cell with no text of its own gets the stats header's height.
 function LabelStrut() {
@@ -102,6 +101,7 @@ export function StatTable({
   title,
   ruled = false,
   heading = false,
+  yours = 0,
 }: {
   columns: Column[] | null;
   rows: StatTableRow[];
@@ -111,6 +111,9 @@ export function StatTable({
   ruled?: boolean;
   // The title is a section's heading (a division), not a group's label within one.
   heading?: boolean;
+  // The widest of your players' names on the page (scrolling only): every table there widens its name column for it,
+  // so names and stats stand on the same lines from one table to the next.
+  yours?: number;
 }) {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -118,8 +121,6 @@ export function StatTable({
   const [width, setWidth] = useState<number | null>(null);
   // Scrolling, a name lives outside its stat row, so each stat row takes its name's measured height.
   const [heights, setHeights] = useState<Record<string, number>>({});
-  // The marked names' own widths.
-  const [leads, setLeads] = useState<Record<string, number>>({});
   // The stats pane's scroll offset and width. The mask is derived in render, so it always uses the gap
   // the columns are drawn with (the gap changes once the table's width is known).
   const [view, setView] = useState({ x: 0, width: 0 });
@@ -146,16 +147,14 @@ export function StatTable({
   const edge = width;
   // The name column as it was when it reached `lg` past the section on each side and inset its names
   // by as much: the same room for names, now from the section's edge.
-  // A box score widens it so a marked row's name (yours) stays on one line beside its bar.
-  const marked = scroll ? rows.filter((row) => row.marked) : [];
-  const names = Math.max(0, ...marked.map((row) => leads[row.key] ?? 0));
+  // A box score widens it so `yours` stay on one line beside their bar.
   const beside = t.layout.markBar + 2 * t.space.sm + t.layout.hairline;
   const lead =
     leadWidth(
       edge === null ? null : edge + 2 * t.space.lg,
       fontScale,
       // A dp of slack for Android's rounding.
-      names > 0 ? names + beside + 1 + t.space.lg : 0,
+      yours > 0 ? yours + beside + 1 + t.space.lg : 0,
     ) - t.space.lg;
   // The › hint's room at the pane's right edge: the icon alone, its glyph's own side bearing is the air.
   const hint = t.icon.inline;
@@ -437,20 +436,6 @@ export function StatTable({
               </View>
             ) : null}
           </View>
-        ) : null}
-        {marked.length > 0 ? (
-          <Measure>
-            {marked.map((row) => (
-              <View
-                key={row.key}
-                onLayout={laidOut(({ width: v }) =>
-                  setLeads((p) => (p[row.key] === v ? p : { ...p, [row.key]: v })),
-                )}
-              >
-                {row.lead}
-              </View>
-            ))}
-          </Measure>
         ) : null}
         {/* A table of text rows alone still names its group, over the same fixed column. */}
         {lines.length === 0 && title ? (

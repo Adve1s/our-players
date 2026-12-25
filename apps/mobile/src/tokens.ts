@@ -152,8 +152,9 @@ export const layout = {
   statColumnWide: 52,
   // A winning percentage ("1.000") or a two-part last ten ("10-0") at type.body.
   statColumnMid: 44,
-  // An NHL record ("44-13-10") at type.body.
-  statColumnRecord: 72,
+  // Two digits ("82") at type.body; three, strong ("131"), or the label "OTL".
+  statColumnTwo: 19,
+  statColumnThree: 28,
   // A team's place in its standings group: two digits of type.meta.
   statRank: 17,
   // A bracket spot's seed ("WC2") at type.meta.

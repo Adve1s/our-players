@@ -12,12 +12,12 @@ import { PLUS_MINUS, plusMinus } from './format';
 
 export type LineKind = LineStats['kind'];
 export type ColumnSet = 'today' | 'box';
-// `wide`: 'mid' fits a percentage ("1.000"), 'record' a three-part record ("44-13-10").
-export type ColumnWide = boolean | 'mid' | 'record';
+// `wide`: 'mid' fits a percentage ("1.000"), 'two' and 'three' so many digits ("82", "131").
+export type ColumnWide = boolean | 'mid' | 'two' | 'three';
 export type Column = { label: string; wide: ColumnWide; strong: boolean };
 export type RowGroup<R> = { kind: LineKind | null; rows: R[] };
 
-// A stat line has no record column, and its tiles know only wide or not.
+// A stat line has only the plain columns, and its tiles know only wide or not.
 type LineColumn = Column & { wide: boolean };
 type Cell<S> = LineColumn & { value: (s: S) => string };
 
@@ -180,7 +180,8 @@ const COLUMN_WIDTHS = {
   false: layout.statColumn,
   mid: layout.statColumnMid,
   true: layout.statColumnWide,
-  record: layout.statColumnRecord,
+  two: layout.statColumnTwo,
+  three: layout.statColumnThree,
 };
 
 export function columnWidth(wide: ColumnWide, fontScale: number): number {

@@ -337,10 +337,16 @@ describe('columnWidth', () => {
     expect(columnWidth('mid', 2)).toBe(88);
   });
 
-  it('a record column has its own width, which grows with the font', () => {
-    expect(columnWidth('record', 1)).toBe(layout.statColumnRecord);
-    expect(columnWidth('record', 2)).toBe(2 * layout.statColumnRecord);
-  });
+  it.each([
+    ['two', 19, 38],
+    ['three', 28, 56],
+  ] as const)(
+    'a column of %s digits is narrower still, and grows with the font',
+    (wide, at1, at2) => {
+      expect(columnWidth(wide, 1)).toBe(at1);
+      expect(columnWidth(wide, 2)).toBe(at2);
+    },
+  );
 });
 
 describe('leadWidth', () => {

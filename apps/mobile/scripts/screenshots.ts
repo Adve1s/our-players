@@ -1095,6 +1095,16 @@ const SHOTS: Shot[] = [
       await daysSettled(page);
       const { height = 0 } = (await name.first().boundingBox()) ?? {};
       if (height === 0 || height > 25) throw new Error(`your player's name is ${height} dp tall`);
+      // And no table's stats step aside for it: every group has the same name column.
+      const tables = await page.evaluate(() =>
+        ['Forwards', 'Defense', 'Goalies', 'Did not play'].flatMap((title) =>
+          [...document.querySelectorAll('div')]
+            .filter((el) => el.childElementCount === 0 && el.textContent === title)
+            .map((el) => Math.round(el.parentElement?.getBoundingClientRect().width ?? 0)),
+        ),
+      );
+      if (tables.length < 6 || new Set(tables).size > 1)
+        throw new Error(`the box's name columns differ: ${tables}`);
     },
   },
   {
@@ -1635,7 +1645,7 @@ const SHOTS: Shot[] = [
     // Unasked, the table opens as if there were no bracket.
     after: async (page) => {
       await standings(page);
-      await seen(page, 'Pittsburgh Penguins');
+      await teamRow(page, 'Pittsburgh Penguins').waitFor();
     },
   },
   {

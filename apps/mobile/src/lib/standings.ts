@@ -158,40 +158,37 @@ const cell = (
 
 const lastTen = (wide: Column['wide']) =>
   cell('L10', (r) => (r.lastTen === null ? DASH : recordText(r.lastTen)), { wide });
-// The record stands under the team's name, as on Today's cards: a column of it left the names half their room.
+// Wins and losses each in a column of their own, as every table has them: two teams' stand one over the other.
 const COLUMNS: Record<League, Cell[]> = {
   NHL: [
-    cell('GP', (r) => String(r.gamesPlayed)),
-    cell('PTS', (r) => String(r.points ?? DASH), { strong: true }),
+    cell('GP', (r) => String(r.gamesPlayed), { wide: 'two' }),
+    cell('W', (r) => String(r.wins), { wide: 'two' }),
+    cell('L', (r) => String(r.losses), { wide: 'two' }),
+    cell('OTL', (r) => String(r.otLosses ?? DASH), { wide: 'three' }),
+    cell('PTS', (r) => String(r.points ?? DASH), { wide: 'three', strong: true }),
     lastTen(true),
   ],
   NBA: [
+    cell('W', (r) => String(r.wins), { wide: 'three', strong: true }),
+    cell('L', (r) => String(r.losses), { wide: 'three' }),
     // Mid: a perfect "1.000" wraps in a narrow column.
-    cell('PCT', (r) => savePct(r.winPct), { wide: 'mid', strong: true }),
+    cell('PCT', (r) => savePct(r.winPct), { wide: 'mid' }),
     // `||`: the leader's 0 is a dash too.
     cell('GB', (r) => String(r.gamesBehind || DASH)),
     lastTen('mid'),
   ],
 };
 
-// Beside a code (`named` false) a long record has no room under it, so it ends the columns, which scroll there.
-const RECORDS: Record<League, Cell> = {
-  NHL: cell('W-L-OTL', recordText, { wide: 'record' }),
-  NBA: cell('W-L', recordText, { wide: true }),
-};
-const cells = (league: League, named: boolean) =>
-  named ? COLUMNS[league] : [...COLUMNS[league], RECORDS[league]];
+export const standingsColumns = (league: League): Column[] =>
+  COLUMNS[league].map(({ label, wide, strong }) => ({ label, wide, strong }));
 
-export const standingsColumns = (league: League, named = true): Column[] =>
-  cells(league, named).map(({ label, wide, strong }) => ({ label, wide, strong }));
+export const standingValues = (league: League, row: StandingRow): string[] =>
+  COLUMNS[league].map((c) => c.value(row));
 
-export const standingValues = (league: League, row: StandingRow, named = true): string[] =>
-  cells(league, named).map((c) => c.value(row));
-
-// The room every full name needs to stand on two lines at type.bodyStrong ("Vegas Golden", "Timberwolves") and 3 dp
-// to spare; on a 412 dp phone each has one line.
+// The room every nickname, the wider of a name's two lines, needs on one line at type.bodyStrong ("Golden Knights"
+// 109.6 dp, "Timberwolves" 100.3) and 3 dp to spare.
 // shortcut: measured by hand; measure again when a team with a longer name joins or type.bodyStrong's font changes.
-const NAME: Record<League, number> = { NHL: 103, NBA: 104 };
+const NAME: Record<League, number> = { NHL: 112.6, NBA: 103.3 };
 // What stands before the name: the place and the stripe, with their gaps.
 export const LEAD_GAP = space.xs / 2;
 const LEAD = layout.statRank + LEAD_GAP + layout.stripe + 2 * space.xs;
