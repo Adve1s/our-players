@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { currentTeam, TEAM_NAMES, teamName, withTeamNames } from '../src/lib/team-names';
+import { currentTeam, nameLines, TEAM_NAMES, teamName, withTeamNames } from '../src/lib/team-names';
 import { lightTeams } from '../src/tokens';
 
 describe('TEAM_NAMES', () => {
   // Every team with a stripe colour has a name, and no name lacks a stripe.
   it.each(['NHL', 'NBA'] as const)('names the same %s teams as the stripe colours', (league) => {
     expect(Object.keys(TEAM_NAMES[league]).sort()).toEqual(Object.keys(lightTeams[league]).sort());
+  });
+});
+
+describe('nameLines', () => {
+  it.each([
+    ['Columbus Blue Jackets', 'Blue Jackets', ['Columbus', 'Blue Jackets']],
+    ['Oklahoma City Thunder', 'Thunder', ['Oklahoma City', 'Thunder']],
+    // Names that don't fit together stand whole, on one line.
+    ['Utah Hockey Club', 'Utah', [null, 'Utah Hockey Club']],
+    ['Thunder', 'Thunder', [null, 'Thunder']],
+  ])('%s breaks before its nickname', (fullName, name, lines) => {
+    expect(nameLines({ fullName, name })).toEqual(lines);
   });
 });
 

@@ -3,6 +3,7 @@ import {
   type BracketSeries,
   type Conference,
   conferenceSchema,
+  type GameSummary,
   type League,
   PLAY_IN,
   type PublicId,
@@ -12,10 +13,11 @@ import {
 import { and, asc, eq, isNotNull, ne } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { games, standings, teams } from '../db/schema';
+import { awayTeam, gameSummaryFields, homeTeam, toGameSummary } from './game-summary';
 import { secured } from './secured';
 
 type Row = typeof standings.$inferSelect;
-type GameRow = typeof games.$inferSelect;
+type GameRow = typeof games.$inferSelect & { summary: GameSummary };
 // One spot of a series: the place that earned it, and its team once known.
 type Spot = { seed: string | null; teamId: number | null };
 type Slot = { conference: Conference | null; top: Spot; bottom: Spot };
@@ -124,7 +126,13 @@ export function buildBracket(
     });
     const sides = { top: side(top), bottom: side(bottom) };
     const winner = (['top', 'bottom'] as const).find((s) => sides[s].wins >= needed) ?? null;
-    return { conference, ...sides, winner, gameId: openGame(list) } satisfies BracketSeries;
+    return {
+      conference,
+      ...sides,
+      winner,
+      gameId: openGame(list),
+      games: list.map((g) => g.summary),
+    } satisfies BracketSeries;
   };
   const conferenceRows = (conference: Conference) =>
     rows.filter((r) => r.conference === conference);
@@ -242,8 +250,10 @@ export async function loadBracket(db: Db, league: League): Promise<BracketRespon
   const season = rows[0]?.standing.season ?? null;
   if (season === null) return { league, season, state: 'projected', rounds: [] };
   const played = await db
-    .select()
+    .select({ game: games, summary: gameSummaryFields })
     .from(games)
+    .innerJoin(homeTeam, eq(homeTeam.id, games.homeTeamId))
+    .innerJoin(awayTeam, eq(awayTeam.id, games.awayTeamId))
     .where(
       and(
         eq(games.league, league),
@@ -265,7 +275,7 @@ export async function loadBracket(db: Db, league: League): Promise<BracketRespon
     ...buildBracket(
       league,
       rows.map((r) => r.standing),
-      played,
+      played.map(({ game, summary }) => ({ ...game, summary: toGameSummary(summary) })),
       team,
     ),
   };

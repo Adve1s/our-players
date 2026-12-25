@@ -22,7 +22,6 @@ import { ErrorPage } from '../../components/error-state';
 import { FlagChip } from '../../components/flag-chip';
 import { goHome } from '../../components/home-button';
 import { MarkToggles } from '../../components/mark-button';
-import { TeamStripe } from '../../components/matchup';
 import { Measure } from '../../components/measure';
 import { NormalRows } from '../../components/normal-rows';
 import { Notice } from '../../components/notice';
@@ -35,7 +34,6 @@ import { pageId, rowLabel, rowNote, rowText } from '../../lib/format';
 import { laidOut } from '../../lib/laid-out';
 import {
   baseline,
-  capHeight,
   factCells,
   jerseyFits,
   type LogResult,
@@ -59,7 +57,7 @@ import { pressTint, useHeaderInset, useTheme } from '../../theme';
 
 // The hero sits on the page, not in a box: flag chip, name, "Right wing, Pittsburgh Penguins", then the facts
 // in one muted line ("Age 33 · Born Pontiac, United States"), so the Last game comes up a card sooner.
-// Beside the first three his number, large, after his team's stripe: what a fan knows him by without a
+// Beside the first three his number, large, in his team's color: what a fan knows him by without a
 // photo. Its ink ends on the name's line, so the facts run the full width under both. When the name's
 // longest word wouldn't fit beside it, the number goes back into the role line ("#17 Right wing,
 // Pittsburgh Penguins") and the hero is one column.
@@ -103,6 +101,9 @@ function Bio({ player }: { player: PlayerResponse }) {
     );
   const role = playerRole(player, !jersey);
   const team = player.team?.abbrev ?? lastTeam(player);
+  // In his team's color, as on his sweater: the page's one large thing, and what tells one player's page
+  // from the next without a photo or a logo.
+  const number = (team && t.teams[player.league][team]) || t.colors.textMuted;
   const column =
     player.jersey === null ? null : (
       // A drawn number, so an image to the screen reader, read after the role line, as the fallback's
@@ -111,24 +112,10 @@ function Bio({ player }: { player: PlayerResponse }) {
         accessible
         accessibilityRole="image"
         accessibilityLabel={`Number ${player.jersey}`}
-        style={{ flexDirection: 'row', gap: t.space.sm }}
+        style={{ flexDirection: 'row', alignItems: 'flex-start' }}
       >
-        {team ? (
-          // The stripe runs the figures' ink, not their line box.
-          <View
-            style={{
-              flexDirection: 'row',
-              marginTop: baseline(t.type.jersey, fontScale) - capHeight(t.type.jersey, fontScale),
-              height: capHeight(t.type.jersey, fontScale),
-            }}
-          >
-            <TeamStripe league={player.league} abbrev={team} />
-          </View>
-        ) : null}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-          <Text style={{ color: t.colors.textMuted, ...t.type.jerseyHash }}>#</Text>
-          <Text style={{ color: t.colors.textMuted, ...t.type.jersey }}>{player.jersey}</Text>
-        </View>
+        <Text style={{ color: number, ...t.type.jerseyHash }}>#</Text>
+        <Text style={{ color: number, ...t.type.jersey }}>{player.jersey}</Text>
       </View>
     );
   return (

@@ -60,8 +60,8 @@ export const dark: Colors = {
   surface: '#202327',
   // The day dock and the tab bar, recessed like the plate so the bottom of a night screen isn't its heaviest block.
   chrome: '#0E1012',
-  // Recessed below the surface, as in light, so a game's score band never outshines the players under it.
-  plate: '#0E1012',
+  // Between the page and the surface: recessed under the players, yet clear of the black, so a card keeps its top.
+  plate: '#16181B',
   onPlate: '#DADCE0',
   onPlateMuted: '#B4B9C0',
   // Raised above the surface, where the plate is recessed: two dark blocks in one card read as one thing.
@@ -101,11 +101,15 @@ export const type = {
   score: { fontFamily: FONTS.bold, fontSize: 30, lineHeight: 34 },
   scoreLarge: { fontFamily: FONTS.numeral, fontSize: 44, lineHeight: 46 },
   title: { fontFamily: FONTS.bold, fontSize: 26, lineHeight: 32 },
+  // A conference over its divisions: between the page's title and a section's heading.
+  subtitle: { fontFamily: FONTS.bold, fontSize: 21, lineHeight: 26 },
   heading: { fontFamily: FONTS.semiBold, fontSize: 17, lineHeight: 22 },
   // A winning side on a slim plate; the losing side keeps heading's weight, muted.
   headingBold: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 22 },
-  // A player's headline numbers, the largest thing in his row; 28 is the ceiling a goalie's "30/33" leaves.
-  stat: { fontFamily: FONTS.numeral, fontSize: 28, lineHeight: 30 },
+  // A player's headline numbers, the largest thing in his row; 32 is the ceiling a goalie's "30/33" leaves.
+  stat: { fontFamily: FONTS.numeral, fontSize: 32, lineHeight: 34 },
+  // The score on a Today card's band, in the scoreboard face the game page's is in.
+  scoreBand: { fontFamily: FONTS.numeral, fontSize: 26, lineHeight: 28 },
   // The season grid, one step under a game's tiles.
   statSmall: { fontFamily: FONTS.numeral, fontSize: 22, lineHeight: 24 },
   // The player page's jersey number beside his name, what a fan knows him by without a photo; the "#"
@@ -143,19 +147,22 @@ export const layout = {
   markBar: 3,
   // A dock day's dot (the night has your players) and the room under it, so it clears the dock's edge.
   dayDot: 6,
-  dayDotGap: 3,
+  dayDotGap: 5,
   statColumn: 34,
   statColumnWide: 52,
   // A winning percentage ("1.000") or a two-part last ten ("10-0") at type.body.
   statColumnMid: 44,
-  // An NHL record ("44-13-10") at type.body.
-  statColumnRecord: 72,
+  // Two digits ("82") at type.body; three, strong ("131"), or the label "OTL".
+  statColumnTwo: 19,
+  statColumnThree: 28,
   // A team's place in its standings group: two digits of type.meta.
   statRank: 17,
   // A bracket spot's seed ("WC2") at type.meta.
   seedSlot: 34,
   // What a team's season so far and its mark take over its wins there, at font scale 1.
   bracketAside: 24,
+  // The lines between two rounds of the drawn bracket.
+  bracketLine: 14,
   // The fixed name column of a scrolling box score, its inset included.
   statLead: 140,
   // Its narrowest at font scale 1, on a 320 dp phone: an initial and a short surname.
@@ -164,28 +171,34 @@ export const layout = {
   statGap: 8,
   // A table that overflows by less than its gaps narrows them to this, so a goalie's five fit at 412 dp.
   statGapMin: 2,
-  // A two-line row (a name over its flag and team, a country over its counts): air above and below.
+  // A two-line row (a name over its flag and team, or over why he sat out): air above and below.
   rowTwoLine: 60,
   // The player page's bar: its four buttons without words, and Hide's word ("Hidden") at font scale 1. A window
   // too narrow for both drops the word, or Hide's target would lie over Home's.
   barButtons: 210,
   hideWord: 60,
+  // Today's eyebrow at font scale 1 ("12 months ago", the longest): with less beside the header's buttons it goes under them.
+  eyebrow: 102,
   // A stat tile column's narrowest width at font scale 1: a goalie's "30/33" and its gap fit it.
   statTile: 60,
+  // The same in a season's grid when all its tiles stand on one line ("17:05", "TOI/GP").
+  tileLine: 50,
   // A league switch, drawn by hand so Android and web look alike; the whole row is its target.
   switchWidth: 44,
   switchHeight: 24,
   switchThumb: 18,
   // A team color stripe beside its abbreviation.
   stripe: 4,
+  // The same color along a Today card's edge, where the rounded corner takes some of it.
+  edge: 5,
   // The Last game's rows against his season at font scale 1: the stat's label, its value and his
   // average (wide enough for "17:05" and "19:57", the value in type.stat); the track between them takes what's left.
   normalLabel: 40,
-  normalValue: 64,
+  normalValue: 74,
   normalAverage: 48,
   // The track's height, the width of the tick at his average, and the narrowest track that stays
   // beside the numbers before it takes a line of its own.
-  normalTrack: 8,
+  normalTrack: 5,
   normalTick: 2,
   normalTrackMin: 48,
   // A W/L result tag's narrowest width at font scale 1, so W and L are one size.
@@ -213,7 +226,7 @@ export const layout = {
   swipeMax: 96,
   swipeExit: 128,
 } as const;
-// Team color stripes beside abbreviations, never text or under text. A stripe marks a side as
+// Team color stripes and edges, never under text and as text only in a jersey number (large type, 3:1). A stripe marks a side as
 // a graphic, so each reaches 3:1 on its scheme's surface and plate (test/tokens.test.ts):
 // the team's own hue, darkened for light and lightened for dark where it has to be.
 export type Teams = Record<'NHL' | 'NBA', Record<string, string>>;

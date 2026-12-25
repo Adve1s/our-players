@@ -159,6 +159,26 @@ describe('last spring in the NHL', () => {
     expect(shape(bracket)[1]?.slice(0, 2)).toEqual(['- TBD 0, - TBD 0', 'M1 CAR 0, - TBD 0']);
   });
 
+  it('a series lists its games by start, played and to come, as every other list sends them', async () => {
+    await seedPostseason(handle, 'NHL', { to: '2026-04-25' });
+    await upsertGames(handle.db, [
+      upcoming('2025030145', '2026-04-27', [PHI, PIT], { round: 1, game: 5 }),
+    ]);
+    const [first, second] = (await loadBracket(handle.db, 'NHL')).rounds;
+    const games = first?.series[3]?.games ?? [];
+    expect(games.map((g) => [g.id, g.playoff?.game, g.status])).toEqual([
+      ['nhl-2025030141', 1, 'FINAL'],
+      ['nhl-2025030142', 2, 'FINAL'],
+      ['nhl-2025030143', 3, 'FINAL'],
+      ['nhl-2025030144', 4, 'FINAL'],
+      ['nhl-2025030145', 5, 'SCHEDULED'],
+    ]);
+    const day = await loadDay(handle.db, '2026-04-25', prefs);
+    const { rows: _, ...listed } = day.games.find((g) => g.id === 'nhl-2025030144') ?? {};
+    expect(games[3]).toEqual(listed);
+    expect(second?.series[0]?.games).toEqual([]);
+  });
+
   it('a stored table whose wild cards are the wrong way round keeps each series with its winner', async () => {
     await seedPostseason(handle, 'NHL', { to: '2026-04-29' });
     const teamId = async (abbrev: string) => {
@@ -240,6 +260,19 @@ describe('last spring in the NBA', () => {
     ]);
     expect(shape(bracket)[1]?.[0]).toBe('1 DET 0, 8 TBD 0');
     expect(shape(bracket)[1]?.[3]).toBe('2 BOS 0, 7 TBD 0');
+  });
+
+  it('a play-in pair carries its game, so its score can stand there', async () => {
+    await seedPostseason(handle, 'NBA', { to: '2026-04-15' });
+    const [playIn] = (await loadBracket(handle.db, 'NBA')).rounds;
+    const [first, , last] = playIn?.series ?? [];
+    expect(first?.games).toHaveLength(1);
+    expect(first?.games?.[0]).toMatchObject({
+      status: 'FINAL',
+      away: { score: expect.any(Number) },
+      home: { score: expect.any(Number) },
+    });
+    expect(last?.games).toEqual([]);
   });
 
   it('play-in games are on their day', async () => {

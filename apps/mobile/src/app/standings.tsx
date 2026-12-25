@@ -22,7 +22,6 @@ import { useBracket, useStandings } from '../api/queries';
 import { useBarEdge } from '../components/bar-edge';
 import { Bracket } from '../components/bracket';
 import { Caption } from '../components/caption';
-import { Section } from '../components/card';
 import { PageMessage } from '../components/day-message';
 import { ErrorPage } from '../components/error-state';
 import { TeamStripe } from '../components/matchup';
@@ -36,17 +35,16 @@ import {
   CONFERENCE_TITLES,
   isLastSeason,
   LEAD_GAP,
-  LEAD_OVERLAP,
-  namesFit,
   playoffNote,
   revealOffset,
   standingLabel,
   standingsColumns,
+  standingsFit,
   standingsGroups,
   standingsParams,
   standingValues,
 } from '../lib/standings';
-import { teamName } from '../lib/team-names';
+import { nameLines } from '../lib/team-names';
 import { usePrefs } from '../state/prefs-store';
 import { useTheme } from '../theme';
 
@@ -60,7 +58,8 @@ const VIEWS: { value: StandingsView; label: string }[] = [
   { value: 'bracket', label: 'Bracket' },
 ];
 
-// "3 ▌Pittsburgh Penguins": the place in the group, muted, then the team; its code where the names have no room.
+// "3 ▌Pittsburgh / Penguins": the place in the group, muted, then the team, its city over its nickname in every row, so
+// the rows are equal; its code where the names have no room.
 function TeamLead({
   league,
   row,
@@ -75,13 +74,13 @@ function TeamLead({
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
   const { abbrev } = row.team;
+  const [city, name] = named ? nameLines(row.team) : [null, abbrev];
   return (
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         gap: LEAD_GAP,
-        marginRight: named ? -LEAD_OVERLAP : 0,
         // A code never breaks: with the largest font on a narrow phone it goes under the place instead.
         flexWrap: named ? 'nowrap' : 'wrap',
       }}
@@ -89,6 +88,8 @@ function TeamLead({
       <Text
         style={{
           width: t.layout.statRank * Math.max(1, fontScale),
+          // On web a long name squeezes it otherwise, and the stripes step out of line.
+          flexShrink: 0,
           textAlign: 'right',
           fontVariant: ['tabular-nums'],
           color: t.colors.textMuted,
@@ -99,9 +100,10 @@ function TeamLead({
       </Text>
       <View style={{ flexShrink: 1, flexDirection: 'row', gap: t.space.xs }}>
         <TeamStripe league={league} abbrev={abbrev} />
-        <Text style={{ flexShrink: 1, color: t.colors.text, ...t.type.body }}>
-          {named ? teamName(league, abbrev) : abbrev}
-        </Text>
+        <View style={{ flexShrink: 1 }}>
+          {city ? <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{city}</Text> : null}
+          <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{name}</Text>
+        </View>
       </View>
     </View>
   );
@@ -121,23 +123,11 @@ function ConferenceHeading({ title, aside }: { title: string; aside?: string }) 
         paddingHorizontal: t.space.xs,
       }}
     >
-      <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.title }}>
+      <Text accessibilityRole="header" style={{ color: t.colors.text, ...t.type.subtitle }}>
         {title}
       </Text>
       {aside ? <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{aside}</Text> : null}
     </View>
-  );
-}
-
-// A division or the wild cards under a heading; the NBA's one list has none but its conference's.
-function Group({ title, children }: { title: string | null; children: ReactNode }) {
-  const t = useTheme();
-  return title === null ? (
-    <View style={{ paddingHorizontal: t.space.xs }}>{children}</View>
-  ) : (
-    <Section title={title} flat>
-      {children}
-    </Section>
   );
 }
 
@@ -200,7 +190,9 @@ export default function Standings() {
       </View>
     );
   } else if (view === 'table' && conferences.length > 0) {
-    const named = namesFit(league, width, fontScale);
+    const fit = standingsFit(league, width, fontScale);
+    const named = fit !== 'codes';
+    const last = fit !== 'names';
     body = (
       <View style={[t.column, { padding: t.layout.gutter, paddingBottom: 0, gap: t.space.xl }]}>
         {season !== null && isLastSeason(season, localDate(new Date())) ? (
@@ -221,9 +213,22 @@ export default function Standings() {
               aside={season?.replace('-', '–')}
             />
             {groups.map((g) => (
-              <Group key={g.title} title={g.title}>
+              <View key={g.title} style={{ paddingHorizontal: t.space.xs }}>
+                {/* The division on its columns' own line, over codes on a line of its own ("Metropolitan" has no
+                    room there); the NBA's one list has only its conference's heading. */}
+                {g.title && !named ? (
+                  <Text
+                    accessibilityRole="header"
+                    {...{ 'aria-level': 3 }}
+                    style={{ color: t.colors.text, ...t.type.heading }}
+                  >
+                    {g.title}
+                  </Text>
+                ) : null}
                 <StatTable
-                  columns={standingsColumns(league)}
+                  title={named ? (g.title ?? undefined) : undefined}
+                  heading
+                  columns={standingsColumns(league, last)}
                   rows={g.rows.map((row, n) => {
                     const marked = row.team.id === team;
                     return {
@@ -237,7 +242,7 @@ export default function Standings() {
                           <TeamLead league={league} row={row} place={n + 1} named={named} />
                         </View>
                       ),
-                      values: standingValues(league, row),
+                      values: standingValues(league, row, last),
                       // The amber bar in words, as the box score's "your player".
                       label: `${standingLabel(league, row)}${marked ? ', the team you came from' : ''}`,
                       onPress: () => router.push(`/team/${row.team.id}`),
@@ -246,7 +251,7 @@ export default function Standings() {
                     };
                   })}
                 />
-              </Group>
+              </View>
             ))}
           </View>
         ))}

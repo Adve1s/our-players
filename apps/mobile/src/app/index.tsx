@@ -16,6 +16,7 @@ import {
   RefreshControl,
   type ScrollViewInstance,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,6 +37,7 @@ import { ErrorPage } from '../components/error-state';
 import { Chip, FlagChip } from '../components/flag-chip';
 import { GameCard } from '../components/game-card';
 import { LatestCell } from '../components/latest-cell';
+import { NotPlaying } from '../components/not-playing';
 import { Notice } from '../components/notice';
 import { OtherGames } from '../components/other-games';
 import { Skeleton } from '../components/skeleton';
@@ -48,6 +50,7 @@ import { errorMessage } from '../lib/errors';
 import {
   dateParam,
   dateParamFor,
+  dayDistance,
   dayEyebrow,
   dayTitle,
   latestDate,
@@ -57,7 +60,7 @@ import {
 import { laidOut } from '../lib/laid-out';
 import { loadingSummary, nightSummary, otherPrefs } from '../lib/night-summary';
 import { previewIds } from '../lib/season-preview';
-import { bySide } from '../lib/side';
+import { bySide, satOut } from '../lib/side';
 import { latestNight, tenseDay, tonightDate as tonightOf, tonightRows } from '../lib/tonight';
 import type { StoredPrefs } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
@@ -73,6 +76,7 @@ const ACTION_LABELS = {
 
 export default function Today() {
   const t = useTheme();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const leagues = usePrefs((s) => s.leagues);
   const countries = usePrefs((s) => s.countries);
@@ -99,9 +103,12 @@ export default function Today() {
   // The hidden players' countries and leagues, to take them out of that count too (same key as Settings').
   const hiddenPlayers = usePlayers(hidden);
   const [refreshing, setRefreshing] = useState(false);
-  // A 48 dp target around chips that are less than half as tall.
+  // A 48 dp target around chips that are less than half as tall. The card under them takes its own touches, so
+  // the target gets only the gap there and the rest above.
   const [chipsHeight, setChipsHeight] = useState(0);
-  const chipSlack = Math.max(0, (t.layout.target - chipsHeight) / 2);
+  const chipSlack = Math.max(0, t.layout.target - chipsHeight);
+  const chipBelow = Math.min(chipSlack / 2, t.space.sm);
+  const chipAbove = chipSlack - chipBelow;
   const favoriteCount = `${favorites.length} ${favorites.length === 1 ? 'player' : 'players'}`;
   // The header scrolls away with the list yet comes before the day dock in reading order (header →
   // days → content), so it can't sit inside the list: it lies over the list's top padding and moves
@@ -301,7 +308,7 @@ export default function Today() {
   // Reached from the dock with Shift+Tab after a scroll, the header comes back into view with it.
   const toTop = () => list.current?.scrollTo({ y: 0, animated: false });
   // The rare pages, pushed over Today so its day and scroll wait underneath. Last in the header's
-  // tree, so reading order is title → chips → Search → Standings → Settings, but drawn at the eyebrow line's end.
+  // tree, so reading order is title → Search → Standings → Settings, but drawn at the eyebrow line's end.
   const inset = (t.layout.target - t.icon.bar) / 2;
   const pageButton = (
     label: string,
@@ -326,20 +333,21 @@ export default function Today() {
     </Pressable>
   );
   // What Today follows is changed in Settings, so the chips lead there. The target reaches over the
-  // header's gaps by as much as it adds, so the chips sit where they would unlinked.
+  // gaps around them by as much as it adds, so the chips sit where they would unlinked.
   const follows = (label: string, chips: ReactNode) => (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`${label}, change countries`}
       onPress={() => router.navigate('/settings')}
-      onFocus={toTop}
       style={(state) => ({
-        alignSelf: 'flex-start',
+        maxWidth: '100%',
         flexDirection: 'row',
         alignItems: 'center',
         gap: t.space.xs,
-        paddingVertical: chipSlack,
-        marginVertical: -chipSlack,
+        paddingTop: chipAbove,
+        paddingBottom: chipBelow,
+        marginTop: -chipAbove,
+        marginBottom: -chipBelow,
         marginHorizontal: -t.space.sm,
         paddingHorizontal: t.space.sm,
         borderRadius: t.radius.control,
@@ -356,9 +364,15 @@ export default function Today() {
     </Pressable>
   );
   // Without a day yet there is no date to name, so the title is just "Today". The eyebrow is relative
-  // to Tonight's game day ("Last night"), and the chips say whose night this is.
+  // to Tonight's game day ("Last night", "3 nights ago"); until that day is known, only the words that hold
+  // by the device's date, or a night would read "2 nights ago" first after local midnight.
   const header = (d: string | null) => {
-    const eyebrow = d === null ? null : dayEyebrow(d, tense);
+    const eyebrow = d === null ? null : (night ? dayDistance : dayEyebrow)(d, tense);
+    const buttons = 3 * t.layout.target - inset;
+    // A narrow window or a large font: a word would break in what the buttons leave.
+    const under =
+      windowWidth - 2 * (t.layout.gutter + t.space.xs) - buttons <
+      t.layout.eyebrow * Math.max(1, fontScale);
     return (
       <View
         style={[
@@ -366,22 +380,23 @@ export default function Today() {
           {
             padding: t.space.lg,
             paddingHorizontal: t.layout.gutter + t.space.xs,
-            gap: t.space.sm,
-            // Lying over the list, only the chips take touches; a drag anywhere else scrolls it.
+            paddingBottom: t.space.sm,
+            // Lying over the list, only the buttons take touches; a drag anywhere else scrolls it.
             pointerEvents: 'box-none',
           },
         ]}
       >
-        {/* The eyebrow line and the chip row are always there, so the header holds one height and
-            the list under it starts at one y on every day. */}
+        {/* The eyebrow line is always there, so the header holds one height and the list under it starts
+            at one y on every day. */}
         <View style={{ pointerEvents: 'none' }}>
           <Text
             aria-hidden={eyebrow ? undefined : true}
             style={{
               // The buttons' targets reach up into the header's padding; the line grows to their
               // bottom, so the title starts under them, and its text stops short of the glyphs.
-              minHeight: t.layout.target - t.space.lg,
-              marginRight: 3 * t.layout.target - inset,
+              ...(under
+                ? { paddingTop: t.layout.target - t.space.lg }
+                : { minHeight: t.layout.target - t.space.lg, marginRight: buttons }),
               color: t.colors.textMuted,
               ...t.type.bodyStrong,
             }}
@@ -392,15 +407,6 @@ export default function Today() {
             {d === null ? 'Today' : dayTitle(d)}
           </Text>
         </View>
-        {countries.length > 0
-          ? follows(
-              `Following ${countries.map(countryLabel).join(', ')}`,
-              countries.map((c) => <FlagChip key={c} code={c} />),
-            )
-          : favorites.length > 0
-            ? // Favorites alone: the chip says whose night it is all the same.
-              follows(`Following ${favoriteCount}`, <Chip star text={favoriteCount} />)
-            : follows('Not following anyone', <Chip text="Not following anyone" />)}
         <View
           style={{
             position: 'absolute',
@@ -417,6 +423,32 @@ export default function Today() {
       </View>
     );
   };
+  // "Your players" and, at the line's other end, whose: the chips of what Today follows. With many
+  // countries they take the lines under it.
+  const yoursHeading = (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        columnGap: t.space.md,
+        rowGap: t.space.xs,
+        paddingRight: t.space.xs,
+      }}
+    >
+      <SectionHeading title="Your players" quiet />
+      {countries.length > 0
+        ? follows(
+            `Following ${countries.map(countryLabel).join(', ')}`,
+            countries.map((c) => <FlagChip key={c} code={c} />),
+          )
+        : favorites.length > 0
+          ? // Favorites alone: the chip says whose night it is all the same.
+            follows(`Following ${favoriteCount}`, <Chip star text={favoriteCount} />)
+          : follows('Not following anyone', <Chip text="Not following anyone" />)}
+    </View>
+  );
   // An error is printed where the first box would sit, with the dock under it when there is a day to step from;
   // a section under Today's own h1, so the tab keeps Today's title.
   const failed = (error: unknown) => (
@@ -517,10 +549,10 @@ export default function Today() {
       // Meta is in but no selected league has a game day.
       if (meta.data) return bare(<PageMessage text="No games yet." section />);
       if (meta.isError || offline) return bare(failed(meta.error));
-      return bare(<Skeleton />);
+      return bare(<Skeleton heading={yoursHeading} />);
     }
     if (day.isError || offline) return bare(failed(day.error));
-    return bare(<Skeleton />);
+    return bare(<Skeleton heading={yoursHeading} />);
   }
 
   // date is non-null with data: without one there is no day.
@@ -550,7 +582,7 @@ export default function Today() {
     />
   );
   // A swiped day on its way: its title, its place in the dock, and the skeleton in its list.
-  if (skeleton) return page(asked, strip(asked), <Skeleton />);
+  if (skeleton) return page(asked, strip(asked), <Skeleton heading={yoursHeading} />);
 
   const today = localToday;
   const prefs = { leagues, countries, favorites, hidden };
@@ -595,10 +627,21 @@ export default function Today() {
         ))}
       </View>
     ) : null;
-  // One box per game; with your players on both sides it splits into the two teams inside.
-  const yours = shown.map((g) => (
-    <GameCard key={g.id} game={g} sides={bySide(g.rows)} seasons={seasons} now={near} />
-  ));
+  // One box per game; with your players on both sides it splits into the two teams inside. The games they
+  // sat out share one small box under the rest.
+  const missed = shown.filter((g) => satOut(g.rows));
+  const yours = (
+    <>
+      {shown
+        .filter((g) => !satOut(g.rows))
+        .map((g) => (
+          <GameCard key={g.id} game={g} sides={bySide(g.rows)} seasons={seasons} now={near} />
+        ))}
+      {missed.length > 0 ? (
+        <NotPlaying games={missed.map((g) => ({ game: g, sides: bySide(g.rows) }))} now={near} />
+      ) : null}
+    </>
+  );
 
   return page(
     data.gameDate,
@@ -627,8 +670,8 @@ export default function Today() {
               who played, and the count only competed with their stats. While new prefs load, the old
               day's cards stand dimmed. */}
       <View style={{ gap: message ? t.space.md : t.space.sm }}>
-        <View style={{ gap: t.space.xs }}>
-          <SectionHeading title="Your players" />
+        <View style={{ gap: t.space.sm }}>
+          {yoursHeading}
           {message ? (
             <Text style={muted}>
               {summary && data.games.length > 0 ? (

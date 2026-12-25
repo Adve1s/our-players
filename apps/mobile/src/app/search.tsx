@@ -114,7 +114,9 @@ function Favorites() {
   return (
     // space.xl over a section, as on every screen: the page's own gap is space.lg.
     <View style={{ marginTop: t.space.xl - t.space.lg }}>
-      <Section title="Favorites">{body}</Section>
+      <Section title="Favorites" list={view === 'rows'}>
+        {body}
+      </Section>
     </View>
   );
 }
@@ -247,7 +249,7 @@ export default function Search() {
           ) : (
             <>
               {caption ? line(caption) : null}
-              {body ? view === 'error' ? body : <Card>{body}</Card> : null}
+              {body ? view === 'error' ? body : <Card list={body === rows}>{body}</Card> : null}
             </>
           )}
         </View>

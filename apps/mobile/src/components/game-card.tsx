@@ -16,7 +16,7 @@ import { recordText, shownStanding } from '../lib/standings';
 import { teamName } from '../lib/team-names';
 import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
-import { TeamStripe } from './matchup';
+import { TeamEdge, TeamStripe } from './matchup';
 import { Measure } from './measure';
 import { GameRowLine } from './player-line';
 import { ResultTag } from './result-tag';
@@ -61,6 +61,7 @@ export function GameCard({
     t.space.sm,
   );
   const left = one?.side ?? 'away';
+  const other = left === 'away' ? 'home' : 'away';
   const band = cardBand(game, left, header);
   const muted = { color: t.colors.onPlateMuted, ...t.type.meta };
   // A final's winner is bold and its loser muted (its grey, as onPlateMuted is too close to the winner in dark), team and score, as in Other games; before that the sides are equal.
@@ -70,33 +71,31 @@ export function GameCard({
       : (band.mark === 'W') === end
         ? { color: t.colors.textMuted, ...t.type.heading }
         : { color: t.colors.onPlate, ...t.type.headingBold };
-  // `gap`: tighter once the middle has moved. The measured copies keep the three-lane gap, so the fit can't flip.
-  const team = (end: boolean, gap: number = t.space.sm) => {
-    const which = end ? (left === 'away' ? 'home' : 'away') : left;
+  const team = (end: boolean) => {
+    const which = end ? other : left;
     const { abbrev } = game[which];
     const standing = shownStanding(game, which);
     return (
-      <View style={{ flexDirection: end ? 'row-reverse' : 'row', gap }}>
-        <TeamStripe league={game.league} abbrev={abbrev} />
-        <View style={{ alignItems: end ? 'flex-end' : 'flex-start' }}>
-          <Text style={{ ...t.type.heading, ...side(end) }}>{abbrev}</Text>
-          {standing ? (
-            <Text style={{ fontVariant: ['tabular-nums'], ...muted }}>{recordText(standing)}</Text>
-          ) : null}
-        </View>
+      <View style={{ alignItems: end ? 'flex-end' : 'flex-start' }}>
+        <Text style={{ ...t.type.heading, ...side(end) }}>{abbrev}</Text>
+        {standing ? (
+          <Text style={{ fontVariant: ['tabular-nums'], ...muted }}>{recordText(standing)}</Text>
+        ) : null}
       </View>
     );
   };
+  // The score's two halves: one face, the loser's only muted.
+  const ink = (end: boolean) => ({ color: side(end).color });
   const series = playoffText(game);
   const gap = lanes ? t.space.sm : t.space.xs;
   // Without a score, its status takes the score's place.
   const middle = (
     <View style={{ alignItems: 'center' }}>
       {band.score ? (
-        <Text style={{ fontVariant: ['tabular-nums'], ...t.type.headingBold, ...side(false) }}>
+        <Text style={{ fontVariant: ['tabular-nums'], ...t.type.scoreBand, ...ink(false) }}>
           {band.score[0]}
           <Text style={{ color: t.colors.textMuted }}>–</Text>
-          <Text style={side(true)}>{band.score[1]}</Text>
+          <Text style={ink(true)}>{band.score[1]}</Text>
         </Text>
       ) : (
         <Text style={{ color: t.colors.onPlate, ...t.type.headingBold }}>{band.status}</Text>
@@ -151,9 +150,9 @@ export function GameCard({
             }}
           >
             {/* The ends share what the middle leaves, so the score stands in the card's middle. */}
-            <View style={{ flex: 1, alignItems: 'flex-start' }}>{team(false, gap)}</View>
+            <View style={{ flex: 1, alignItems: 'flex-start' }}>{team(false)}</View>
             {lanes ? middle : null}
-            <View style={{ flex: 1, alignItems: 'flex-end' }}>{team(true, gap)}</View>
+            <View style={{ flex: 1, alignItems: 'flex-end' }}>{team(true)}</View>
           </View>
           {lanes ? null : middle}
           {/* A playoff game's series, where the records stand on other days. */}
@@ -164,6 +163,8 @@ export function GameCard({
             <View onLayout={on('right')}>{team(true)}</View>
           </Measure>
         </Pressable>
+        <TeamEdge league={game.league} abbrev={game[left].abbrev} />
+        <TeamEdge league={game.league} abbrev={game[other].abbrev} end />
       </View>
       <View style={{ paddingHorizontal: t.space.lg }}>
         {sides.map(({ side, rows: sideRows }, g) => {

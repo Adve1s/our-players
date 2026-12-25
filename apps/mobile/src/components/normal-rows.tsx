@@ -62,7 +62,8 @@ function Bar({ share, better, multiple }: Pick<NormalRow, 'share' | 'better' | '
 // The last game against his season, one row a stat: label, value, a bar whose middle tick is his average
 // (ink when better, muted when worse; GA's runs mirrored), then the difference from it, ink when better,
 // over "2.5× avg" once off the scale. The Season card below has the averages themselves. Fixed columns put every tick on one
-// x; when a large font leaves the track too narrow, it takes a line of its own under its numbers.
+// x; when a large font leaves the track too narrow, it takes a line of its own under its numbers,
+// which then need no columns and take only their own width.
 export function NormalRows({ heading, rows }: { heading: string; rows: NormalRow[] }) {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -70,7 +71,10 @@ export function NormalRows({ heading, rows }: { heading: string; rows: NormalRow
   const scale = Math.max(1, fontScale);
   const own = width !== null && normalTrack(width, fontScale) < t.layout.normalTrackMin;
   // A minimum, not a width: "2.5× avg" all but fills it, and a dp of track is cheaper than a wrapped line.
-  const delta = { minWidth: t.layout.normalAverage * scale, alignItems: 'flex-end' as const };
+  const delta = {
+    minWidth: own ? undefined : t.layout.normalAverage * scale,
+    alignItems: 'flex-end' as const,
+  };
   return (
     <View onLayout={laidOut((l) => setWidth(l.width))} style={{ gap: t.space.sm }}>
       {/* A column header over the differences, like the box score's: each row's label says "season average". */}
@@ -87,6 +91,7 @@ export function NormalRows({ heading, rows }: { heading: string; rows: NormalRow
             <Text
               style={{
                 width: t.layout.normalLabel * scale,
+                flexShrink: own ? 1 : 0,
                 color: t.colors.textMuted,
                 ...t.type.label,
               }}
@@ -95,8 +100,8 @@ export function NormalRows({ heading, rows }: { heading: string; rows: NormalRow
             </Text>
             <Text
               style={{
-                width: t.layout.normalValue * scale,
-                color: t.colors.text,
+                width: own ? undefined : t.layout.normalValue * scale,
+                color: row.value === '0' ? t.colors.textMuted : t.colors.text,
                 fontVariant: ['tabular-nums'],
                 ...t.type.stat,
               }}

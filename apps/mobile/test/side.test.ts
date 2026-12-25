@@ -1,6 +1,6 @@
 import type { DayGameResponse, PlayerRow } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { bySide, cardBand, gameHeader, type SideHeader, sideHeader } from '../src/lib/side';
+import { bySide, cardBand, gameHeader, type SideHeader, satOut, sideHeader } from '../src/lib/side';
 
 // CBJ 4–3 PIT in a shootout, 2026-01-17: your players on both sides.
 const game: DayGameResponse = {
@@ -269,5 +269,17 @@ describe('cardBand', () => {
         'away',
       ),
     ).toEqual({ score: null, mark: null, status: 'Sun 02:00' });
+  });
+});
+
+describe('satOut', () => {
+  it.each([
+    ['one not in the lineup', ['not-in-lineup'], true],
+    ['a DNP beside one not in the lineup', ['dnp', 'not-in-lineup'], true],
+    ['one who played beside a DNP', ['line', 'dnp'], false],
+    ['a game to come', ['upcoming'], false],
+    ['nobody', [], false],
+  ])('%s', (_, types, out) => {
+    expect(satOut(types.map((type) => ({ type })))).toBe(out);
   });
 });

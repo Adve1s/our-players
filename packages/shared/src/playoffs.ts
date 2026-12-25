@@ -45,13 +45,23 @@ type Game = {
 const ifNeeded = ({ game, awayWins, homeWins }: PlayoffGame): boolean =>
   game !== null && Math.max(awayWins, homeWins) + (game - 1 - awayWins - homeWins) >= SERIES_WINS;
 
-function seriesScore({ away, home }: Game, { awayWins, homeWins }: PlayoffGame): string | null {
+// "PIT leads 2–1"; null before anyone has won.
+export function seriesScore(
+  { away, home }: Pick<Game, 'away' | 'home'>,
+  { awayWins, homeWins }: Pick<PlayoffGame, 'awayWins' | 'homeWins'>,
+): string | null {
   if (awayWins + homeWins === 0) return null;
   if (awayWins === homeWins) return `Series tied ${awayWins}–${homeWins}`;
   const [leader, most, least] =
     awayWins > homeWins ? [away, awayWins, homeWins] : [home, homeWins, awayWins];
   return `${leader.abbrev} ${most >= SERIES_WINS ? 'wins series' : 'leads'} ${most}–${least}`;
 }
+
+// "Game 6 if needed"; null when the source leaves the number out.
+export const gameNumber = (p: PlayoffGame, status: GameStatus): string | null =>
+  p.game === null
+    ? null
+    : `Game ${p.game}${status === 'SCHEDULED' && ifNeeded(p) ? ' if needed' : ''}`;
 
 // "Round 1 · Game 3 · PIT leads 2–1"; null for a game that is not a playoff game.
 export function playoffText(g: Game): string | null {
@@ -61,11 +71,6 @@ export function playoffText(g: Game): string | null {
   const parts =
     p.round === PLAY_IN
       ? [p.game === null ? null : PLAY_IN_GAMES[p.game]]
-      : [
-          p.game === null
-            ? null
-            : `Game ${p.game}${g.status === 'SCHEDULED' && ifNeeded(p) ? ' if needed' : ''}`,
-          seriesScore(g, p),
-        ];
+      : [gameNumber(p, g.status), seriesScore(g, p)];
   return [roundName(g.league, p.round), ...parts].filter(Boolean).join(' · ');
 }

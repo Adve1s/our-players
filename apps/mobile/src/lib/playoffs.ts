@@ -12,6 +12,7 @@ import {
   type SeasonStatsEntry,
   type TeamResponse,
 } from '@our-players/shared';
+import { layout, space } from '../tokens';
 import { teamName, withTeamNames } from './team-names';
 
 // The one stats rule (D-088): a player's numbers are his playoff numbers from his second playoff game on, and his
@@ -56,6 +57,55 @@ export const bracketRounds = (rounds: Rounds): BracketRound[] =>
       final: series.find((s) => s.conference === null) ?? null,
     }))
     .reverse();
+
+type Tree = { east: BracketSeries[][]; west: BracketSeries[][]; final: BracketSeries };
+const TREE_ROUNDS = [1, 2, 3];
+
+// The whole way to the final, each conference's rounds from the first (4, 2 and 1 series), undecided pairs too: they
+// show who meets whom next. null before the playoffs, when only round 1 is known.
+export function bracketTree({
+  state,
+  rounds,
+}: Pick<BracketResponse, 'state' | 'rounds'>): Tree | null {
+  if (state === 'projected') return null;
+  const of = (conference: 'EAST' | 'WEST' | null, round: number) =>
+    rounds.find((r) => r.round === round)?.series.filter((s) => s.conference === conference) ?? [];
+  const east = TREE_ROUNDS.map((n) => of('EAST', n));
+  const west = TREE_ROUNDS.map((n) => of('WEST', n));
+  const final = of(null, 4)[0];
+  const whole = [east, west].every((side) => side.map((r) => r.length).join() === '4,2,1');
+  return whole && final ? { east, west, final } : null;
+}
+
+// The widths of a tree's tiles in `room`, round 1's (with its seeds) and a later round's; null when they don't fit.
+export function treeWidths(league: League, room: number, fontScale: number) {
+  const scale = Math.max(1, fontScale);
+  const seed = (league === 'NHL' ? layout.seedSlot : layout.statRank) * scale + space.xs;
+  // Padding, stripe and gaps, then the code and the wins.
+  const later =
+    2 * space.sm + layout.stripe + 3 * space.xs + (layout.abbrevSlot + layout.statGap) * scale;
+  const spare = (room - 2 * layout.bracketLine - 3 * later - seed) / 3;
+  return spare < 0 ? null : { first: later + seed + spare, later: later + spare };
+}
+
+// What stands beside a team: a series' wins from its first known game on; in the play-in, one game, its points, or
+// from an API that sends no games its 1 or 0 once it is over. null: nothing yet.
+export function spotNumber(
+  round: number,
+  s: BracketSeries,
+  which: 'top' | 'bottom',
+): number | null {
+  const { team, wins } = s[which];
+  if (round !== PLAY_IN) return s.gameId === null ? null : wins;
+  const game = s.games?.[0];
+  if (!game) return s.winner === null ? null : wins;
+  return (game.home.id === team?.id ? game.home : game.away).score;
+}
+
+// A series opens as a page listing its games; the play-in's single games, and any series from an API that doesn't
+// send its games, open the game itself.
+export const opensSeries = (round: number, { games }: BracketSeries): boolean =>
+  round !== PLAY_IN && games !== undefined && games.length > 0;
 
 // The NBA's 7th and 8th seeds come out of the play-in.
 export const spotText = (league: League, round: number, { team }: Spot): string =>
@@ -106,17 +156,20 @@ export function seriesLabel(league: League, round: number, s: BracketSeries): st
     s.conference && spot.seed && spot.team ? `${spot.seed} ${name(spot)}` : name(spot);
   const placed = (spot: Spot) =>
     [seeded(spot), spot.standing && spokenStanding(spot.standing)].filter(Boolean).join(', ');
-  const scored = round !== PLAY_IN && s.top.wins + s.bottom.wins > 0;
-  const sides = scored
-    ? `${seeded(s.top)} ${s.top.wins}, ${seeded(s.bottom)} ${s.bottom.wins}`
-    : s.top.standing || s.bottom.standing
-      ? `${placed(s.top)}, against ${placed(s.bottom)}`
-      : `${seeded(s.top)} against ${seeded(s.bottom)}`;
+  const [top, bottom] = [spotNumber(round, s, 'top'), spotNumber(round, s, 'bottom')];
+  // A play-in game's 1 and 0 aren't said: "won" follows.
+  const scored = round === PLAY_IN ? s.games?.length : s.top.wins + s.bottom.wins > 0;
+  const sides =
+    scored && top !== null && bottom !== null
+      ? `${seeded(s.top)} ${top}, ${seeded(s.bottom)} ${bottom}`
+      : s.top.standing || s.bottom.standing
+        ? `${placed(s.top)}, against ${placed(s.bottom)}`
+        : `${seeded(s.top)} against ${seeded(s.bottom)}`;
   return [
     forEighth(round, s) ? FOR_EIGHTH : null,
     sides,
     s.winner ? `${name(s[s.winner])} won${round === PLAY_IN ? '' : ' the series'}` : null,
-    s.gameId ? 'open game' : null,
+    opensSeries(round, s) ? 'open series' : s.gameId ? 'open game' : null,
   ]
     .filter((part) => part !== null)
     .join(', ');

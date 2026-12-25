@@ -5,7 +5,7 @@ import type {
   GameResponse,
   League,
 } from '@our-players/shared';
-import { space } from '../tokens';
+import { icon, space } from '../tokens';
 import { teamName } from './team-names';
 
 export type PeriodTable = { labels: string[]; rows: { abbrev: string; cells: string[] }[] };
@@ -62,26 +62,29 @@ export const plateFits = (
 // The room every full name needs to stand on two lines at type.meta ("Timberwolves" 84.1 dp) and 3 dp to spare.
 // shortcut: measured by hand; measure again when a team with a longer name joins or type.meta's font changes.
 const NAME = 87;
+// The chevron beside a name that opens its team, less the empty margin of its glyph.
+export const CHEVRON_INSET = space.xs;
+const CHEVRON = icon.mark - CHEVRON_INSET;
 
 // Whether the plate's two names stand side by side in their row; until measured, they do.
 export const namesShareLine = (row: number | null, fontScale: number): boolean =>
-  row === null || row >= 2 * NAME * fontScale + space.md;
+  row === null || row >= 2 * (NAME * fontScale + CHEVRON) + space.md;
 
 type Size = { width: number; height: number };
 type Box = Size & { x: number; y: number };
 
 // Where the plate's two names stand in it, reckoned from sizes: on web onLayout reports a box that grew or shrank,
-// not one that only moved. Their row ends the teams' block and keeps `inset` free at each end; the away name starts
+// not one that only moved. Their row ends the teams' block; the away name starts
 // it, the home name ends it, on the next line when they don't share one (the row is then as tall as both).
-export function nameBoxes(teams: Box, names: Size, away: Size, home: Size, inset: number) {
-  const x = teams.x + inset;
+export function nameBoxes(teams: Box, names: Size, away: Size, home: Size) {
+  const { x } = teams;
   const y = teams.y + teams.height - names.height;
   // A dp of slack for rounding.
   const stacked = names.height > Math.max(away.height, home.height) + 1;
   return {
     away: { x, y, width: away.width, height: away.height },
     home: {
-      x: teams.x + names.width - inset - home.width,
+      x: x + names.width - home.width,
       y: stacked ? y + names.height - home.height : y,
       width: home.width,
       height: home.height,

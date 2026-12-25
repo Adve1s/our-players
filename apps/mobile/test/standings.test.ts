@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   gamePlace,
   isLastSeason,
-  namesFit,
   placeText,
   playoffNote,
   recordText,
@@ -14,6 +13,7 @@ import {
   spokenRecords,
   standingLabel,
   standingsColumns,
+  standingsFit,
   standingsGroups,
   standingsParams,
   standingValues,
@@ -399,8 +399,9 @@ const ATL = row('ATL', {
 });
 
 describe('standingsColumns', () => {
+  // Wins and losses each in a column of their own, so two teams' stand one over the other.
   it.each([
-    ['NHL', ['GP', 'W-L-OTL', 'PTS', 'L10'], 'PTS'],
+    ['NHL', ['GP', 'W', 'L', 'OTL', 'PTS', 'L10'], 'PTS'],
     ['NBA', ['W', 'L', 'PCT', 'GB', 'L10'], 'W'],
   ] as const)('%s has its columns, the headline one strong', (league, labels, headline) => {
     const cols = standingsColumns(league);
@@ -408,18 +409,31 @@ describe('standingsColumns', () => {
     expect(cols.filter((c) => c.strong).map((c) => c.label)).toEqual([headline]);
   });
 
-  it('gives a three-part record the record width, and the last ten a wide one', () => {
-    expect(standingsColumns('NHL').map((c) => c.wide)).toEqual([false, 'record', false, true]);
+  it('keeps the NHL’s counts narrow and gives its three-part last ten a wide column', () => {
+    expect(standingsColumns('NHL').map((c) => c.wide)).toEqual([
+      'two',
+      'two',
+      'two',
+      'three',
+      'three',
+      true,
+    ]);
   });
 
   it('gives the NBA percentage and its two-part last ten a mid width', () => {
-    expect(standingsColumns('NBA').map((c) => c.wide)).toEqual([false, false, 'mid', false, 'mid']);
+    expect(standingsColumns('NBA').map((c) => c.wide)).toEqual([
+      'three',
+      'three',
+      'mid',
+      false,
+      'mid',
+    ]);
   });
 });
 
 describe('standingValues', () => {
   it('NHL', () => {
-    expect(standingValues('NHL', BUF)).toEqual(['71', '44-20-7', '95', '8-1-1']);
+    expect(standingValues('NHL', BUF)).toEqual(['71', '44', '20', '7', '95', '8-1-1']);
   });
 
   it('NBA, with a dash for the leader’s games behind', () => {
@@ -435,8 +449,12 @@ describe('standingValues', () => {
   });
 
   it('a missing last ten is a dash', () => {
-    expect(standingValues('NHL', { ...BUF, lastTen: null })[3]).toBe('–');
+    expect(standingValues('NHL', { ...BUF, lastTen: null })[5]).toBe('–');
     expect(standingValues('NBA', { ...DET, lastTen: null })[4]).toBe('–');
+  });
+
+  it('a dash for overtime losses the source leaves out', () => {
+    expect(standingValues('NHL', { ...BUF, otLosses: null })[3]).toBe('–');
   });
 
   it('a perfect win percentage keeps its 1', () => {
@@ -506,26 +524,34 @@ describe('standingsParams', () => {
   );
 });
 
-describe('namesFit', () => {
-  // Window width in dp, font scale.
-  it.each<[League, number, number, boolean]>([
-    ['NHL', 412, 1, true],
-    ['NBA', 412, 1, true],
-    ['NHL', 393, 1, true],
-    ['NBA', 393, 1, true],
-    ['NHL', 360, 1, false],
-    ['NBA', 360, 1, false],
-    ['NHL', 320, 1, false],
-    ['NBA', 320, 1, false],
-    ['NHL', 412, 1.3, false],
-    ['NBA', 412, 1.3, false],
-    ['NBA', 1280, 1.3, true],
+describe('standingsFit', () => {
+  // Window width in dp, font scale. Short of room, the last ten goes before the names do.
+  it.each<[League, number, number, ReturnType<typeof standingsFit>]>([
+    ['NHL', 412, 1, 'all'],
+    ['NBA', 412, 1, 'all'],
+    ['NHL', 393, 1, 'all'],
+    ['NBA', 393, 1, 'all'],
+    ['NHL', 384, 1, 'names'],
+    ['NHL', 360, 1, 'names'],
+    ['NBA', 360, 1, 'names'],
+    ['NHL', 412, 1.3, 'names'],
+    ['NBA', 412, 1.15, 'names'],
+    ['NBA', 412, 1.3, 'codes'],
+    ['NHL', 320, 1, 'codes'],
+    ['NBA', 320, 1, 'codes'],
+    ['NHL', 360, 1.3, 'codes'],
+    ['NBA', 1280, 1.3, 'all'],
     // The content column stops at 600 dp, however wide the window.
-    ['NBA', 1280, 2, false],
+    ['NBA', 1280, 2.2, 'codes'],
     // A small font leaves the columns as wide as at 1.
-    ['NBA', 380, 0.85, false],
-  ])('%s names in a %s dp window at font scale %s: %s', (league, width, scale, fits) => {
-    expect(namesFit(league, width, scale)).toBe(fits);
+    ['NBA', 330, 0.85, 'codes'],
+  ])('%s in a %s dp window at font scale %s: %s', (league, width, scale, fit) => {
+    expect(standingsFit(league, width, scale)).toBe(fit);
+  });
+
+  it('without the last ten, columns and values both end one sooner', () => {
+    expect(standingsColumns('NHL', false).at(-1)?.label).toBe('PTS');
+    expect(standingValues('NHL', BUF, false)).toEqual(['71', '44', '20', '7', '95']);
   });
 });
 

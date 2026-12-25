@@ -50,28 +50,16 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
   const { width, fontScale } = useWindowDimensions();
   const scale = Math.max(1, fontScale);
   // Two tiles a row while each still holds its padding, the stripe, the widest abbreviation and score
-  // ("UTAH", "143") and space.lg between them at the current font scale; otherwise one.
+  // ("UTAH", "143") at the current font scale; otherwise one.
   // Printed on the page, the grid reaches past the column by its tiles' padding less the heading's
-  // inset, and on the left by the stripe's own margin too, so stripes and scores line up with the
-  // heading's text and chevron.
+  // inset, so stripes and scores line up with the heading's text and chevron.
   const reach = t.space.sm - t.space.xs;
-  const stripeIn = t.space.xs / 2;
-  const inner =
-    Math.min(width, t.layout.maxWidth) -
-    2 * t.layout.gutter +
-    2 * reach +
-    stripeIn -
-    t.layout.hairline;
-  const need =
-    2 * t.space.sm +
-    t.layout.stripe +
-    2 * t.space.xs +
-    (t.layout.abbrevSlot + t.layout.scoreSlot) * scale +
-    t.space.lg;
+  const inner = Math.min(width, t.layout.maxWidth) - 2 * t.layout.gutter + 2 * reach - t.space.lg;
+  // A team's stripe and the gap after it (TeamLine).
+  const lead = t.layout.stripe + 1.5 * t.space.xs;
+  const need = 2 * t.space.sm + lead + (t.layout.abbrevSlot + t.layout.scoreSlot) * scale;
   const columns = inner / 2 >= need ? 2 : 1;
-  // What a tile leaves beside the widest abbreviation (its slot holds the gap after it too), for its
-  // status and scores.
-  const lead = t.layout.stripe + 2 * t.space.xs;
+  // The widest abbreviation's slot holds the gap after it too.
   // What a status may take beside the names in a tile of `span` tiles a row: its maxWidth, so it wraps
   // past this.
   const room = (span: number, across = inner) =>
@@ -89,7 +77,7 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
     undefined,
     (status) => {
       asked.add(status);
-      return (widths[status] ?? 0) <= room(2, across === null ? inner : across - t.layout.hairline);
+      return (widths[status] ?? 0) <= room(2, across === null ? inner : across - t.space.lg);
     },
     now,
   );
@@ -163,7 +151,7 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
   // The toggle is a section heading: space.xl over its text, space.sm under it, as on every screen.
   // Its 48 dp target takes what the text leaves from the space under it (up to the box) and the rest
   // from the space over it, which the margins hand back, so the target never moves the heading.
-  const slack = Math.max(0, t.layout.target - t.type.heading.lineHeight * fontScale);
+  const slack = Math.max(0, t.layout.target - t.type.bodyStrong.lineHeight * fontScale);
   const below = Math.min(slack, t.space.sm);
   const above = slack - below;
   return (
@@ -195,7 +183,7 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
             backgroundColor: pressTint(t, state),
           })}
         >
-          <Text style={{ color: t.colors.text, ...t.type.heading }}>{title}</Text>
+          <Text style={{ color: t.colors.textMuted, ...t.type.bodyStrong }}>{title}</Text>
           <Ionicons
             name={open ? 'chevron-up' : 'chevron-down'}
             size={t.icon.inline}
@@ -209,8 +197,7 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
           style={{
             opacity: fade,
             // No box: only your players' lines sit on cards.
-            marginLeft: -(reach + stripeIn),
-            marginRight: -reach,
+            marginHorizontal: -reach,
             paddingVertical: t.space.xs,
           }}
         >
@@ -232,8 +219,7 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
                         importantForAccessibility: 'no-hide-descendants' as const,
                       })}
                   style={{
-                    marginLeft: t.space.sm + stripeIn,
-                    marginRight: t.space.sm,
+                    marginHorizontal: t.space.sm,
                     paddingTop: gi === 0 ? t.space.sm : t.space.md,
                     paddingBottom: t.space.xs,
                     borderTopWidth: gi === 0 ? 0 : t.layout.hairline,
@@ -252,8 +238,7 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
                     <View
                       style={{
                         height: t.layout.hairline,
-                        marginLeft: t.space.sm + stripeIn,
-                        marginRight: t.space.sm,
+                        marginHorizontal: t.space.sm,
                         backgroundColor: t.colors.rule,
                       }}
                     />
@@ -261,16 +246,7 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
                   <View style={{ flexDirection: 'row' }}>
                     {row.map((cell, ci) => (
                       <Fragment key={cell?.game.id ?? 'empty'}>
-                        {ci === 0 ? null : (
-                          // Beside the empty cell the divider stays as a gap, so columns keep one width.
-                          <View
-                            style={{
-                              width: t.layout.hairline,
-                              marginVertical: t.space.sm,
-                              backgroundColor: cell ? t.colors.rule : undefined,
-                            }}
-                          />
-                        )}
+                        {ci === 0 ? null : <View style={{ width: t.space.lg }} />}
                         {cell ? (
                           tile(cell, row.length)
                         ) : (

@@ -52,9 +52,12 @@ export function Bar({ width, height }: { width: number | `${number}%`; height?: 
 export function Skeleton({
   shape = 'games',
   plate,
+  heading,
 }: {
   shape?: 'games' | 'player' | 'game' | 'table';
   plate?: ReactNode;
+  // Today's own heading, still over the pulsing boxes.
+  heading?: ReactNode;
 }) {
   const t = useTheme();
   const pulse = usePulse();
@@ -113,13 +116,13 @@ export function Skeleton({
         </Animated.View>
       </View>
     );
-  return (
+  const shapes = (
     <Animated.View
       {...loading}
       style={[
         t.column,
         {
-          padding: t.layout.gutter,
+          padding: heading ? 0 : t.layout.gutter,
           gap: shape === 'game' ? t.space.xl : t.space.md,
           opacity: pulse,
         },
@@ -182,7 +185,7 @@ export function Skeleton({
                 borderBottomColor: t.colors.border,
               }}
             >
-              <Text style={t.type.heading}> </Text>
+              <Text style={t.type.scoreBand}> </Text>
               <Text style={t.type.meta}> </Text>
             </View>
             {rows}
@@ -190,5 +193,13 @@ export function Skeleton({
         ))
       )}
     </Animated.View>
+  );
+  return heading ? (
+    <View style={[t.column, { padding: t.layout.gutter, gap: t.space.sm }]}>
+      {heading}
+      {shapes}
+    </View>
+  ) : (
+    shapes
   );
 }

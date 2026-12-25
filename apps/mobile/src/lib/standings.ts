@@ -158,16 +158,19 @@ const cell = (
 
 const lastTen = (wide: Column['wide']) =>
   cell('L10', (r) => (r.lastTen === null ? DASH : recordText(r.lastTen)), { wide });
+// Wins and losses each in a column of their own, as every table has them: two teams' stand one over the other.
 const COLUMNS: Record<League, Cell[]> = {
   NHL: [
-    cell('GP', (r) => String(r.gamesPlayed)),
-    cell('W-L-OTL', recordText, { wide: 'record' }),
-    cell('PTS', (r) => String(r.points ?? DASH), { strong: true }),
+    cell('GP', (r) => String(r.gamesPlayed), { wide: 'two' }),
+    cell('W', (r) => String(r.wins), { wide: 'two' }),
+    cell('L', (r) => String(r.losses), { wide: 'two' }),
+    cell('OTL', (r) => String(r.otLosses ?? DASH), { wide: 'three' }),
+    cell('PTS', (r) => String(r.points ?? DASH), { wide: 'three', strong: true }),
     lastTen(true),
   ],
   NBA: [
-    cell('W', (r) => String(r.wins), { strong: true }),
-    cell('L', (r) => String(r.losses)),
+    cell('W', (r) => String(r.wins), { wide: 'three', strong: true }),
+    cell('L', (r) => String(r.losses), { wide: 'three' }),
     // Mid: a perfect "1.000" wraps in a narrow column.
     cell('PCT', (r) => savePct(r.winPct), { wide: 'mid' }),
     // `||`: the leader's 0 is a dash too.
@@ -176,30 +179,38 @@ const COLUMNS: Record<League, Cell[]> = {
   ],
 };
 
-export const standingsColumns = (league: League): Column[] =>
-  COLUMNS[league].map(({ label, wide, strong }) => ({ label, wide, strong }));
+// The last ten ends the columns and is the first to go; a team's page has it too.
+const cells = (league: League, last: boolean) =>
+  last ? COLUMNS[league] : COLUMNS[league].slice(0, -1);
 
-export const standingValues = (league: League, row: StandingRow): string[] =>
-  COLUMNS[league].map((c) => c.value(row));
+export const standingsColumns = (league: League, last = true): Column[] =>
+  cells(league, last).map(({ label, wide, strong }) => ({ label, wide, strong }));
 
-// The room every full name needs to stand on two lines at type.body ("Vegas Golden" 95.8 dp, "Timberwolves" 97.1)
-// and 3 dp to spare.
-// shortcut: measured by hand; measure again when a team with a longer name joins or type.body's font changes.
-const NAME: Record<League, number> = { NHL: 99, NBA: 101 };
+export const standingValues = (league: League, row: StandingRow, last = true): string[] =>
+  cells(league, last).map((c) => c.value(row));
+
+// The room every nickname, the wider of a name's two lines, needs on one line at type.bodyStrong ("Golden Knights"
+// 109.6 dp, "Timberwolves" 100.3) and 3 dp to spare.
+// shortcut: measured by hand; measure again when a team with a longer name joins or type.bodyStrong's font changes.
+const NAME: Record<League, number> = { NHL: 112.6, NBA: 103.3 };
 // What stands before the name: the place and the stripe, with their gaps.
 export const LEAD_GAP = space.xs / 2;
-// A name may run this far into StatTable's `space.md` gap before the first column: the column's two digits leave
-// half of their own width empty.
-export const LEAD_OVERLAP = space.sm;
 const LEAD = layout.statRank + LEAD_GAP + layout.stripe + 2 * space.xs;
 
-// Whether every full name has room beside the columns; if not, the whole table shows codes. Reckoned from the window
-// rather than measured, so the first frame is already right.
-export function namesFit(league: League, windowWidth: number, fontScale: number): boolean {
-  const widths = COLUMNS[league].map((c) => columnWidth(c.wide, fontScale));
-  const stats = widths.reduce((sum, w) => sum + w, 0) + layout.statGap * (widths.length - 1);
+// What the window has room for: full names beside every column, names without the last ten, or codes beside every
+// column. Reckoned from the window rather than measured, so the first frame is already right.
+export function standingsFit(
+  league: League,
+  windowWidth: number,
+  fontScale: number,
+): 'all' | 'names' | 'codes' {
   const table = Math.min(windowWidth, layout.maxWidth) - 2 * (layout.gutter + space.xs);
-  return table - stats - space.md + LEAD_OVERLAP >= (LEAD + NAME[league]) * Math.max(1, fontScale);
+  const fits = (last: boolean) => {
+    const widths = cells(league, last).map((c) => columnWidth(c.wide, fontScale));
+    const stats = widths.reduce((sum, w) => sum + w, 0) + layout.statGap * (widths.length - 1);
+    return table - stats - space.md >= (LEAD + NAME[league]) * Math.max(1, fontScale);
+  };
+  return fits(true) ? 'all' : fits(false) ? 'names' : 'codes';
 }
 
 type Span = { y: number; height: number };

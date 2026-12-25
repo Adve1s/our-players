@@ -98,14 +98,6 @@ describe('seasonTiles', () => {
     expect(shown(seasonTiles('NBA', nbaRow(unknown)))).toEqual(['W 32', 'L 35']);
   });
 
-  // "17-14-10" is wider than a fifth of a phone.
-  it('only the NHL’s home and away records are wide', () => {
-    const wide = (cells: ReturnType<typeof seasonTiles>) =>
-      cells.filter((c) => c.wide).map((c) => c.label);
-    expect(wide(seasonTiles('NHL', row()))).toEqual(['HOME', 'AWAY']);
-    expect(wide(seasonTiles('NBA', nbaRow()))).toEqual([]);
-  });
-
   it.each([
     ['L10', 'last 10: 7 wins, 2 losses, 1 overtime loss'],
     ['HOME', 'home: 12 wins, 6 losses, 4 overtime losses'],

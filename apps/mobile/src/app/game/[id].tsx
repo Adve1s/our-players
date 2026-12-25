@@ -20,7 +20,8 @@ import { Section, SectionHeading } from '../../components/card';
 import { FlatMessage, PageMessage } from '../../components/day-message';
 import { ErrorPage } from '../../components/error-state';
 import { goHome } from '../../components/home-button';
-import { TeamStripe } from '../../components/matchup';
+import { TeamEdge } from '../../components/matchup';
+import { Measure } from '../../components/measure';
 import { PeriodTableView } from '../../components/period-table';
 import { Plate } from '../../components/plate';
 import { GameRowLine } from '../../components/player-line';
@@ -96,7 +97,7 @@ function SideLabel({ game, side }: { game: GameResponse; side: 'away' | 'home' }
       }}
     >
       {mark ? <ResultTag mark={mark} onPlate /> : null}
-      <TeamStripe league={game.league} abbrev={abbrev} />
+      <TeamEdge league={game.league} abbrev={abbrev} />
       <Text style={{ flexShrink: 1, color: t.colors.onPlate, ...t.type.headingBold }}>{team}</Text>
     </View>
   );
@@ -199,6 +200,8 @@ export default function GamePage() {
   const [plateBottom, setPlateBottom] = useState<number | null>(null);
   const [past, setPast] = useState(false);
   const { edge, onScroll } = useBarEdge();
+  // Your players' names' own widths: the widest sets the name column of every box on the page.
+  const [names, setNames] = useState<Record<string, number>>({});
 
   const box = {
     backgroundColor: t.colors.surface,
@@ -312,6 +315,7 @@ export default function GamePage() {
                       columns={group.kind ? columns(group.kind, 'box') : null}
                       rows={group.rows.map((row) => tableRow(row, team))}
                       title={group.title}
+                      yours={Math.max(0, ...yours.map((r) => names[r.player.id] ?? 0))}
                       ruled={i > 0}
                     />
                   ))}
@@ -319,7 +323,22 @@ export default function GamePage() {
               </View>
             );
           })}
-          {upcoming || sections.length === 0 ? noBox : null}
+          {upcoming || sections.length === 0 ? (
+            noBox
+          ) : (
+            <Measure>
+              {yours.map(({ player: { id, firstName, lastName } }) => (
+                <View
+                  key={id}
+                  onLayout={laidOut(({ width }) =>
+                    setNames((p) => (p[id] === width ? p : { ...p, [id]: width })),
+                  )}
+                >
+                  <BoxName first={firstName} last={lastName} lines={1} strong />
+                </View>
+              ))}
+            </Measure>
+          )}
         </View>
       </ScrollView>
     );

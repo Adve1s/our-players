@@ -2,6 +2,7 @@ import type {
   BracketSeries,
   BracketStanding,
   GameLogEntry,
+  GameSummary,
   SeasonStatsEntry,
   TeamResponse,
 } from '@our-players/shared';
@@ -10,14 +11,17 @@ import {
   bracketMarks,
   bracketNote,
   bracketRounds,
+  bracketTree,
   logGroups,
   playoffRoster,
   seriesBrief,
   seriesLabel,
   spokenSeries,
+  spotNumber,
   spotText,
   standingsView,
   standingText,
+  treeWidths,
 } from '../src/lib/playoffs';
 
 const side = (abbrev: string | null, wins = 0, seed: string | null = null) => ({
@@ -90,6 +94,87 @@ describe('bracketRounds', () => {
   });
 });
 
+describe('bracketTree', () => {
+  const west = { conference: 'WEST' as const };
+  const round = (n: number, count: number) => ({
+    round: n,
+    series: [...Array(count).fill(open), ...Array(count).fill({ ...open, ...west })],
+  });
+  const final = { round: 4, series: [{ ...open, conference: null }] };
+  const rounds = [round(1, 4), round(2, 2), round(3, 1), final];
+
+  it('a conference’s rounds from the first, undecided pairs too, and the final apart', () => {
+    const tree = bracketTree({ state: 'started', rounds });
+    expect(tree?.east.map((r) => r.length)).toEqual([4, 2, 1]);
+    expect(tree?.west.map((r) => r.length)).toEqual([4, 2, 1]);
+    expect(tree?.west.flat().every((s) => s.conference === 'WEST')).toBe(true);
+    expect(tree?.final).toEqual(final.series[0]);
+  });
+
+  it('leaves the play-in out', () => {
+    const tree = bracketTree({ state: 'started', rounds: [round(0, 3), ...rounds] });
+    expect(tree?.east.map((r) => r.length)).toEqual([4, 2, 1]);
+  });
+
+  it('none before the playoffs, or when a round isn’t whole', () => {
+    expect(bracketTree({ state: 'projected', rounds: [round(1, 4)] })).toBeNull();
+    expect(bracketTree({ state: 'started', rounds: rounds.slice(0, 3) })).toBeNull();
+    expect(bracketTree({ state: 'started', rounds: [round(1, 3), ...rounds.slice(1)] })).toBeNull();
+  });
+});
+
+// The API's games of a play-in pair: the 7th at home, so the box's order is not the game's.
+const playInGame = (over: Partial<GameSummary> = {}): GameSummary => ({
+  id: 'nba-1',
+  league: 'NBA',
+  seasonType: 'POST',
+  gameDate: '2026-04-15',
+  startTimeUtc: '2026-04-15T23:30:00.000Z',
+  status: 'FINAL',
+  endedIn: 'REG',
+  away: { id: 'nba-19', abbrev: 'ORL', score: 97 },
+  home: { id: 'nba-20', abbrev: 'PHI', score: 109 },
+  playoff: { round: 0, game: 1, awayWins: 0, homeWins: 1 },
+  ...over,
+});
+const playIn = (over: Partial<BracketSeries> = {}) =>
+  series({
+    top: { seed: '7', wins: 1, team: { id: 'nba-20', abbrev: 'PHI' } },
+    bottom: { seed: '8', wins: 0, team: { id: 'nba-19', abbrev: 'ORL' } },
+    winner: 'top',
+    games: [playInGame()],
+    ...over,
+  });
+const unplayed = playInGame({
+  status: 'SCHEDULED',
+  endedIn: null,
+  away: { id: 'nba-19', abbrev: 'ORL', score: null },
+  home: { id: 'nba-20', abbrev: 'PHI', score: null },
+});
+
+describe('the number beside a bracket’s team', () => {
+  it.each([
+    ['a series’ wins', 1, series(), [2, 3]],
+    ['nothing before a series has a game', 2, open, [null, null]],
+    ['a play-in game’s points', 0, playIn(), [109, 97]],
+    [
+      'nothing while a play-in game has no score',
+      0,
+      playIn({ winner: null, games: [unplayed] }),
+      [null, null],
+    ],
+    ['a play-in win from an API that sends no games', 0, playIn({ games: undefined }), [1, 0]],
+    [
+      'nothing there before it is over',
+      0,
+      playIn({ games: undefined, winner: null }),
+      [null, null],
+    ],
+  ] as const)('%s', (_, round, s, numbers) => {
+    expect([spotNumber(round, s, 'top'), spotNumber(round, s, 'bottom')]).toEqual(numbers);
+  });
+});
+
 it('an empty spot says what it waits for', () => {
   expect(spotText('NBA', 1, side(null, 0, '8'))).toBe('Play-In');
   expect(spotText('NHL', 2, side(null))).toBe('TBD');
@@ -125,6 +210,15 @@ describe('seriesLabel', () => {
     );
     expect(seriesLabel('NHL', 4, series({ conference: null }))).toBe(
       'Pittsburgh Penguins 2, Philadelphia Flyers 3, open game',
+    );
+  });
+
+  it('says the play-in game’s points, and that a series opens once its games are known', () => {
+    expect(seriesLabel('NBA', 0, playIn())).toBe(
+      '7 Philadelphia 76ers 109, 8 Orlando Magic 97, Philadelphia 76ers won, open game',
+    );
+    expect(seriesLabel('NHL', 1, series({ games: [playInGame()] }))).toBe(
+      'M2 Pittsburgh Penguins 2, M3 Philadelphia Flyers 3, open series',
     );
   });
 
@@ -317,5 +411,29 @@ describe('logGroups', () => {
       ['Regular season', 1],
     ]);
     expect(titles([entry('POST')])).toEqual([['Playoffs', 1]]);
+  });
+});
+
+describe('treeWidths', () => {
+  // A window less the page's gutters.
+  const room = (width: number) => width - 32;
+
+  it.each([
+    ['a 360 dp phone', 'NHL', 360, 1, true],
+    ['a 360 dp phone', 'NBA', 360, 1, true],
+    ['a 412 dp phone', 'NHL', 412, 1, true],
+    ['a 320 dp phone', 'NHL', 320, 1, false],
+    ['a 320 dp phone', 'NBA', 320, 1, false],
+    ['a large font', 'NHL', 412, 1.5, false],
+    ['a small font, which gives no room back', 'NHL', 320, 0.85, false],
+  ] as const)('%s, %s: drawn or a list', (_, league, width, scale, drawn) => {
+    expect(treeWidths(league, room(width), scale) !== null).toBe(drawn);
+  });
+
+  it('fills the room, round 1 wider by its seeds', () => {
+    const widths = treeWidths('NHL', room(412), 1);
+    if (!widths) throw new Error('no tree');
+    expect(widths.first + 2 * widths.later + 2 * 14).toBeCloseTo(room(412));
+    expect(widths.first - widths.later).toBeCloseTo(38);
   });
 });

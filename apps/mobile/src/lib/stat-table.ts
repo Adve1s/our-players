@@ -7,17 +7,17 @@ import {
   savePct,
   toi,
 } from '@our-players/shared';
-import { layout } from '../tokens';
+import { layout, type } from '../tokens';
 import { PLUS_MINUS, plusMinus } from './format';
 
 export type LineKind = LineStats['kind'];
 export type ColumnSet = 'today' | 'box';
-// `wide`: 'mid' fits a percentage ("1.000"), 'record' a three-part record ("44-13-10").
-export type ColumnWide = boolean | 'mid' | 'record';
+// `wide`: 'mid' fits a percentage ("1.000"), 'two' and 'three' so many digits ("82", "131").
+export type ColumnWide = boolean | 'mid' | 'two' | 'three';
 export type Column = { label: string; wide: ColumnWide; strong: boolean };
 export type RowGroup<R> = { kind: LineKind | null; rows: R[] };
 
-// A stat line has no record column, and its tiles know only wide or not.
+// A stat line has only the plain columns, and its tiles know only wide or not.
 type LineColumn = Column & { wide: boolean };
 type Cell<S> = LineColumn & { value: (s: S) => string };
 
@@ -180,7 +180,8 @@ const COLUMN_WIDTHS = {
   false: layout.statColumn,
   mid: layout.statColumnMid,
   true: layout.statColumnWide,
-  record: layout.statColumnRecord,
+  two: layout.statColumnTwo,
+  three: layout.statColumnThree,
 };
 
 export function columnWidth(wide: ColumnWide, fontScale: number): number {
@@ -225,7 +226,7 @@ export const balancedColumns = (kind: LineKind, tiles: number, n: number): numbe
 // How many columns each tile takes: a wide one ("30/33") a column and a half when the row still fits
 // in `n` columns (a goalie's line). Narrower than the sport's columns, a row that still holds every
 // tile shares them by those weights; otherwise every tile takes one and the row wraps.
-export function tileSpans(kind: LineKind, wide: boolean[], n: number): number[] {
+export function tileSpans(kind: LineKind, wide: readonly boolean[], n: number): number[] {
   const spans = wide.map((w) => (w ? 1.5 : 1));
   const sum = spans.reduce((total, s) => total + s, 0);
   if (sum <= n) return spans;
@@ -237,13 +238,73 @@ export function tileSpans(kind: LineKind, wide: boolean[], n: number): number[] 
 // padding `pad`; a line that doesn't steps down to type.statSmall rather than wrap a figure.
 export const tilesFit = (
   width: number | null,
-  spans: number[],
+  spans: readonly number[],
   n: number,
   pad: number,
-  needs: (number | undefined)[],
+  needs: readonly (number | undefined)[],
 ): boolean =>
   width === null ||
   needs.every((need, i) => need === undefined || need <= (width * (spans[i] ?? 1)) / n - pad);
+
+// Shares of five columns: a skater's ice time borrows from the other four, and a goalie's SV/SA and SV% from his GA
+// and DEC. "30/33" is the widest figure of all and a goals-against the narrowest.
+const SHARES = 5;
+const LENT = { wide: 1.4, rest: 0.9 };
+const GOALIE = [1.7, 1.4, 0.9, 1];
+
+// How a grid of tiles stands: `spans` out of `n` columns, and whether every figure then fits (`fits`; a game's line that
+// doesn't steps down a size). `small`: a season's grid. `needs`: each figure's own width.
+export function tileGrid({
+  kind,
+  wide,
+  width,
+  fontScale,
+  small,
+  needs,
+  pad,
+}: {
+  kind: LineKind;
+  wide: readonly boolean[];
+  width: number | null;
+  fontScale: number;
+  small: boolean;
+  needs: readonly (number | undefined)[];
+  pad: number;
+}): { n: number; spans: readonly number[]; fits: boolean } {
+  const count = wide.length;
+  const grid = (ratio: number, most = small ? 4 : 5) => {
+    const min = tileMin(layout.statTile, fontScale, ratio);
+    // A hockey season takes one line where every tile has room (seven at 412 dp), rather than 5 + 2.
+    // Basketball's eight go 4 + 4, and so do a team's tiles.
+    const line =
+      small &&
+      ratio < 1 &&
+      kind !== 'basketball_player' &&
+      width !== null &&
+      width / count >= layout.tileLine * Math.max(1, fontScale);
+    const n = line
+      ? count
+      : balancedColumns(kind, count, Math.min(most, tileColumns(kind, width, min)));
+    const spans = tileSpans(kind, wide, n);
+    return { n, spans, fits: tilesFit(width, spans, n, pad, needs) };
+  };
+  // A small grid's columns are as much narrower as its figures, unless one then doesn't fit.
+  const scaled = small ? grid(type.statSmall.fontSize / type.stat.fontSize) : null;
+  let full = scaled?.fits ? scaled : grid(1);
+  // A season's figures are never cut: a team's "17-10-8" on a narrow phone takes a wider column instead.
+  while (small && !full.fits && full.n > 1) full = grid(1, full.n - 1);
+  if (small) return full;
+  // On every skater's line alike, so a "9:45" stands in the same column as the "14:03" above it.
+  const lent =
+    kind === 'hockey_skater' && count === full.n
+      ? wide.map((w) => (w ? LENT.wide : LENT.rest))
+      : kind === 'hockey_goalie' && count <= GOALIE.length
+        ? GOALIE.slice(0, count)
+        : null;
+  return lent && tilesFit(width, lent, SHARES, pad, needs)
+    ? { n: SHARES, spans: lent, fits: true }
+    : full;
+}
 
 // A table that overflows its stats pane (less its right padding `pad`) by less than its gaps narrows
 // them (to `min`) and needs no scroll. Past that it scrolls, and its gaps end the most whole columns at

@@ -12,6 +12,7 @@ import {
   leadWidth,
   shootingLine,
   tileColumns,
+  tileGrid,
   tileMin,
   tileSpans,
   tilesFit,
@@ -336,10 +337,16 @@ describe('columnWidth', () => {
     expect(columnWidth('mid', 2)).toBe(88);
   });
 
-  it('a record column has its own width, which grows with the font', () => {
-    expect(columnWidth('record', 1)).toBe(layout.statColumnRecord);
-    expect(columnWidth('record', 2)).toBe(2 * layout.statColumnRecord);
-  });
+  it.each([
+    ['two', 19, 38],
+    ['three', 28, 56],
+  ] as const)(
+    'a column of %s digits is narrower still, and grows with the font',
+    (wide, at1, at2) => {
+      expect(columnWidth(wide, 1)).toBe(at1);
+      expect(columnWidth(wide, 2)).toBe(at2);
+    },
+  );
 });
 
 describe('leadWidth', () => {
@@ -401,8 +408,8 @@ describe('tileMin', () => {
       tileColumns('hockey_skater', width, tileMin(layout.statTile, scale, ratio)),
     );
 
-  it("a small grid's columns are as much narrower as its figures, so four tiles stay one row at 304 and 1.3", () => {
-    expect(columnsAt(304, 1.3, small)).toBe(4);
+  it("a small grid's columns are as much narrower as its figures, so four tiles stay one row at 304 and 1.3 with room to spare", () => {
+    expect(columnsAt(304, 1.3, small)).toBe(5);
     expect(columnsAt(304, 1.3, 1)).toBe(2);
   });
 
@@ -591,5 +598,62 @@ describe('tilesFit', () => {
 
   it('counts a value not yet measured as fitting', () => {
     expect(tilesFit(198, spans, 3, 4, [48.8])).toBe(true);
+  });
+});
+
+describe('tileGrid', () => {
+  const skaterLine = { kind: 'hockey_skater', wide: [false, false, false, false, true] } as const;
+  const goalieLine = { kind: 'hockey_goalie', wide: [true, true, false, false] } as const;
+  const base = { fontScale: 1, small: false, needs: [], pad: 4 };
+
+  it("lends a skater's ice time room from the other four", () => {
+    const grid = tileGrid({ ...base, ...skaterLine, width: 356 });
+    expect(grid).toEqual({ n: 5, spans: [0.9, 0.9, 0.9, 0.9, 1.4], fits: true });
+  });
+
+  it("gives a goalie's SV/SA and SV% more than GA and DEC", () => {
+    const grid = tileGrid({ ...base, ...goalieLine, width: 356 });
+    expect(grid).toEqual({ n: 5, spans: [1.7, 1.4, 0.9, 1], fits: true });
+  });
+
+  it("doesn't fit when a figure is wider than its column, so the line steps down", () => {
+    // 150 dp holds two columns; "30/33" needs more than one of them.
+    const grid = tileGrid({ ...base, ...goalieLine, width: 150, needs: [80, 60, 20, 20] });
+    expect(grid.n).toBe(2);
+    expect(grid.fits).toBe(false);
+  });
+
+  it("puts a skater's season on one line where every tile has room, else in rows", () => {
+    const season = {
+      ...base,
+      kind: 'hockey_skater',
+      wide: Array(7).fill(false),
+      small: true,
+    } as const;
+    expect(tileGrid({ ...season, width: 350 }).n).toBe(7);
+    expect(tileGrid({ ...season, width: 349 }).n).toBe(4);
+    expect(tileGrid({ ...season, width: 350, fontScale: 1.3 }).n).toBe(4);
+  });
+
+  it("keeps a basketball season's eight tiles four to a row", () => {
+    const season = {
+      ...base,
+      kind: 'basketball_player',
+      wide: Array(8).fill(false),
+      small: true,
+    } as const;
+    expect(tileGrid({ ...season, width: 600 }).n).toBe(4);
+  });
+
+  it('takes fewer columns before it cuts a season figure, down to one', () => {
+    const team = {
+      ...base,
+      kind: 'basketball_player',
+      wide: Array(4).fill(false),
+      small: true,
+    } as const;
+    expect(tileGrid({ ...team, width: 288, needs: [68] }).n).toBe(4);
+    expect(tileGrid({ ...team, width: 288, needs: [69] }).n).toBe(2);
+    expect(tileGrid({ ...team, width: 100, needs: [200] })).toMatchObject({ n: 1, fits: false });
   });
 });

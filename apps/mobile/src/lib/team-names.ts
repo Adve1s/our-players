@@ -77,6 +77,16 @@ export const TEAM_NAMES: Record<League, Record<string, string>> = {
 export const teamName = (league: League, abbrev: string, unknown = abbrev): string =>
   (Object.hasOwn(TEAM_NAMES[league], abbrev) ? TEAM_NAMES[league][abbrev] : undefined) ?? unknown;
 
+// The full name on two lines, "Columbus" over "Blue Jackets"; whole when it doesn't end in the nickname.
+export const nameLines = ({
+  fullName,
+  name,
+}: {
+  fullName: string;
+  name: string;
+}): [string | null, string] =>
+  fullName.endsWith(` ${name}`) ? [fullName.slice(0, -name.length - 1), name] : [null, fullName];
+
 // A player's current team, which comes with its nickname.
 export const currentTeam = (p: {
   league: League;

@@ -6,31 +6,20 @@ import { Animated, Pressable, Text, useWindowDimensions, View } from 'react-nati
 import { rowLabel, rowNote } from '../lib/format';
 import { laidOut } from '../lib/laid-out';
 import type { Preview, SeasonPreview } from '../lib/season-preview';
-import {
-  balancedColumns,
-  columns,
-  type LineKind,
-  shootingLine,
-  tileColumns,
-  tileMin,
-  tileSpans,
-  tilesFit,
-  values,
-} from '../lib/stat-table';
+import { satOut } from '../lib/side';
+import { columns, type LineKind, shootingLine, tileGrid, values } from '../lib/stat-table';
 import { teamName } from '../lib/team-names';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, type Theme, useTheme } from '../theme';
-import { FONTS } from '../tokens';
 import { DotLine } from './dot-line';
 import { Measure } from './measure';
 import { Bar, usePulse } from './skeleton';
 
-// A tile's figure; a goalie's decision ("W", "OTL") is a word, so it takes the text face at the same size.
-const valueStyle = (t: Theme, value: string, small: boolean) => ({
-  color: t.colors.text,
+// A tile's figure. A game's zeros step back, so on a page of lines the goal or the assist is what the eye meets.
+const valueStyle = (t: Theme, value: string, small: boolean, zeros = small) => ({
+  color: !zeros && value === '0' ? t.colors.textMuted : t.colors.text,
   fontVariant: ['tabular-nums' as const],
   ...(small ? t.type.statSmall : t.type.stat),
-  ...(/^[A-Z]+$/.test(value) ? { fontFamily: FONTS.bold } : null),
 });
 
 // A number over its muted label, on one line; `small` is the season grid, one step under a game's tiles.
@@ -38,15 +27,18 @@ export function StatTile({
   value,
   label,
   small = false,
+  season,
 }: {
   value: string;
   label: string | undefined;
   small?: boolean;
+  // A season's zeros keep their ink; a game's step back at either size.
+  season: boolean;
 }) {
   const t = useTheme();
   return (
     <>
-      <Text numberOfLines={1} style={valueStyle(t, value, small)}>
+      <Text numberOfLines={1} style={valueStyle(t, value, small, season)}>
         {value}
       </Text>
       <Text style={{ color: t.colors.textMuted, ...t.type.label }}>{label}</Text>
@@ -55,12 +47,11 @@ export function StatTile({
 }
 
 // Tiles in fixed columns, as many per row as the sport takes (lib/stat-table), so a goalie's numbers
-// sit under another goalie's and the season grid under the last game; a goalie's wide SV/SA and SV%
-// take a column and a half, which puts GA and DEC under a skater's SOG and TOI. Fewer columns when the width or
-// a large font needs it, in even rows; `accessible` makes each tile one stop for the screen reader (the season grid).
+// sit under another goalie's; his wide SV/SA and SV% borrow from GA and DEC (tileGrid). Fewer columns when the
+// width or a large font needs it, in even rows; `accessible` makes each tile one stop for the screen reader (the season grid).
 // A game's line whose figure is wider than its column (a narrow window at a large zoom) sets the whole
 // line a step smaller, so a "30/33" never breaks over two lines; the small grid has no smaller step, so
-// it keeps the wider columns instead.
+// it takes wider columns instead, fewer to a row.
 export function TileGrid({
   kind,
   tiles,
@@ -77,22 +68,15 @@ export function TileGrid({
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState<number | null>(null);
   const [needs, setNeeds] = useState<number[]>([]);
-  const grid = (ratio: number) => {
-    const n = balancedColumns(
-      kind,
-      tiles.length,
-      tileColumns(kind, width, tileMin(t.layout.statTile, fontScale, ratio)),
-    );
-    const spans = tileSpans(
-      kind,
-      tiles.map((tile) => tile.wide ?? false),
-      n,
-    );
-    return { n, spans, fits: tilesFit(width, spans, n, t.space.xs, needs) };
-  };
-  // A small grid's columns are as much narrower as its figures, unless one then doesn't fit.
-  const scaled = small ? grid(t.type.statSmall.fontSize / t.type.stat.fontSize) : null;
-  const { n, spans, fits } = scaled?.fits ? scaled : grid(1);
+  const { n, spans, fits } = tileGrid({
+    kind,
+    wide: tiles.map((tile) => tile.wide ?? false),
+    width,
+    fontScale,
+    small,
+    needs,
+    pad: t.space.xs,
+  });
   const step = small || !fits;
   const need = (i: number) =>
     laidOut(({ width: v }) =>
@@ -111,7 +95,7 @@ export function TileGrid({
           accessibilityLabel={tile.spoken}
           style={{ width: `${(100 * (spans[i] ?? 1)) / n}%`, paddingRight: t.space.xs }}
         >
-          <StatTile value={tile.value} label={tile.label} small={step} />
+          <StatTile value={tile.value} label={tile.label} small={step} season={small} />
         </View>
       ))}
       <Measure>
@@ -186,6 +170,7 @@ export function PlayerLine({
   chevron = false,
   divider = false,
   season = null,
+  out = false,
 }: {
   title: string;
   // A favorite: an amber ★ after the name (the label says ", favorite").
@@ -198,6 +183,8 @@ export function PlayerLine({
   chevron?: boolean;
   divider?: boolean;
   season?: Preview;
+  // He sat out: his name and the reason on one line, a size under the names with numbers.
+  out?: boolean;
 }) {
   const t = useTheme();
   const cols = line ? columns(line.kind, 'today') : null;
@@ -216,7 +203,7 @@ export function PlayerLine({
           minHeight: t.layout.target,
           justifyContent: 'center',
           gap: t.space.sm,
-          paddingVertical: t.space.md,
+          paddingVertical: out ? t.space.sm : t.space.md,
           // The tint reaches a little past the text, so a pressed row isn't cut at its letters.
           marginHorizontal: -t.space.sm,
           paddingHorizontal: t.space.sm,
@@ -225,13 +212,29 @@ export function PlayerLine({
         })}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: t.colors.text, ...t.type.heading }}>
+          <View
+            style={
+              out
+                ? {
+                    flex: 1,
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'baseline',
+                    justifyContent: 'space-between',
+                    columnGap: t.space.md,
+                  }
+                : { flex: 1 }
+            }
+          >
+            <Text style={{ color: t.colors.text, ...(out ? t.type.bodyStrong : t.type.heading) }}>
               {title}
               {star ? <Text style={{ color: t.colors.accent }}>{'\u00a0★'}</Text> : null}
             </Text>
             {typeof caption === 'string' ? (
-              <DotLine text={caption} style={{ color: t.colors.textMuted, ...t.type.meta }} />
+              // It shrinks, so a long reason wraps: on web a row's child keeps its full width otherwise.
+              <View style={{ flexShrink: 1 }}>
+                <DotLine text={caption} style={{ color: t.colors.textMuted, ...t.type.meta }} />
+              </View>
             ) : (
               // A node caption brings its own type (the player page's result line).
               (caption ?? null)
@@ -303,6 +306,8 @@ export function GameRowLine({
       onPress={() => router.push(`/player/${row.player.id}`)}
       divider={divider}
       season={season}
+      // Not a row still waiting for its numbers ("In progress"): he is playing.
+      out={satOut([row])}
     />
   );
 }

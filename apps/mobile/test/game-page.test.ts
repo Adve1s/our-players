@@ -240,10 +240,10 @@ describe('plateFits', () => {
 describe('namesShareLine', () => {
   it.each<[string, number | null, number, boolean]>([
     ['before it is measured', null, 1, true],
-    ['a 360 dp phone', 280, 1, true],
-    ['a 320 dp phone', 240, 1, true],
-    ['200% zoom', 126, 1, false],
-    ['a 360 dp phone at twice the font', 280, 2, false],
+    ['a 360 dp phone', 304, 1, true],
+    ['a 320 dp phone', 264, 1, true],
+    ['200% zoom', 150, 1, false],
+    ['a 360 dp phone at twice the font', 304, 2, false],
   ])('%s', (_, row, scale, shares) => {
     expect(namesShareLine(row, scale)).toBe(shares);
   });
@@ -253,27 +253,27 @@ describe('nameBoxes', () => {
   const size = (width: number, height: number) => ({ width, height });
 
   it('puts names that share a line at the row’s two ends', () => {
-    // The teams' block, 16 in and 8 down, ends with the names' row; the row keeps 12 free at each end.
+    // The teams' block, 16 in and 8 down, ends with the names' row.
     const teams = { x: 16, y: 8, ...size(356, 100) };
-    expect(nameBoxes(teams, size(356, 54), size(90, 54), size(80, 54), 12)).toEqual({
-      away: { x: 28, y: 54, width: 90, height: 54 },
-      home: { x: 280, y: 54, width: 80, height: 54 },
+    expect(nameBoxes(teams, size(356, 54), size(90, 54), size(80, 54))).toEqual({
+      away: { x: 16, y: 54, width: 90, height: 54 },
+      home: { x: 292, y: 54, width: 80, height: 54 },
       stacked: false,
     });
   });
 
   it('puts the home name under the away one when the row is taller than either', () => {
     const teams = { x: 16, y: 8, ...size(150, 170) };
-    expect(nameBoxes(teams, size(150, 102), size(101, 48), size(74, 54), 12)).toEqual({
-      away: { x: 28, y: 76, width: 101, height: 48 },
-      home: { x: 80, y: 124, width: 74, height: 54 },
+    expect(nameBoxes(teams, size(150, 102), size(101, 48), size(74, 54))).toEqual({
+      away: { x: 16, y: 76, width: 101, height: 48 },
+      home: { x: 92, y: 124, width: 74, height: 54 },
       stacked: true,
     });
   });
 
   it('keeps rounded heights of one line from reading as two', () => {
     const teams = { x: 16, y: 8, ...size(356, 100) };
-    expect(nameBoxes(teams, size(356, 54.4), size(90, 54), size(80, 54), 12).stacked).toBe(false);
+    expect(nameBoxes(teams, size(356, 54.4), size(90, 54), size(80, 54)).stacked).toBe(false);
   });
 });
 

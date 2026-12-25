@@ -19,7 +19,7 @@ import { PageMessage } from '../../components/day-message';
 import { DotLine } from '../../components/dot-line';
 import { ErrorPage } from '../../components/error-state';
 import { goHome } from '../../components/home-button';
-import { TeamStripe } from '../../components/matchup';
+import { TeamEdge } from '../../components/matchup';
 import { Measure } from '../../components/measure';
 import { TileGrid } from '../../components/player-line';
 import { Segments } from '../../components/segments';
@@ -32,7 +32,6 @@ import { laidOut } from '../../lib/laid-out';
 import { seasonHeading } from '../../lib/player-page';
 import { countsAsPlayoffs, playoffRoster } from '../../lib/playoffs';
 import { isLastSeason, recordText, rowPlace, spokenRecord } from '../../lib/standings';
-import type { LineKind } from '../../lib/stat-table';
 import { teamName } from '../../lib/team-names';
 import {
   rosterGroups,
@@ -43,23 +42,15 @@ import {
 } from '../../lib/team-page';
 import { trustedRoom } from '../../lib/tonight';
 import { usePrefs } from '../../state/prefs-store';
-import { pressTint, useTheme } from '../../theme';
+import { pressTint, type Theme, useTheme } from '../../theme';
 
-// How many tiles a row: points to streak fill the NHL's five; the NBA's eight go 4 + 4.
-const TILES: Record<League, LineKind> = { NHL: 'hockey_skater', NBA: 'basketball_player' };
-
-// The wide tiles (the NHL's home and away) in a grid of their own: among seven tiles they'd get one column each.
+// Four columns in both leagues: the NHL's seven tiles go 4 + 3, the NBA's eight 4 + 4, all on the same lines.
 function Season({ league, row }: { league: League; row: StandingRow }) {
-  const t = useTheme();
-  const tiles = seasonTiles(league, row);
-  const wide = tiles.filter((tile) => tile.wide);
-  return (
-    <View style={{ gap: t.space.sm }}>
-      <TileGrid kind={TILES[league]} tiles={tiles.filter((tile) => !tile.wide)} small accessible />
-      {wide.length > 0 ? <TileGrid kind={TILES[league]} tiles={wide} small accessible /> : null}
-    </View>
-  );
+  return <TileGrid kind="basketball_player" tiles={seasonTiles(league, row)} small accessible />;
 }
+
+// How far the place's link reaches under its line: the plate, which clips, leaves it that room.
+const placeBelow = (t: Theme) => t.layout.target - t.type.body.lineHeight - t.space.sm;
 
 // "2nd in Atlantic · 23-12-9 ›": opens the standings at this team.
 function PlaceLink({ league, row }: { league: League; row: StandingRow }) {
@@ -68,7 +59,7 @@ function PlaceLink({ league, row }: { league: League; row: StandingRow }) {
   // The 48 dp target reaches into the space around the line, which the margins hand back: a little over it,
   // so the tint stays off the name, the rest under it.
   const above = t.space.sm;
-  const below = t.layout.target - t.type.body.lineHeight - above;
+  const below = placeBelow(t);
   return (
     <Pressable
       accessibilityRole="link"
@@ -97,17 +88,17 @@ function PlaceLink({ league, row }: { league: League; row: StandingRow }) {
       <View style={{ flexShrink: 1 }}>
         <DotLine
           text={`${place} · ${recordText(row)}`}
-          style={{ color: t.colors.textMuted, fontVariant: ['tabular-nums'], ...t.type.body }}
+          style={{ color: t.colors.onPlateMuted, fontVariant: ['tabular-nums'], ...t.type.body }}
         />
       </View>
       <View style={{ justifyContent: 'center' }}>
-        <Ionicons name="chevron-forward" size={t.icon.inline} color={t.colors.textMuted} />
+        <Ionicons name="chevron-forward" size={t.icon.inline} color={t.colors.onPlateMuted} />
       </View>
     </Pressable>
   );
 }
 
-// On the page, not in a box, as the player page's: the stripe beside the name and the place under it.
+// The plate a game's score stands on, with the team's color down its edge: the same team, the same look.
 function Hero({
   team,
   name,
@@ -115,9 +106,18 @@ function Hero({
 }: Pick<TeamResponse, 'team' | 'standing'> & { name: string }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', gap: t.space.sm, paddingHorizontal: t.space.xs }}>
-      <TeamStripe league={team.league} abbrev={team.abbrev} />
-      <View style={{ flex: 1, gap: t.space.xs }}>
+    <View
+      style={{
+        backgroundColor: t.colors.plate,
+        borderRadius: t.radius.sheet,
+        overflow: 'hidden',
+        paddingHorizontal: t.space.lg,
+        paddingTop: t.space.md,
+        paddingBottom: standing ? placeBelow(t) : t.space.md,
+      }}
+    >
+      <TeamEdge league={team.league} abbrev={team.abbrev} />
+      <View style={{ gap: t.space.xs }}>
         {/* The name keeps most of the line; where that leaves the league no room (a large font), it goes under. */}
         <View
           style={{
@@ -133,13 +133,13 @@ function Hero({
               flexGrow: 1,
               flexShrink: 1,
               flexBasis: '80%',
-              color: t.colors.text,
+              color: t.colors.onPlate,
               ...t.type.title,
             }}
           >
             {name}
           </Text>
-          <Text style={{ color: t.colors.textMuted, ...t.type.meta }}>{team.league}</Text>
+          <Text style={{ color: t.colors.onPlateMuted, ...t.type.meta }}>{team.league}</Text>
         </View>
         {standing ? <PlaceLink league={team.league} row={standing} /> : null}
       </View>
