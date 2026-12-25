@@ -41,7 +41,8 @@ services:
       - -c
       - max_wal_size=256MB
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U our_players -d our_players"]
+      # Over TCP: while a new volume is set up, a temporary server already answers on the socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U our_players -d our_players"]
       start_period: 1m
       start_interval: 1s
       interval: 1m

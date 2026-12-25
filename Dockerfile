@@ -16,6 +16,8 @@ RUN pnpm --filter @our-players/server build
 
 # Node and the libraries it needs, no shell or package manager: `docker compose exec api sh` doesn't work.
 FROM gcr.io/distroless/nodejs24-debian13:nonroot
+# deploy.sh finds this project's untagged images by it.
+LABEL app=our-players
 # Bundled files find their data at ../../, as src/db and src/nationality do in the repo.
 COPY apps/server/drizzle /app/drizzle
 COPY apps/server/data /app/data

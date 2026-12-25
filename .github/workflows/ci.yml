@@ -27,5 +27,21 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
-      # The deployed bundle; its image is only built on the owner's machine.
-      - run: pnpm --filter @our-players/server build
+
+  # The tests run the source; this starts what production runs: the bundle, its image and the compose file.
+  image:
+    runs-on: ubuntu-latest
+    env:
+      API_TAG: ci
+      POSTGRES_PASSWORD: ci
+      CORS_ORIGINS: https://example.com
+      SCHEDULER_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t localhost/our-players-api:ci .
+      - run: docker network create web-our-players
+      - run: docker compose -f deploy/compose.yaml up -d --wait --wait-timeout 180
+      - if: failure()
+        run: docker compose -f deploy/compose.yaml logs
