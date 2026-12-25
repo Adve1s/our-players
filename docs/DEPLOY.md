@@ -141,7 +141,7 @@ docker compose up -d --wait
 ```
 Success: `"status":"succeeded"` with `"requests":33` and several hundred `rows`. Then `/health/data` answers `{"ok":true}`, and `curl -s https://api.ourplayers.adveis.dev/v1/players/nhl-8478402` shows the `gamesPlayed` nhl.com has for McDavid (39 on 2026-12-25; it stood at 23).
 
-**The playoff release (D-087)** has a migration (`0003_playoffs.sql`, two empty columns) that runs by itself at the start; nothing to run by hand. Check: `curl -sS https://api.ourplayers.adveis.dev/v1/bracket/NHL | head -c 300; echo` answers `{"league":"NHL","season":"2026-27","state":"projected","rounds":[{"round":1,…`. Rolling back is safe: the older version ignores the columns.
+**The playoff release (D-087)** has a migration (`0003_playoffs.sql`, two empty columns) that runs by itself at the start; nothing to run by hand. Check: `curl -sS https://api.ourplayers.adveis.dev/v1/bracket/NHL | head -c 300; echo` answers `{"league":"NHL","season":"2026-27","state":"projected","rounds":[]}` until about early March (D-089), then round 1's pairs. Rolling back is safe: the older version ignores the columns.
 
 ## 4. Rollback
 
