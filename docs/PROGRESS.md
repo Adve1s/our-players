@@ -730,4 +730,5 @@ One entry per session, newest last, at most ~12 lines. Format:
 - Decisions: D-091 (replaces part of D-083 if merged).
 - Reviewer: approve with fixes; 0 Critical, 5 Important, all fixed: names broke mid-word in the sat-out card, the Last game card overflowed at large fonts, a long absence reason ran out of its row on web, a status line that could wrap on Android, a touch target under the next card. The sat-out card also got the team codes and the series line back.
 - Tests changed on purpose: standings columns and name widths, `normalTrack` widths, one tile count. New shots: `sat-out`, `playoffs-sat-out`, with a check that no name breaks inside a word.
-- Verify: typecheck, lint; 3074 tests before the review fixes, 1814 app and shared tests after them (no server file changed). Not checked on a phone.
+- `/code-review` on PR #53: 8 findings (2 important), all fixed: a player whose game is live got the small sat-out row; the team page's standings link was clipped; the tile layout is now a tested pure function (`tileGrid`).
+- Verify: typecheck, lint; 3074 tests before the review fixes, the app and shared tests again after them (no server file changed); 286 screenshots. Not checked on a phone.
