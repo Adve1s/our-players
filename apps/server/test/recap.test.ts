@@ -280,8 +280,8 @@ describe('loadRecap', () => {
       if (++reads === 2) await db.insert(statLines).values(lines);
       return result as never;
     });
-    const box = await loadBoxScore(db, `nhl-${GAME}`, lva);
-    spy.mockRestore();
+    // Restored even on a failure: a later test reuses this client (test/db.ts).
+    const box = await loadBoxScore(db, `nhl-${GAME}`, lva).finally(() => spy.mockRestore());
 
     expect(reads).toBeGreaterThan(2);
     const ids = box?.players.map((p) => p.publicId) ?? [];
