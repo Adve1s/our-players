@@ -26,7 +26,7 @@ The `-lva` variants add `and nationalityCode="LVA"` to `cayenneExp` (URL-encoded
 |---|---|---|
 | Game ID | `score.games[].id`, `boxscore.id` | `2025021134` (`nhl/score/2026-03-24.json`) |
 | Season | `games[].season` | `20252026` → store `"2025-26"` |
-| Season type | `games[].gameType`: 1 = PRE, 2 = REG (3 = POST, not recorded) | `1` in `nhl/boxscore/2026010059.json` |
+| Season type | `games[].gameType`: 1 = PRE, 2 = REG, 3 = POST | `1` in `nhl/boxscore/2026010059.json` |
 | Game date | `score.games[].gameDate`; schedule: `gameWeek[].date` (schedule games have no `gameDate`) | `"2026-03-24"` |
 | Start time | `games[].startTimeUTC` | `"2026-03-25T02:00:00Z"` |
 | Status | `games[].gameState`, `games[].gameScheduleState` | `"OFF"` / `"OK"` |
@@ -57,6 +57,16 @@ The `-lva` variants add `and nationalityCode="LVA"` to `cayenneExp` (URL-encoded
 - `streakCode` is `"W"`, `"L"` or `"OT"`, stored with `streakCount` ("L1", "OT1"). Goals are season totals (`goalFor`, `goalAgainst`).
 - **Teams with 0 games** (`nhl/standings/2026-09-30.json`, 17 of 32) have no `winPctg`, `streakCode` or `streakCount`, nor `pointPctg`, `goalsForPctg`, `goalDifferentialPctg`, `regulationWinPctg`, `regulationPlusOtWinPctg`. They still have ranks (ANA `conferenceSequence` 5). The adapter gives `winPct` 0 and `streak` null, and throws if a team that has played lacks one of the three it uses.
 - **Before the season's first game** the list is empty: `{"wildCardIndicator":true,"standings":[]}` (`nhl/standings/2026-09-28.json`). The adapter returns no standings and a warning; it does the same for a `gameTypeId` other than 2 (not observed).
+
+- **After the regular season the list is empty again**: `2026-04-17` still has the full 82-game table (`nhl/standings/2026-04-17.json`), every date from 2026-04-18 through the summer is empty. The stored final table stays (D-082) and the bracket is built on it.
+
+## Playoffs
+Recorded 2026-12-25 from spring 2026.
+
+- `seriesStatus` on `score` and `schedule` games: `round` (1 to 4), `gameNumberOfSeries`, `topSeedTeamAbbrev`, `topSeedWins`, `bottomSeedTeamAbbrev`, `bottomSeedWins`; on a finished game the wins include it. We store the round and game number and count the wins ourselves (D-087).
+- Game IDs: `2025030144` = season 2025, type 03, round 1, series 4, game 4.
+- `https://api-web.nhle.com/v1/playoff-bracket/{year}` has all 15 series, and before the playoffs a projection (`/2027` had 8 pairs on 2026-12-25). Not used by the app; it was the check for our own bracket (D-089).
+- **Not observed**: an upcoming round whose teams aren't decided. The adapter skips a game with a team ID that isn't positive, with a warning; `gameScheduleState` `TBD` is skipped too.
 
 ## Answers to VISION §9
 
