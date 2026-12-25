@@ -358,6 +358,42 @@ async function tonightScheduled(page: Page): Promise<void> {
   );
 }
 
+// No seeded night has all your players sitting out, so a real one's rows are made so.
+async function everyoneOut(page: Page, seed: keyof typeof SEEDS = 'march'): Promise<void> {
+  await page.context().route(
+    (url) => url.pathname.startsWith('/v1/days/'),
+    async (route) => {
+      // This mock wins over the seed's own redirect, so it fetches from that seed itself.
+      const url = route.request().url().replace(API, `http://localhost:${SEEDS[seed].port}`);
+      const response = await route.fetch({ url });
+      const real = dayResponseSchema.parse(await response.json());
+      const games = real.games.map((g) => ({
+        ...g,
+        rows: g.rows.map(({ side, player }) => ({ type: 'not-in-lineup' as const, side, player })),
+      }));
+      await route.fulfill({ response, json: dayResponseSchema.parse({ ...real, games }) });
+    },
+  );
+}
+
+// No name in the sat-out card breaks inside a word, which `nothingCut` can't see.
+async function wordsWhole(page: Page, ...words: string[]): Promise<void> {
+  for (const word of words) {
+    const lines = await shown(page, word)
+      .first()
+      .evaluate((el, w) => {
+        const text = [...el.childNodes].find((n) => n.textContent?.includes(w));
+        if (!text) throw new Error(`no text node with ${w}`);
+        const range = document.createRange();
+        const at = text.textContent?.indexOf(w) ?? 0;
+        range.setStart(text, at);
+        range.setEnd(text, at + w.length);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      }, word);
+    if (lines !== 1) throw new Error(`"${word}" breaks over ${lines} lines`);
+  }
+}
+
 async function tonightShown(page: Page): Promise<void> {
   await page.getByRole('heading', { name: 'Tonight', exact: true }).waitFor();
 }
@@ -586,6 +622,14 @@ const SHOTS: Shot[] = [
     take: async (page) => {
       await day(page, '2026-01-17');
       await seen(page, 'Not in lineup', 'Merzlikins', 'Silovs', '22-19-7', '22-14-11');
+    },
+  },
+  {
+    name: 'sat-out',
+    take: async (page) => {
+      await everyoneOut(page);
+      await day(page, '2026-01-17');
+      await seen(page, 'CBJ', 'PIT', 'Merzlikins', 'Girgensons', 'Silovs');
     },
   },
   {
@@ -1453,6 +1497,16 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: 'playoffs-sat-out',
+    prefs: { favorites: [RUST] },
+    seed: 'playoffs',
+    take: async (page) => {
+      await everyoneOut(page, 'playoffs');
+      await day(page);
+      await seen(page, 'Rust', 'Silovs', 'Game 4 · PHI leads 3–1');
+    },
+  },
+  {
     name: 'playoffs-today',
     seed: 'playoffs',
     prefs: { favorites: [RUST] },
@@ -1817,6 +1871,9 @@ const NARROW = [
   'today',
   'upcoming',
   'not-in-lineup',
+  'dnp',
+  'sat-out',
+  'playoffs-sat-out',
   'player-skater',
   'playoffs-today',
   'playoffs-game',
@@ -1833,6 +1890,8 @@ const NARROW = [
 
 // What else must hold at these widths, where the plate's two names may take a line each.
 const NARROW_CHECKS: Record<string, (page: Page) => Promise<void>> = {
+  'sat-out': (page) => wordsWhole(page, 'Merzlikins', 'Girgensons', 'Silovs'),
+  'playoffs-sat-out': (page) => wordsWhole(page, 'Rust', 'Silovs'),
   'game-hockey': async (page) => {
     const teams = ['Columbus Blue Jackets', 'Pittsburgh Penguins'];
     // An NHL game shows no place.

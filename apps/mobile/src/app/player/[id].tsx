@@ -57,7 +57,7 @@ import { pressTint, useHeaderInset, useTheme } from '../../theme';
 
 // The hero sits on the page, not in a box: flag chip, name, "Right wing, Pittsburgh Penguins", then the facts
 // in one muted line ("Age 33 · Born Pontiac, United States"), so the Last game comes up a card sooner.
-// Beside the first three his number, large, after his team's stripe: what a fan knows him by without a
+// Beside the first three his number, large, in his team's color: what a fan knows him by without a
 // photo. Its ink ends on the name's line, so the facts run the full width under both. When the name's
 // longest word wouldn't fit beside it, the number goes back into the role line ("#17 Right wing,
 // Pittsburgh Penguins") and the hero is one column.
@@ -112,12 +112,10 @@ function Bio({ player }: { player: PlayerResponse }) {
         accessible
         accessibilityRole="image"
         accessibilityLabel={`Number ${player.jersey}`}
-        style={{ flexDirection: 'row', gap: t.space.sm }}
+        style={{ flexDirection: 'row', alignItems: 'flex-start' }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-          <Text style={{ color: number, ...t.type.jerseyHash }}>#</Text>
-          <Text style={{ color: number, ...t.type.jersey }}>{player.jersey}</Text>
-        </View>
+        <Text style={{ color: number, ...t.type.jerseyHash }}>#</Text>
+        <Text style={{ color: number, ...t.type.jersey }}>{player.jersey}</Text>
       </View>
     );
   return (

@@ -25,8 +25,8 @@ import { Measure } from './measure';
 import { Bar, usePulse } from './skeleton';
 
 // A tile's figure. A game's zeros step back, so on a page of lines the goal or the assist is what the eye meets.
-const valueStyle = (t: Theme, value: string, small: boolean) => ({
-  color: !small && value === '0' ? t.colors.textMuted : t.colors.text,
+const valueStyle = (t: Theme, value: string, small: boolean, zeros = small) => ({
+  color: !zeros && value === '0' ? t.colors.textMuted : t.colors.text,
   fontVariant: ['tabular-nums' as const],
   ...(small ? t.type.statSmall : t.type.stat),
 });
@@ -36,15 +36,18 @@ export function StatTile({
   value,
   label,
   small = false,
+  season,
 }: {
   value: string;
   label: string | undefined;
   small?: boolean;
+  // A season's zeros keep their ink; a game's step back at either size.
+  season: boolean;
 }) {
   const t = useTheme();
   return (
     <>
-      <Text numberOfLines={1} style={valueStyle(t, value, small)}>
+      <Text numberOfLines={1} style={valueStyle(t, value, small, season)}>
         {value}
       </Text>
       <Text style={{ color: t.colors.textMuted, ...t.type.label }}>{label}</Text>
@@ -135,7 +138,7 @@ export function TileGrid({
           accessibilityLabel={tile.spoken}
           style={{ width: `${(100 * (spans[i] ?? 1)) / n}%`, paddingRight: t.space.xs }}
         >
-          <StatTile value={tile.value} label={tile.label} small={step} />
+          <StatTile value={tile.value} label={tile.label} small={step} season={small} />
         </View>
       ))}
       <Measure>
@@ -270,7 +273,10 @@ export function PlayerLine({
               {star ? <Text style={{ color: t.colors.accent }}>{'\u00a0★'}</Text> : null}
             </Text>
             {typeof caption === 'string' ? (
-              <DotLine text={caption} style={{ color: t.colors.textMuted, ...t.type.meta }} />
+              // It shrinks, so a long reason wraps: on web a row's child keeps its full width otherwise.
+              <View style={{ flexShrink: 1 }}>
+                <DotLine text={caption} style={{ color: t.colors.textMuted, ...t.type.meta }} />
+              </View>
             ) : (
               // A node caption brings its own type (the player page's result line).
               (caption ?? null)

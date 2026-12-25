@@ -103,9 +103,12 @@ export default function Today() {
   // The hidden players' countries and leagues, to take them out of that count too (same key as Settings').
   const hiddenPlayers = usePlayers(hidden);
   const [refreshing, setRefreshing] = useState(false);
-  // A 48 dp target around chips that are less than half as tall.
+  // A 48 dp target around chips that are less than half as tall. The card under them takes its own touches, so
+  // the target gets only the gap there and the rest above.
   const [chipsHeight, setChipsHeight] = useState(0);
-  const chipSlack = Math.max(0, (t.layout.target - chipsHeight) / 2);
+  const chipSlack = Math.max(0, t.layout.target - chipsHeight);
+  const chipBelow = Math.min(chipSlack / 2, t.space.sm);
+  const chipAbove = chipSlack - chipBelow;
   const favoriteCount = `${favorites.length} ${favorites.length === 1 ? 'player' : 'players'}`;
   // The header scrolls away with the list yet comes before the day dock in reading order (header →
   // days → content), so it can't sit inside the list: it lies over the list's top padding and moves
@@ -305,7 +308,7 @@ export default function Today() {
   // Reached from the dock with Shift+Tab after a scroll, the header comes back into view with it.
   const toTop = () => list.current?.scrollTo({ y: 0, animated: false });
   // The rare pages, pushed over Today so its day and scroll wait underneath. Last in the header's
-  // tree, so reading order is title → chips → Search → Standings → Settings, but drawn at the eyebrow line's end.
+  // tree, so reading order is title → Search → Standings → Settings, but drawn at the eyebrow line's end.
   const inset = (t.layout.target - t.icon.bar) / 2;
   const pageButton = (
     label: string,
@@ -330,7 +333,7 @@ export default function Today() {
     </Pressable>
   );
   // What Today follows is changed in Settings, so the chips lead there. The target reaches over the
-  // header's gaps by as much as it adds, so the chips sit where they would unlinked.
+  // gaps around them by as much as it adds, so the chips sit where they would unlinked.
   const follows = (label: string, chips: ReactNode) => (
     <Pressable
       accessibilityRole="link"
@@ -342,8 +345,10 @@ export default function Today() {
         flexDirection: 'row',
         alignItems: 'center',
         gap: t.space.xs,
-        paddingVertical: chipSlack,
-        marginVertical: -chipSlack,
+        paddingTop: chipAbove,
+        paddingBottom: chipBelow,
+        marginTop: -chipAbove,
+        marginBottom: -chipBelow,
         marginHorizontal: -t.space.sm,
         paddingHorizontal: t.space.sm,
         borderRadius: t.radius.control,
@@ -376,7 +381,7 @@ export default function Today() {
             padding: t.space.lg,
             paddingHorizontal: t.layout.gutter + t.space.xs,
             paddingBottom: t.space.sm,
-            // Lying over the list, only the chips take touches; a drag anywhere else scrolls it.
+            // Lying over the list, only the buttons take touches; a drag anywhere else scrolls it.
             pointerEvents: 'box-none',
           },
         ]}
