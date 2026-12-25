@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { PoliteClient } from '../http/polite-client';
+import { errorMessage } from '../log';
 
 export async function recordFixture(a: {
   client: Pick<PoliteClient, 'get'>;
@@ -29,7 +30,7 @@ export async function recordFixture(a: {
   try {
     body = JSON.parse(res.text);
   } catch (e) {
-    throw new Error(`${a.url} did not return JSON: ${e instanceof Error ? e.message : String(e)}`);
+    throw new Error(`${a.url} did not return JSON: ${errorMessage(e)}`);
   }
   await mkdir(dir, { recursive: true });
   await writeFile(jsonPath, `${JSON.stringify(body, null, 2)}\n`);

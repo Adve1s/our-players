@@ -1,12 +1,9 @@
 import { type GameSummary, gameStandingSchema, teamPublicId } from '@our-players/shared';
 import { eq, type SQL } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client';
 import { playoffFields, toPlayoffGame } from '../db/playoffs';
-import { games, teams } from '../db/schema';
-
-export const homeTeam = alias(teams, 'home_team');
-export const awayTeam = alias(teams, 'away_team');
+import { games } from '../db/schema';
+import { awayTeam, homeTeam } from '../db/teams';
 
 // For a query that joins homeTeam and awayTeam.
 export const gameSummaryFields = {

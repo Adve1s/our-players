@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/api/app';
 import type { Db, DbHandle } from '../src/db/client';
 import { jobRuns } from '../src/db/schema';
-import { createLogger } from '../src/jobs/runner';
+import { createLogger } from '../src/log';
 import { seedApiDb } from './api-seed';
 import { createTestDb } from './db';
 

@@ -1,13 +1,14 @@
 import type { Game } from '@our-players/shared';
 import { and, eq } from 'drizzle-orm';
-import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { upsertPlayers } from '../src/db/players';
 import { jobRuns, players, seasonStats } from '../src/db/schema';
 import { upsertTeams } from '../src/db/teams';
-import { createLogger, type JobContext, type LogLevel, runJob } from '../src/jobs/runner';
+import { type JobContext, runJob } from '../src/jobs/runner';
 import { seasonStatsJob } from '../src/jobs/season-stats';
+import { createLogger, type LogLevel } from '../src/log';
 import { nhlUrls } from '../src/sources/nhl';
 import { createTestDb } from './db';
 import { cbj, girgensons, merzlikins, NO_OVERRIDES, nhlGame, nyi } from './db-data';
@@ -47,8 +48,6 @@ function useRoutes(routes: Record<string, unknown>) {
   client = fakeClient(routes);
   ctx.client = client;
 }
-
-beforeAll(async () => (await createTestDb()).close(), 30_000);
 
 beforeEach(async () => {
   handle = await createTestDb();

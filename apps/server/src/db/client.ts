@@ -17,7 +17,7 @@ import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import { migrate as migratePglite } from 'drizzle-orm/pglite/migrator';
 import { Pool } from 'pg';
-import { createLogger, type Logger } from '../jobs/runner';
+import { createLogger, type Logger } from '../log';
 import { leagues } from './schema';
 
 // The base both drivers extend, so repositories run unchanged on PGlite and Postgres.
@@ -25,7 +25,7 @@ export type Db = PgDatabase<PgQueryResultHKT>;
 export type DbHandle = { db: Db; migrate: () => Promise<void>; close: () => Promise<void> };
 
 export const DEFAULT_DATA_DIR = fileURLToPath(new URL('../../.data/pglite', import.meta.url));
-export const MIGRATIONS_DIR = fileURLToPath(new URL('../../drizzle', import.meta.url));
+const MIGRATIONS_DIR = fileURLToPath(new URL('../../drizzle', import.meta.url));
 
 const LEAGUE_NAMES = {
   NHL: 'National Hockey League',
@@ -33,7 +33,7 @@ const LEAGUE_NAMES = {
 } as const satisfies Record<League, string>;
 
 // Seeded in code because migrations are generated and never hand-edited.
-export async function seedLeagues(db: Db): Promise<void> {
+async function seedLeagues(db: Db): Promise<void> {
   await db
     .insert(leagues)
     .values(
@@ -46,8 +46,8 @@ export async function seedLeagues(db: Db): Promise<void> {
     .onConflictDoNothing();
 }
 
-export function openPglite(dataDir?: string): DbHandle {
-  return dataDir ? openLocked(dataDir, false) : pgliteHandle(new PGlite());
+export function openPglite(dataDir: string): DbHandle {
+  return openLocked(dataDir, false);
 }
 
 // For db:reset: the delete runs under the lock, so it can't pull the dir out from under another process.
@@ -155,7 +155,7 @@ function isAlive(pid: number): boolean {
   }
 }
 
-// Exported so tests can wrap a clone of a migrated template (see test/db.ts).
+// Exported so tests can keep hold of the client (see test/db.ts).
 export function pgliteHandle(client: PGlite): DbHandle {
   const db = drizzlePglite(client);
   return {

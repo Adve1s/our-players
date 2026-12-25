@@ -32,7 +32,6 @@ export function mapByAthlete(raw: unknown): {
   seasonStats: SeasonStats[];
   season: string;
   seasonType: SeasonType;
-  page: number;
   pages: number;
   count: number;
 } {
@@ -72,7 +71,6 @@ export function mapByAthlete(raw: unknown): {
     seasonStats,
     season,
     seasonType,
-    page: pagination.page,
     pages: pagination.pages,
     count: pagination.count,
   };

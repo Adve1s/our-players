@@ -4,10 +4,9 @@ import { currentSeason, playedOrPlaying } from '../db/games';
 import { notPlayIn } from '../db/playoffs';
 import { games, players } from '../db/schema';
 import { upsertSeasonStats } from '../db/season-stats';
+import { errorMessage } from '../log';
 import { ADAPTERS } from './adapters';
 import type { Job } from './runner';
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // Rows are kept for every stored player of the league, active or not: a player waived or sent down
 // mid-season still has real totals. The rest of the league's rows are counted as skipped.
@@ -54,7 +53,7 @@ export const seasonStatsJob: Job = async (ctx, run, args) => {
       run.add('rows', await upsertSeasonStats(ctx.db, kept));
       run.add('skipped', rows.length - kept.length);
     } catch (e) {
-      failures.push(`${seasonType}: ${message(e)}`);
+      failures.push(`${seasonType}: ${errorMessage(e)}`);
     }
   }
   if (failures.length === types.length) throw new Error(failures.join('; '));

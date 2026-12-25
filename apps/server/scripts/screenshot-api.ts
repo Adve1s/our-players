@@ -1,7 +1,7 @@
 import { serve } from '@hono/node-server';
 import { createApp } from '../src/api/app';
 import type { DbHandle } from '../src/db/client';
-import { createLogger } from '../src/jobs/runner';
+import { createLogger } from '../src/log';
 import {
   seedApiDb,
   seedMixedNight,

@@ -1,21 +1,35 @@
 import { PGlite } from '@electric-sql/pglite';
-import { type DbHandle, pgliteHandle } from '../src/db/client';
+import { sql } from 'drizzle-orm';
+import { type DbHandle, openPostgres, pgliteHandle } from '../src/db/client';
 
-// Booting and migrating PGlite takes ~2.8 s and clone() of a ready one ~0.5 s, so each test
-// file migrates one template once and every test gets its own full copy.
-let template: Promise<PGlite> | undefined;
+// Booting a PGlite takes seconds and ~250 MB that closing doesn't give back; emptying one takes ~20 ms. So a closed
+// test database waits here for the next test, of its file or (isolate: false in vitest.config.ts) of a later one.
+const idle: DbHandle[] = [];
 
-async function migratedTemplate(): Promise<PGlite> {
-  const client = new PGlite();
-  await pgliteHandle(client).migrate();
-  return client;
-}
+// Every table but the leagues, which migrate() seeds.
+const EMPTY = sql`do $$ begin
+  execute (select 'truncate ' || string_agg(quote_ident(tablename), ', ') || ' restart identity'
+    from pg_tables where schemaname = 'public' and tablename <> 'leagues');
+end $$`;
 
 // In-memory PGlite with the real migrations, so every DB test starts from the shipped schema.
 export async function createTestDb(): Promise<DbHandle> {
-  template ??= migratedTemplate();
-  const copy = await (await template).clone();
-  // clone() is typed as the PGlite interface; drizzle needs the class, which it returns at runtime.
-  if (!(copy instanceof PGlite)) throw new Error('PGlite clone() did not return a PGlite');
-  return pgliteHandle(copy);
+  let handle = idle.pop();
+  if (handle) await handle.db.execute(EMPTY);
+  else {
+    handle = pgliteHandle(new PGlite());
+    await handle.migrate();
+  }
+  const kept = handle;
+  let open = true;
+  return {
+    ...kept,
+    close: async () => {
+      if (open) idle.push(kept);
+      open = false;
+    },
+  };
 }
+
+// Nothing listens on port 1, so every query fails as it does while Postgres is down.
+export const unreachableDb = () => openPostgres('postgres://127.0.0.1:1/none').db;

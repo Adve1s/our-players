@@ -1,10 +1,11 @@
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
 import { games } from '../src/db/schema';
 import { resultsJob } from '../src/jobs/results';
-import { createLogger, type JobArgs, type JobContext, runJob } from '../src/jobs/runner';
+import { type JobArgs, type JobContext, runJob } from '../src/jobs/runner';
 import { scheduleJob } from '../src/jobs/schedule';
+import { createLogger } from '../src/log';
 import { nhlUrls } from '../src/sources/nhl';
 import { createTestDb } from './db';
 import { NO_OVERRIDES } from './db-data';
@@ -44,8 +45,6 @@ function useRoutes(routes: Record<string, unknown>) {
   client = fakeClient(routes);
   ctx.client = client;
 }
-
-beforeAll(async () => (await createTestDb()).close(), 30_000);
 
 beforeEach(async () => {
   handle = await createTestDb();

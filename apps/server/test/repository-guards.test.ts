@@ -1,6 +1,6 @@
 import type { Game } from '@our-players/shared';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Db, DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { upsertPlayers } from '../src/db/players';
@@ -32,8 +32,6 @@ async function gameRow(db: Db, publicId: string) {
 const live = { ...nhlGame, status: 'LIVE', endedIn: null } satisfies Game;
 
 describe('repository guards', () => {
-  // The first createTestDb() migrates this file's template (~3 s, longer under parallel load).
-  beforeAll(async () => (await createTestDb()).close(), 30_000);
   let handle: DbHandle | undefined;
   afterEach(async () => {
     await handle?.close();

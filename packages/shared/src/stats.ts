@@ -49,7 +49,7 @@ export const basketballPlayerStatsSchema = z.strictObject({
 });
 export type BasketballPlayerStats = z.infer<typeof basketballPlayerStatsSchema>;
 
-export const statPayloadSchemas = {
+const statPayloadSchemas = {
   hockey_skater: hockeySkaterStatsSchema,
   hockey_goalie: hockeyGoalieStatsSchema,
   basketball_player: basketballPlayerStatsSchema,

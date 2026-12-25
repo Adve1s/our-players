@@ -1,7 +1,8 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
 import { jobRuns } from '../src/db/schema';
-import { createLogger, type JobContext, type LogLevel, runJob } from '../src/jobs/runner';
+import { type JobContext, runJob } from '../src/jobs/runner';
+import { createLogger, type LogLevel } from '../src/log';
 import { createTestDb } from './db';
 import { NO_OVERRIDES } from './db-data';
 import { fakeClient } from './fake-client';
@@ -11,9 +12,6 @@ const URL_A = 'https://api-web.nhle.com/v1/schedule/2026-10-07';
 let handle: DbHandle;
 let lines: { level: LogLevel; line: string }[];
 let ctx: JobContext;
-
-// Migrating the template once can exceed the default hook timeout under a full parallel run.
-beforeAll(async () => (await createTestDb()).close(), 30_000);
 
 beforeEach(async () => {
   handle = await createTestDb();

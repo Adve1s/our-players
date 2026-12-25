@@ -66,8 +66,7 @@ describe('mapByAthlete: byathlete/2026 (2025-26 regular season, page 1)', () => 
     expect(result().seasonStats).toHaveLength(50);
   });
 
-  it('returns the pagination: page 1 of 12, count 578', () => {
-    expect(result().page).toBe(1);
+  it('returns the pagination: 12 pages, count 578', () => {
     expect(result().pages).toBe(12);
     expect(result().count).toBe(578);
   });

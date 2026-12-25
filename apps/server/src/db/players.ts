@@ -8,7 +8,7 @@ import {
 import { inArray } from 'drizzle-orm';
 import type { Db } from './client';
 import { playerExternalIds, players } from './schema';
-import { teamIdLookup } from './teams';
+import { teamLookup } from './teams';
 import { conflictUpdate, lastByKey } from './upsert';
 
 // shortcut: letters that don't decompose (ø, ł, đ) stay as they are; search queries go through this too, so only an ASCII query for such a name misses; upgrade when one does
@@ -23,7 +23,7 @@ export async function upsertPlayers(
 ): Promise<number> {
   const batch = lastByKey(list, (p) => p.publicId);
   if (batch.length === 0) return 0;
-  const teamId = await teamIdLookup(
+  const team = await teamLookup(
     db,
     batch.flatMap((p) =>
       p.currentTeamExternalId === null
@@ -42,7 +42,7 @@ export async function upsertPlayers(
       position: p.position,
       positionGroup: p.positionGroup,
       currentTeamId:
-        p.currentTeamExternalId === null ? null : teamId(p.source, p.currentTeamExternalId),
+        p.currentTeamExternalId === null ? null : team(p.source, p.currentTeamExternalId).id,
       jersey: p.jersey,
       birthDate: p.birthDate,
       birthCity: p.birthCity,
@@ -80,7 +80,7 @@ export async function upsertPlayers(
       })
       .returning({ id: players.id });
     // Unchanged rows return nothing above, so read every ID back.
-    const playerId = await playerIdLookup(
+    const player = await playerLookup(
       tx,
       batch.map((p) => p.publicId),
     );
@@ -91,7 +91,7 @@ export async function upsertPlayers(
         batch.map((p) => ({
           source: p.source,
           externalId: p.externalId,
-          playerId: playerId(p.publicId),
+          playerId: player(p.publicId).id,
         })),
       )
       .onConflictDoNothing();
@@ -118,12 +118,4 @@ export async function playerLookup(
     if (row === undefined) throw new Error(`unknown player ${publicId}`);
     return row;
   };
-}
-
-export async function playerIdLookup(
-  db: Db,
-  publicIds: readonly PublicId[],
-): Promise<(publicId: PublicId) => number> {
-  const player = await playerLookup(db, publicIds);
-  return (publicId) => player(publicId).id;
 }

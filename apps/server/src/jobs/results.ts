@@ -6,21 +6,20 @@ import { upsertPlayers } from '../db/players';
 import { cancelUnneeded } from '../db/playoffs';
 import { games, players, statLines, teams } from '../db/schema';
 import { upsertTeams } from '../db/teams';
+import { errorMessage } from '../log';
 import type { SchedulerGame } from '../scheduler/decide';
 import { ADAPTERS } from './adapters';
 import type { Job, JobContext, JobRun } from './runner';
 
-export const CORRECTION_DELAY_MS = 6 * 60 * 60 * 1000;
+const CORRECTION_DELAY_MS = 6 * 60 * 60 * 1000;
 // Regular-season games end within ~3.5 h, so a box score first fetched this long after the start is past CORRECTION_DELAY_MS.
-export const SETTLED_AFTER_START_MS = 12 * 60 * 60 * 1000;
+const SETTLED_AFTER_START_MS = 12 * 60 * 60 * 1000;
 // Bounds polling a stuck game and retrying a box score that fails every time (job and scheduler); catch-up runs take any age.
 export const RESULTS_WINDOW_MS = 24 * 60 * 60 * 1000;
 // ESPN can take hours to fix a row, so a final gets a second re-fetch in case the 6 h one read it too early (D-068).
-export const LATE_CORRECTION_MS = 24 * 60 * 60 * 1000;
+const LATE_CORRECTION_MS = 24 * 60 * 60 * 1000;
 // Bounds retrying a re-fetch that fails every time; catch-up runs take any age.
 export const CORRECTION_UNTIL_MS = 48 * 60 * 60 * 1000;
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // The one rule for re-fetching a final box score, read by this job and the scheduler. Never corrected: from
 // CORRECTION_DELAY_MS after the final. Corrected before the 24 h mark: once more from LATE_CORRECTION_MS, unless first
@@ -124,7 +123,7 @@ export const resultsJob: Job = async (ctx, run, args) => {
     } catch (e) {
       // corrected_at stays as it was, so the next run retries this game. A day after the final a
       // box score is stored and read at least once, so this warns: a partial run turns /health/data red.
-      const text = `correction ${game.publicId}: ${message(e)}`;
+      const text = `correction ${game.publicId}: ${errorMessage(e)}`;
       if ((game.finalAt?.getTime() ?? now) <= now - LATE_CORRECTION_MS) {
         run.log.warn(text);
         run.add('correctionsFailed');
@@ -166,11 +165,11 @@ export async function ingestDay(
         await finalizeGame(ctx, run, league, game, startTimeUtc <= settledBy ? 'settled' : 'first');
       } catch (e) {
         // boxscore_fetched_at stays null, so the next run retries this game.
-        run.fail(`game ${game.publicId}: ${message(e)}`);
+        run.fail(`game ${game.publicId}: ${errorMessage(e)}`);
       }
     }
   } catch (e) {
-    run.fail(`day ${day}: ${message(e)}`);
+    run.fail(`day ${day}: ${errorMessage(e)}`);
   }
 }
 
@@ -226,11 +225,11 @@ async function finalizeGame(
       run.add('enriched');
     } catch (e) {
       // The line is never dropped: the stub stands in until a roster run names the player.
-      run.log.warn(`player ${stub.publicId}: enrichment failed, stub written: ${message(e)}`);
+      run.log.warn(`player ${stub.publicId}: enrichment failed, stub written: ${errorMessage(e)}`);
       // The box score's team is historical on a backfill, so the stub gets none.
       await upsertPlayers(ctx.db, [{ ...stub, currentTeamExternalId: null }], ctx.overrides);
       run.add('stubs');
-      run.fail(`player ${stub.publicId}: ${message(e)}`);
+      run.fail(`player ${stub.publicId}: ${errorMessage(e)}`);
     }
   }
   for (const w of box.warnings ?? []) run.log.warn(w);

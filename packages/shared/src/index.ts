@@ -2,12 +2,10 @@ export { type ApiClient, ApiError, createApiClient, type FetchLike } from './cli
 export * from './contract';
 export {
   COUNTRY_CODES,
-  COUNTRY_NAMES,
   type CountryCode,
   countryCodeSchema,
   countryFromName,
   countryName,
-  ESPN_COUNTRY_ALIASES,
 } from './countries';
 export {
   type EndedIn,
@@ -17,13 +15,11 @@ export {
   LEAGUE_SPORT,
   type League,
   leagueSchema,
-  type NationalitySource,
   nationalitySourceSchema,
   type PositionGroup,
   positionGroupSchema,
   type SeasonType,
   type Source,
-  type Sport,
   type StatKind,
   seasonTypeSchema,
   sourceSchema,
@@ -43,10 +39,7 @@ export {
 } from './format';
 export {
   addDays,
-  latestStartedGameDay,
   localDate,
-  nextGameDay,
-  previousGameDay,
   usGameDay,
 } from './game-day';
 export { type PublicId, publicIdSchema, teamPublicId } from './ids';
@@ -58,7 +51,7 @@ export type {
   StatLine,
   Team,
 } from './model';
-export { type ResolvedNationality, resolveNationality } from './nationality';
+export { resolveNationality } from './nationality';
 export {
   gameNumber,
   PLAY_IN,
@@ -80,17 +73,11 @@ export {
   gameStandingSchema,
   type PastRecord,
   type Standing,
-  standingSchema,
   type TeamRecord,
-  teamRecordSchema,
 } from './standings';
 export {
   type BasketballPlayerStats,
-  basketballPlayerStatsSchema,
   type HockeyGoalieStats,
   type HockeySkaterStats,
-  hockeyGoalieStatsSchema,
-  hockeySkaterStatsSchema,
   parseStatPayload,
-  statPayloadSchemas,
 } from './stats';

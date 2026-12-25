@@ -1,13 +1,14 @@
 import type { Game } from '@our-players/shared';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { games, standings, statLines, teams } from '../src/db/schema';
 import { upsertTeams } from '../src/db/teams';
 import { backfillJob } from '../src/jobs/backfill';
-import { createLogger, type JobArgs, type JobContext, runJob } from '../src/jobs/runner';
+import { type JobArgs, type JobContext, runJob } from '../src/jobs/runner';
 import { standingsJob } from '../src/jobs/standings';
+import { createLogger } from '../src/log';
 import { espnUrls } from '../src/sources/espn-nba';
 import { mapBoxscore, mapScheduleCalendar, nhlUrls } from '../src/sources/nhl';
 import { createTestDb } from './db';
@@ -19,8 +20,6 @@ import { list, obj } from './json';
 let handle: DbHandle;
 let ctx: JobContext;
 let warnings: string[];
-
-beforeAll(async () => (await createTestDb()).close(), 30_000);
 
 beforeEach(async () => {
   handle = await createTestDb();

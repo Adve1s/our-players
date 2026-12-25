@@ -1,8 +1,7 @@
 import { freezeUpcoming, isMidSeason, upsertStandings } from '../db/standings';
+import { errorMessage } from '../log';
 import { ADAPTERS } from './adapters';
 import type { Job } from './runner';
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // Freezes even without a new table: games starting before the next run still get the stored records.
 export const standingsJob: Job = async (ctx, run, args) => {
@@ -16,7 +15,7 @@ export const standingsJob: Job = async (ctx, run, args) => {
     run.add('standings', await upsertStandings(ctx.db, args.league, standings));
     sourceRead = true;
   } catch (e) {
-    run.fail(message(e));
+    run.fail(errorMessage(e));
   }
   run.add('gamesFrozen', await freezeUpcoming(ctx.db, args.league, ctx.now(), { sourceRead }));
 };

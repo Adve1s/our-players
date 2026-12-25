@@ -4,7 +4,8 @@ import { loadConfig } from '../src/config';
 import { openDb } from '../src/db/client';
 import { createPoliteClient, userAgent } from '../src/http/polite-client';
 import { JOBS } from '../src/jobs';
-import { createLogger, runJob } from '../src/jobs/runner';
+import { runJob } from '../src/jobs/runner';
+import { createLogger, errorMessage } from '../src/log';
 import { loadNationalityOverrides } from '../src/nationality/overrides';
 
 const USAGE =
@@ -42,7 +43,7 @@ main().then(
     process.exitCode = code;
   },
   (e: unknown) => {
-    console.error(e instanceof Error ? e.message : String(e));
+    console.error(errorMessage(e));
     process.exitCode = 1;
   },
 );

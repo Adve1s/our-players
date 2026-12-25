@@ -276,7 +276,7 @@ export const porzingisStats = {
   fouls: 3,
   plusMinus: 8,
 } satisfies BasketballPlayerStats;
-export const embiidStats = {
+const embiidStats = {
   minutes: 35,
   points: 30,
   rebounds: 11,
@@ -327,7 +327,7 @@ export const bertansDnpLine = {
   stats: null,
 } satisfies StatLine;
 
-export const nbaSeasonStats = {
+const nbaSeasonStats = {
   playerPublicId: 'nba-3102531',
   season: '2026-27',
   seasonType: 'REG',

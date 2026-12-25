@@ -11,7 +11,7 @@ export {
   fetchSummary,
   fetchTeams,
 } from './client';
-export { type EspnGames, mapScoreboard } from './games';
+export { mapScoreboard } from './games';
 export { mapRecordsBefore } from './map-records';
 export { mapStandings } from './map-standings';
 export { mapAthlete, mapRoster } from './players';

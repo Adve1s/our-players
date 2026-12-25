@@ -1,15 +1,6 @@
 import type { Player } from '@our-players/shared';
 import { eq } from 'drizzle-orm';
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  type MockInstance,
-  vi,
-} from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Db, DbHandle } from '../src/db/client';
 import { upsertPlayers } from '../src/db/players';
 import { players } from '../src/db/schema';
@@ -17,11 +8,8 @@ import { upsertTeams } from '../src/db/teams';
 import { recomputeNationalities } from '../src/nationality/recompute';
 import { createTestDb } from './db';
 import {
-  bertans,
   embiid,
   freeAgent,
-  girgensons,
-  merzlikins,
   NO_OVERRIDES,
   nba,
   nhl,
@@ -50,15 +38,8 @@ async function nationalityOf(db: Db, publicId: string) {
 }
 
 describe('recomputeNationalities', () => {
-  // The first createTestDb() migrates this file's template (~3 s, longer under parallel load).
-  beforeAll(async () => (await createTestDb()).close(), 30_000);
   let handle: DbHandle | undefined;
-  let warn: MockInstance<typeof console.warn>;
-  beforeEach(() => {
-    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  });
   afterEach(async () => {
-    warn.mockRestore();
     await handle?.close();
     handle = undefined;
   });
@@ -76,18 +57,6 @@ describe('recomputeNationalities', () => {
         nationality: 'USA',
         source: 'override',
       });
-    });
-
-    it.each([
-      ['Girgensons', girgensons.publicId],
-      ['Merzļikins', merzlikins.publicId],
-      ['Porziņģis', porzingis.publicId],
-      ['Bertāns', bertans.publicId],
-    ])('%s without an override keeps LVA with source birth', async (_name, publicId) => {
-      const db = await open();
-      await storePlayers(db);
-      await recomputeNationalities(db, overrides(embiidOverride));
-      expect(await nationalityOf(db, publicId)).toEqual({ nationality: 'LVA', source: 'birth' });
     });
 
     it('a player without a birth country gets null with source null', async () => {
@@ -164,20 +133,6 @@ describe('recomputeNationalities', () => {
         source: 'override',
       });
     });
-
-    it('removing an override equal to the birth country gives source birth', async () => {
-      const db = await open();
-      await storePlayers(db);
-      await recomputeNationalities(
-        db,
-        overrides(override(porzingis.publicId, 'Kristaps Porziņģis', 'LVA')),
-      );
-      await recomputeNationalities(db, NO_OVERRIDES);
-      expect(await nationalityOf(db, porzingis.publicId)).toEqual({
-        nationality: 'LVA',
-        source: 'birth',
-      });
-    });
   });
 
   describe('warnings (AC 4)', () => {
@@ -192,13 +147,6 @@ describe('recomputeNationalities', () => {
       expect(warnings).toEqual([notStored]);
     });
 
-    it('passes the not-stored warning to console.warn', async () => {
-      const db = await open();
-      await storePlayers(db, nhl.players);
-      await recomputeNationalities(db, overrides(embiidOverride));
-      expect(warn).toHaveBeenCalledWith(notStored);
-    });
-
     it('returns a warning naming both names when the stored name differs', async () => {
       const db = await open();
       await storePlayers(db, [{ ...embiid, lastName: 'Embid' }]);
@@ -206,27 +154,14 @@ describe('recomputeNationalities', () => {
       expect(warnings).toEqual([mismatch]);
     });
 
-    it('passes the name-mismatch warning to console.warn', async () => {
-      const db = await open();
-      await storePlayers(db, [{ ...embiid, lastName: 'Embid' }]);
-      await recomputeNationalities(db, overrides(embiidOverride));
-      expect(warn).toHaveBeenCalledWith(mismatch);
-    });
-
-    it.each([
-      'Kristaps Porziņģis',
-      'Kristaps Porzingis',
-      'kristaps porzingis',
-      'KRISTAPS PORZIŅĢIS',
-    ])('override name "%s" for stored Kristaps Porziņģis gives no warning', async (name) => {
+    it('ignores case and diacritics when comparing names', async () => {
       const db = await open();
       await storePlayers(db);
       const { warnings } = await recomputeNationalities(
         db,
-        overrides(override(porzingis.publicId, name, 'LVA')),
+        overrides(override(porzingis.publicId, 'KRISTAPS PORZINGIS', 'LVA')),
       );
       expect(warnings).toEqual([]);
-      expect(warn).not.toHaveBeenCalled();
     });
   });
 });

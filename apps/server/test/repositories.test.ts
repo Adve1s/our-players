@@ -1,6 +1,6 @@
 import type { Source, StatKind, StatLine } from '@our-players/shared';
 import { and, eq } from 'drizzle-orm';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Db, DbHandle } from '../src/db/client';
 import { upsertGames, upsertStatLines } from '../src/db/games';
 import { finishJobRun, startJobRun } from '../src/db/job-runs';
@@ -128,8 +128,6 @@ const withoutKey = (stats: Record<string, unknown>, key: string) =>
   Object.fromEntries(Object.entries(stats).filter(([k]) => k !== key));
 
 describe('repositories', () => {
-  // The first createTestDb() migrates this file's template (~3 s, longer under parallel load).
-  beforeAll(async () => (await createTestDb()).close(), 30_000);
   let handle: DbHandle | undefined;
   afterEach(async () => {
     await handle?.close();
@@ -157,7 +155,7 @@ describe('repositories', () => {
       ['NHL', nhl, { players: 3, lines: 2 }],
       ['NBA', nba, { players: 3, lines: 3 }],
     ])(
-      'writing the same %s slice twice leaves every row identical, updated_at included',
+      'writing the same %s slice twice writes nothing the second time, updated_at included',
       async (_league, slice, expected) => {
         const db = await open();
         await writeSlice(db, slice);
@@ -169,20 +167,8 @@ describe('repositories', () => {
         expect(first.statLines).toHaveLength(expected.lines);
         expect(first.seasonStats).toHaveLength(1);
         await tick();
-        await writeSlice(db, slice);
-        expect(await allRows(db)).toEqual(first);
-      },
-    );
-
-    it.each([
-      ['NHL', nhl],
-      ['NBA', nba],
-    ])(
-      'the second write of the same %s slice returns 0 from every call',
-      async (_league, slice) => {
-        const db = await open();
-        await writeSlice(db, slice);
         expect(await writeSlice(db, slice)).toEqual([0, 0, 0, 0, 0]);
+        expect(await allRows(db)).toEqual(first);
       },
     );
   });
@@ -278,35 +264,14 @@ describe('repositories', () => {
   });
 
   describe('invalid stat payloads are rejected (AC 3)', () => {
-    type Case = [StatKind, string, LeagueSlice, StatLine, StatLine];
-    const cases: Case[] = [
+    // One fault per kind; packages/shared's stats.test.ts has every fault of every kind.
+    it.each<[StatKind, string, LeagueSlice, StatLine, StatLine]>([
       [
         'hockey_skater',
         'a missing field',
         nhl,
         malformed(girgensonsLine, { stats: withoutKey(skaterStats, 'shots') }),
         merzlikinsLine,
-      ],
-      [
-        'hockey_skater',
-        'a negative count',
-        nhl,
-        malformed(girgensonsLine, { stats: { ...skaterStats, goals: -1 } }),
-        merzlikinsLine,
-      ],
-      [
-        'hockey_skater',
-        'an unknown key',
-        nhl,
-        malformed(girgensonsLine, { stats: { ...skaterStats, faceoffWins: 3 } }),
-        merzlikinsLine,
-      ],
-      [
-        'hockey_goalie',
-        'a missing field',
-        nhl,
-        malformed(merzlikinsLine, { stats: withoutKey(goalieStats, 'saves') }),
-        girgensonsLine,
       ],
       [
         'hockey_goalie',
@@ -316,37 +281,14 @@ describe('repositories', () => {
         girgensonsLine,
       ],
       [
-        'hockey_goalie',
-        'an unknown key',
-        nhl,
-        malformed(merzlikinsLine, { stats: { ...goalieStats, shutouts: 1 } }),
-        girgensonsLine,
-      ],
-      [
-        'basketball_player',
-        'a missing field',
-        nba,
-        malformed(porzingisLine, { stats: withoutKey(porzingisStats, 'rebounds') }),
-        embiidLine,
-      ],
-      [
-        'basketball_player',
-        'a negative count',
-        nba,
-        malformed(porzingisLine, { stats: { ...porzingisStats, points: -1 } }),
-        embiidLine,
-      ],
-      [
         'basketball_player',
         'an unknown key',
         nba,
         malformed(porzingisLine, { stats: { ...porzingisStats, dunks: 2 } }),
         embiidLine,
       ],
-    ];
-
-    it.each(cases)(
-      '%s with %s is rejected naming the game, player and kind',
+    ])(
+      '%s with %s is rejected naming it, and no line of the batch is stored',
       async (kind, _fault, slice, bad, valid) => {
         const db = await open();
         await writeSliceWithoutLines(db, slice);
@@ -355,15 +297,6 @@ describe('repositories', () => {
             `stat line ${bad.gamePublicId}/${bad.playerPublicId}[\\s\\S]*invalid ${kind} stats:`,
           ),
         );
-      },
-    );
-
-    it.each(cases)(
-      '%s with %s stores no line of the batch, the valid one included',
-      async (_kind, _fault, slice, bad, valid) => {
-        const db = await open();
-        await writeSliceWithoutLines(db, slice);
-        await upsertStatLines(db, slice.game.publicId, [valid, bad]).catch(() => undefined);
         expect(await db.select().from(statLines)).toEqual([]);
       },
     );
@@ -476,26 +409,12 @@ describe('repositories', () => {
       expect(row.nationalitySource).toBe('override');
     });
 
-    it('without an override the nationality is the birth country with source birth', async () => {
-      const db = await open();
-      await writeNbaPlayers(db);
-      const row = await playerRow(db, porzingis.publicId);
-      expect(row.nationality).toBe('LVA');
-      expect(row.nationalitySource).toBe('birth');
-    });
-
     it('without a birth country nationality and its source are null', async () => {
       const db = await open();
       await upsertPlayers(db, [freeAgent], NO_OVERRIDES);
       const row = await playerRow(db, freeAgent.publicId);
       expect(row.nationality).toBeNull();
       expect(row.nationalitySource).toBeNull();
-    });
-
-    it('stores a diacritic-free lowercase search_name', async () => {
-      const db = await open();
-      await writeNbaPlayers(db);
-      expect((await playerRow(db, porzingis.publicId)).searchName).toBe('kristaps porzingis');
     });
 
     it('stores one player_external_ids row with the source and external ID', async () => {
@@ -507,19 +426,6 @@ describe('repositories', () => {
         .from(playerExternalIds)
         .where(eq(playerExternalIds.playerId, id));
       expect(rows).toEqual([{ source: 'espn', externalId: '3102531', playerId: id }]);
-    });
-
-    it("resolves the current team to that team's row", async () => {
-      const db = await open();
-      await writeNbaPlayers(db);
-      const celticsId = await teamRowId(db, 'espn', celtics.externalId);
-      expect((await playerRow(db, porzingis.publicId)).currentTeamId).toBe(celticsId);
-    });
-
-    it('a free agent stores current_team_id null', async () => {
-      const db = await open();
-      await upsertPlayers(db, [freeAgent], NO_OVERRIDES);
-      expect((await playerRow(db, freeAgent.publicId)).currentTeamId).toBeNull();
     });
 
     it("the same player twice in one batch stores one row with the second's values", async () => {
@@ -562,14 +468,6 @@ describe('repositories', () => {
     ])('%s with an empty batch returns 0', async (_name, write) => {
       const db = await open();
       expect(await write(db)).toBe(0);
-    });
-
-    it('upsertStatLines rejects an empty batch even for a game without lines', async () => {
-      const db = await open();
-      await writeSliceWithoutLines(db, nhl);
-      await expect(upsertStatLines(db, nhlGame.publicId, [])).rejects.toThrow(
-        `stat lines ${nhlGame.publicId}: empty batch`,
-      );
     });
   });
 

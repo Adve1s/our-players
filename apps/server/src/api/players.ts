@@ -13,7 +13,8 @@ import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { currentSeason } from '../db/games';
 import { games, players, seasonStats, statLines, teams } from '../db/schema';
-import { awayTeam, gameSummaryFields, homeTeam, toGameSummary } from './game-summary';
+import { awayTeam, homeTeam } from '../db/teams';
+import { gameSummaryFields, toGameSummary } from './game-summary';
 
 const SEARCH_LIMIT = 20;
 

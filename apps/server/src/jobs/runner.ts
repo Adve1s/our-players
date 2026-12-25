@@ -2,38 +2,8 @@ import type { League, PublicId } from '@our-players/shared';
 import type { Db } from '../db/client';
 import { finishJobRun, type JobStatus, startJobRun } from '../db/job-runs';
 import type { PoliteClient } from '../http/polite-client';
+import { errorMessage, type Logger } from '../log';
 import type { NationalityOverride } from '../nationality/overrides';
-
-export type LogLevel = 'info' | 'warn' | 'error';
-export type Logger = {
-  info(msg: string, fields?: Record<string, unknown>): void;
-  warn(msg: string, fields?: Record<string, unknown>): void;
-  error(msg: string, fields?: Record<string, unknown>): void;
-  child(fields: Record<string, unknown>): Logger;
-};
-
-const defaultWrite = (level: LogLevel, line: string) =>
-  level === 'error' ? console.error(line) : console.log(line);
-
-export function createLogger(
-  write: (level: LogLevel, line: string) => void = defaultWrite,
-): Logger {
-  return boundLogger(write, {});
-}
-
-function boundLogger(
-  write: (level: LogLevel, line: string) => void,
-  bound: Record<string, unknown>,
-): Logger {
-  const at = (level: LogLevel) => (msg: string, fields?: Record<string, unknown>) =>
-    write(level, JSON.stringify({ level, msg, ...bound, ...fields }));
-  return {
-    info: at('info'),
-    warn: at('warn'),
-    error: at('error'),
-    child: (fields) => boundLogger(write, { ...bound, ...fields }),
-  };
-}
 
 export type JobClient = Pick<PoliteClient, 'get' | 'requestCount'>;
 export type JobContext = {
@@ -106,7 +76,7 @@ export async function runJob(
       error = failures.length > 0 ? failures.join('; ') : null;
     } catch (e) {
       status = 'failed';
-      error = e instanceof Error ? e.message : String(e);
+      error = errorMessage(e);
     }
     counts.requests = ctx.client.requestCount - requestsBefore;
     await finishJobRun(ctx.db, runId, { status, counts, error });

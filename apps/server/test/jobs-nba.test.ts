@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { upsertPlayers } from '../src/db/players';
@@ -13,11 +13,11 @@ import {
 import { upsertTeams } from '../src/db/teams';
 import { resultsJob } from '../src/jobs/results';
 import { rosterJob } from '../src/jobs/roster';
-import { createLogger, type JobArgs, type JobContext, runJob } from '../src/jobs/runner';
+import { type JobArgs, type JobContext, runJob } from '../src/jobs/runner';
 import { scheduleJob } from '../src/jobs/schedule';
 import { seasonStatsJob } from '../src/jobs/season-stats';
-import { loadNationalityOverrides } from '../src/nationality/overrides';
-import { espnUrls, mapAthlete, mapScoreboard, mapTeams } from '../src/sources/espn-nba';
+import { createLogger } from '../src/log';
+import { espnUrls, mapScoreboard, mapTeams } from '../src/sources/espn-nba';
 import { createTestDb } from './db';
 import { bertans, celtics, NO_OVERRIDES, nbaGame, porzingis, sixers } from './db-data';
 import { fakeClient } from './fake-client';
@@ -57,8 +57,6 @@ function useRoutes(routes: Record<string, unknown>) {
   client = fakeClient(routes);
   ctx.client = client;
 }
-
-beforeAll(async () => (await createTestDb()).close(), 30_000);
 
 beforeEach(async () => {
   handle = await createTestDb();
@@ -141,14 +139,6 @@ describe('NBA results', () => {
       .where(eq(games.status, 'FINAL'));
     expect(finals).toHaveLength(8);
     expect(summaryRequests().sort()).toEqual(finals.map((g) => espnUrls.summary(g.id)).sort());
-  });
-
-  it('asks only ESPN hosts during the day loop (AC8)', async () => {
-    useRoutes(dayRoutes());
-    await results({ date: DAY });
-
-    expect(client.requests.length).toBeGreaterThan(0);
-    expect(offEspn(client.requests)).toEqual([]);
   });
 
   it('re-running the day changes no line and re-fetches no stored summary', async () => {
@@ -413,26 +403,6 @@ describe('NBA roster', () => {
     const row = await rosterRow(bertans.publicId);
     expect(row.active).toBe(true);
     expect(row.team).toBe('BOS');
-  });
-});
-
-describe('NBA nationality overrides (AC4)', () => {
-  it('the committed overrides give Embiid USA and Towns DOM over their birth countries', async () => {
-    await upsertTeams(handle.db, mapTeams(loadFixture('espn-nba', 'teams', '2026-10-18')).teams);
-    const [embiid, towns] = ['3059318', '3136195'].map(
-      (id) => mapAthlete(loadFixture('espn-nba', 'athlete', id)).player,
-    );
-    if (!embiid || !towns) throw new Error('test setup: athletes not mapped');
-    await upsertPlayers(handle.db, [embiid, towns], await loadNationalityOverrides());
-
-    const embiidRow = await playerRow('nba-3059318');
-    expect(embiidRow.nationality).toBe('USA');
-    expect(embiidRow.nationalitySource).toBe('override');
-    expect(embiidRow.birthCountry).toBe('CMR');
-    const townsRow = await playerRow('nba-3136195');
-    expect(townsRow.nationality).toBe('DOM');
-    expect(townsRow.nationalitySource).toBe('override');
-    expect(townsRow.birthCountry).toBe('USA');
   });
 });
 

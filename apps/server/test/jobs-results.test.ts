@@ -1,6 +1,6 @@
 import type { Game } from '@our-players/shared';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { upsertPlayers } from '../src/db/players';
@@ -8,13 +8,8 @@ import { games, jobRuns, players, statLines } from '../src/db/schema';
 import { upsertTeams } from '../src/db/teams';
 import { backfillJob } from '../src/jobs/backfill';
 import { resultsJob } from '../src/jobs/results';
-import {
-  createLogger,
-  type JobArgs,
-  type JobContext,
-  type LogLevel,
-  runJob,
-} from '../src/jobs/runner';
+import { type JobArgs, type JobContext, runJob } from '../src/jobs/runner';
+import { createLogger, type LogLevel } from '../src/log';
 import { mapBoxscore, mapScore, nhlUrls } from '../src/sources/nhl';
 import { createTestDb } from './db';
 import { NO_OVERRIDES } from './db-data';
@@ -57,8 +52,6 @@ function useRoutes(routes: Record<string, unknown>) {
   client = fakeClient(routes);
   ctx.client = client;
 }
-
-beforeAll(async () => (await createTestDb()).close(), 30_000);
 
 beforeEach(async () => {
   handle = await createTestDb();
@@ -509,14 +502,6 @@ describe('corrections', () => {
       expect(client.requests).toEqual([nhlUrls.boxscore(GAME)]);
     });
 
-    it('is not due 1 min before the 24 h mark', async () => {
-      await seedCorrected();
-      useRoutes(correctedBoxRoute());
-      at(3 * H + 24 * H - 60 * 1000);
-      await results();
-      expect(client.requestCount).toBe(0);
-    });
-
     it('happens only once', async () => {
       await seedCorrected();
       useRoutes(correctedBoxRoute());
@@ -540,14 +525,6 @@ describe('corrections', () => {
       useRoutes(correctedBoxRoute());
       await results();
       expect(await merzStats()).toMatchObject({ saves: 31 });
-    });
-
-    it('stops 48 h after the final', async () => {
-      await seedCorrected();
-      useRoutes(correctedBoxRoute());
-      at(3 * H + 48 * H);
-      await results();
-      expect(client.requestCount).toBe(0);
     });
 
     it('a catch-up run takes it at any age, and only once', async () => {

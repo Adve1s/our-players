@@ -1,5 +1,5 @@
 import type { Game } from '@our-players/shared';
-import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
 import { currentSeason, upsertGames } from '../src/db/games';
 import { upsertTeams } from '../src/db/teams';
@@ -29,8 +29,6 @@ const firstPre = nhl('2026010001', {
 });
 
 let handle: DbHandle;
-
-beforeAll(async () => (await createTestDb()).close(), 30_000);
 
 beforeEach(async () => {
   handle = await createTestDb();

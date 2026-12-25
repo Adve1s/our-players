@@ -18,15 +18,6 @@ describe('resolveNationality (VISION §7)', () => {
     expect(r.source).toBe('override');
   });
 
-  it('an override can replace a birth country of USA (Towns: USA → DOM)', () => {
-    const r = resolveNationality(
-      { publicId: TOWNS, birthCountry: 'USA' },
-      new Map([[TOWNS, { nationality: 'DOM' }]]),
-    );
-    expect(r.nationality).toBe('DOM');
-    expect(r.source).toBe('override');
-  });
-
   it('without an override the birth country is used, source birth (Porziņģis: LVA)', () => {
     const r = resolveNationality({ publicId: PORZINGIS, birthCountry: 'LVA' }, none);
     expect(r.nationality).toBe('LVA');

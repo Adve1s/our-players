@@ -88,7 +88,7 @@ export const lineSchema = z.discriminatedUnion('kind', [
 // side, not a team object: the game already carries both teams.
 const side = z.enum(['away', 'home']);
 
-export const playerRowSchema = z.discriminatedUnion('type', [
+const playerRowSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('line'), side, player: playerRef, line: lineSchema }),
   z.object({ type: z.literal('dnp'), side, player: playerRef, reason: z.string().nullable() }),
   z.object({ type: z.literal('not-in-lineup'), side, player: playerRef }),
@@ -97,7 +97,7 @@ export const playerRowSchema = z.discriminatedUnion('type', [
 ]);
 export type PlayerRow = z.infer<typeof playerRowSchema>;
 
-export const dayGameSchema = gameSummarySchema.extend({ rows: z.array(playerRowSchema) });
+const dayGameSchema = gameSummarySchema.extend({ rows: z.array(playerRowSchema) });
 export type DayGameResponse = z.infer<typeof dayGameSchema>;
 
 export const dayResponseSchema = z.object({
@@ -110,7 +110,7 @@ export type DayResponse = z.infer<typeof dayResponseSchema>;
 
 // A box-score row also says whether the player is one of the viewer's (isShown), so the app marks him, and his
 // position group. That is optional: a newer app must still parse an API that was rolled back.
-export const boxScoreRowSchema = playerRowSchema.and(
+const boxScoreRowSchema = playerRowSchema.and(
   z.object({ shown: z.boolean(), positionGroup: positionGroupSchema.nullable().optional() }),
 );
 export type BoxScoreRow = z.infer<typeof boxScoreRowSchema>;
@@ -199,7 +199,7 @@ export const seasonStatsEntrySchema = z.discriminatedUnion('kind', [
 ]);
 export type SeasonStatsEntry = z.infer<typeof seasonStatsEntrySchema>;
 
-export const gameLogEntrySchema = z.discriminatedUnion('type', [
+const gameLogEntrySchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('line'), game: gameSummarySchema, side, line: lineSchema }),
   z.object({
     type: z.literal('dnp'),
@@ -270,7 +270,7 @@ const bracketSide = z.object({
   // The team's regular season so far, only while the bracket is projected.
   standing: bracketStanding.nullish(),
 });
-export const bracketSeriesSchema = z.object({
+const bracketSeriesSchema = z.object({
   conference: conferenceSchema.nullable(), // null: the final
   top: bracketSide,
   bottom: bracketSide,

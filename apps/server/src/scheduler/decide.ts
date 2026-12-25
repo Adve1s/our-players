@@ -17,9 +17,9 @@ export type SchedulerState = {
 };
 export type Decision = { league: League; job: Exclude<JobName, 'backfill'>; reason: string };
 
-export const DAILY_SLOTS = { schedule: 9, standings: 9, roster: 10, 'season-stats': 11 } as const; // UTC hours
+const DAILY_SLOTS = { schedule: 9, standings: 9, roster: 10, 'season-stats': 11 } as const; // UTC hours
 // A source's table can lag behind a final, so a game that ended just before a run asks for another one.
-export const STANDINGS_SETTLE_MS = 30 * 60 * 1000;
+const STANDINGS_SETTLE_MS = 30 * 60 * 1000;
 
 // Per league, in run order: schedule first so a stale schedule is healed before results runs.
 export function decide(now: Date, leagues: readonly League[], state: SchedulerState): Decision[] {

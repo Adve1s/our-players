@@ -6,7 +6,7 @@ const rank = z.int().min(1);
 export const conferenceSchema = z.enum(['EAST', 'WEST']);
 export type Conference = z.infer<typeof conferenceSchema>;
 
-export const teamRecordSchema = z.object({
+const teamRecordSchema = z.object({
   wins: count,
   losses: count,
   otLosses: count.nullable(), // null for the NBA

@@ -2,7 +2,7 @@ import type { CountryCode } from './countries';
 import type { NationalitySource } from './enums';
 import type { PublicId } from './ids';
 
-export type ResolvedNationality =
+type ResolvedNationality =
   | { nationality: CountryCode; source: NationalitySource }
   | { nationality: null; source: null };
 

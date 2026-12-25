@@ -2,6 +2,7 @@ import { leagueSchema, type Prefs } from '@our-players/shared';
 import { parseRecapArgs } from '../src/cli-args';
 import { openDb } from '../src/db/client';
 import { gameDayRows } from '../src/game-day-rows';
+import { errorMessage } from '../src/log';
 import { formatRecap, loadRecap } from '../src/recap';
 
 const USAGE = 'usage: pnpm recap --date YYYY-MM-DD [--countries LVA[,EST…]]';
@@ -24,13 +25,15 @@ async function main(): Promise<void> {
   // No migrate: the recap only reads.
   const handle = openDb();
   try {
-    console.log(formatRecap(date, countries, gameDayRows(await loadRecap(handle.db, date), prefs)));
+    console.log(
+      formatRecap(date, countries, gameDayRows(await loadRecap(handle.db, date, prefs), prefs)),
+    );
   } finally {
     await handle.close();
   }
 }
 
 main().catch((e: unknown) => {
-  console.error(e instanceof Error ? e.message : String(e));
+  console.error(errorMessage(e));
   process.exitCode = 1;
 });

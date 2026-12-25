@@ -2,7 +2,7 @@
 // recorded fixtures (apps/server/test/api-seed.ts). No network, no dev DB, no lock.
 //   node_modules/.bin/tsx .claude/skills/run-our-players/driver.ts [--origin URL] [--now ISO] <path>...
 import { createApp } from '../../../apps/server/src/api/app';
-import { createLogger } from '../../../apps/server/src/jobs/runner';
+import { createLogger } from '../../../apps/server/src/log';
 import { seedApiDb } from '../../../apps/server/test/api-seed';
 
 const args = process.argv.slice(2);

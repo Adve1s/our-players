@@ -8,11 +8,10 @@ import {
   type StatLine,
 } from '@our-players/shared';
 import { and, asc, desc, eq, gt, lte, ne, notInArray, or, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from './client';
-import { playerIdLookup } from './players';
-import { games, statLines, teams } from './schema';
-import { teamLookup } from './teams';
+import { playerLookup } from './players';
+import { games, statLines } from './schema';
+import { awayTeam, homeTeam, teamLookup } from './teams';
 import { conflictUpdate, lastByKey } from './upsert';
 
 const SOURCE_LEAGUES: Record<Source, League> = { nhl: 'NHL', espn: 'NBA' };
@@ -132,9 +131,6 @@ export async function upsertGames(db: Db, list: readonly Game[]): Promise<number
   return written.length;
 }
 
-const homeTeam = alias(teams, 'home_team');
-const awayTeam = alias(teams, 'away_team');
-
 // The lines are the game's complete set: stored lines of players not in it are deleted.
 export async function upsertStatLines(
   db: Db,
@@ -188,13 +184,13 @@ export async function upsertStatLines(
   // Every line is checked before anything is written: one bad line rejects the batch.
   const checked = lines.map((line) => ({ line, teamId: check(line) }));
   const batch = lastByKey(checked, (c) => c.line.playerPublicId);
-  const playerId = await playerIdLookup(
+  const player = await playerLookup(
     db,
     batch.map((c) => c.line.playerPublicId),
   );
   const rows = batch.map(({ line, teamId }) => ({
     gameId: game.id,
-    playerId: playerId(line.playerPublicId),
+    playerId: player(line.playerPublicId).id,
     teamId,
     kind: line.kind,
     played: line.played,

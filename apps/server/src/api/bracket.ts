@@ -13,7 +13,8 @@ import {
 import { and, asc, eq, isNotNull, ne } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { games, standings, teams } from '../db/schema';
-import { awayTeam, gameSummaryFields, homeTeam, toGameSummary } from './game-summary';
+import { awayTeam, homeTeam } from '../db/teams';
+import { gameSummaryFields, toGameSummary } from './game-summary';
 import { secured } from './secured';
 
 type Row = typeof standings.$inferSelect;
@@ -98,7 +99,7 @@ const winnerId = (g: GameRow): number =>
 
 // Built from our own table and games, one way for both leagues: ESPN publishes no NBA bracket. The table only draws
 // round 1; the games played say who really met, so a table a day behind can't put a wrong pair in.
-export function buildBracket(
+function buildBracket(
   league: League,
   rows: Row[],
   playoffGames: GameRow[],

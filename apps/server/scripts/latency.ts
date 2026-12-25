@@ -2,7 +2,7 @@ import { createApp } from '../src/api/app';
 import { parseRecapArgs } from '../src/cli-args';
 import { openDb } from '../src/db/client';
 import { games, statLines } from '../src/db/schema';
-import { createLogger } from '../src/jobs/runner';
+import { createLogger, errorMessage } from '../src/log';
 
 const USAGE = 'usage: pnpm latency --date YYYY-MM-DD [--countries LVA[,EST…]]';
 const N = 100;
@@ -42,6 +42,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((e: unknown) => {
-  console.error(e instanceof Error ? e.message : String(e));
+  console.error(errorMessage(e));
   process.exitCode = 1;
 });

@@ -1,8 +1,13 @@
 import type { League, Source, Team } from '@our-players/shared';
 import { inArray } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from './client';
 import { teams } from './schema';
 import { conflictUpdate, lastByKey } from './upsert';
+
+// A game's two sides, for a query on games that joins both.
+export const homeTeam = alias(teams, 'home_team');
+export const awayTeam = alias(teams, 'away_team');
 
 const teamKey = (source: Source, externalId: string) => `${source}/${externalId}`;
 
@@ -45,12 +50,4 @@ export async function teamLookup(
     if (row === undefined) throw new Error(`unknown team ${teamKey(source, externalId)}`);
     return row;
   };
-}
-
-export async function teamIdLookup(
-  db: Db,
-  refs: readonly { source: Source; externalId: string }[],
-): Promise<(source: Source, externalId: string) => number> {
-  const team = await teamLookup(db, refs);
-  return (source, externalId) => team(source, externalId).id;
 }

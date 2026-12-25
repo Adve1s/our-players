@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { loadConfig } from '../src/config';
 import { recordFixture } from '../src/fixtures/record-fixture';
 import { createPoliteClient, userAgent } from '../src/http/polite-client';
+import { errorMessage } from '../src/log';
 import { endpoints } from './endpoints';
 
 const USAGE = 'usage: pnpm fixtures:record <source> <endpoint> <id> [--as <name>] [--force]';
@@ -60,7 +61,7 @@ main().then(
     process.exitCode = code;
   },
   (e: unknown) => {
-    console.error(e instanceof Error ? e.message : String(e));
+    console.error(errorMessage(e));
     process.exitCode = 1;
   },
 );

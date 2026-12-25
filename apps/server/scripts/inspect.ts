@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import { inspectFixture } from '../src/fixtures/inspect';
+import { errorMessage } from '../src/log';
 
 const USAGE = 'usage: pnpm inspect <source> <endpoint> <fixture-id>';
 
@@ -13,6 +14,6 @@ async function main(): Promise<void> {
 
 main().catch((e: unknown) => {
   console.error(USAGE);
-  console.error(e instanceof Error ? e.message : String(e));
+  console.error(errorMessage(e));
   process.exitCode = 1;
 });

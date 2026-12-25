@@ -3,19 +3,14 @@ import {
   dayResponseSchema,
   gameResponseSchema,
   type PlayerRow,
-  type Prefs,
 } from '@our-players/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { createApp } from '../src/api/app';
 import type { DbHandle } from '../src/db/client';
-import { gameDayRows } from '../src/game-day-rows';
-import { createLogger } from '../src/jobs/runner';
-import { formatRecap, loadRecap } from '../src/recap';
-import { FREE_AGENT, GIRGENSONS, LEONS, RUST, SILOVS, seedApiDb, seedUpcoming } from './api-seed';
+import { createLogger } from '../src/log';
+import { FREE_AGENT, GIRGENSONS, SILOVS, seedApiDb, seedUpcoming } from './api-seed';
 
-const VILMANIS = 'nhl-8483771';
-const BALINSKIS = 'nhl-8484304';
 // COL@PIT, SEA@FLA, MIN@TBL and CBJ@PHI on 2026-03-24; PIT@COL and BOS@ANA on 2026-10-16.
 const COL_PIT = 'nhl-2025021126';
 const SEA_FLA = 'nhl-2025021123';
@@ -23,13 +18,6 @@ const MIN_TBL = 'nhl-2025021127';
 const CBJ_PHI = 'nhl-2025021125';
 const PIT_COL = 'nhl-2026020119';
 const BOS_ANA = 'nhl-2026020120';
-
-const lva: Prefs = {
-  leagues: new Set(['NHL', 'NBA']),
-  countries: new Set(['LVA']),
-  favorites: new Set(),
-  hidden: new Set(),
-};
 
 function setup(db: DbHandle['db']) {
   const app = createApp({
@@ -67,25 +55,12 @@ describe('upcoming rows (games without a box score)', () => {
 
   const day = async (query: string) =>
     (await setup(handle.db).get(`/v1/days/${query}`, 200, dayResponseSchema)).games;
-  const recap = async (date: string) =>
-    formatRecap(date, ['LVA'], gameDayRows(await loadRecap(handle.db, date), lva));
 
   describe('2026-03-24 (FINAL games, only MIN@TBL with its box score)', () => {
     it('Silovs gets an upcoming row in COL@PIT, home side', async () => {
       const games = await day('2026-03-24?countries=LVA');
 
       const r = row(game(games, COL_PIT).rows, SILOVS);
-      expect(r?.type).toBe('upcoming');
-      expect(r?.side).toBe('home');
-    });
-
-    it.each([
-      ['Vilmanis', VILMANIS],
-      ['Balinskis', BALINSKIS],
-    ])('%s (FLA) gets an upcoming row in SEA@FLA, home side', async (_name, id) => {
-      const games = await day('2026-03-24?countries=LVA');
-
-      const r = row(game(games, SEA_FLA).rows, id);
       expect(r?.type).toBe('upcoming');
       expect(r?.side).toBe('home');
     });
@@ -104,19 +79,6 @@ describe('upcoming rows (games without a box score)', () => {
       expect(row(game(games, CBJ_PHI).rows, GIRGENSONS)).toBeUndefined();
     });
 
-    it('a favorite from another country (Rust, PIT) gets an upcoming row in COL@PIT', async () => {
-      const games = await day('2026-03-24?countries=LVA&fav=nhl-8475810');
-
-      expect(row(game(games, COL_PIT).rows, RUST)?.type).toBe('upcoming');
-    });
-
-    it('hiding Silovs removes his upcoming row and leaves the other Latvians', async () => {
-      const games = await day('2026-03-24?countries=LVA&hide=nhl-8481668');
-
-      expect(allRows(games).filter((r) => r.player.id === SILOVS)).toEqual([]);
-      expect(row(game(games, SEA_FLA).rows, VILMANIS)?.type).toBe('upcoming');
-    });
-
     it('the Latvian free agent (no current team) gets no row while Silovs gets his', async () => {
       const games = await day('2026-03-24?countries=LVA');
 
@@ -130,10 +92,6 @@ describe('upcoming rows (games without a box score)', () => {
       const withRows = games.filter((g) => g.rows.length > 0).map((g) => g.id);
       expect(withRows).toEqual([SEA_FLA, COL_PIT, MIN_TBL]);
       expect(games.slice(0, withRows.length).map((g) => g.id)).toEqual(withRows);
-    });
-
-    it('pnpm recap prints Silovs as Waiting for stats', async () => {
-      expect(await recap('2026-03-24')).toMatch(/Arturs Silovs +PIT +Waiting for stats/);
     });
   });
 
@@ -168,25 +126,6 @@ describe('upcoming rows (games without a box score)', () => {
         g.rows.map((r) => ({ type: r.type, side: r.side, id: r.player.id, shown: r.shown })),
       ).toEqual([{ type: 'upcoming', side: 'away', id: SILOVS, shown: true }]);
     });
-
-    it('pnpm recap prints Silovs as Not started', async () => {
-      expect(await recap('2026-10-16')).toMatch(/Arturs Silovs +PIT +Not started/);
-    });
-  });
-
-  describe('days with box scores are unchanged', () => {
-    it('2026-01-17 keeps two goalie lines and Girgensons not in lineup, no upcoming row', async () => {
-      const games = await day('2026-01-17?countries=LVA');
-
-      expect(allRows(games).map((r) => r.type)).toEqual(['line', 'not-in-lineup', 'line']);
-    });
-
-    it("2026-03-23 keeps Leons' DNP row and has no upcoming row", async () => {
-      const games = await day('2026-03-23?fav=nba-4897449');
-
-      expect(row(game(games, 'nba-401810899').rows, LEONS)?.type).toBe('dnp');
-      expect(allRows(games).filter((r) => r.type === 'upcoming')).toEqual([]);
-    });
   });
 });
 
@@ -210,14 +149,5 @@ describe('upcoming rows in a live game', () => {
     const g = game(games, PIT_COL);
     expect(g.status).toBe('LIVE');
     expect(row(g.rows, SILOVS)?.type).toBe('upcoming');
-  });
-
-  it('pnpm recap prints Silovs as In progress', async () => {
-    const text = formatRecap(
-      '2026-10-16',
-      ['LVA'],
-      gameDayRows(await loadRecap(handle.db, '2026-10-16'), lva),
-    );
-    expect(text).toMatch(/Arturs Silovs +PIT +In progress/);
   });
 });

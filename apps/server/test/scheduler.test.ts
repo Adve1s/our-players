@@ -1,17 +1,12 @@
 import type { Game } from '@our-players/shared';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { games, jobRuns } from '../src/db/schema';
 import { upsertTeams } from '../src/db/teams';
-import {
-  createLogger,
-  type JobContext,
-  type JobResult,
-  type LogLevel,
-  type runJob,
-} from '../src/jobs/runner';
+import type { JobContext, JobResult, runJob } from '../src/jobs/runner';
+import { createLogger, type LogLevel } from '../src/log';
 import type { Decision } from '../src/scheduler/decide';
 import { loadState, startScheduler, TICK_MS, tick } from '../src/scheduler/scheduler';
 import { createTestDb } from './db';
@@ -26,9 +21,6 @@ let handle: DbHandle;
 let lines: { level: LogLevel; line: string }[];
 let client: ReturnType<typeof fakeClient>;
 let ctx: JobContext;
-
-// Migrating the template once can exceed the default hook timeout under a full parallel run.
-beforeAll(async () => (await createTestDb()).close(), 30_000);
 
 beforeEach(async () => {
   handle = await createTestDb();
