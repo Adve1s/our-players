@@ -1,48 +1,29 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// The web build always gets zero insets from expo-router, so no browser check can see this; the
-// real proof is scrolling on a phone. This only pins where the padding sits in the source. With no
-// tab bar, nothing else clears Android's navigation bar: each screen pads it itself.
+// The web build always gets zero insets from expo-router, so no browser check can see this; the real proof is
+// scrolling on a phone. This only pins where the padding sits in the source.
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
 
-describe('screens without the stack header', () => {
-  it.each(['index', 'search'])(
-    '%s keeps the status bar inset outside its scrolling part',
-    (screen) => {
-      const source = read(`app/${screen}.tsx`);
-      // Today's list is an Animated.ScrollView, so its header can follow the scroll.
-      const list = source.search(/<(Animated\.)?ScrollView\b/);
-      expect(source.indexOf('paddingTop: insets.top')).toBeGreaterThan(-1);
-      expect(list).toBeGreaterThan(-1);
-      expect(source.indexOf('paddingTop: insets.top')).toBeLessThan(list);
-    },
-  );
-});
-
-describe('the bottom of each top-level screen', () => {
-  it('the day dock, Today’s only bottom bar, pads the navigation bar under its days', () => {
-    const source = read('components/day-strip.tsx');
-    expect(source).toContain('paddingBottom: insets.bottom');
+describe('safe areas', () => {
+  it('a page keeps the status bar inset outside its scrolling part', () => {
+    const source = read('ui/page.tsx');
+    const inset = source.indexOf('paddingTop: insets.top');
+    expect(inset).toBeGreaterThan(-1);
+    expect(source.search(/<ScrollView\b/)).toBeGreaterThan(inset);
   });
 
-  it('Today without the dock pads its list instead', () => {
-    expect(read('app/index.tsx')).toContain('paddingBottom: dock ? 0 : insets.bottom');
+  it('the capsule floats clear of Android’s navigation bar, and a page ends above both', () => {
+    expect(read('ui/capsule.tsx')).toContain('bottom: insets.bottom +');
+    expect(read('ui/page.tsx')).toContain('minHeight: CAPSULE_ROOM + insets.bottom');
   });
 
-  it.each(['search', 'settings', 'standings'])(
-    '%s keeps its last row above the navigation bar',
-    (screen) => {
-      const source = read(`app/${screen}.tsx`);
-      const scroll = source.search(/<ScrollView\b/);
-      const pad = source.indexOf('paddingBottom: t.layout.gutter + insets.bottom');
-      expect(scroll).toBeGreaterThan(-1);
-      expect(pad).toBeGreaterThan(scroll);
-    },
-  );
-
-  it('settings leaves the status bar inset to the stack’s back bar', () => {
-    expect(read('app/settings.tsx')).not.toContain('paddingTop: insets.top');
+  it('every screen is drawn in the page’s frame', () => {
+    const screens = globSync('**/*.tsx', { cwd: new URL('../src/app/', import.meta.url) }).filter(
+      (f) => !f.endsWith('_layout.tsx') && !f.startsWith('+'),
+    );
+    expect(screens.length).toBeGreaterThanOrEqual(8);
+    for (const screen of screens) expect(read(`app/${screen}`), screen).toMatch(/<Page\b/);
   });
 });

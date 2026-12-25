@@ -32,6 +32,10 @@ export function seriesBrief(game: Game): string | null {
   return text.split(' · ').slice(1).join(' · ') || text;
 }
 
+// "Round 1, Game 4, PHI leads 3–1", for a line of its own.
+export const seriesLine = (game: Game): string | null =>
+  playoffText(game)?.replaceAll(' · ', ', ') ?? null;
+
 export const spokenSeries = (game: Game): string | null =>
   playoffText(withTeamNames(game))?.replaceAll(' · ', ', ') ?? null;
 

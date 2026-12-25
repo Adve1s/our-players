@@ -5,182 +5,363 @@ import {
   type DayResponse,
   type GameResponse,
   localDate,
-  playoffText,
+  type SeasonStatsEntry,
 } from '@our-players/shared';
 import { type QueryState, useQueryClient } from '@tanstack/react-query';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import Head from 'expo-router/head';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Platform, ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useGame, useSeasonPreviews } from '../../api/queries';
-import { useBarEdge } from '../../components/bar-edge';
-import { Caption } from '../../components/caption';
-import { Section, SectionHeading } from '../../components/card';
-import { FlatMessage, PageMessage } from '../../components/day-message';
-import { ErrorPage } from '../../components/error-state';
-import { goHome } from '../../components/home-button';
-import { TeamStripe } from '../../components/matchup';
-import { PeriodTableView } from '../../components/period-table';
-import { Plate } from '../../components/plate';
-import { GameRowLine } from '../../components/player-line';
-import { ResultTag } from '../../components/result-tag';
-import { Skeleton } from '../../components/skeleton';
-import { StatTable, type StatTableRow } from '../../components/stat-table';
-import { errorMessage } from '../../lib/errors';
+import { router, useLocalSearchParams } from 'expo-router';
+import type { ReactNode } from 'react';
+import { ScrollView, View } from 'react-native';
+import { useGame, useLastGames, useOnline } from '../../api/queries';
+import { useNightSeasons } from '../../api/use-night';
 import { boxNote, pageId, rowLabel, scoreText, shortName, statusLabel } from '../../lib/format';
-import { boxSections, cachedGame, compactScore, pastPlate, periodTable } from '../../lib/game-page';
-import { laidOut } from '../../lib/laid-out';
-import { sideResult } from '../../lib/player-page';
-import { spokenSeries } from '../../lib/playoffs';
-import { logDay } from '../../lib/search-line';
-import { cardPreviews, previewIds } from '../../lib/season-preview';
-import { bySide } from '../../lib/side';
-import { shownStanding } from '../../lib/standings';
+import { boxSections, cachedGame, periodTable, periodTableLabel } from '../../lib/game-page';
+import { glow, glowWords } from '../../lib/glow';
+import { seriesLine, spokenSeries } from '../../lib/playoffs';
+import { feat, whyNot } from '../../lib/rail';
+import { LAST_GAMES_MAX, logDay } from '../../lib/search-line';
+import { cardPreviews, type Preview } from '../../lib/season-preview';
+import { localHour, toneAt } from '../../lib/sky';
+import { gamePlace, recordText, shownStanding, teamLinkLabel } from '../../lib/standings';
 import { boxGroups, columns, values } from '../../lib/stat-table';
 import { teamName, withTeamNames } from '../../lib/team-names';
 import { usePrefs } from '../../state/prefs-store';
-import { useReducedMotion, useTheme } from '../../theme';
+import { useColors, useRoom } from '../../theme';
+import { space } from '../../tokens';
+import { Button, Tap } from '../../ui/button';
+import { goHome } from '../../ui/capsule';
+import { Page, Section, useGutter } from '../../ui/page';
+import { Planet } from '../../ui/planet';
+import { Star, starSize } from '../../ui/star';
+import { Empty, Failed, LoadingSky } from '../../ui/states';
+import { Table } from '../../ui/table';
+import { Txt } from '../../ui/text';
 
-// A box row's name: "E. Gudbranson", ending in "…" where the column is too narrow ("T. van Riems…"):
-// the initial stays, so a cut name never reads as a surname with its front missing. The row's label and
-// the player page give the full name.
-function BoxName({
-  first,
-  last,
-  lines,
-  strong,
-}: {
-  first: string;
-  last: string;
-  lines: number;
-  strong: boolean;
-}) {
-  const t = useTheme();
-  // Regular, so the numbers lead the table; your players' names semibold, with the row's wash and bar.
-  const style = { color: t.colors.text, ...(strong ? t.type.bodyStrong : t.type.body) };
+type AnyGame = GameResponse | DayGameResponse;
+const SIDES = ['away', 'home'] as const;
+
+// Two planets met: each side comes in from its edge of the sky, the score between them.
+function Score({ game }: { game: AnyGame }) {
+  const { width, wide, tight } = useRoom();
+  const gutter = useGutter();
+  const status = statusLabel(game);
+  const when = logDay(game.gameDate, localDate(new Date()));
+  const series = seriesLine(game);
+  const size = Math.round(Math.min(wide ? 330 : 230, width * 0.52));
+  const scored = game.away.score !== null && game.home.score !== null;
+  const label = [game.league, scoreText(withTeamNames(game)), status, spokenSeries(game), when]
+    .filter(Boolean)
+    .join(', ');
+  const lost = (side: 'away' | 'home') => {
+    const own = game[side].score;
+    const other = game[side === 'away' ? 'home' : 'away'].score;
+    return game.status === 'FINAL' && own !== null && other !== null && own < other;
+  };
+  const digits = Math.min(wide ? 104 : 74, width * 0.17);
+  // On a phone the planets are half out of the picture; a desktop has room for them whole.
+  const inset = wide ? Math.max(gutter, width / 2 - 560) : -size * 0.52;
   return (
-    <Text numberOfLines={lines} style={style}>
-      {shortName(first, last)}
-    </Text>
+    <View>
+      {/* One heading for the page, read as one line; the drawings and figures under it are its picture. */}
+      <View
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={label}
+        {...{ 'aria-level': 1 }}
+      >
+        <View aria-hidden style={{ height: size * (wide ? 1 : 0.92), overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', left: inset, top: 0 }}>
+            <Planet league={game.league} abbrev={game.away.abbrev} size={size} />
+          </View>
+          <View style={{ position: 'absolute', right: inset, top: 0 }}>
+            <Planet league={game.league} abbrev={game.home.abbrev} size={size} />
+          </View>
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            {scored ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: wide ? 44 : 14 }}>
+                {SIDES.map((side) => (
+                  <Txt
+                    key={side}
+                    v="title"
+                    c={lost(side) ? 'muted' : 'ink'}
+                    num
+                    maxFontSizeMultiplier={1}
+                    style={{ fontSize: digits, lineHeight: digits * 1.2 }}
+                  >
+                    {game[side].score}
+                  </Txt>
+                ))}
+              </View>
+            ) : null}
+            <Txt
+              v={scored ? 'strong' : 'title'}
+              c={game.status === 'LIVE' ? 'horn' : 'ink'}
+              num
+              maxFontSizeMultiplier={1.4}
+              style={{ textAlign: 'center' }}
+            >
+              {status}
+            </Txt>
+            <Txt v="small" c="muted" maxFontSizeMultiplier={1.4} style={{ textAlign: 'center' }}>
+              {when}
+            </Txt>
+          </View>
+        </View>
+        {series ? (
+          <Txt aria-hidden style={{ textAlign: 'center', paddingTop: space.sm }}>
+            {series}
+          </Txt>
+        ) : null}
+      </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          paddingHorizontal: wide ? inset : gutter,
+          paddingTop: space.sm,
+        }}
+      >
+        {SIDES.map((side) => {
+          const standing = shownStanding(game, side);
+          const team = { ...game[side], standing };
+          const place = gamePlace(game.league, standing);
+          const right = side === 'home';
+          const textAlign = right ? 'right' : 'left';
+          const inner = (
+            <>
+              <Txt v="sub" c={team.id ? 'paint' : 'ink'} style={{ textAlign }}>
+                {teamName(game.league, team.abbrev)}
+              </Txt>
+              {standing ? (
+                <Txt v="small" c="muted" num style={{ textAlign }}>
+                  {[recordText(standing), place].filter(Boolean).join(', ')}
+                </Txt>
+              ) : null}
+            </>
+          );
+          const box = {
+            width: tight ? ('49%' as const) : ('46%' as const),
+            minHeight: 56,
+            alignItems: right ? ('flex-end' as const) : ('flex-start' as const),
+          };
+          return team.id ? (
+            <Tap
+              key={side}
+              accessibilityRole="link"
+              accessibilityLabel={teamLinkLabel(game.league, team)}
+              onPress={() => router.push(`/team/${team.id}`)}
+              style={box}
+            >
+              {inner}
+            </Tap>
+          ) : (
+            <View key={side} style={box}>
+              {inner}
+            </View>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
-// The band atop a side's card under "Your players": "W ▌Columbus Blue Jackets" on the plate tint. The plate above
-// already gives the score, so the team stands alone here and is named in words.
-function SideLabel({ game, side }: { game: GameResponse; side: 'away' | 'home' }) {
-  const t = useTheme();
-  const abbrev = game[side].abbrev;
-  const team = teamName(game.league, abbrev);
-  const { mark } = sideResult({ game, side });
-  return (
+function Periods({ game }: { game: GameResponse }) {
+  const c = useColors();
+  const { width, fontScale } = useRoom();
+  const gutter = useGutter();
+  const table = periodTable(game);
+  if (!table) return null;
+  const scale = Math.max(1, fontScale);
+  const cell = 34 * scale;
+  const least = 86 * scale + table.labels.length * cell;
+  // Too many periods for large text: the table keeps its columns apart and scrolls sideways.
+  const scrolls = least > width - 2 * gutter;
+  const row = (key: string, lead: ReactNode, cells: string[], head = false) => (
     <View
-      accessible
-      accessibilityRole="header"
-      // Read as shown: the result first.
-      accessibilityLabel={[mark === 'W' ? 'Win' : mark === 'L' ? 'Loss' : null, team]
-        .filter(Boolean)
-        .join(', ')}
-      // A group under the "Your players" section; aria-level isn't in RN's types, Android ignores it.
-      {...{ 'aria-level': 3 }}
+      key={key}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: t.space.sm,
-        paddingHorizontal: t.space.lg,
-        paddingVertical: t.space.sm,
-        backgroundColor: t.colors.plate,
-        // In light the plate is a pale tint, so a hairline marks where the rows start.
-        borderBottomWidth: t.layout.hairline,
-        borderBottomColor: t.colors.border,
+        minHeight: head ? 26 : 40,
+        borderBottomWidth: 1,
+        borderBottomColor: c.line,
       }}
     >
-      {mark ? <ResultTag mark={mark} onPlate /> : null}
-      <TeamStripe league={game.league} abbrev={abbrev} />
-      <Text style={{ flexShrink: 1, color: t.colors.onPlate, ...t.type.headingBold }}>{team}</Text>
+      <View style={{ width: 86 * Math.max(1, fontScale) }}>{lead}</View>
+      {cells.map((text, i) => (
+        <Txt
+          // biome-ignore lint/suspicious/noArrayIndexKey: a period's place is its identity.
+          key={i}
+          v={i === cells.length - 1 ? 'strong' : head ? 'small' : 'body'}
+          c={head ? 'muted' : 'ink'}
+          num
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: cell, maxWidth: 90, textAlign: 'center' }}
+        >
+          {text}
+        </Txt>
+      ))}
     </View>
   );
-}
-
-// The bar's score once the plate has scrolled under it, so deep in the box the score is still on screen.
-// Hidden from screen readers: the page title and the plate already say it.
-function CompactScore({ game, shown }: { game: GameResponse; shown: boolean }) {
-  const t = useTheme();
-  const reduced = useReducedMotion();
-  const fade = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduced) {
-      fade.setValue(shown ? 1 : 0);
-      return;
-    }
-    // Web has no native animated module.
-    const anim = Animated.timing(fade, {
-      toValue: shown ? 1 : 0,
-      duration: t.motion.expand,
-      useNativeDriver: Platform.OS !== 'web',
-    });
-    anim.start();
-    return () => anim.stop();
-  }, [shown, reduced, fade, t.motion.expand]);
-  const sides = compactScore(game);
-  if (!sides) return null;
-  // The winner bold in ink, the loser muted, as on Today's slim plate.
-  const side = ({ muted }: { muted: boolean }) => ({
-    color: muted ? t.colors.textMuted : t.colors.text,
-    ...(muted ? t.type.heading : t.type.headingBold),
-  });
   return (
-    <Animated.View aria-hidden style={{ opacity: fade, pointerEvents: 'none' }}>
-      <Text numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>
-        <Text style={side(sides[0])}>{sides[0].text}</Text>
-        <Text style={{ color: t.colors.textMuted, ...t.type.heading }}>–</Text>
-        <Text style={side(sides[1])}>{sides[1].text}</Text>
-      </Text>
-    </Animated.View>
+    <Section title="By period">
+      <ScrollView horizontal={scrolls} scrollEnabled={scrolls}>
+        <View
+          accessible
+          accessibilityLabel={periodTableLabel(table, game.league)}
+          style={scrolls ? { width: least } : undefined}
+        >
+          {row('head', null, table.labels, true)}
+          {table.rows.map((r) =>
+            row(
+              r.abbrev,
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                <Planet league={game.league} abbrev={r.abbrev} size={20} />
+                <Txt v="strong">{r.abbrev}</Txt>
+              </View>,
+              r.cells,
+            ),
+          )}
+        </View>
+      </ScrollView>
+    </Section>
   );
 }
 
-// The plate is the page's h1 (the header draws none), read as one line, as it shows. A scheduled game's
-// status is its local start, bold in the status slot as on Today's plate; the line under the plate is the
-// US game day alone (with the year once `dated`, as the player page says it), so one game has one date
-// everywhere.
-function PlateBlock({
-  game: g,
-  onLayout,
+// One of yours in this game: his shirt, what he did, and his whole line spelled out in labelled figures.
+function Mine({
+  row,
+  game,
+  seasons,
+  season,
+  favorite,
 }: {
-  game: GameResponse | DayGameResponse;
-  onLayout?: ReturnType<typeof laidOut>;
+  row: BoxScoreRow;
+  game: GameResponse;
+  // His own seasons, once they are in: what this night is held against.
+  seasons: SeasonStatsEntry[] | undefined;
+  season: Preview;
+  favorite: boolean;
 }) {
-  const t = useTheme();
-  const status = statusLabel(g);
-  const when = logDay(g.gameDate, localDate(new Date()));
-  return (
+  const { tight } = useRoom();
+  const { player } = row;
+  const { abbrev } = game[row.side];
+  const line = row.type === 'line' ? row.line : null;
+  const bright = row.type === 'line' ? glow({ ...row, game }, seasons) : 0;
+  const form = typeof season === 'object' && season !== null ? season : null;
+  // The feat already says the first two or three of them; the rest of the line is what he opened the game for.
+  const cells = line
+    ? columns(line.kind, 'box').map((col, i) => ({
+        label: col.label,
+        value: values(line, 'box')[i] ?? '',
+      }))
+    : (form?.cells ?? []);
+  const figures = (
     <View
-      onLayout={onLayout}
       style={{
-        backgroundColor: t.colors.surface,
-        borderRadius: t.radius.sheet,
-        overflow: 'hidden',
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        rowGap: space.sm,
+        width: tight ? '100%' : undefined,
       }}
     >
-      <Plate
-        away={{ ...g.away, standing: shownStanding(g, 'away') }}
-        home={{ ...g.home, standing: shownStanding(g, 'home') }}
-        status={status}
-        league={g.league}
-        when={when}
-        series={playoffText(g)}
-        label={[g.league, scoreText(withTeamNames(g)), status, spokenSeries(g), when]
-          .filter(Boolean)
-          .join(', ')}
-      />
+      {cells.map((cell) => (
+        <View key={cell.label} style={{ minWidth: 58, paddingRight: space.md }}>
+          <Txt v="strong" num>
+            {cell.value}
+          </Txt>
+          <Txt v="small" c="muted">
+            {cell.label}
+          </Txt>
+        </View>
+      ))}
     </View>
+  );
+  return (
+    <Tap
+      accessibilityLabel={`${rowLabel(row, game.status, teamName(game.league, abbrev))}${line ? `, ${glowWords(bright)}` : ''}${form ? `, ${form.label}` : ''}, open player`}
+      onPress={() => router.push(`/player/${player.id}`)}
+      style={{
+        flexDirection: 'row',
+        flexWrap: tight ? 'wrap' : 'nowrap',
+        gap: space.lg,
+        paddingVertical: space.md,
+        borderRadius: 0,
+      }}
+    >
+      {tight ? null : (
+        <View style={{ width: 64, alignItems: 'center' }}>
+          <Star
+            glow={bright}
+            size={line ? starSize(bright, 0.95) : 40}
+            gold={favorite}
+            hollow={!line}
+          />
+        </View>
+      )}
+      <View style={{ flex: 1, gap: space.xs }}>
+        <View>
+          <Txt v="strong">{`${player.firstName} ${player.lastName}`}</Txt>
+          <Txt v="feat" num>
+            {line
+              ? feat(line).big
+              : row.type === 'upcoming'
+                ? game.status === 'SCHEDULED'
+                  ? 'Plays tonight'
+                  : statusLabel(game)
+                : whyNot(row)}
+          </Txt>
+        </View>
+        {form ? (
+          <Txt v="small" c="muted">
+            {form.caption.replace(' · ', ', ')}
+          </Txt>
+        ) : null}
+        {tight ? null : figures}
+      </View>
+      {tight ? figures : null}
+    </Tap>
+  );
+}
+
+function BoxScore({ game }: { game: GameResponse }) {
+  return (
+    <>
+      {boxSections(game).map((s) => {
+        const team = teamName(game.league, s.abbrev);
+        return (
+          <Section key={s.side} title={team}>
+            <View style={{ gap: space.sm }}>
+              {boxGroups(s.rows).map((group) => (
+                <Table
+                  key={group.title}
+                  title={group.title}
+                  columns={group.kind ? columns(group.kind, 'box') : []}
+                  leadMin={170}
+                  rows={group.rows.map((row) => ({
+                    key: row.player.id,
+                    lead: (
+                      <Txt v={row.shown ? 'strong' : 'body'} numberOfLines={1}>
+                        {shortName(row.player.firstName, row.player.lastName)}
+                      </Txt>
+                    ),
+                    values: row.type === 'line' ? values(row.line, 'box') : null,
+                    text: row.type === 'line' ? undefined : boxNote(row, game.status),
+                    label: `${rowLabel(row, game.status, team)}${row.shown ? ', your player' : ''}`,
+                    onPress: () => router.push(`/player/${row.player.id}`),
+                    marked: row.shown,
+                  }))}
+                />
+              ))}
+            </View>
+          </Section>
+        );
+      })}
+    </>
   );
 }
 
 export default function GamePage() {
-  const t = useTheme();
-  const insets = useSafeAreaInsets();
+  const gutter = useGutter();
+  const { wide } = useRoom();
   const { id: raw } = useLocalSearchParams<{ id?: string | string[] }>();
   const id = pageId(raw);
   const leagues = usePrefs((s) => s.leagues);
@@ -188,212 +369,118 @@ export default function GamePage() {
   const favorites = usePrefs((s) => s.favorites);
   const hidden = usePrefs((s) => s.hidden);
   const q = useGame(id, { leagues, countries, favorites, hidden });
-  const queryClient = useQueryClient();
+  const client = useQueryClient();
   const g = q.data;
   // A game without box-score rows (only upcoming ones, or none) has only your players to show.
   const upcoming = g?.rows.every((r) => r.type === 'upcoming') ?? false;
   const yours = !g ? [] : upcoming ? g.rows : g.rows.filter((r) => r.shown);
-  // Upcoming rows show their season going in, as on Today.
-  const seasons = useSeasonPreviews(g ? previewIds([{ status: g.status, rows: yours }]) : []);
-  // The plate's bottom in the scroll content, and whether it has scrolled under the header.
-  const [plateBottom, setPlateBottom] = useState<number | null>(null);
-  const [past, setPast] = useState(false);
-  const { edge, onScroll } = useBarEdge();
-
-  const box = {
-    backgroundColor: t.colors.surface,
-    borderRadius: t.radius.sheet,
-    overflow: 'hidden',
-  } as const;
+  const seasons = useNightSeasons(g ? [{ status: g.status, rows: yours }] : []);
+  const online = useOnline();
+  const ids = yours.filter((r) => r.type === 'line').map((r) => r.player.id);
+  const asked = ids.length > LAST_GAMES_MAX ? [] : ids;
+  const pages = useLastGames(asked, online);
 
   let body: ReactNode;
-  // The tab's game: the loaded one, or the cached plate's when the request failed under it.
-  let titled: Parameters<typeof scoreText>[0] | undefined = g;
+  let titled: AnyGame | undefined = g;
   if (g) {
-    const table = periodTable(g);
-    const sections = upcoming ? [] : boxSections(g);
-    // One line per name, initial and surname; the label still says the full name. Your player's name may
-    // take a second line on a narrow phone rather than lose its end.
-    const tableRow = (row: BoxScoreRow, team: string): StatTableRow => ({
-      key: row.player.id,
-      lead: (
-        <BoxName
-          first={row.player.firstName}
-          last={row.player.lastName}
-          lines={row.shown ? 2 : 1}
-          strong={row.shown}
-        />
-      ),
-      values: row.type === 'line' ? values(row.line, 'box') : null,
-      text: boxNote(row, g.status),
-      label: `${rowLabel(row, g.status, team)}${row.shown ? ', your player' : ''}`,
-      onPress: () => router.push(`/player/${row.player.id}`),
-      marked: row.shown,
-    });
-    const noBox = (
-      <Section title="Box score" flat>
-        <Caption>No box score yet.</Caption>
-      </Section>
+    const previews = cardPreviews(
+      g,
+      yours.map((r) => seasons[r.player.id] ?? null),
     );
+    const sections = upcoming ? [] : boxSections(g);
+    const mine =
+      yours.length > 0 ? (
+        <Section title="Your players">
+          <View>
+            {yours.map((row, i) => (
+              <View key={row.player.id}>
+                <Mine
+                  row={row}
+                  game={g}
+                  seasons={pages[asked.indexOf(row.player.id)]?.data?.seasonStats}
+                  favorite={favorites.includes(row.player.id)}
+                  season={previews[i] ?? null}
+                />
+              </View>
+            ))}
+          </View>
+        </Section>
+      ) : null;
+    const periods = g.periodScores?.length ? <Periods game={g} /> : null;
     body = (
-      <ScrollView
-        scrollEventThrottle={16}
-        onScroll={(e) => {
-          onScroll(e);
-          setPast(pastPlate(e.nativeEvent.contentOffset.y, plateBottom));
-        }}
-      >
-        {/* space.xl between sections, as on Settings; boxes within a section stay space.md apart. */}
+      <>
+        <Score game={g} />
         <View
-          style={[
-            t.column,
-            // Android draws edge to edge: the last row scrolls clear of the navigation bar.
-            {
-              padding: t.layout.gutter,
-              paddingBottom: t.layout.gutter + insets.bottom,
-              gap: t.space.xl,
-            },
-          ]}
+          style={{
+            paddingHorizontal: gutter,
+            paddingTop: space.xl,
+            gap: space.xxl,
+          }}
         >
-          <PlateBlock game={g} onLayout={laidOut((l) => setPlateBottom(l.y + l.height))} />
-          {/* Your players first, so the reason you opened the game is above the fold. */}
-          {/* One card per side, so a game with your players on both sides reads as two groups. */}
-          {yours.length > 0 ? (
-            <View style={{ gap: t.space.sm }}>
-              <SectionHeading title="Your players" />
-              <View style={{ gap: t.space.md }}>
-                {bySide(yours).map(({ side, rows }) => {
-                  const previews = cardPreviews(
-                    g,
-                    rows.map((r) => seasons[r.player.id] ?? null),
-                  );
-                  return (
-                    <View key={side} style={box}>
-                      <SideLabel game={g} side={side} />
-                      <View style={{ paddingHorizontal: t.space.lg }}>
-                        {rows.map((row, i) => (
-                          <GameRowLine
-                            key={row.player.id}
-                            row={row}
-                            game={g}
-                            divider={i > 0}
-                            season={previews[i]}
-                          />
-                        ))}
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
+          {wide && mine && periods ? (
+            <View style={{ flexDirection: 'row', gap: 48 }}>
+              <View style={{ flex: 1 }}>{mine}</View>
+              <View style={{ flex: 1 }}>{periods}</View>
             </View>
-          ) : null}
-          {/* The scores by period and both boxes are printed on the page: only your players sit on
-              cards. They keep to the headings' text edges, as Today's and the player page's do. */}
-          {table ? (
-            <View style={{ gap: t.space.sm }}>
-              <SectionHeading title="By period" />
-              <View style={{ paddingHorizontal: t.space.xs }}>
-                <PeriodTableView table={table} league={g.league} />
-              </View>
-            </View>
-          ) : null}
-          {/* A box's heading stands alone, so it names the team; the table's rows keep to players. */}
-          {sections.map((s) => {
-            const team = teamName(g.league, s.abbrev);
-            return (
-              <View key={s.side} style={{ gap: t.space.sm }}>
-                <SectionHeading title={team} />
-                {/* Clipped as the card was: the scroll mask reaches a hairline past the table's edge. */}
-                <View style={{ overflow: 'hidden', marginHorizontal: t.space.xs }}>
-                  {boxGroups(s.rows).map((group, i) => (
-                    <StatTable
-                      key={group.title}
-                      scroll
-                      columns={group.kind ? columns(group.kind, 'box') : null}
-                      rows={group.rows.map((row) => tableRow(row, team))}
-                      title={group.title}
-                      ruled={i > 0}
-                    />
-                  ))}
-                </View>
-              </View>
-            );
-          })}
-          {upcoming || sections.length === 0 ? noBox : null}
+          ) : (
+            <>
+              {mine}
+              {periods}
+            </>
+          )}
+          {sections.length > 0 ? (
+            <BoxScore game={g} />
+          ) : (
+            <Section title="Box score">
+              <Txt c="muted">No box score yet. It comes a few minutes after the final.</Txt>
+            </Section>
+          )}
         </View>
-      </ScrollView>
+      </>
     );
   } else if (id === null || (q.error instanceof ApiError && q.error.status === 404)) {
     // Trying again can't make the game exist.
     body = (
-      <PageMessage
-        bottom={insets.bottom}
-        text="No such game."
-        actions={[{ label: 'Go to Today', onPress: goHome }]}
-      />
+      <Empty text="No such game." heading>
+        <Button label="Go to last night" onPress={goHome} />
+      </Empty>
     );
   } else {
-    // Opened from Today, the day already holds the game: its plate shows at once, bars only below.
+    // Opened from the night, the day already holds the game: its score shows at once.
     const early = cachedGame(
-      queryClient
+      client
         .getQueryCache()
         .findAll({ queryKey: ['day'] })
-        .map((q) => q.state as QueryState<DayResponse>),
+        .map((entry) => entry.state as QueryState<DayResponse>),
       id,
     );
     // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
     const failed = q.isError || q.fetchStatus === 'paused';
-    if (failed && early) {
-      // The score already shown stays: the message takes Your players' place under the plate.
-      titled = early;
-      body = (
-        <ScrollView>
-          <View
-            style={[
-              t.column,
-              {
-                padding: t.layout.gutter,
-                paddingBottom: t.layout.gutter + insets.bottom,
-                gap: t.space.xl,
-              },
-            ]}
-          >
-            <PlateBlock game={early} />
-            <FlatMessage
-              text={errorMessage(q.error)}
-              actions={[{ label: 'Try again', onPress: () => void q.refetch() }]}
-            />
-          </View>
-        </ScrollView>
-      );
-    } else if (failed) {
-      body = (
-        <ErrorPage
-          message={errorMessage(q.error)}
-          onRetry={() => void q.refetch()}
-          bottom={insets.bottom}
-        />
-      );
-    } else {
-      body = <Skeleton shape="game" plate={early ? <PlateBlock game={early} /> : undefined} />;
-    }
+    if (early) titled = early;
+    body = (
+      <>
+        {early ? <Score game={early} /> : null}
+        <View style={{ paddingTop: early ? space.xl : 0 }}>
+          {failed ? (
+            <Failed error={q.error} onRetry={() => void q.refetch()} heading={!early} />
+          ) : (
+            <LoadingSky />
+          )}
+        </View>
+      </>
+    );
   }
 
+  const name = titled ? scoreText(titled) : null;
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.background }}>
-      {/* The bar shows only Back while the plate under it says the score, then the score in one line. */}
-      <Stack.Screen
-        options={{
-          title: g ? scoreText(g) : 'Game',
-          headerTitle: () => (g ? <CompactScore game={g} shown={past} /> : null),
-          headerShadowVisible: edge,
-        }}
-      />
-      {/* The web tab's name; Expo Router leaves document.title alone, so Head sets it. */}
-      <Head>
-        <title>{titled ? `${scoreText(titled)} · Our Players` : 'Our Players'}</title>
-      </Head>
+    <Page
+      back
+      // The sky of the hour it began.
+      tone={titled ? toneAt(localHour(titled.startTimeUtc)) : 'night'}
+      title={name}
+      {...(name ? { barTitle: name } : {})}
+    >
       {body}
-    </View>
+    </Page>
   );
 }

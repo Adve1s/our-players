@@ -1,18 +1,16 @@
-import type { PlayerSummary, PublicId } from '@our-players/shared';
-import Head from 'expo-router/head';
+import { type League, localDate, type PlayerSummary, type PublicId } from '@our-players/shared';
+import { type Href, router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFallbackSearch, useLastGames, usePlayers, useSearch } from '../api/queries';
-import { BackButton } from '../components/back-button';
-import { Caption } from '../components/caption';
-import { Card, Section } from '../components/card';
-import { FlatMessage } from '../components/day-message';
-import { ErrorState } from '../components/error-state';
-import { MarkToggles } from '../components/mark-button';
-import { PlayerItem } from '../components/player-item';
-import { SearchField } from '../components/search-field';
-import { errorMessage } from '../lib/errors';
+import { View } from 'react-native';
+import {
+  useFallbackSearch,
+  useLastGames,
+  usePlayers,
+  useSearch,
+  useStandings,
+} from '../api/queries';
+import { matchDay, matchPages, matchTeams } from '../lib/find';
+import { dayTitle } from '../lib/format';
 import {
   fallbackTerm,
   listRows,
@@ -23,9 +21,19 @@ import {
   searchView,
 } from '../lib/players';
 import { lastGameIds, lastTeam } from '../lib/search-line';
+import { teamName } from '../lib/team-names';
 import { markOf } from '../state/prefs';
 import { usePrefs } from '../state/prefs-store';
-import { useTheme } from '../theme';
+import { useRoom } from '../theme';
+import { layout, space } from '../tokens';
+import { Icon, type IconName, Tap } from '../ui/button';
+import { Field } from '../ui/field';
+import { Star } from '../ui/marks';
+import { Page, PageTitle, Section, useGutter } from '../ui/page';
+import { Planet } from '../ui/planet';
+import { PlayerRow } from '../ui/player-row';
+import { ErrorLine, Spinner } from '../ui/states';
+import { Txt } from '../ui/text';
 
 function useDebounced<T>(value: T, ms: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -36,9 +44,8 @@ function useDebounced<T>(value: T, ms: number): T {
   return debounced;
 }
 
-// Each row's last team, by player, for one with no current team: only for a list of at most
-// LAST_GAMES_MAX, fetched once the list is settled (`fetch`); an earlier term's rows still on screen read
-// what's cached. The same page a tap opens, so it opens from cache.
+// Each row's last team, by player, for one with no current team: only for a list of at most LAST_GAMES_MAX, fetched
+// once the list is settled (`fetch`). The same page a tap opens, so it opens from cache.
 function useLastTeams(players: readonly PlayerSummary[], fetch: boolean) {
   const ids = lastGameIds(players);
   const queries = useLastGames(ids, fetch);
@@ -48,35 +55,37 @@ function useLastTeams(players: readonly PlayerSummary[], fetch: boolean) {
   };
 }
 
-function ResultItem({
-  player,
-  first,
-  lastTeam,
-}: {
-  player: PlayerSummary;
-  first: boolean;
-  lastTeam: string | null;
-}) {
-  const mark = usePrefs((s) => markOf(s, player.id));
-  const hidden = mark === 'hidden';
+function Result({ player, last }: { player: PlayerSummary; last: string | null }) {
+  const hidden = usePrefs((s) => markOf(s, player.id) === 'hidden');
+  // The star is the one thing to do from here; hiding lives on the player's page.
   return (
-    // The card's top edge already bounds the first row. A hidden player gets a readable tag rather than
-    // a dimmed row; the star is the one inline action, Hide lives on the player page.
-    <PlayerItem
+    <PlayerRow
       player={player}
-      divider={!first}
+      lastTeam={last}
       tag={hidden ? 'Hidden' : undefined}
-      lastTeam={lastTeam}
-    >
-      <MarkToggles player={player} hide={false} />
-    </PlayerItem>
+      end={<Star player={player} />}
+    />
   );
 }
 
-// Before a search, your favorites as Settings lists them, so one who didn't play tonight is a tap away.
-// Nothing while there are none to show: the hint above says what to do.
+// Something found that isn't a player: a day, a page.
+function Way({ icon, label, to }: { icon: IconName; label: string; to: Href }) {
+  return (
+    <Tap
+      accessibilityRole="link"
+      onPress={() => router.navigate(to)}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52 }}
+    >
+      <Icon name={icon} size={22} />
+      <Txt v="strong" style={{ flexShrink: 1 }}>
+        {label}
+      </Txt>
+    </Tap>
+  );
+}
+
+// Before a search, your favorites: one who didn't play last night is a tap away.
 function Favorites() {
-  const t = useTheme();
   const leagues = usePrefs((s) => s.leagues);
   const ids = usePrefs((s) => s.favorites);
   const r = usePlayers(ids);
@@ -87,47 +96,95 @@ function Favorites() {
     view === 'rows' && !r.isPlaceholderData,
   );
   if (view === 'empty' || view === 'none-shown') return null;
-
   let body: ReactNode;
-  if (view === 'offline') {
-    body = <Caption>You’re offline. Your favorites load when you’re back online.</Caption>;
-  } else if (view === 'error') {
-    body = <ErrorState error={r.error} onRetry={() => void r.refetch()} />;
-  } else if (view === 'loading') {
-    body = <ActivityIndicator color={t.colors.textMuted} />;
-  } else {
-    // No gap between rows: each PlayerItem draws its own divider.
+  if (view === 'offline')
+    body = <Txt c="muted">You’re offline. Your favorites load when you’re back online.</Txt>;
+  else if (view === 'error') body = <ErrorLine error={r.error} onRetry={() => void r.refetch()} />;
+  else if (view === 'loading') body = <Spinner />;
+  else
     body = (
       <View>
-        {rows.map(({ player }, i) => (
-          <PlayerItem
-            key={player.id}
-            player={player}
-            divider={i > 0}
-            chevron
-            lastTeam={teamOf(player.id)}
-          />
+        {rows.map(({ player }) => (
+          <PlayerRow key={player.id} player={player} lastTeam={teamOf(player.id)} />
         ))}
       </View>
     );
-  }
+  return <Section title="Favorites">{body}</Section>;
+}
+
+// Every team of a league that is on, a planet each. Their pages go by the ids in the table.
+function useTeams() {
+  const leagues = usePrefs((s) => s.leagues);
+  const tables = { NHL: useStandings('NHL'), NBA: useStandings('NBA') };
+  const idOf = (league: League, abbrev: string): PublicId | null =>
+    tables[league].data?.teams.find((t) => t.team.abbrev === abbrev)?.team.id ?? null;
+  return { leagues, tables, idOf };
+}
+
+function TeamRow({ league, abbrev, id }: { league: League; abbrev: string; id: PublicId }) {
+  const { tight } = useRoom();
   return (
-    // space.xl over a section, as on every screen: the page's own gap is space.lg.
-    <View style={{ marginTop: t.space.xl - t.space.lg }}>
-      <Section title="Favorites">{body}</Section>
-    </View>
+    <Tap
+      accessibilityRole="link"
+      accessibilityLabel={`${teamName(league, abbrev)}, ${league}`}
+      onPress={() => router.push(`/team/${id}`)}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52 }}
+    >
+      {tight ? null : <Planet league={league} abbrev={abbrev} size={26} />}
+      <Txt v="strong" style={{ flexShrink: 1 }}>
+        {teamName(league, abbrev)}
+      </Txt>
+      <Txt c="muted">{league}</Txt>
+    </Tap>
   );
 }
 
-export default function Search() {
-  const t = useTheme();
-  const insets = useSafeAreaInsets();
+function AllTeams({ room }: { room: number }) {
+  const { leagues, tables } = useTeams();
+  const { fontScale } = useRoom();
+  const n = Math.max(2, Math.floor(room / (74 * Math.max(1, fontScale))));
+  return leagues.map((league) => {
+    const teams = [...(tables[league].data?.teams ?? [])].sort((a, b) =>
+      teamName(league, a.team.abbrev).localeCompare(teamName(league, b.team.abbrev)),
+    );
+    if (teams.length === 0) return null;
+    return (
+      <Section key={league} title={`${league} teams`}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.xs }}>
+          {teams.map(({ team }) => (
+            <Tap
+              key={team.id}
+              accessibilityRole="link"
+              accessibilityLabel={teamName(league, team.abbrev)}
+              onPress={() => router.push(`/team/${team.id}`)}
+              style={{
+                width: Math.floor(room / n),
+                minHeight: 66,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 2,
+              }}
+            >
+              <Planet league={league} abbrev={team.abbrev} size={34} />
+              <Txt v="small">{team.abbrev}</Txt>
+            </Tap>
+          ))}
+        </View>
+      </Section>
+    );
+  });
+}
+
+// One field for everything: players, teams, days, pages.
+export default function Find() {
+  const gutter = useGutter();
+  const { wide, width } = useRoom();
   const leagues = usePrefs((s) => s.leagues);
   const countries = usePrefs((s) => s.countries);
-  // Back pops Search, so the term goes with it; opening a player over it keeps it for Back.
+  const { idOf } = useTeams();
   const [query, setQuery] = useState('');
   // The hint follows what's typed at once; only the search waits for the debounce.
-  const hint = searchTerm(query) === null;
+  const idle = searchTerm(query) === null;
   const term = searchTerm(useDebounced(query, 300));
   const result = useSearch(term, leagues);
   const view = searchView(term, result);
@@ -135,123 +192,93 @@ export default function Search() {
   const fallback = view === 'empty' ? fallbackTerm(term) : null;
   const retry = useFallbackSearch(fallback, leagues);
   const retryView = fallback === null ? null : searchView(fallback, retry);
-  const shown = view === 'results' ? result : retryView === 'results' ? retry : null;
+
+  const day = matchDay(query, localDate(new Date()));
+  const pages = matchPages(query);
+  const teams = matchTeams(query, leagues).flatMap((t) => {
+    const id = idOf(t.league, t.abbrev);
+    return id ? [{ ...t, id }] : [];
+  });
+  const elsewhere = day !== null || pages.length + teams.length > 0;
+  // A day or a team was meant: a player whose name only begins alike would be noise.
+  const shown = view === 'results' ? result : retryView === 'results' && !elsewhere ? retry : null;
   const players = shown ? searchOrder(shown.data?.players ?? [], countries) : [];
   const teamOf = useLastTeams(players, shown !== null && !shown.isPlaceholderData);
-  const rows = (
-    // No gap between rows: each PlayerItem draws its own divider.
-    <View>
-      {players.map((p, i) => (
-        <ResultItem key={p.id} player={p} first={i === 0} lastTeam={teamOf(p.id)} />
-      ))}
-    </View>
-  );
 
-  let body: ReactNode;
-  let caption: ReactNode = null;
-  if (view === 'hint') {
-    // Typed far enough, the debounce still running: the search is about to start.
-    body = <ActivityIndicator color={t.colors.textMuted} />;
-  } else if (view === 'offline') {
-    // shortcut: only web detects offline (no NetInfo, S09), on Android an offline fetch fails and shows the error; add NetInfo if Android needs the offline state.
-    body = <Caption>You’re offline. Search works when you’re back online.</Caption>;
-  } else if (view === 'error') {
-    // The search itself failed: the page has nothing else, so it's printed flat as Today's error is.
-    body = (
-      <FlatMessage
-        text={errorMessage(result.error)}
-        actions={[{ label: 'Try again', onPress: () => void result.refetch() }]}
-      />
+  let found: ReactNode;
+  if (view === 'offline')
+    found = <Txt>You’re offline. Players can be searched when you’re back online.</Txt>;
+  else if (view === 'error')
+    found = <ErrorLine error={result.error} onRetry={() => void result.refetch()} />;
+  // `hint` here: typed far enough, the debounce still running.
+  else if (view === 'hint' || view === 'loading' || (retryView === 'loading' && !elsewhere))
+    found = <Spinner />;
+  else if (shown)
+    found = (
+      <View>
+        {view === 'results' ? null : (
+          <Txt c="muted" style={{ paddingBottom: space.sm }}>
+            No exact match for “{term}”. Players matching “{fallback}”:
+          </Txt>
+        )}
+        {players.map((p) => (
+          <Result key={p.id} player={p} last={teamOf(p.id)} />
+        ))}
+      </View>
     );
-  } else if (view === 'loading') {
-    body = <ActivityIndicator color={t.colors.textMuted} />;
-  } else if (view === 'results') {
-    body = rows;
-  } else if (retryView === 'results') {
-    // The fallback's line is printed on the page over its card, as the idle hint is.
-    body = rows;
-    caption = (
-      <>
-        No exact match for “{term}”. Players matching “{fallback}”:
-      </>
-    );
-  } else if (retryView === 'loading') {
-    body = <ActivityIndicator color={t.colors.textMuted} />;
-  } else {
-    // Also when the shorter term fails or finds nothing too: the plain answer to what was typed, a line
-    // in the idle hint's place rather than a card holding one line.
-    body = null;
-    caption = <>No player matches “{term}”.</>;
-  }
-  // One quiet line close under the field, not a box of its own.
-  const line = (text: ReactNode) => (
-    <View style={{ marginTop: -t.space.sm, paddingHorizontal: t.space.xs }}>
-      <Caption>{text}</Caption>
-    </View>
-  );
+  else found = elsewhere ? null : <Txt>Nothing matches “{term}”.</Txt>;
 
-  // Search hides the stack's header, so the status bar inset is the screen's own; outside the
-  // scrolling part, or the content slides under the status bar.
+  const room = Math.min(width - 2 * gutter, 760);
   return (
-    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: t.colors.background }}>
-      <Head>
-        <title>Search · Our Players</title>
-      </Head>
-      <ScrollView keyboardShouldPersistTaps="handled">
-        <View
-          style={[
-            t.column,
-            {
-              padding: t.layout.gutter,
-              paddingTop: t.space.lg,
-              // Android draws edge to edge: the last row scrolls clear of the navigation bar.
-              paddingBottom: t.layout.gutter + insets.bottom,
-              gap: t.space.lg,
-            },
-          ]}
-        >
-          {/* The field is the page's visible title; the heading stays for screen readers' outline,
-              drawn in a hairline box in the page's own colour. */}
-          <Text
-            accessibilityRole="header"
-            style={{
-              position: 'absolute',
-              width: t.layout.hairline,
-              height: t.layout.hairline,
-              overflow: 'hidden',
-              color: t.colors.background,
-              ...t.type.title,
-            }}
-          >
-            Search
-          </Text>
-          {/* Back and the field share the top row, as the game and player pages' back bar sits atop
-              them; the glyph lines up with the text below. */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
-            <BackButton glyphX={t.space.xs} />
-            <View style={{ flex: 1 }}>
-              <SearchField
-                value={query}
-                onChangeText={setQuery}
-                label="Search players"
-                maxLength={SEARCH_MAX}
-                autoFocus
+    <Page title="Find">
+      <PageTitle>Find</PageTitle>
+      <View style={{ paddingHorizontal: gutter, gap: space.xl, width: room + 2 * gutter }}>
+        <View style={{ gap: space.sm }}>
+          <Field
+            value={query}
+            onChangeText={setQuery}
+            label="A player, team or day"
+            maxLength={SEARCH_MAX}
+            autoFocus={wide}
+          />
+          {query === '' ? <Txt c="muted">Try a name, “penguins” or “16 march”.</Txt> : null}
+          {query !== '' && idle ? <Txt c="muted">Type at least 2 letters.</Txt> : null}
+        </View>
+        {idle ? (
+          <>
+            <Favorites />
+            <View style={{ minHeight: layout.target }}>
+              <Way
+                icon="options-outline"
+                label="Countries, leagues and hidden players"
+                to="/settings"
               />
             </View>
+            <AllTeams room={room} />
+          </>
+        ) : (
+          <View style={{ gap: space.lg }}>
+            {elsewhere ? (
+              <View>
+                {day ? (
+                  <Way
+                    icon="moon-outline"
+                    label={dayTitle(day)}
+                    to={{ pathname: '/', params: { date: day } }}
+                  />
+                ) : null}
+                {teams.map((t) => (
+                  <TeamRow key={t.id} {...t} />
+                ))}
+                {pages.map((p) => (
+                  <Way key={p.label} icon="arrow-forward" label={p.label} to={p.to} />
+                ))}
+              </View>
+            ) : null}
+            {found}
           </View>
-          {hint ? (
-            <>
-              {line('Type at least 2 letters of a player’s name.')}
-              <Favorites />
-            </>
-          ) : (
-            <>
-              {caption ? line(caption) : null}
-              {body ? view === 'error' ? body : <Card>{body}</Card> : null}
-            </>
-          )}
-        </View>
-      </ScrollView>
-    </View>
+        )}
+      </View>
+    </Page>
   );
 }

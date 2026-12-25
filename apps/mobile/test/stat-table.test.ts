@@ -18,7 +18,7 @@ import {
   todayGroups,
   values,
 } from '../src/lib/stat-table';
-import { layout, type } from '../src/tokens';
+import { layout } from '../src/tokens';
 
 const skater: LineStats = {
   kind: 'hockey_skater',
@@ -393,7 +393,7 @@ describe('tileColumns', () => {
 });
 
 describe('tileMin', () => {
-  const small = type.statSmall.fontSize / type.stat.fontSize;
+  const small = 22 / 28;
   const columnsAt = (width: number, scale: number, ratio: number) =>
     balancedColumns(
       'hockey_skater',

@@ -1,10 +1,7 @@
-import { Stack } from 'expo-router';
-import Head from 'expo-router/head';
-import { ScrollView, Text, View } from 'react-native';
-import { useBarEdge } from '../components/bar-edge';
-import { Caption } from '../components/caption';
-import { Section } from '../components/card';
-import { useTheme } from '../theme';
+import { View } from 'react-native';
+import { space } from '../tokens';
+import { Page, PageTitle, Section, useGutter } from '../ui/page';
+import { Txt } from '../ui/text';
 
 const PLATFORMS = [
   {
@@ -32,53 +29,31 @@ const PLATFORMS = [
 ];
 
 export default function Install() {
-  const t = useTheme();
-  const { edge, onScroll } = useBarEdge();
+  const gutter = useGutter();
   return (
-    <ScrollView
-      style={{ backgroundColor: t.colors.background }}
-      scrollEventThrottle={16}
-      onScroll={onScroll}
-    >
-      <Stack.Screen options={{ headerShadowVisible: edge }} />
-      {/* The title is the back bar's (the root layout's header); Head names the web tab. */}
-      <Head>
-        <title>Add to Home Screen · Our Players</title>
-      </Head>
-      <View
-        style={[t.column, { padding: t.layout.gutter, paddingTop: t.space.lg, gap: t.space.xl }]}
-      >
+    <Page back title="Add to Home Screen" barTitle="Add to Home Screen">
+      <PageTitle>Add to Home Screen</PageTitle>
+      <View style={{ paddingHorizontal: gutter, gap: space.xl, maxWidth: 640 }}>
         {PLATFORMS.map((p) => (
-          // Steps to read, not your players' lines or rows to tap: printed on the page.
-          <Section key={p.title} title={p.title} flat>
+          <Section key={p.title} title={p.title}>
             {p.steps.map((s, i) => (
-              <View key={s} style={{ flexDirection: 'row', gap: t.space.sm }}>
+              <View key={s} style={{ flexDirection: 'row', gap: space.sm }}>
                 {/* A single step is no sequence, so it goes unnumbered. */}
                 {p.steps.length > 1 ? (
-                  // A min width lines the steps' texts up; a wrapped line hangs under its text, not the number.
-                  <Text
-                    style={{
-                      color: t.colors.textMuted,
-                      ...t.type.bodyStrong,
-                      minWidth: t.space.lg,
-                    }}
-                  >
+                  <Txt v="strong" c="muted" style={{ minWidth: 18 }}>
                     {`${i + 1}.`}
-                  </Text>
+                  </Txt>
                 ) : null}
-                <Text style={{ flex: 1, color: t.colors.text, ...t.type.body }}>{s}</Text>
+                <Txt style={{ flex: 1 }}>{s}</Txt>
               </View>
             ))}
           </Section>
         ))}
-        {/* At the headings' inset, as the steps are. */}
-        <View style={{ paddingHorizontal: t.space.xs }}>
-          <Caption>
-            Your countries, favorites and hidden players are saved in this browser only. An app
-            added to the home screen may start with the defaults: set them again there.
-          </Caption>
-        </View>
+        <Txt v="small" c="muted">
+          Your countries, favorites and hidden players are saved in this browser only. An app added
+          to the home screen may start with the defaults: set them again there.
+        </Txt>
       </View>
-    </ScrollView>
+    </Page>
   );
 }
