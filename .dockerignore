@@ -6,3 +6,4 @@ apps/mobile
 apps/server/test
 docs
 **/.env
+**/dist

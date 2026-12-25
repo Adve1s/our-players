@@ -1,6 +1,6 @@
-import { readFile } from 'node:fs/promises';
 import { type ServerType, serve } from '@hono/node-server';
 import { leagueSchema } from '@our-players/shared';
+import pkg from '../package.json' with { type: 'json' };
 import { createApp } from './api/app';
 import { loadConfig } from './config';
 import { openDb } from './db/client';
@@ -11,9 +11,6 @@ import { startScheduler } from './scheduler/scheduler';
 
 // Everything that can fail on bad local files loads before the DB opens, so a failure leaves no PGlite lock behind.
 const { port, contactUrl, schedulerEnabled, corsOrigins } = loadConfig(process.env);
-const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')) as {
-  version: string;
-};
 const overrides = await loadNationalityOverrides();
 
 // The API reads the DB, so the dev server always holds the PGlite lock (stop it before `pnpm job`).

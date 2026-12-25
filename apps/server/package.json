@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/main.ts",
+    "build": "esbuild src/main.ts scripts/job.ts scripts/latency.ts scripts/probe.ts scripts/recap.ts --bundle --splitting --platform=node --target=node24 --format=esm --external:pg-native --entry-names=[name] --out-extension:.js=.mjs --outdir=dist/server \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
     "typecheck": "tsc --noEmit",
     "fixtures:record": "tsx scripts/fixtures-record.ts",
     "inspect": "tsx scripts/inspect.ts",
@@ -23,12 +24,13 @@
     "drizzle-orm": "0.45.4",
     "hono": "^4.13.16",
     "pg": "8.23.1",
-    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22",
     "@types/pg": "8.23.1",
-    "drizzle-kit": "0.31.11"
+    "drizzle-kit": "0.31.11",
+    "esbuild": "0.28.2",
+    "tsx": "^4.23.15"
   }
 }
