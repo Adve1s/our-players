@@ -18,8 +18,9 @@ import {
   type ViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useStandings } from '../api/queries';
+import { useBracket, useStandings } from '../api/queries';
 import { useBarEdge } from '../components/bar-edge';
+import { Bracket } from '../components/bracket';
 import { Caption } from '../components/caption';
 import { Section } from '../components/card';
 import { PageMessage } from '../components/day-message';
@@ -30,6 +31,7 @@ import { Skeleton } from '../components/skeleton';
 import { StatTable } from '../components/stat-table';
 import { errorMessage } from '../lib/errors';
 import { laidOut } from '../lib/laid-out';
+import { type StandingsView, standingsView } from '../lib/playoffs';
 import {
   CONFERENCE_TITLES,
   isLastSeason,
@@ -51,6 +53,11 @@ import { useTheme } from '../theme';
 const LEAGUES: { value: League; label: string }[] = [
   { value: 'NHL', label: 'NHL' },
   { value: 'NBA', label: 'NBA' },
+];
+
+const VIEWS: { value: StandingsView; label: string }[] = [
+  { value: 'table', label: 'Table' },
+  { value: 'bracket', label: 'Bracket' },
 ];
 
 // "3 ▌Pittsburgh Penguins": the place in the group, muted, then the team; its code where the names have no room.
@@ -139,8 +146,17 @@ export default function Standings() {
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const leagues = usePrefs((s) => s.leagues);
-  const { league, team } = standingsParams(useLocalSearchParams(), leagues);
+  const params = useLocalSearchParams();
+  const { league, team } = standingsParams(params, leagues);
   const q = useStandings(league);
+  const bracket = useBracket(league);
+  const view = standingsView(params, bracket.data?.state);
+  // Which view opens hangs on the bracket's state, so nothing shows before it: the table would flash. Where the
+  // bracket can't load the table opens.
+  const undecided =
+    bracket.isPending &&
+    bracket.fetchStatus !== 'paused' &&
+    view !== standingsView(params, 'started');
   const { edge, onScroll } = useBarEdge();
 
   // The `team` parameter's row comes into view once per opening: when both it and the list are laid out, whichever
@@ -169,8 +185,19 @@ export default function Standings() {
     }))
     .filter((c) => c.groups.length > 0);
   const season = q.data?.season ?? null;
+  // Between the regular season's end and the next season the table stands still.
+  const over = bracket.data !== undefined && bracket.data.state !== 'projected';
+  const shown = view === 'bracket' ? bracket : q;
   let body: ReactNode;
-  if (conferences.length > 0) {
+  if (undecided) {
+    body = <Skeleton shape="table" />;
+  } else if (view === 'bracket' && bracket.data) {
+    body = (
+      <View style={[t.column, { padding: t.layout.gutter, paddingBottom: 0, gap: t.space.xl }]}>
+        <Bracket bracket={bracket.data} />
+      </View>
+    );
+  } else if (view === 'table' && conferences.length > 0) {
     const named = namesFit(league, width, fontScale);
     body = (
       <View style={[t.column, { padding: t.layout.gutter, paddingBottom: 0, gap: t.space.xl }]}>
@@ -179,6 +206,10 @@ export default function Standings() {
             <Caption>
               Last season’s final table. The new one starts with the season’s first games.
             </Caption>
+          </View>
+        ) : over ? (
+          <View style={{ paddingHorizontal: t.space.xs }}>
+            <Caption>The final regular-season table. Playoff games don’t count in it.</Caption>
           </View>
         ) : null}
         {conferences.map(({ conference, groups }) => (
@@ -222,11 +253,13 @@ export default function Standings() {
         </View>
       </View>
     );
-  } else if (q.data) {
+  } else if (shown.data) {
     body = <PageMessage text="No standings yet." section />;
-  } else if (q.isError || q.fetchStatus === 'paused') {
+  } else if (shown.isError || shown.fetchStatus === 'paused') {
     // A paused query never errors: with nothing cached, offline on web reads as "can't reach".
-    body = <ErrorPage message={errorMessage(q.error)} onRetry={() => void q.refetch()} section />;
+    body = (
+      <ErrorPage message={errorMessage(shown.error)} onRetry={() => void shown.refetch()} section />
+    );
   } else {
     body = <Skeleton shape="table" />;
   }
@@ -253,12 +286,18 @@ export default function Standings() {
         {/* Android draws edge to edge: the last row scrolls clear of the navigation bar. */}
         <View ref={content} style={{ paddingBottom: t.layout.gutter + insets.bottom }}>
           {/* The switch stays in every state, so a league that failed isn't a dead end. */}
-          <View style={[t.column, { padding: t.layout.gutter }]}>
+          <View style={[t.column, { padding: t.layout.gutter, gap: t.space.sm }]}>
             <Segments
               label="League"
               options={LEAGUES}
               value={league}
               onChange={(to) => router.setParams({ league: to })}
+            />
+            <Segments
+              label="View"
+              options={VIEWS}
+              value={view}
+              onChange={(to) => router.setParams({ view: to })}
             />
           </View>
           {body}

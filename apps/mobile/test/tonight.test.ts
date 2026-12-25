@@ -60,6 +60,25 @@ const rows = (day: DayResponse, selected = LATEST, today = TODAY) =>
   tonightRows(day, today, LATEST, selected, 'en-GB', 'Europe/Riga');
 
 describe('tonightRows', () => {
+  it('a playoff game: who is at home, the game and the series, no records', () => {
+    const standing = { wins: 41, losses: 25, otLosses: 16, place: null };
+    const [row] = rows(
+      dayOf([
+        {
+          ...pitCol,
+          seasonType: 'POST',
+          away: { abbrev: 'PIT', score: null, standing },
+          home: { abbrev: 'COL', score: null, standing },
+          playoff: { round: 4, game: 3, awayWins: 1, homeWins: 1 },
+        },
+      ]),
+    );
+    expect(row?.line).toBe('PIT @ COL · Game 3 · Series tied 1–1');
+    expect(row?.label).toBe(
+      'Tonight: Arturs Silovs. Pittsburgh Penguins at Colorado Avalanche, Wednesday 01:00, NHL, Stanley Cup Final, Game 3, Series tied 1–1, open game',
+    );
+  });
+
   it('writes a row from your side, its label in words', () => {
     expect(rows(dayOf([pitCol]))).toEqual([
       {

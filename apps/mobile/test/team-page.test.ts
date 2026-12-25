@@ -319,6 +319,15 @@ describe('teamGame', () => {
     });
   });
 
+  it('a playoff game: the series where the record would stand', () => {
+    const playoff = { round: 1, game: 5, awayWins: 1, homeWins: 3 };
+    expect(seen(game({ seasonType: 'POST', playoff }))).toMatchObject({
+      record: 'Game 5 · CAR leads 3–1',
+      label:
+        'Sat, Dec 26, at Carolina Hurricanes, Round 1, Game 5, Carolina Hurricanes leads 3–1, Sunday 02:00, open game',
+    });
+  });
+
   it('home: the other side', () => {
     expect(seen(game(), 'CAR')).toMatchObject({
       where: 'vs Pittsburgh Penguins',

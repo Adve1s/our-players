@@ -22,6 +22,7 @@ import { goHome } from '../../components/home-button';
 import { TeamStripe } from '../../components/matchup';
 import { Measure } from '../../components/measure';
 import { TileGrid } from '../../components/player-line';
+import { Segments } from '../../components/segments';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable } from '../../components/stat-table';
 import { TeamGames } from '../../components/team-games';
@@ -29,6 +30,7 @@ import { errorMessage } from '../../lib/errors';
 import { pageId } from '../../lib/format';
 import { laidOut } from '../../lib/laid-out';
 import { seasonHeading } from '../../lib/player-page';
+import { countsAsPlayoffs, playoffRoster } from '../../lib/playoffs';
 import { isLastSeason, recordText, rowPlace, spokenRecord } from '../../lib/standings';
 import type { LineKind } from '../../lib/stat-table';
 import { teamName } from '../../lib/team-names';
@@ -145,8 +147,28 @@ function Hero({
   );
 }
 
-function Roster({ league, roster }: { league: League; roster: TeamResponse['roster'] }) {
+const ROSTER_VIEWS = [
+  { value: 'POST', label: 'Playoffs' },
+  { value: 'REG', label: 'Regular season' },
+] as const;
+
+function Roster({
+  league,
+  roster: regular,
+  inPlayoffs,
+}: {
+  league: League;
+  roster: TeamResponse['roster'];
+  inPlayoffs: boolean;
+}) {
   const t = useTheme();
+  // Both seasons once anyone has playoff numbers, opening on the playoffs while they count (countsAsPlayoffs).
+  const playoffs = playoffRoster(regular);
+  const [chosen, setChosen] = useState<'POST' | 'REG' | null>(null);
+  const counting =
+    inPlayoffs && regular.some((p) => p.playoffStats && countsAsPlayoffs(p.playoffStats));
+  const view = chosen ?? (counting ? 'POST' : 'REG');
+  const roster = (view === 'POST' && playoffs) || regular;
   // Each name's own width and the room it has: once one doesn't fit, all take the box score's short form, so the
   // surname isn't what a "…" cuts.
   const [w, setW] = useState<Record<string, number>>({});
@@ -165,6 +187,9 @@ function Roster({ league, roster }: { league: League; roster: TeamResponse['rost
   });
   return (
     <Section title="Roster" aside={rosterSeason(roster)} flat>
+      {playoffs ? (
+        <Segments label="Stats from" options={ROSTER_VIEWS} value={view} onChange={setChosen} />
+      ) : null}
       {roster.length === 0 ? <Caption>No players yet.</Caption> : null}
       {rosterGroups(league, roster).map((group) => (
         <StatTable
@@ -260,7 +285,12 @@ export default function TeamPage() {
               <Caption>No games yet.</Caption>
             )}
           </Section>
-          <Roster league={team.league} roster={roster} />
+          <Roster
+            key={team.id}
+            league={team.league}
+            roster={roster}
+            inPlayoffs={lastGames[0]?.seasonType === 'POST'}
+          />
         </View>
       </ScrollView>
     );

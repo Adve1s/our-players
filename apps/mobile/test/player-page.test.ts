@@ -866,10 +866,30 @@ describe('normalRows', () => {
     expect(pick(normalRows(entry, [flaggSeason, playoffs])?.rows, 'PTS')?.delta).toBe('+2.0');
   });
 
+  it('compares his first playoff game with his regular season, and says so', () => {
+    const playoffs: SeasonStatsEntry = {
+      ...flaggSeason,
+      seasonType: 'POST',
+      stats: { ...flaggSeason.stats, gamesPlayed: 1, points: 32 },
+    };
+    const entry: GameLogEntry = { ...flagg, game: { ...game, seasonType: 'POST' } };
+    const card = normalRows(entry, [playoffs, flaggSeason]);
+    expect(card?.heading).toBe('vs Regular season avg');
+    expect(pick(card?.rows, 'PTS')?.label).toBe(
+      'Points 32, regular-season average 21.0, above average',
+    );
+  });
+
+  it('says a playoff average is one', () => {
+    const entry: GameLogEntry = { ...flagg, game: { ...game, seasonType: 'POST' } };
+    const card = normalRows(entry, [{ ...flaggSeason, seasonType: 'POST' }]);
+    expect(pick(card?.rows, 'PTS')?.label).toBe('Points 32, playoff average 21.0, above average');
+  });
+
   it.each<[string, GameLogEntry, SeasonStatsEntry[]]>([
     ['a DNP', { type: 'dnp', game, side: 'home', reason: null }, [flaggSeason]],
     ['no season stats', flagg, []],
-    ['no entry of the game’s season type', flagg, [{ ...flaggSeason, seasonType: 'POST' }]],
+    ['a regular-season game with only playoffs', flagg, [{ ...flaggSeason, seasonType: 'POST' }]],
     ['an entry of another kind', flagg, [rustSeason]],
     [
       'no games played',

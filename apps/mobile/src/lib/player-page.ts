@@ -11,6 +11,7 @@ import { CAP_EM, layout, space } from '../tokens';
 import { countryLabel } from './countries';
 import { DECISIONS, monthDay, PLUS_MINUS, plusMinus, spokenToi, statusLabel } from './format';
 import { positionName } from './players';
+import { countsAsPlayoffs } from './playoffs';
 import { seasonOf } from './search-line';
 import { shootingLine } from './stat-table';
 import { currentTeam, teamName } from './team-names';
@@ -285,6 +286,9 @@ type Stat = {
   share?: (value: number, average: number) => number;
 };
 
+// Spoken, as the heading over the rows is hidden from screen readers.
+const AVERAGES = { PRE: 'season', REG: 'season', POST: 'playoff' } as const;
+
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
 const ratio = (v: number, a: number) => (a === 0 ? (v > 0 ? 1 : 0.5) : clamp(v / (2 * a)));
@@ -294,16 +298,10 @@ const savePctShare = (v: number, a: number) =>
 // Fewer goals against is better: a shutout fills the track, twice his GAA leaves it empty.
 const mirrored = (v: number, a: number) => 1 - ratio(v, a);
 
-function normalRow({
-  stat,
-  name,
-  value,
-  text,
-  spoken = text,
-  average,
-  lowerIsBetter,
-  share = ratio,
-}: Stat): NormalRow {
+function normalRow(
+  { stat, name, value, text, spoken = text, average, lowerIsBetter, share = ratio }: Stat,
+  averageOf: string,
+): NormalRow {
   const a = average.n;
   // "Below average" would sound bad for a goalie's goals against, so his says fewer or more goals.
   const side =
@@ -322,7 +320,7 @@ function normalRow({
     multiple: multiple === null ? null : `${multiple}\u00D7`,
     share: share(value, a),
     better: lowerIsBetter ? value <= a : value >= a,
-    label: `${name} ${spoken}, season average ${average.spoken ?? average.text}, ${side}${multiple === null ? '' : `, ${multiple} times his average`}`,
+    label: `${name} ${spoken}, ${averageOf} average ${average.spoken ?? average.text}, ${side}${multiple === null ? '' : `, ${multiple} times his average`}`,
   };
 }
 
@@ -395,26 +393,31 @@ function normalStats(line: LineStats, season: SeasonStatsEntry): Stat[] | null {
   return null;
 }
 
-// The last game's numbers against his season of the same type ("vs 2025–26 avg"); null (the plain tiles)
-// for a DNP, no such season entry, one of another kind or season, or a season without games.
+// The last game's numbers against his season of the same type ("vs 2025–26 avg"), a playoff game's against his
+// regular season until his playoffs count (countsAsPlayoffs); null (the plain tiles) for a DNP, no such season entry,
+// one of another kind or season, or a season without games.
 export function normalRows(
   entry: GameLogEntry,
   seasons: SeasonStatsEntry[],
 ): { heading: string; rows: NormalRow[] } | null {
   if (entry.type !== 'line') return null;
-  const season = seasons.find(
-    (s) => s.seasonType === entry.game.seasonType && s.kind === entry.line.kind,
-  );
+  const inPlayoffs = entry.game.seasonType === 'POST';
+  const ofKind = seasons.filter((s) => s.kind === entry.line.kind);
+  const season = inPlayoffs
+    ? (ofKind.find(countsAsPlayoffs) ?? ofKind.find((s) => s.seasonType === 'REG'))
+    : ofKind.find((s) => s.seasonType === entry.game.seasonType);
   // The API sends only the current season, which last spring's game isn't part of early in a new one.
   if (!season || season.stats.gamesPlayed === 0 || season.season !== seasonOf(entry.game.gameDate))
     return null;
   const stats = normalStats(entry.line, season);
   if (!stats) return null;
   const heading =
-    season.seasonType === 'REG'
+    season.seasonType === 'REG' && !inPlayoffs
       ? `vs ${season.season.replace('-', '–')} avg`
       : `vs ${SEASON_TYPES[season.seasonType]} avg`;
-  return { heading, rows: stats.map(normalRow) };
+  const averageOf =
+    inPlayoffs && season.seasonType === 'REG' ? 'regular-season' : AVERAGES[season.seasonType];
+  return { heading, rows: stats.map((s) => normalRow(s, averageOf)) };
 }
 
 // What the rows leave out, in one muted line under them, with its spoken form. The value leads "+1 +/−",

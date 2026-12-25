@@ -1,0 +1,178 @@
+import {
+  type BracketResponse,
+  type BracketSeries,
+  type League,
+  PLAY_IN,
+  roundName,
+} from '@our-players/shared';
+import { router } from 'expo-router';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { bracketNote, bracketRounds, seriesLabel, spotText } from '../lib/playoffs';
+import { teamName } from '../lib/team-names';
+import { pressTint, useTheme } from '../theme';
+import { Caption } from './caption';
+import { Section } from './card';
+import { TeamStripe } from './matchup';
+
+// Two teams, one over the other, each with its seed and its wins; the winner strong, the loser muted, as in Other
+// games. Opens the series' game: under way, next, or the last one played.
+function SeriesTile({
+  league,
+  round,
+  series,
+  named = false,
+}: {
+  league: League;
+  round: number;
+  series: BracketSeries;
+  named?: boolean;
+}) {
+  const t = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const { winner, gameId, conference } = series;
+  const line = (which: 'top' | 'bottom') => {
+    const spot = series[which];
+    const strong = spot.team !== null && (winner === null || winner === which);
+    const style = {
+      color: strong ? t.colors.text : t.colors.textMuted,
+      fontVariant: ['tabular-nums' as const],
+      ...(strong ? t.type.bodyStrong : t.type.body),
+    };
+    return (
+      <View key={which} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
+        {conference ? (
+          <Text
+            style={{
+              // The NBA's seeds are numbers.
+              width:
+                (league === 'NHL' ? t.layout.seedSlot : t.layout.statRank) * Math.max(1, fontScale),
+              color: t.colors.textMuted,
+              ...t.type.meta,
+            }}
+          >
+            {spot.seed}
+          </Text>
+        ) : null}
+        <TeamStripe league={league} abbrev={spot.team?.abbrev ?? ''} />
+        <Text style={{ flex: 1, ...style }}>
+          {named && spot.team ? teamName(league, spot.team.abbrev) : spotText(league, round, spot)}
+        </Text>
+        {/* A play-in game is one game: who went through says it. */}
+        {round !== PLAY_IN && gameId ? <Text style={style}>{spot.wins}</Text> : null}
+      </View>
+    );
+  };
+  const box = {
+    minHeight: t.layout.target,
+    justifyContent: 'center',
+    gap: t.space.xs / 2,
+    paddingHorizontal: t.space.md,
+    paddingVertical: t.space.sm,
+    borderRadius: t.radius.control,
+  } as const;
+  const lines = (
+    <>
+      {round === PLAY_IN && series.top.seed === null ? <Caption>For the 8th seed</Caption> : null}
+      {line('top')}
+      {line('bottom')}
+    </>
+  );
+  const label = seriesLabel(league, round, series);
+  // The surface sits under the button, so its press tint darkens it, not replaces it.
+  return (
+    <View style={{ backgroundColor: t.colors.surface, borderRadius: t.radius.control }}>
+      {gameId ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          onPress={() => router.push(`/game/${gameId}`)}
+          style={(state) => ({ ...box, backgroundColor: pressTint(t, state) })}
+        >
+          {lines}
+        </Pressable>
+      ) : (
+        <View accessible accessibilityLabel={label} style={box}>
+          {lines}
+        </View>
+      )}
+    </View>
+  );
+}
+
+// The playoffs round by round, the newest on top, East beside West: a phone has no width for a drawn tree. A round's
+// series keep the bracket's order, so two neighbours' winners meet.
+export function Bracket({ bracket }: { bracket: BracketResponse }) {
+  const t = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const { league } = bracket;
+  const rounds = bracketRounds(bracket.rounds);
+  const note = bracketNote(bracket);
+  // Side by side while a column holds a tile: its padding, seed, stripe, code and wins at the current font scale.
+  const column =
+    (Math.min(width, t.layout.maxWidth) - 2 * (t.layout.gutter + t.space.xs) - t.space.md) / 2;
+  const need =
+    2 * t.space.md +
+    t.layout.stripe +
+    4 * t.space.xs +
+    (t.layout.seedSlot + t.layout.abbrevSlot + t.space.sm) * Math.max(1, fontScale);
+  const stacked = column < need;
+  if (rounds.length === 0)
+    return (
+      <View style={{ paddingHorizontal: t.space.xs }}>
+        <Caption>The bracket shows once every team has played.</Caption>
+      </View>
+    );
+  return (
+    <>
+      {note ? (
+        <View style={{ paddingHorizontal: t.space.xs }}>
+          <Caption>{note}</Caption>
+        </View>
+      ) : null}
+      {rounds.map(({ round, east, west, final }, i) => (
+        <Section
+          key={round}
+          title={roundName(league, round)}
+          aside={i === 0 ? bracket.season?.replace('-', '–') : undefined}
+          flat
+        >
+          {final ? <SeriesTile league={league} round={round} series={final} named /> : null}
+          {east.length + west.length > 0 ? (
+            <View style={{ flexDirection: stacked ? 'column' : 'row', gap: t.space.md }}>
+              {(
+                [
+                  ['East', east],
+                  ['West', west],
+                ] as const
+              ).map(([title, list]) => (
+                <View
+                  key={title}
+                  style={{ ...(stacked ? {} : { flex: 1, minWidth: 0 }), gap: t.space.sm }}
+                >
+                  <Text style={{ color: t.colors.textMuted, ...t.type.label }}>{title}</Text>
+                  {list.map((series, n) => (
+                    <SeriesTile
+                      // biome-ignore lint/suspicious/noArrayIndexKey: a series' place in the bracket is its identity.
+                      key={n}
+                      league={league}
+                      round={round}
+                      series={series}
+                    />
+                  ))}
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </Section>
+      ))}
+      {bracket.state === 'finished' ? null : (
+        <View style={{ paddingHorizontal: t.space.xs }}>
+          <Caption>
+            From Round 1 on, the winners of a column’s first two series meet next, as do those of
+            its last two.
+          </Caption>
+        </View>
+      )}
+    </>
+  );
+}

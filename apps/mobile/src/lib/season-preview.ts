@@ -7,6 +7,7 @@ import type {
 } from '@our-players/shared';
 import { PLUS_MINUS } from './format';
 import { type Cell, seasonCells, seasonHeading } from './player-page';
+import { countsAsPlayoffs } from './playoffs';
 import { LAST_GAMES_MAX, seasonOf } from './search-line';
 import type { LineKind } from './stat-table';
 
@@ -21,6 +22,8 @@ export type SeasonPreview = {
   kind: LineKind;
   cells: Cell[];
   label: string;
+  // His playoffs once they count (countsAsPlayoffs), for a card of a playoff game.
+  playoffs?: SeasonPreview;
 };
 
 const spoken = (heading: string, gp: string, cells: Cell[]) =>
@@ -32,12 +35,17 @@ const PICKS: Record<LineKind, string[]> = {
   basketball_player: ['PTS', 'REB', 'AST', 'MIN'],
 };
 
-// The newest regular season with games, or null (a rookie's first night, playoffs only).
+// The newest regular season with games, or null (a rookie's first night, playoffs only), with that season's playoffs.
 export function seasonPreview(seasons: readonly SeasonStatsEntry[]): SeasonPreview | null {
   const entry = seasons
     .filter((s) => s.seasonType === 'REG' && s.stats.gamesPlayed > 0)
     .reduce<SeasonStatsEntry | null>((a, s) => (a === null || s.season > a.season ? s : a), null);
   if (entry === null) return null;
+  const playoffs = seasons.find((s) => s.season === entry.season && countsAsPlayoffs(s));
+  return { ...toPreview(entry), ...(playoffs ? { playoffs: toPreview(playoffs) } : {}) };
+}
+
+function toPreview(entry: SeasonStatsEntry): SeasonPreview {
   const all = seasonCells(entry);
   const cells = PICKS[entry.kind]
     .map((label) => all.find((c) => c.label === label))
@@ -56,7 +64,8 @@ export function seasonPreview(seasons: readonly SeasonStatsEntry[]): SeasonPrevi
 }
 
 // A card's previews worded for its game's date: "This season · 4 GP", in October "Last season · 72 GP", with
-// "per game" where the numbers are averages; before a playoff game "Regular season", which they are. Every row says it, or early in a season its small totals read as a
+// "per game" where the numbers are averages; before a playoff game "Playoffs", or
+// "Regular season" until those count. Every row says it, or early in a season its small totals read as a
 // game's line.
 export function cardPreviews(
   { gameDate, seasonType }: Pick<GameSummary, 'gameDate' | 'seasonType'>,
@@ -64,12 +73,15 @@ export function cardPreviews(
 ): Preview[] {
   // The season of the same date a year back.
   const last = seasonOf(`${Number(gameDate.slice(0, 4)) - 1}${gameDate.slice(4)}`);
-  return previews.map((p) => {
-    if (typeof p !== 'object' || p === null) return p;
+  return previews.map((preview) => {
+    if (typeof preview !== 'object' || preview === null) return preview;
+    const p = (seasonType === 'POST' && preview.playoffs) || preview;
     const season =
       p.season === seasonOf(gameDate)
         ? seasonType === 'POST'
-          ? 'Regular season'
+          ? p === preview.playoffs
+            ? 'Playoffs'
+            : 'Regular season'
           : 'This season'
         : p.season === last
           ? 'Last season'

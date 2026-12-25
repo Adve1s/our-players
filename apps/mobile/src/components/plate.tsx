@@ -22,6 +22,7 @@ export function Plate({
   status,
   league,
   when,
+  series,
   label,
 }: {
   away: TeamScore;
@@ -29,6 +30,8 @@ export function Plate({
   status: string;
   league: DayGameResponse['league'];
   when?: string;
+  // A playoff game's round, number and series score.
+  series?: string | null;
   label: string;
 }) {
   const t = useTheme();
@@ -199,8 +202,11 @@ export function Plate({
         </View>
       </View>
       {inline ? (
-        when ? (
-          <DotLine text={when} center style={meta} />
+        when || series ? (
+          <View>
+            {series ? <DotLine text={series} center style={meta} /> : null}
+            {when ? <DotLine text={when} center style={meta} /> : null}
+          </View>
         ) : null
       ) : (
         // The date on its own line: a wrapped "Final/OT · NBA" would sit off-centre by its hidden dot.
@@ -211,6 +217,7 @@ export function Plate({
             lead={status ? { color: t.colors.onPlate, ...t.type.bodyStrong } : undefined}
             style={meta}
           />
+          {series ? <DotLine text={series} center style={meta} /> : null}
           {when ? <DotLine text={when} center style={meta} /> : null}
         </View>
       )}

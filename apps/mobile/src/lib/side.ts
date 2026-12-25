@@ -1,6 +1,7 @@
 import { type DayGameResponse, finalLabel } from '@our-players/shared';
 import { statusLabel } from './format';
 import { type LogResult, logResultLabel, settled, sideResult } from './player-page';
+import { spokenSeries } from './playoffs';
 import { spokenRecords } from './standings';
 import { teamName, withTeamNames } from './team-names';
 
@@ -23,7 +24,15 @@ export type SideHeader = {
 
 type Game = Pick<
   DayGameResponse,
-  'league' | 'seasonType' | 'status' | 'endedIn' | 'startTimeUtc' | 'gameDate' | 'away' | 'home'
+  | 'league'
+  | 'seasonType'
+  | 'status'
+  | 'endedIn'
+  | 'startTimeUtc'
+  | 'gameDate'
+  | 'away'
+  | 'home'
+  | 'playoff'
 >;
 
 // What stands in the middle of a Today card's band: the score alone, your side's first, over its status
@@ -43,7 +52,7 @@ export function cardBand(
 }
 
 // A game from your side: its result, team and status, and the whole of it in words, which end with the teams'
-// records. `now`: shown under a "Tonight" eyebrow, where a start within the day drops its weekday; the label
+// records, or a playoff game's series. `now`: shown under a "Tonight" eyebrow, where a start within the day drops its weekday; the label
 // keeps it.
 export function sideHeader(
   game: Game,
@@ -57,13 +66,13 @@ export function sideHeader(
   const said = (at?: number) =>
     settled(game) ? finalLabel(null) : statusLabel(game, locale, timeZone, at);
   const status = said();
-  const records = spokenRecords(game, side);
+  const extra = spokenSeries(game) ?? spokenRecords(game, side);
   return {
     mark,
     team,
     status: said(now),
     // Spoken in words ("Win, Pittsburgh Penguins 7–2 at Colorado Avalanche"): read aloud, a code is spelt out letter by letter.
-    label: `${logResultLabel({ mark, text: `${teamName(game.league, team)} ${sideResult({ game: withTeamNames(game), side }).text}` })}, ${status}, ${game.league}${records ? `, ${records}` : ''}`,
+    label: `${logResultLabel({ mark, text: `${teamName(game.league, team)} ${sideResult({ game: withTeamNames(game), side }).text}` })}, ${status}, ${game.league}${extra ? `, ${extra}` : ''}`,
   };
 }
 

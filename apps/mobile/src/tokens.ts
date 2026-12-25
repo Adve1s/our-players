@@ -152,6 +152,8 @@ export const layout = {
   statColumnRecord: 72,
   // A team's place in its standings group: two digits of type.meta.
   statRank: 17,
+  // A bracket spot's seed ("WC2") at type.meta.
+  seedSlot: 34,
   // The fixed name column of a scrolling box score, its inset included.
   statLead: 140,
   // Its narrowest at font scale 1, on a 320 dp phone: an initial and a short surname.

@@ -5,6 +5,7 @@ import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { leagueGroups, scoreText, statusLabel } from '../lib/format';
 import { laidOut } from '../lib/laid-out';
+import { seriesBrief, spokenSeries } from '../lib/playoffs';
 import { type GridTile, scoreGrid } from '../lib/score-grid';
 import { withTeamNames } from '../lib/team-names';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
@@ -97,7 +98,9 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
   // time wraps at its weekday, and its clock always fits beside the names; any other status too wide for
   // the tile goes on a third line under the names. The names take their abbreviations' width (never
   // "B."), so a wide status beside them (a 12-hour "Sat 5:00 AM" at a large font) shrinks and wraps.
+  // A playoff game's series is one more line, under both.
   const tile = ({ game: g, status }: GridTile<DayGameResponse>, span: number) => {
+    const series = seriesBrief(g);
     const scored = g.away.score !== null && g.home.score !== null;
     const inline =
       status === null ||
@@ -124,7 +127,7 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${g.league}, ${scoreText(withTeamNames(g))}, ${statusLabel(g)}, open game`}
+        accessibilityLabel={`${g.league}, ${scoreText(withTeamNames(g))}, ${[statusLabel(g), spokenSeries(g)].filter(Boolean).join(', ')}, open game`}
         onPress={() => router.push(`/game/${g.id}`)}
         style={(state) => ({
           ...half,
@@ -149,6 +152,11 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
           ) : null}
         </View>
         {status !== null && !inline ? statusText : null}
+        {series ? (
+          <View style={{ marginLeft: lead }}>
+            <DotLine text={series} style={{ color: t.colors.textMuted, ...t.type.meta }} />
+          </View>
+        ) : null}
       </Pressable>
     );
   };

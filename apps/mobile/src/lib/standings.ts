@@ -71,14 +71,14 @@ export const teamLinkLabel = (league: League, { abbrev, standing }: GameSummary[
 type Side = 'away' | 'home';
 type Sides = Pick<GameSummary, 'league' | 'seasonType' | 'status' | 'endedIn' | 'away' | 'home'>;
 
-// The record to show with a game. The API's is from before it; a regular-season final's own result is added, as
-// league sites do, and its place left out, since one result can't tell the new one. Playoff games count for no record.
+// The record to show with a game; none for a playoff game, whose line is its series. The API's is from before it; a regular-season final's own result is added, as
+// league sites do, and its place left out, since one result can't tell the new one.
 // shortcut: the NBA Cup final counts for none either, but nothing marks it; one frozen live (next in December 2027)
 // gets a result too many, until the server leaves its records out.
 export function shownStanding(game: Sides, side: Side): GameStanding | null {
   const team = game[side];
   const { standing } = team;
-  if (!standing) return null;
+  if (!standing || game.seasonType === 'POST') return null;
   const other = game[side === 'away' ? 'home' : 'away'].score;
   if (game.seasonType !== 'REG' || !settled(game) || team.score === null || other === null)
     return standing;
