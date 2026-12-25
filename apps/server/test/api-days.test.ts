@@ -69,6 +69,18 @@ const game = (games: DayGameResponse[], id: string) => {
 
 const row = (rows: PlayerRow[], playerId: string) => rows.find((r) => r.player.id === playerId);
 
+describe('shirt numbers', () => {
+  it('sends each row’s jersey on a day and in a game', async () => {
+    const { get } = setup();
+    const { body: day } = await get('/v1/days/2026-01-17?countries=LVA', 200, dayResponseSchema);
+    const rows = day.games.flatMap((g) => g.rows.map((r) => r.player));
+    expect(rows.find((p) => p.id === MERZLIKINS)?.jersey).toBe('90');
+    const game = day.games.find((g) => g.rows.some((r) => r.player.id === MERZLIKINS));
+    const { body } = await get(`/v1/games/${game?.id}`, 200, gameResponseSchema);
+    expect(body.rows.find((r) => r.player.id === MERZLIKINS)?.player.jersey).toBe('90');
+  });
+});
+
 describe('GET /v1/days/:gameDate', () => {
   describe('2026-01-17 (one NHL game)', () => {
     it('countries=LVA shows the CBJ–PIT game with its score and the Latvian rows, away team first', async () => {

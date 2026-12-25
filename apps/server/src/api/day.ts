@@ -38,8 +38,8 @@ function contractLine(line: DayLine): Line {
 
 function playerRow(game: DayGame, row: DayRow): PlayerRow {
   const side = row.team.id === game.away.id ? 'away' : 'home';
-  const { publicId: id, firstName, lastName, nationality } = row.player;
-  const player = { id, firstName, lastName, nationality };
+  const { publicId: id, firstName, lastName, nationality, jersey = null } = row.player;
+  const player = { id, firstName, lastName, nationality, jersey };
   switch (row.kind) {
     case 'line':
       return { type: 'line', side, player, line: contractLine(row.line) };

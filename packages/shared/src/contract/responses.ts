@@ -74,6 +74,8 @@ const playerRef = z.object({
   firstName: z.string(),
   lastName: z.string(),
   nationality: countryCodeSchema.nullable(),
+  // His current number, for the shirt the app draws. Optional: a newer app must still parse an older API.
+  jersey: z.string().nullish(),
 });
 
 export const lineSchema = z.discriminatedUnion('kind', [

@@ -42,6 +42,7 @@ export type DayPlayer = SelectablePlayer & {
   lastName: string;
   positionGroup: PositionGroup | null;
   currentTeamId: number | null;
+  jersey?: string | null;
 };
 export type DayLine = StatLine & { teamId: number };
 export type DayRow = { player: DayPlayer; team: DayTeam } & (

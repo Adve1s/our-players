@@ -90,6 +90,7 @@ export async function loadRecap(
       publicId: players.publicId,
       league: players.league,
       nationality: players.nationality,
+      jersey: players.jersey,
       firstName: players.firstName,
       lastName: players.lastName,
       positionGroup: players.positionGroup,
