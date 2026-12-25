@@ -16,7 +16,7 @@ import type { DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { games, players, statLines } from '../src/db/schema';
 import { upsertTeams } from '../src/db/teams';
-import { createLogger } from '../src/jobs/runner';
+import { createLogger } from '../src/log';
 import {
   FREE_AGENT,
   GIRGENSONS,

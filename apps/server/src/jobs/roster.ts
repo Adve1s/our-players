@@ -3,11 +3,10 @@ import { and, eq, inArray, isNotNull, notInArray, or, sql } from 'drizzle-orm';
 import { upsertPlayers } from '../db/players';
 import { players } from '../db/schema';
 import { upsertTeams } from '../db/teams';
+import { errorMessage } from '../log';
 import { recomputeNationalities } from '../nationality/recompute';
 import { ADAPTERS } from './adapters';
 import type { Job } from './runner';
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // The team list comes from the source (NHL calendar, ESPN teams), not stored teams: a missing team would wrongly deactivate its players.
 export const rosterJob: Job = async (ctx, run, args) => {
@@ -29,7 +28,7 @@ export const rosterJob: Job = async (ctx, run, args) => {
       collected.push(...roster.players);
     } catch (e) {
       failed++;
-      run.fail(`roster ${team.abbrev}: ${message(e)}`);
+      run.fail(`roster ${team.abbrev}: ${errorMessage(e)}`);
     }
   }
   run.add('teamsFailed', failed);

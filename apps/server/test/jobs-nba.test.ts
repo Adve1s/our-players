@@ -13,9 +13,10 @@ import {
 import { upsertTeams } from '../src/db/teams';
 import { resultsJob } from '../src/jobs/results';
 import { rosterJob } from '../src/jobs/roster';
-import { createLogger, type JobArgs, type JobContext, runJob } from '../src/jobs/runner';
+import { type JobArgs, type JobContext, runJob } from '../src/jobs/runner';
 import { scheduleJob } from '../src/jobs/schedule';
 import { seasonStatsJob } from '../src/jobs/season-stats';
+import { createLogger } from '../src/log';
 import { loadNationalityOverrides } from '../src/nationality/overrides';
 import { espnUrls, mapAthlete, mapScoreboard, mapTeams } from '../src/sources/espn-nba';
 import { createTestDb } from './db';

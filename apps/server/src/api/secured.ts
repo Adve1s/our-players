@@ -1,6 +1,6 @@
 import type { BracketStanding, Conference, League } from '@our-players/shared';
 
-export type Racer = {
+type Racer = {
   season: string;
   conference: Conference;
   division: string | null;

@@ -10,7 +10,7 @@ import type { z } from 'zod';
 import { createApp } from '../src/api/app';
 import type { DbHandle } from '../src/db/client';
 import { gameDayRows } from '../src/game-day-rows';
-import { createLogger } from '../src/jobs/runner';
+import { createLogger } from '../src/log';
 import { formatRecap, loadRecap } from '../src/recap';
 import { FREE_AGENT, GIRGENSONS, LEONS, RUST, SILOVS, seedApiDb, seedUpcoming } from './api-seed';
 

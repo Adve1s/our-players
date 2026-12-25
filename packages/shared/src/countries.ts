@@ -261,7 +261,7 @@ export type CountryCode = z.infer<typeof countryCodeSchema>;
 
 // Every name, common_name and official_name in the same Debian iso-codes 4.20.1 file
 // (/usr/share/iso-codes/json/iso_3166-1.json), inlined: "Czechia" and "Czech Republic", "South Korea"…
-export const COUNTRY_NAMES: Readonly<Record<string, CountryCode>> = {
+const COUNTRY_NAMES: Readonly<Record<string, CountryCode>> = {
   Afghanistan: 'AFG',
   Albania: 'ALB',
   Algeria: 'DZA',
@@ -690,7 +690,7 @@ export const COUNTRY_NAMES: Readonly<Record<string, CountryCode>> = {
 };
 
 // ESPN gives birth countries as names; these are the spellings that are not an ISO name.
-export const ESPN_COUNTRY_ALIASES: Readonly<Record<string, CountryCode>> = {
+const ESPN_COUNTRY_ALIASES: Readonly<Record<string, CountryCode>> = {
   USA: 'USA',
   England: 'GBR',
   Scotland: 'GBR',

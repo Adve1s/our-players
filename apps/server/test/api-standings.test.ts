@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/api/app';
 import type { DbHandle } from '../src/db/client';
 import { standings, teams } from '../src/db/schema';
-import { createLogger } from '../src/jobs/runner';
+import { createLogger } from '../src/log';
 import { seedApiDb, seedStandings } from './api-seed';
 import { createTestDb } from './db';
 

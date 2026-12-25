@@ -5,7 +5,8 @@ import { upsertPlayers } from '../src/db/players';
 import { jobRuns, players, teams } from '../src/db/schema';
 import { upsertTeams } from '../src/db/teams';
 import { rosterJob } from '../src/jobs/roster';
-import { createLogger, type JobContext, runJob } from '../src/jobs/runner';
+import { type JobContext, runJob } from '../src/jobs/runner';
+import { createLogger } from '../src/log';
 import { nhlUrls } from '../src/sources/nhl';
 import { createTestDb } from './db';
 import { girgensons, NO_OVERRIDES, nyi, override, overrides } from './db-data';
@@ -198,6 +199,15 @@ describe('rosterJob', () => {
     const silovs = await playerRow(SILOVS);
     expect(silovs.nationality).toBe('EST');
     expect(silovs.nationalitySource).toBe('override');
+  });
+
+  it('logs an override whose player is not stored', async () => {
+    const lines: string[] = [];
+    ctx.log = createLogger((_, line) => lines.push(line));
+    ctx.overrides = overrides(override('nhl-1', 'No Body', 'LVA'));
+    await rosterRun();
+
+    expect(lines.filter((l) => l.includes('nationality override nhl-1 (No Body)'))).toHaveLength(1);
   });
 
   it('a failed calendar fetch fails the run', async () => {

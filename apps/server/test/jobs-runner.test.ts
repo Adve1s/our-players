@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
 import { jobRuns } from '../src/db/schema';
-import { createLogger, type JobContext, type LogLevel, runJob } from '../src/jobs/runner';
+import { type JobContext, runJob } from '../src/jobs/runner';
+import { createLogger, type LogLevel } from '../src/log';
 import { createTestDb } from './db';
 import { NO_OVERRIDES } from './db-data';
 import { fakeClient } from './fake-client';

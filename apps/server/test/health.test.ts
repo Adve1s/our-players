@@ -14,7 +14,7 @@ import { upsertPlayers } from '../src/db/players';
 import { games, jobRuns, seasonStats } from '../src/db/schema';
 import { upsertSeasonStats } from '../src/db/season-stats';
 import { upsertTeams } from '../src/db/teams';
-import { createLogger } from '../src/jobs/runner';
+import { createLogger } from '../src/log';
 import { createTestDb, unreachableDb } from './db';
 import { cbj, girgensons, NO_OVERRIDES, nhlGame, nhlSeasonStats, nyi } from './db-data';
 

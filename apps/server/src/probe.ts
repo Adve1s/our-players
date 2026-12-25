@@ -1,5 +1,6 @@
 import { usGameDay } from '@our-players/shared';
 import { createPoliteClient, HttpError } from './http/polite-client';
+import { errorMessage } from './log';
 import { espnUrls } from './sources/espn-nba/client';
 import { nhlUrls } from './sources/nhl/client';
 
@@ -68,7 +69,7 @@ export async function runProbe(
     } catch (e) {
       failed++;
       const status = e instanceof HttpError && e.status !== null ? String(e.status) : '---';
-      const msg = e instanceof Error ? e.message : String(e);
+      const msg = errorMessage(e);
       lines.push(
         `FAIL ${status} ${ms()} ms ${' '.repeat(7)}     ${name.padEnd(22)} ${host}  ${msg}`,
       );

@@ -19,7 +19,7 @@ import { players } from '../src/db/schema';
 import { upsertSeasonStats } from '../src/db/season-stats';
 import { upsertStandings } from '../src/db/standings';
 import { upsertTeams } from '../src/db/teams';
-import { createLogger } from '../src/jobs/runner';
+import { createLogger } from '../src/log';
 import { RUST, SILOVS, seedApiDb, seedStandings } from './api-seed';
 import { createTestDb } from './db';
 import {

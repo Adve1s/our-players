@@ -5,13 +5,8 @@ import type { DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { games, jobRuns } from '../src/db/schema';
 import { upsertTeams } from '../src/db/teams';
-import {
-  createLogger,
-  type JobContext,
-  type JobResult,
-  type LogLevel,
-  type runJob,
-} from '../src/jobs/runner';
+import type { JobContext, JobResult, runJob } from '../src/jobs/runner';
+import { createLogger, type LogLevel } from '../src/log';
 import type { Decision } from '../src/scheduler/decide';
 import { loadState, startScheduler, TICK_MS, tick } from '../src/scheduler/scheduler';
 import { createTestDb } from './db';

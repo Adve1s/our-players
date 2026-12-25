@@ -85,10 +85,10 @@ export const fetchPlayerLanding = async (client: Client, playerId: string) =>
 const GAME_TYPE_IDS: Readonly<Record<SeasonType, GameTypeId>> = { PRE: 1, REG: 2, POST: 3 };
 
 // "2025-26" → "20252026"; the round trip through seasonLabel rejects "2025-27" and other typos.
-function toSeasonId(season: string, endpoint: string): string {
+function toSeasonId(season: string): string {
   const start = Number(season.slice(0, 4));
   if (seasonLabel(start) !== season) {
-    throw new Error(`nhl ${endpoint}: unknown season "${season}"`);
+    throw new Error(`nhl club-stats: unknown season "${season}"`);
   }
   return `${start}${start + 1}`;
 }
@@ -100,7 +100,7 @@ export async function fetchSeasonStats(
   season: string,
   seasonType: SeasonType,
 ): Promise<SeasonStats[]> {
-  const seasonId = toSeasonId(season, 'club-stats');
+  const seasonId = toSeasonId(season);
   // The source keeps no preseason player stats: it answers with empty lists.
   if (seasonType === 'PRE') return [];
   const { teams } = await fetchScheduleCalendar(client, `${season.slice(0, 4)}-12-01`);

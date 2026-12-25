@@ -99,7 +99,7 @@ const winnerId = (g: GameRow): number =>
 
 // Built from our own table and games, one way for both leagues: ESPN publishes no NBA bracket. The table only draws
 // round 1; the games played say who really met, so a table a day behind can't put a wrong pair in.
-export function buildBracket(
+function buildBracket(
   league: League,
   rows: Row[],
   playoffGames: GameRow[],

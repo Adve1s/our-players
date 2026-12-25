@@ -14,7 +14,7 @@ import { type scoreboardEventSchema, scoreboardSchema } from './schemas';
 type RawEvent = z.output<typeof scoreboardEventSchema>;
 type RawCompetitor = RawEvent['competitions'][0]['competitors'][number];
 // warnings name skipped games; jobs must log them.
-export type EspnGames = { games: Game[]; teams: Team[]; warnings: string[] };
+type EspnGames = { games: Game[]; teams: Team[]; warnings: string[] };
 
 // VISION §8.
 const STATUS: Readonly<Record<string, GameStatus>> = {

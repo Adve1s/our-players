@@ -5,7 +5,7 @@ import { createApp } from './api/app';
 import { loadConfig } from './config';
 import { openDb } from './db/client';
 import { createPoliteClient, userAgent } from './http/polite-client';
-import { createLogger } from './jobs/runner';
+import { createLogger, errorMessage } from './log';
 import { loadNationalityOverrides } from './nationality/overrides';
 import { startScheduler } from './scheduler/scheduler';
 
@@ -31,7 +31,7 @@ const shutdown = () => {
     .then(
       () => process.exit(0),
       (e: unknown) => {
-        console.error(e instanceof Error ? e.message : String(e));
+        console.error(errorMessage(e));
         process.exit(1);
       },
     );

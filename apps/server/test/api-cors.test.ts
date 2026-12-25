@@ -2,7 +2,7 @@ import type { Hono } from 'hono';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/api/app';
 import type { DbHandle } from '../src/db/client';
-import { createLogger } from '../src/jobs/runner';
+import { createLogger } from '../src/log';
 import { createTestDb } from './db';
 
 const ALLOWED = 'http://localhost:8081';

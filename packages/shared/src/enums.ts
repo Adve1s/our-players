@@ -4,7 +4,7 @@ export const leagueSchema = z.enum(['NHL', 'NBA']);
 export type League = z.infer<typeof leagueSchema>;
 
 export const sportSchema = z.enum(['hockey', 'basketball']);
-export type Sport = z.infer<typeof sportSchema>;
+type Sport = z.infer<typeof sportSchema>;
 
 export const LEAGUE_SPORT = { NHL: 'hockey', NBA: 'basketball' } as const satisfies Record<
   League,

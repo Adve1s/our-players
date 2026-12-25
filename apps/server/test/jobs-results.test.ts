@@ -8,13 +8,8 @@ import { games, jobRuns, players, statLines } from '../src/db/schema';
 import { upsertTeams } from '../src/db/teams';
 import { backfillJob } from '../src/jobs/backfill';
 import { resultsJob } from '../src/jobs/results';
-import {
-  createLogger,
-  type JobArgs,
-  type JobContext,
-  type LogLevel,
-  runJob,
-} from '../src/jobs/runner';
+import { type JobArgs, type JobContext, runJob } from '../src/jobs/runner';
+import { createLogger, type LogLevel } from '../src/log';
 import { mapBoxscore, mapScore, nhlUrls } from '../src/sources/nhl';
 import { createTestDb } from './db';
 import { NO_OVERRIDES } from './db-data';

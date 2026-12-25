@@ -13,7 +13,7 @@ import { upsertGames, upsertStatLines } from '../src/db/games';
 import { upsertPlayers } from '../src/db/players';
 import { upsertSeasonStats } from '../src/db/season-stats';
 import { upsertTeams } from '../src/db/teams';
-import { createLogger } from '../src/jobs/runner';
+import { createLogger } from '../src/log';
 import { mapAthlete } from '../src/sources/espn-nba';
 import {
   EMBIID,

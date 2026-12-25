@@ -19,7 +19,7 @@ type Client = Pick<PoliteClient, 'get'>;
 type DayGames = { games: Game[]; teams: Team[]; warnings: string[] };
 
 // What a job needs from a league's source; jobs never import a source directly.
-export type LeagueAdapter = {
+type LeagueAdapter = {
   day(client: Client, date: string): Promise<DayGames>;
   week(client: Client, date: string): Promise<DayGames>;
   boxscore(

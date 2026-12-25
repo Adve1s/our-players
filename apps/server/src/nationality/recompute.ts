@@ -49,6 +49,5 @@ export async function recomputeNationalities(
         `nationality override ${o.player}: name "${o.name}" does not match stored "${p.firstName} ${p.lastName}"`,
       );
   }
-  for (const w of warnings) console.warn(w);
   return { updated: changed.length, warnings };
 }

@@ -5,11 +5,10 @@ import { games, jobRuns } from '../db/schema';
 import { JOBS } from '../jobs';
 import { CORRECTION_UNTIL_MS, RESULTS_WINDOW_MS } from '../jobs/results';
 import { type JobContext, runJob } from '../jobs/runner';
+import { errorMessage } from '../log';
 import { type Decision, decide, type SchedulerState } from './decide';
 
 export const TICK_MS = 10 * 60 * 1000;
-
-const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // The rows decide() reads: the 24 h window and the future, uncorrected finals of any age, finals
 // still waiting for their second re-fetch, and at startup every final and started-but-unfinished

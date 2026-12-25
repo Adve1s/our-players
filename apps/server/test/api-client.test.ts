@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { createApp } from '../src/api/app';
 import type { DbHandle } from '../src/db/client';
-import { createLogger } from '../src/jobs/runner';
+import { createLogger } from '../src/log';
 import { EMBIID, GIRGENSONS, PORZINGIS, seedApiDb } from './api-seed';
 
 let handle: DbHandle;

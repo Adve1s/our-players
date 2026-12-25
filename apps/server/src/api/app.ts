@@ -18,7 +18,8 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { z } from 'zod';
 import type { Db } from '../db/client';
 import { searchName } from '../db/players';
-import type { Logger } from '../jobs/runner';
+import type { Logger } from '../log';
+import { errorMessage } from '../log';
 import { loadBracket } from './bracket';
 import { loadCountries } from './countries';
 import { loadDataHealth } from './data-health';
@@ -30,7 +31,7 @@ import { loadStandings } from './standings';
 import { loadTeam } from './teams';
 
 // corsOrigins absent: no browser origin may read /v1. rateLimitPerMinute absent: no limit.
-export type ApiDeps = {
+type ApiDeps = {
   db: Db;
   now: () => Date;
   log: Logger;
@@ -56,7 +57,7 @@ function rejectRepeated(c: Context, names: readonly string[]): void {
   }
 }
 
-export function parseQuery(c: Context): Prefs {
+function parseQuery(c: Context): Prefs {
   rejectRepeated(c, Object.keys(prefsQuerySchema.in.shape));
   return parse(prefsQuerySchema, c.req.query());
 }
@@ -121,7 +122,7 @@ export function createApp({ db, now, log, corsOrigins = [], rateLimitPerMinute }
     try {
       return c.json(await loadHealth(db));
     } catch (e) {
-      log.error('health check failed', { error: e instanceof Error ? e.message : String(e) });
+      log.error('health check failed', { error: errorMessage(e) });
       return errorBody(c, 503, 'UNAVAILABLE', 'database unavailable');
     }
   });
@@ -132,7 +133,7 @@ export function createApp({ db, now, log, corsOrigins = [], rateLimitPerMinute }
     try {
       reasons = await loadDataHealth(db, now());
     } catch (e) {
-      log.error('data health check failed', { error: e instanceof Error ? e.message : String(e) });
+      log.error('data health check failed', { error: errorMessage(e) });
       return errorBody(c, 503, 'UNAVAILABLE', 'database unavailable');
     }
     if (reasons.length > 0) return errorBody(c, 503, 'STALE', reasons.join('; '));

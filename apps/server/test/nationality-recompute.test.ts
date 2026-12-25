@@ -1,6 +1,6 @@
 import type { Player } from '@our-players/shared';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Db, DbHandle } from '../src/db/client';
 import { upsertPlayers } from '../src/db/players';
 import { players } from '../src/db/schema';
@@ -42,12 +42,7 @@ async function nationalityOf(db: Db, publicId: string) {
 
 describe('recomputeNationalities', () => {
   let handle: DbHandle | undefined;
-  let warn: MockInstance<typeof console.warn>;
-  beforeEach(() => {
-    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  });
   afterEach(async () => {
-    warn.mockRestore();
     await handle?.close();
     handle = undefined;
   });
@@ -181,25 +176,11 @@ describe('recomputeNationalities', () => {
       expect(warnings).toEqual([notStored]);
     });
 
-    it('passes the not-stored warning to console.warn', async () => {
-      const db = await open();
-      await storePlayers(db, nhl.players);
-      await recomputeNationalities(db, overrides(embiidOverride));
-      expect(warn).toHaveBeenCalledWith(notStored);
-    });
-
     it('returns a warning naming both names when the stored name differs', async () => {
       const db = await open();
       await storePlayers(db, [{ ...embiid, lastName: 'Embid' }]);
       const { warnings } = await recomputeNationalities(db, overrides(embiidOverride));
       expect(warnings).toEqual([mismatch]);
-    });
-
-    it('passes the name-mismatch warning to console.warn', async () => {
-      const db = await open();
-      await storePlayers(db, [{ ...embiid, lastName: 'Embid' }]);
-      await recomputeNationalities(db, overrides(embiidOverride));
-      expect(warn).toHaveBeenCalledWith(mismatch);
     });
 
     it.each([
@@ -215,7 +196,6 @@ describe('recomputeNationalities', () => {
         overrides(override(porzingis.publicId, name, 'LVA')),
       );
       expect(warnings).toEqual([]);
-      expect(warn).not.toHaveBeenCalled();
     });
   });
 });

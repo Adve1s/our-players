@@ -16,7 +16,8 @@ import {
 } from '../src/game-day-rows';
 import { resultsJob } from '../src/jobs/results';
 import { rosterJob } from '../src/jobs/roster';
-import { createLogger, type JobContext, runJob } from '../src/jobs/runner';
+import { type JobContext, runJob } from '../src/jobs/runner';
+import { createLogger } from '../src/log';
 import { formatRecap, loadBoxScore, loadRecap } from '../src/recap';
 import { espnUrls } from '../src/sources/espn-nba';
 import { nhlUrls } from '../src/sources/nhl';

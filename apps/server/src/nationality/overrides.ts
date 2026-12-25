@@ -15,7 +15,7 @@ const fileSchema = z.strictObject({ overrides: z.array(z.unknown()) });
 
 export type NationalityOverride = z.infer<typeof overrideSchema>;
 
-export const DEFAULT_OVERRIDES_PATH = fileURLToPath(
+const DEFAULT_OVERRIDES_PATH = fileURLToPath(
   new URL('../../data/nationality-overrides.json', import.meta.url),
 );
 
