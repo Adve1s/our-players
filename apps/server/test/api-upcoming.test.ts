@@ -68,7 +68,7 @@ describe('upcoming rows (games without a box score)', () => {
   const day = async (query: string) =>
     (await setup(handle.db).get(`/v1/days/${query}`, 200, dayResponseSchema)).games;
   const recap = async (date: string) =>
-    formatRecap(date, ['LVA'], gameDayRows(await loadRecap(handle.db, date), lva));
+    formatRecap(date, ['LVA'], gameDayRows(await loadRecap(handle.db, date, lva), lva));
 
   describe('2026-03-24 (FINAL games, only MIN@TBL with its box score)', () => {
     it('Silovs gets an upcoming row in COL@PIT, home side', async () => {
@@ -216,7 +216,7 @@ describe('upcoming rows in a live game', () => {
     const text = formatRecap(
       '2026-10-16',
       ['LVA'],
-      gameDayRows(await loadRecap(handle.db, '2026-10-16'), lva),
+      gameDayRows(await loadRecap(handle.db, '2026-10-16', lva), lva),
     );
     expect(text).toMatch(/Arturs Silovs +PIT +In progress/);
   });

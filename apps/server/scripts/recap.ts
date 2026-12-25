@@ -24,7 +24,9 @@ async function main(): Promise<void> {
   // No migrate: the recap only reads.
   const handle = openDb();
   try {
-    console.log(formatRecap(date, countries, gameDayRows(await loadRecap(handle.db, date), prefs)));
+    console.log(
+      formatRecap(date, countries, gameDayRows(await loadRecap(handle.db, date, prefs), prefs)),
+    );
   } finally {
     await handle.close();
   }

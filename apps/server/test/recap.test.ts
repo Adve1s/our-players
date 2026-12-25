@@ -1,5 +1,5 @@
 import type { PGlite } from '@electric-sql/pglite';
-import type { Prefs } from '@our-players/shared';
+import type { GameSummary, LineStats, Prefs } from '@our-players/shared';
 import { eq, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DbHandle } from '../src/db/client';
@@ -8,46 +8,44 @@ import { upsertPlayers } from '../src/db/players';
 import { players, statLines } from '../src/db/schema';
 import { upsertTeams } from '../src/db/teams';
 import {
+  boxScoreRows,
   type DayGame,
-  type DayLine,
   type DayPlayer,
   type DayRow,
-  type DayTeam,
   gameDayRows,
 } from '../src/game-day-rows';
 import { resultsJob } from '../src/jobs/results';
 import { rosterJob } from '../src/jobs/roster';
 import { createLogger, type JobContext, runJob } from '../src/jobs/runner';
-import { formatRecap, loadRecap } from '../src/recap';
+import { formatRecap, loadBoxScore, loadRecap } from '../src/recap';
 import { espnUrls } from '../src/sources/espn-nba';
 import { nhlUrls } from '../src/sources/nhl';
 import { createTestDb } from './db';
-import { girgensons, merzlikinsLine, NO_OVERRIDES, nhlGame, nyi } from './db-data';
+import { girgensons, girgensonsLine, merzlikinsLine, NO_OVERRIDES, nhlGame, nyi } from './db-data';
 import { fakeClient } from './fake-client';
 import { loadFixture } from './fixtures';
 
 const DATE = '2026-01-17';
-const CBJ: DayTeam = { id: 1, abbrev: 'CBJ' };
-const PIT: DayTeam = { id: 2, abbrev: 'PIT' };
 
-function game(over: Partial<DayGame> = {}): DayGame {
-  return {
-    publicId: 'nhl-2025020760',
+type Over = Partial<Pick<GameSummary, 'status' | 'endedIn'>> & { noScore?: true };
+const game = ({ noScore, ...over }: Over = {}): DayGame => ({
+  summary: {
+    id: 'nhl-2025020760',
     league: 'NHL',
-    status: 'FINAL',
     seasonType: 'REG',
     gameDate: '2026-01-17',
     startTimeUtc: '2026-01-17T23:00:00.000Z',
-    away: CBJ,
-    home: PIT,
-    awayScore: 4,
-    homeScore: 3,
+    status: 'FINAL',
     endedIn: 'SO',
-    periodScores: null,
-    boxScoreStored: true,
+    away: { abbrev: 'CBJ', score: noScore ? null : 4 },
+    home: { abbrev: 'PIT', score: noScore ? null : 3 },
     ...over,
-  };
-}
+  },
+  awayTeamId: 1,
+  homeTeamId: 2,
+  periodScores: null,
+  boxScoreStored: true,
+});
 
 const player: DayPlayer = {
   publicId: 'nhl-10',
@@ -56,43 +54,26 @@ const player: DayPlayer = {
   firstName: 'Elvis',
   lastName: 'Merzlikins',
   positionGroup: 'goalie',
-  currentTeamId: CBJ.id,
+  currentTeamId: 1,
 };
 
-const base = {
-  gamePublicId: 'nhl-2025020760',
-  playerPublicId: 'nhl-10',
-  teamExternalId: '29',
-  teamId: CBJ.id,
-  dnpReason: null,
-  starter: null,
-};
+const skater = (plusMinus: number): LineStats => ({
+  kind: 'hockey_skater',
+  stats: { goals: 1, assists: 1, points: 2, plusMinus, shots: 4, toiSeconds: 1112 },
+});
+const goalie = (decision: 'W' | null): LineStats => ({
+  kind: 'hockey_goalie',
+  stats: {
+    saves: 28,
+    shotsAgainst: 30,
+    goalsAgainst: 2,
+    savePct: 0.9333,
+    toiSeconds: 3600,
+    decision,
+  },
+});
 
-function skater(plusMinus: number): DayLine {
-  return {
-    ...base,
-    kind: 'hockey_skater',
-    played: true,
-    stats: { goals: 1, assists: 1, points: 2, plusMinus, shots: 4, toiSeconds: 1112 },
-  };
-}
-function goalie(decision: 'W' | null): DayLine {
-  return {
-    ...base,
-    kind: 'hockey_goalie',
-    played: true,
-    stats: {
-      saves: 28,
-      shotsAgainst: 30,
-      goalsAgainst: 2,
-      savePct: 0.9333,
-      toiSeconds: 3600,
-      decision,
-    },
-  };
-}
-
-const lineRow = (line: DayLine): DayRow => ({ player, team: CBJ, kind: 'line', line });
+const lineRow = (line: LineStats): DayRow => ({ player, side: 'away', kind: 'line', line });
 const recapOf = (rows: DayRow[], g: DayGame = game()) =>
   formatRecap(DATE, ['LVA'], [{ game: g, rows }]);
 
@@ -114,10 +95,8 @@ describe('formatRecap', () => {
   });
 
   it('a basketball line reads points, rebounds, assists, minutes, then shooting', () => {
-    const line: DayLine = {
-      ...base,
+    const line: LineStats = {
       kind: 'basketball_player',
-      played: true,
       stats: {
         minutes: 31,
         points: 22,
@@ -147,45 +126,35 @@ describe('formatRecap', () => {
     ["COACH'S DECISION", "DNP — Coach's decision"],
     [null, 'DNP'],
   ])('a dnp row with reason %s reads %s', (reason, text) => {
-    expect(recapOf([{ player, team: CBJ, kind: 'dnp', reason }])).toMatch(
+    expect(recapOf([{ player, side: 'away', kind: 'dnp', reason }])).toMatch(
       new RegExp(`CBJ {2}${text}$`, 'm'),
     );
   });
 
   it('a not-in-lineup row reads Not in lineup', () => {
-    expect(recapOf([{ player, team: CBJ, kind: 'not-in-lineup' }])).toContain(
+    expect(recapOf([{ player, side: 'away', kind: 'not-in-lineup' }])).toContain(
       'Elvis Merzlikins  CBJ  Not in lineup',
     );
   });
 
-  it.each<[Partial<DayGame>, string]>([
-    [{ status: 'SCHEDULED', awayScore: null, homeScore: null, endedIn: null }, 'Not started'],
+  it.each<[Over, string]>([
+    [{ status: 'SCHEDULED', noScore: true, endedIn: null }, 'Not started'],
     [{ status: 'LIVE', endedIn: null }, 'In progress'],
     [{ status: 'FINAL' }, 'Waiting for stats'],
   ])('an upcoming row in a game %o reads %s', (over, text) => {
-    const g = game({ boxScoreStored: false, ...over });
-    expect(recapOf([{ player, team: CBJ, kind: 'upcoming' }], g)).toContain(
+    expect(recapOf([{ player, side: 'away', kind: 'upcoming' }], game(over))).toContain(
       `Elvis Merzlikins  CBJ  ${text}`,
     );
   });
 
-  it.each<[Partial<DayGame>, string]>([
+  it.each<[Over, string]>([
     [{}, 'CBJ 4 – 3 PIT  Final/SO'],
     [{ endedIn: 'OT' }, 'CBJ 4 – 3 PIT  Final/OT'],
     [{ endedIn: 'REG' }, 'CBJ 4 – 3 PIT  Final'],
     [{ status: 'LIVE', endedIn: null }, 'CBJ 4 – 3 PIT  Live'],
-    [
-      { status: 'SCHEDULED', awayScore: null, homeScore: null, endedIn: null },
-      'CBJ @ PIT  23:00 UTC',
-    ],
-    [
-      { status: 'POSTPONED', awayScore: null, homeScore: null, endedIn: null },
-      'CBJ @ PIT  Postponed',
-    ],
-    [
-      { status: 'CANCELLED', awayScore: null, homeScore: null, endedIn: null },
-      'CBJ @ PIT  Cancelled',
-    ],
+    [{ status: 'SCHEDULED', noScore: true, endedIn: null }, 'CBJ @ PIT  23:00 UTC'],
+    [{ status: 'POSTPONED', noScore: true, endedIn: null }, 'CBJ @ PIT  Postponed'],
+    [{ status: 'CANCELLED', noScore: true, endedIn: null }, 'CBJ @ PIT  Cancelled'],
   ])('game header for %o reads %s', (over, header) => {
     const text = recapOf([lineRow(skater(0))], game(over));
     expect(text.split('\n')).toContain(header);
@@ -260,7 +229,11 @@ describe('loadRecap', () => {
   afterEach(() => handle.close());
 
   it("the day's recap shows the game, both LVA goalies' lines and Girgensons not in lineup", async () => {
-    const text = formatRecap(DATE, ['LVA'], gameDayRows(await loadRecap(handle.db, DATE), lva));
+    const text = formatRecap(
+      DATE,
+      ['LVA'],
+      gameDayRows(await loadRecap(handle.db, DATE, lva), lva),
+    );
 
     expect(text).toBe(
       [
@@ -273,23 +246,31 @@ describe('loadRecap', () => {
     );
   });
 
-  it('with a filter, loads only the players it keeps and their lines', async () => {
-    const all = await loadRecap(handle.db, DATE);
-    const latvians = await loadRecap(handle.db, DATE, (p) => p.nationality === 'LVA');
+  it('loads only the shown players and their lines', async () => {
+    const day = await loadRecap(handle.db, DATE, lva);
 
-    expect(all.players.length).toBeGreaterThan(40);
-    expect(latvians.players.map((p) => p.lastName).sort()).toEqual([
+    expect(day.players.map((p) => p.lastName).sort()).toEqual([
       'Girgensons',
       'Merzlikins',
       'Silovs',
     ]);
-    const ids = latvians.players.map((p) => p.publicId);
-    expect(latvians.lines).toHaveLength(2);
-    expect(latvians.lines).toEqual(all.lines.filter((l) => ids.includes(l.playerPublicId)));
-    expect(latvians.games).toEqual(all.games);
+    expect(day.lines.map((l) => l.playerPublicId).sort()).toEqual(['nhl-8478007', 'nhl-8481668']);
   });
 
-  it('a box score stored while it loads brings no line without its player', async () => {
+  it("a game page has no absence row for a player who played another team's game that day", async () => {
+    await upsertTeams(handle.db, [nyi]);
+    await upsertGames(handle.db, [{ ...nhlGame, gameDate: DATE }]);
+    const rows = async () => {
+      const box = await loadBoxScore(handle.db, `nhl-${GAME}`, lva);
+      return box && boxScoreRows(box, lva).filter((r) => r.player.publicId === girgensons.publicId);
+    };
+    expect((await rows())?.map((r) => r.kind)).toEqual(['not-in-lineup']);
+
+    await upsertStatLines(handle.db, nhlGame.publicId, [girgensonsLine]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it('a box score stored while the game page loads brings no line without its player', async () => {
     const { db } = handle;
     const silovs = eq(players.publicId, 'nhl-8481668');
     const [player] = await db.select({ id: players.id }).from(players).where(silovs);
@@ -304,16 +285,17 @@ describe('loadRecap', () => {
     let reads = 0;
     const spy = vi.spyOn(client, 'query').mockImplementation(async (...args) => {
       const result = await query(...args);
-      // The games are the first read; this lands between the two that follow.
+      // The game is the first read; this lands between the two that follow.
       if (++reads === 2) await db.insert(statLines).values(lines);
       return result as never;
     });
-    const day = await loadRecap(db, DATE);
+    const box = await loadBoxScore(db, `nhl-${GAME}`, lva);
     spy.mockRestore();
 
     expect(reads).toBeGreaterThan(2);
-    const ids = day.players.map((p) => p.publicId);
-    expect(day.lines.filter((l) => !ids.includes(l.playerPublicId))).toEqual([]);
+    const ids = box?.players.map((p) => p.publicId) ?? [];
+    expect(ids.length).toBeGreaterThan(40);
+    expect(box?.lines.filter((l) => !ids.includes(l.playerPublicId))).toEqual([]);
   });
 
   it('a day with NHL and NBA games shows a block per league, with Porziņģis in the NBA one', async () => {
@@ -337,7 +319,7 @@ describe('loadRecap', () => {
     };
     await runJob(ctx, 'results', resultsJob, { league: 'NBA', date: DAY });
 
-    const text = formatRecap(DAY, ['LVA'], gameDayRows(await loadRecap(handle.db, DAY), lva));
+    const text = formatRecap(DAY, ['LVA'], gameDayRows(await loadRecap(handle.db, DAY, lva), lva));
 
     const lines = text.split('\n');
     expect(lines).toContain('NHL 2026-03-16');
@@ -351,7 +333,7 @@ describe('loadRecap', () => {
     const { db } = handle;
     await db.execute(sql`alter table games rename to gone`);
     try {
-      await expect(loadRecap(db, DATE)).rejects.toThrow(
+      await expect(loadRecap(db, DATE, lva)).rejects.toThrow(
         'the database has no tables yet: run `pnpm job` (any job migrates it) first',
       );
     } finally {

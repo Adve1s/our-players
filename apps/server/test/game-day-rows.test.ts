@@ -1,18 +1,24 @@
-import type { CountryCode, HockeyGoalieStats, HockeySkaterStats, Prefs } from '@our-players/shared';
+import type {
+  CountryCode,
+  GameStatus,
+  HockeyGoalieStats,
+  HockeySkaterStats,
+  Prefs,
+} from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import {
   boxScoreRows,
   type DayGame,
   type DayLine,
   type DayPlayer,
-  type DayTeam,
   gameDayRows,
 } from '../src/game-day-rows';
 
-const CBJ: DayTeam = { id: 1, abbrev: 'CBJ' };
-const PIT: DayTeam = { id: 2, abbrev: 'PIT' };
-const TBL: DayTeam = { id: 3, abbrev: 'TBL' };
-const BOS: DayTeam = { id: 4, abbrev: 'BOS' };
+type Team = { id: number; abbrev: string };
+const CBJ: Team = { id: 1, abbrev: 'CBJ' };
+const PIT: Team = { id: 2, abbrev: 'PIT' };
+const TBL: Team = { id: 3, abbrev: 'TBL' };
+const BOS: Team = { id: 4, abbrev: 'BOS' };
 
 const prefs = (over: Partial<Prefs> = {}): Prefs => ({
   leagues: new Set(['NHL', 'NBA']),
@@ -23,26 +29,32 @@ const prefs = (over: Partial<Prefs> = {}): Prefs => ({
 });
 
 function game(
-  publicId: string,
-  away: DayTeam,
-  home: DayTeam,
-  over: Partial<DayGame> = {},
+  id: string,
+  away: Team,
+  home: Team,
+  over: { status?: GameStatus; startTimeUtc?: string; boxScoreStored?: boolean } = {},
 ): DayGame {
+  const {
+    status = 'FINAL',
+    startTimeUtc = '2026-01-18T00:00:00.000Z',
+    boxScoreStored = true,
+  } = over;
   return {
-    publicId,
-    league: 'NHL',
-    status: 'FINAL',
-    seasonType: 'REG',
-    gameDate: '2026-01-17',
-    startTimeUtc: '2026-01-18T00:00:00.000Z',
-    away,
-    home,
-    awayScore: 4,
-    homeScore: 3,
-    endedIn: 'REG',
+    summary: {
+      id,
+      league: 'NHL',
+      seasonType: 'REG',
+      gameDate: '2026-01-17',
+      startTimeUtc,
+      status,
+      endedIn: null,
+      away: { abbrev: away.abbrev, score: null },
+      home: { abbrev: home.abbrev, score: null },
+    },
+    awayTeamId: away.id,
+    homeTeamId: home.id,
     periodScores: null,
-    boxScoreStored: true,
-    ...over,
+    boxScoreStored,
   };
 }
 
@@ -79,50 +91,17 @@ const goalie: HockeyGoalieStats = {
   decision: 'W',
 };
 
-function skaterLine(gamePublicId: string, p: DayPlayer, team: DayTeam, points: number): DayLine {
-  return {
-    gamePublicId,
-    playerPublicId: p.publicId,
-    teamExternalId: String(team.id),
-    teamId: team.id,
-    dnpReason: null,
-    starter: null,
-    kind: 'hockey_skater',
-    played: true,
-    stats: skater(points),
-  };
+function lineOf(gamePublicId: string, p: DayPlayer, team: Team, line: DayLine['line']): DayLine {
+  return { gamePublicId, playerPublicId: p.publicId, teamId: team.id, dnpReason: null, line };
 }
-function goalieLine(gamePublicId: string, p: DayPlayer, team: DayTeam): DayLine {
-  return {
-    gamePublicId,
-    playerPublicId: p.publicId,
-    teamExternalId: String(team.id),
-    teamId: team.id,
-    dnpReason: null,
-    starter: true,
-    kind: 'hockey_goalie',
-    played: true,
-    stats: goalie,
-  };
-}
-function dnpLine(
-  gamePublicId: string,
-  p: DayPlayer,
-  team: DayTeam,
-  reason: string | null,
-): DayLine {
-  return {
-    gamePublicId,
-    playerPublicId: p.publicId,
-    teamExternalId: String(team.id),
-    teamId: team.id,
-    dnpReason: reason,
-    starter: false,
-    kind: 'hockey_skater',
-    played: false,
-    stats: null,
-  };
-}
+const skaterLine = (gameId: string, p: DayPlayer, team: Team, points: number): DayLine =>
+  lineOf(gameId, p, team, { kind: 'hockey_skater', stats: skater(points) });
+const goalieLine = (gameId: string, p: DayPlayer, team: Team): DayLine =>
+  lineOf(gameId, p, team, { kind: 'hockey_goalie', stats: goalie });
+const dnpLine = (gameId: string, p: DayPlayer, team: Team, dnpReason: string | null): DayLine => ({
+  ...lineOf(gameId, p, team, null),
+  dnpReason,
+});
 
 const G1 = 'nhl-1';
 const G2 = 'nhl-2';
@@ -131,7 +110,7 @@ const one = game(G1, CBJ, PIT);
 // One game's rows as `kind:publicId`, for compact assertions.
 function rowsOf(day: Parameters<typeof gameDayRows>[0], p: Prefs = prefs()) {
   return gameDayRows(day, p).map((g) => ({
-    game: g.game.publicId,
+    game: g.game.summary.id,
     rows: g.rows.map((r) => `${r.kind}:${r.player.publicId}`),
   }));
 }
@@ -145,7 +124,7 @@ describe('gameDayRows', () => {
     );
     const [row] = group?.rows ?? [];
     expect(row?.kind).toBe('line');
-    expect(row?.team).toEqual(CBJ);
+    expect(row?.side).toBe('away');
     expect(row?.kind === 'line' && row.line.stats).toEqual(skater(2));
   });
 
@@ -184,7 +163,7 @@ describe('gameDayRows', () => {
     const [group] = gameDayRows({ games: [one], lines: [], players: [p] }, prefs());
     const [row] = group?.rows ?? [];
     expect(row?.kind).toBe('not-in-lineup');
-    expect(row?.team).toEqual(PIT);
+    expect(row?.side).toBe('home');
   });
 
   // D-049: a game without a box score says who plays instead of leaving him out.
@@ -309,16 +288,13 @@ describe('gameDayRows', () => {
     const scheduled = game(G1, CBJ, PIT, {
       status: 'SCHEDULED',
       boxScoreStored: false,
-      awayScore: null,
-      homeScore: null,
-      endedIn: null,
     });
 
     it('a SCHEDULED game gives an upcoming row for the team the player is on', () => {
       const p = player('nhl-10', PIT.id);
       const [group] = gameDayRows({ games: [scheduled], lines: [], players: [p] }, prefs());
       expect(group?.rows.map((r) => `${r.kind}:${r.player.publicId}`)).toEqual(['upcoming:nhl-10']);
-      expect(group?.rows[0]?.team).toEqual(PIT);
+      expect(group?.rows[0]?.side).toBe('home');
     });
 
     it.each(['POSTPONED', 'CANCELLED'] as const)('a %s game gives no upcoming row', (status) => {
@@ -326,9 +302,6 @@ describe('gameDayRows', () => {
       const off = game(G1, CBJ, PIT, {
         status,
         boxScoreStored: false,
-        awayScore: null,
-        homeScore: null,
-        endedIn: null,
       });
       expect(rowsOf({ games: [off], lines: [], players: [p] })).toEqual([]);
     });
@@ -375,8 +348,7 @@ describe('boxScoreRows', () => {
   it("boxScoreRows lists an unshown player's line", () => {
     const p = player('nhl-10', CBJ.id, 'SWE');
     const rows = boxScoreRows(
-      { games: [one], lines: [skaterLine(G1, p, CBJ, 2)], players: [p] },
-      one,
+      { game: one, lines: [skaterLine(G1, p, CBJ, 2)], players: [p] },
       prefs(),
     );
     expect(rows.map((r) => `${r.kind}:${r.player.publicId}:${r.shown}`)).toEqual([
@@ -386,6 +358,6 @@ describe('boxScoreRows', () => {
 
   it('boxScoreRows gives an unshown player of the team no not-in-lineup row', () => {
     const p = player('nhl-10', PIT.id, 'SWE');
-    expect(boxScoreRows({ games: [one], lines: [], players: [p] }, one, prefs())).toEqual([]);
+    expect(boxScoreRows({ game: one, lines: [], players: [p] }, prefs())).toEqual([]);
   });
 });

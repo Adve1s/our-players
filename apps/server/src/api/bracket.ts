@@ -13,7 +13,8 @@ import {
 import { and, asc, eq, isNotNull, ne } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { games, standings, teams } from '../db/schema';
-import { awayTeam, gameSummaryFields, homeTeam, toGameSummary } from './game-summary';
+import { awayTeam, homeTeam } from '../db/teams';
+import { gameSummaryFields, toGameSummary } from './game-summary';
 import { secured } from './secured';
 
 type Row = typeof standings.$inferSelect;

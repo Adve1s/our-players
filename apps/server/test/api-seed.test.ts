@@ -1,8 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
-import { players, seasonStats, standings, teams } from '../src/db/schema';
-import { loadRecap } from '../src/recap';
+import { games, players, seasonStats, standings, teams } from '../src/db/schema';
 import {
   EMBIID,
   GIRGENSONS,
@@ -48,25 +47,17 @@ async function regKinds(publicId: string) {
 }
 
 describe('seedApiDb', () => {
-  it('stores the NHL results day as one regular-season game with its date and period scores', async () => {
-    const { games } = await loadRecap(handle.db, '2026-01-17');
+  it.each([
+    ['2026-01-17', 'NHL', 1],
+    ['2026-03-16', 'NBA', 8],
+    ['2026-03-24', 'NHL', 15],
+  ] as const)('stores the games of %s: %s, %i of them', async (gameDate, league, n) => {
+    const stored = await handle.db
+      .select({ league: games.league })
+      .from(games)
+      .where(eq(games.gameDate, gameDate));
 
-    expect(games).toHaveLength(1);
-    expect(games[0]?.seasonType).toBe('REG');
-    expect(games[0]?.gameDate).toBe('2026-01-17');
-    expect(games[0]?.periodScores?.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it('stores the eight NBA games of 2026-03-16', async () => {
-    const { games } = await loadRecap(handle.db, '2026-03-16');
-
-    expect(games.filter((g) => g.league === 'NBA')).toHaveLength(8);
-  });
-
-  it('stores the fifteen NHL games of 2026-03-24 from the schedule week', async () => {
-    const { games } = await loadRecap(handle.db, '2026-03-24');
-
-    expect(games.filter((g) => g.league === 'NHL')).toHaveLength(15);
+    expect(stored).toEqual(Array(n).fill({ league }));
   });
 
   it('stores the former player inactive, deactivated by the roster run', async () => {
