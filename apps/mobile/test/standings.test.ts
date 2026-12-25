@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   gamePlace,
   isLastSeason,
-  namesFit,
   placeText,
   playoffNote,
   recordText,
@@ -14,6 +13,7 @@ import {
   spokenRecords,
   standingLabel,
   standingsColumns,
+  standingsFit,
   standingsGroups,
   standingsParams,
   standingValues,
@@ -524,26 +524,34 @@ describe('standingsParams', () => {
   );
 });
 
-describe('namesFit', () => {
-  // Window width in dp, font scale.
-  it.each<[League, number, number, boolean]>([
-    ['NHL', 412, 1, true],
-    ['NBA', 412, 1, true],
-    ['NHL', 393, 1, true],
-    ['NBA', 393, 1, true],
-    ['NHL', 360, 1, false],
-    ['NBA', 360, 1, false],
-    ['NHL', 320, 1, false],
-    ['NBA', 320, 1, false],
-    ['NHL', 412, 1.3, false],
-    ['NBA', 412, 1.3, false],
-    ['NBA', 1280, 1.3, true],
+describe('standingsFit', () => {
+  // Window width in dp, font scale. Short of room, the last ten goes before the names do.
+  it.each<[League, number, number, ReturnType<typeof standingsFit>]>([
+    ['NHL', 412, 1, 'all'],
+    ['NBA', 412, 1, 'all'],
+    ['NHL', 393, 1, 'all'],
+    ['NBA', 393, 1, 'all'],
+    ['NHL', 384, 1, 'names'],
+    ['NHL', 360, 1, 'names'],
+    ['NBA', 360, 1, 'names'],
+    ['NHL', 412, 1.3, 'names'],
+    ['NBA', 412, 1.15, 'names'],
+    ['NBA', 412, 1.3, 'codes'],
+    ['NHL', 320, 1, 'codes'],
+    ['NBA', 320, 1, 'codes'],
+    ['NHL', 360, 1.3, 'codes'],
+    ['NBA', 1280, 1.3, 'all'],
     // The content column stops at 600 dp, however wide the window.
-    ['NBA', 1280, 2.2, false],
+    ['NBA', 1280, 2.2, 'codes'],
     // A small font leaves the columns as wide as at 1.
-    ['NBA', 380, 0.85, false],
-  ])('%s names in a %s dp window at font scale %s: %s', (league, width, scale, fits) => {
-    expect(namesFit(league, width, scale)).toBe(fits);
+    ['NBA', 330, 0.85, 'codes'],
+  ])('%s in a %s dp window at font scale %s: %s', (league, width, scale, fit) => {
+    expect(standingsFit(league, width, scale)).toBe(fit);
+  });
+
+  it('without the last ten, columns and values both end one sooner', () => {
+    expect(standingsColumns('NHL', false).at(-1)?.label).toBe('PTS');
+    expect(standingValues('NHL', BUF, false)).toEqual(['71', '44', '20', '7', '95']);
   });
 });
 

@@ -35,11 +35,11 @@ import {
   CONFERENCE_TITLES,
   isLastSeason,
   LEAD_GAP,
-  namesFit,
   playoffNote,
   revealOffset,
   standingLabel,
   standingsColumns,
+  standingsFit,
   standingsGroups,
   standingsParams,
   standingValues,
@@ -190,7 +190,9 @@ export default function Standings() {
       </View>
     );
   } else if (view === 'table' && conferences.length > 0) {
-    const named = namesFit(league, width, fontScale);
+    const fit = standingsFit(league, width, fontScale);
+    const named = fit !== 'codes';
+    const last = fit !== 'names';
     body = (
       <View style={[t.column, { padding: t.layout.gutter, paddingBottom: 0, gap: t.space.xl }]}>
         {season !== null && isLastSeason(season, localDate(new Date())) ? (
@@ -226,7 +228,7 @@ export default function Standings() {
                 <StatTable
                   title={named ? (g.title ?? undefined) : undefined}
                   heading
-                  columns={standingsColumns(league)}
+                  columns={standingsColumns(league, last)}
                   rows={g.rows.map((row, n) => {
                     const marked = row.team.id === team;
                     return {
@@ -240,7 +242,7 @@ export default function Standings() {
                           <TeamLead league={league} row={row} place={n + 1} named={named} />
                         </View>
                       ),
-                      values: standingValues(league, row),
+                      values: standingValues(league, row, last),
                       // The amber bar in words, as the box score's "your player".
                       label: `${standingLabel(league, row)}${marked ? ', the team you came from' : ''}`,
                       onPress: () => router.push(`/team/${row.team.id}`),
