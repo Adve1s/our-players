@@ -91,7 +91,8 @@ export function Segments<T extends string>({
             style={{
               minWidth: t.layout.target,
               minHeight: t.layout.target,
-              flexShrink: 1,
+              // A single word would break in the middle; a label of two takes a second line instead.
+              flexShrink: o.label.includes(' ') ? 1 : 0,
               ...(tabs ? {} : { paddingVertical: 2 * t.space.xs, paddingHorizontal: t.space.xs }),
             }}
           >
@@ -107,7 +108,8 @@ export function Segments<T extends string>({
                         backgroundColor: pressTint(t, state),
                       }
                     : {
-                        paddingHorizontal: t.space.md,
+                        // So "Playoffs | Regular season" breaks no word at 206 dp.
+                        paddingHorizontal: t.space.md - t.space.xs / 2,
                         borderRadius: t.radius.full,
                         backgroundColor: selected ? t.colors.surface : pressTint(t, state),
                       }),

@@ -94,17 +94,26 @@ export const bracketMarks = ({ rounds }: Pick<BracketResponse, 'rounds'>): Mark[
     ? []
     : (['spot', 'seed'] as const).filter((m) => standingsOf(rounds).some((s) => s.secured === m));
 
+// The play-in's last game: its sides come out of the other two, so no seed says what it decides.
+export const FOR_EIGHTH = 'For the 8th seed';
+export const forEighth = (round: number, s: BracketSeries): boolean =>
+  round === PLAY_IN && s.top.seed === null;
+
 export function seriesLabel(league: League, round: number, s: BracketSeries): string {
   const name = ({ team }: Spot) => (team ? teamName(league, team.abbrev) : 'a team to be decided');
+  // The final's sides have no seed on screen either.
+  const seeded = (spot: Spot) =>
+    s.conference && spot.seed && spot.team ? `${spot.seed} ${name(spot)}` : name(spot);
   const placed = (spot: Spot) =>
-    [name(spot), spot.standing && spokenStanding(spot.standing)].filter(Boolean).join(', ');
+    [seeded(spot), spot.standing && spokenStanding(spot.standing)].filter(Boolean).join(', ');
   const scored = round !== PLAY_IN && s.top.wins + s.bottom.wins > 0;
   const sides = scored
-    ? `${name(s.top)} ${s.top.wins}, ${name(s.bottom)} ${s.bottom.wins}`
+    ? `${seeded(s.top)} ${s.top.wins}, ${seeded(s.bottom)} ${s.bottom.wins}`
     : s.top.standing || s.bottom.standing
       ? `${placed(s.top)}, against ${placed(s.bottom)}`
-      : `${name(s.top)} against ${name(s.bottom)}`;
+      : `${seeded(s.top)} against ${seeded(s.bottom)}`;
   return [
+    forEighth(round, s) ? FOR_EIGHTH : null,
     sides,
     s.winner ? `${name(s[s.winner])} won${round === PLAY_IN ? '' : ' the series'}` : null,
     s.gameId ? 'open game' : null,
@@ -118,7 +127,9 @@ const TROPHY: Record<League, string> = { NHL: 'the Stanley Cup', NBA: 'the NBA c
 export function bracketNote({ league, state, rounds }: BracketResponse): string | null {
   if (state === 'projected')
     return allLocked(rounds)
-      ? 'The regular season is decided: every seed is locked.'
+      ? league === 'NBA'
+        ? 'The regular season is decided. The play-in settles the 7th and 8th seeds.'
+        : 'The regular season is decided: every seed is locked.'
       : `If the playoffs started today, with each team’s ${league === 'NHL' ? 'points' : 'wins and losses'} so far. Teams can still move.`;
   const final = rounds.at(-1)?.series[0];
   const champion = state === 'finished' && final?.winner ? final[final.winner].team : null;

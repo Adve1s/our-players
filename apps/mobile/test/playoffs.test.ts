@@ -98,25 +98,40 @@ it('an empty spot says what it waits for', () => {
 
 describe('seriesLabel', () => {
   it.each([
-    ['under way', series(), 'Pittsburgh Penguins 2, Philadelphia Flyers 3, open game'],
+    ['under way', series(), 'M2 Pittsburgh Penguins 2, M3 Philadelphia Flyers 3, open game'],
     [
       'decided',
       series({ bottom: side('PHI', 4), winner: 'bottom' }),
-      'Pittsburgh Penguins 2, Philadelphia Flyers 4, Philadelphia Flyers won the series, open game',
+      'M2 Pittsburgh Penguins 2, Philadelphia Flyers 4, Philadelphia Flyers won the series, open game',
     ],
     [
       'not started, without a game',
       series({ top: side('PIT'), bottom: side(null), gameId: null }),
       'Pittsburgh Penguins against a team to be decided',
     ],
+    [
+      'waiting for the play-in',
+      series({ top: side('PIT', 0, '1'), bottom: side(null, 0, '8'), gameId: null }),
+      '1 Pittsburgh Penguins against a team to be decided',
+    ],
   ])('%s', (_, s, label) => {
     expect(seriesLabel('NHL', 1, s)).toBe(label);
   });
 
+  it('the last play-in game says what it is for; the final has no seeds, on screen or aloud', () => {
+    const last = series({ top: side('PHI'), bottom: side('ORL'), gameId: null });
+    expect(seriesLabel('NBA', 0, last)).toBe(
+      'For the 8th seed, Philadelphia 76ers against Orlando Magic',
+    );
+    expect(seriesLabel('NHL', 4, series({ conference: null }))).toBe(
+      'Pittsburgh Penguins 2, Philadelphia Flyers 3, open game',
+    );
+  });
+
   it('a play-in game has a winner, not a series', () => {
-    const s = series({ top: side('PHI', 1), bottom: side('ORL'), winner: 'top' });
+    const s = series({ top: side('PHI', 1, '7'), bottom: side('ORL', 0, '8'), winner: 'top' });
     expect(seriesLabel('NBA', 0, s)).toBe(
-      'Philadelphia 76ers against Orlando Magic, Philadelphia 76ers won, open game',
+      '7 Philadelphia 76ers against 8 Orlando Magic, Philadelphia 76ers won, open game',
     );
   });
 });
@@ -150,11 +165,11 @@ describe('before the playoffs', () => {
   it('says aloud where each team stands and what is locked', () => {
     const s = pair(standing({ secured: 'seed' }), standing({ points: 98, secured: 'spot' }));
     expect(seriesLabel('NHL', 1, s)).toBe(
-      'Pittsburgh Penguins, 109 points, seed locked, against Philadelphia Flyers, 98 points, sure of a playoff spot',
+      'M2 Pittsburgh Penguins, 109 points, seed locked, against M3 Philadelphia Flyers, 98 points, sure of a playoff spot',
     );
     const nba = pair(standing({ points: null }), standing({ points: null, wins: 1, losses: 1 }));
     expect(seriesLabel('NHL', 1, nba)).toBe(
-      'Pittsburgh Penguins, 50 wins, 23 losses, against Philadelphia Flyers, 1 win, 1 loss',
+      'M2 Pittsburgh Penguins, 50 wins, 23 losses, against M3 Philadelphia Flyers, 1 win, 1 loss',
     );
   });
 
@@ -172,6 +187,10 @@ describe('before the playoffs', () => {
     const done = bracket(pair(standing({ secured: 'seed' }), standing({ secured: 'seed' })));
     expect(bracketMarks(done)).toEqual([]);
     expect(bracketNote(done)).toBe('The regular season is decided: every seed is locked.');
+    // The NBA's 7th and 8th seeds are still open then.
+    expect(bracketNote({ ...done, league: 'NBA' })).toBe(
+      'The regular season is decided. The play-in settles the 7th and 8th seeds.',
+    );
   });
 });
 

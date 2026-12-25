@@ -15,7 +15,7 @@ import { loadTeam } from '../src/api/teams';
 import type { DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { cancelUnneeded } from '../src/db/playoffs';
-import { games, standings } from '../src/db/schema';
+import { games, standings, teams } from '../src/db/schema';
 import { resultsJob } from '../src/jobs/results';
 import { createLogger, type JobClient, type JobContext, runJob } from '../src/jobs/runner';
 import { seasonStatsJob } from '../src/jobs/season-stats';
@@ -159,6 +159,36 @@ describe('last spring in the NHL', () => {
     expect(shape(bracket)[1]?.slice(0, 2)).toEqual(['- TBD 0, - TBD 0', 'M1 CAR 0, - TBD 0']);
   });
 
+  it('a stored table whose wild cards are the wrong way round keeps each series with its winner', async () => {
+    await seedPostseason(handle, 'NHL', { to: '2026-04-29' });
+    const teamId = async (abbrev: string) => {
+      const [row] = await handle.db.select().from(teams).where(eq(teams.abbrev, abbrev));
+      if (!row) throw new Error(`no ${abbrev}`);
+      return row.id;
+    };
+    for (const [abbrev, wildcardRank] of [
+      ['BOS', 2],
+      ['OTT', 1],
+    ] as const)
+      await handle.db
+        .update(standings)
+        .set({ wildcardRank })
+        .where(eq(standings.teamId, await teamId(abbrev)));
+    const [first, second] = shape(await loadBracket(handle.db, 'NHL'));
+    expect(first?.[0]).toMatch(/^A1 BUF \d, WC\d BOS \d$/);
+    expect(first?.[2]).toMatch(/^M1 CAR 4, WC\d OTT 0$/);
+    expect(second?.[1]).toBe('M1 CAR 0, M3 PHI 0');
+  });
+
+  it('a response without the round keeps the one stored, and writes nothing again', async () => {
+    await seedPostseason(handle, 'NHL', { to: '2026-04-26' });
+    const game = upcoming('2025030145', '2026-04-27', [PHI, PIT], { round: 1, game: 5 });
+    await upsertGames(handle.db, [game]);
+    expect(await upsertGames(handle.db, [{ ...game, playoff: null }])).toBe(0);
+    const [row] = await handle.db.select().from(games).where(eq(games.publicId, 'nhl-2025030145'));
+    expect(row).toMatchObject({ playoffRound: 1, playoffGame: 5 });
+  });
+
   it('a round that has not started shows who is through', async () => {
     await seedPostseason(handle, 'NHL', { to: '2026-04-29' });
     const [, second] = shape(await loadBracket(handle.db, 'NHL'));
@@ -262,6 +292,21 @@ describe('before the playoffs', () => {
     if (!row) throw new Error('no table');
     await handle.db.update(standings).set({ gamesPlayed }).where(eq(standings.teamId, row.teamId));
     expect((await loadBracket(handle.db, 'NHL')).rounds).toHaveLength(rounds);
+  });
+
+  it('a first game that is only scheduled ends nothing: the marks stay until it is played', async () => {
+    await seedPostseason(handle, 'NHL', { to: '2026-04-13' });
+    const first = upcoming('2025030141', '2026-04-18', [PHI, PIT], { round: 1, game: 1 });
+    await upsertGames(handle.db, [first]);
+    const before = await loadBracket(handle.db, 'NHL');
+    expect(before.state).toBe('projected');
+    expect(before.rounds).toHaveLength(1);
+    expect(before.rounds[0]?.series[3]).toMatchObject({
+      top: { team: { abbrev: 'PIT' }, standing: { secured: 'seed' } },
+      gameId: 'nhl-2025030141',
+    });
+    await upsertGames(handle.db, [{ ...first, status: 'LIVE', homeScore: 0, awayScore: 0 }]);
+    expect((await loadBracket(handle.db, 'NHL')).state).toBe('started');
   });
 
   it('is empty with no table', async () => {

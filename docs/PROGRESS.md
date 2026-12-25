@@ -8,7 +8,7 @@ Read this first in every session. **Current state** is rewritten at each `/hando
 - **After the merge:** deploy the API. The migration runs by itself, nothing to run by hand (docs/DEPLOY.md section 3, "The playoff release").
 - **Early April 2027: a short check of the real playoff schedule** (from about 2027-04-05; the NHL's regular season ends 2027-04-10, the NBA's around 04-11, the play-in follows). It compares what the sources list with what D-087 assumed from last spring:
   1. ESPN `scoreboard?dates=<each play-in day and the first weekend>`: is the play-in season type 5; what do undecided teams look like (we expect IDs that aren't positive, or an ID over 30) and is `timeValid` false on games without a time; do the headlines still say "Game N"?
-  2. NHL `schedule/<first playoff week>`: does every game have `seriesStatus`; how does it list undecided teams?
+  2. NHL `schedule/<first playoff week>`: does every game have `seriesStatus`; how does it list undecided teams (one with a positive ID would be stored as a team, and `/v1/bracket/NHL` would answer 500)?
   3. Production: `/v1/bracket/NHL` and `/v1/bracket/NBA` against nhl.com and nba.com, the check and lock marks too (never earlier than the leagues'; a few days later is normal, D-090); no "TBD" team in `teams`; warnings of the `schedule` runs in the log.
   4. After the first round 1 night: series scores right on Today, `/health/data` ok, `season-stats` has POST rows two days later.
 - **Check on the phone** (web can't show it): Home right beside Android's own Back arrow, also on Settings and a player page; dots during a fast drag of the dock.
@@ -153,6 +153,7 @@ Ideas that came up but are out of scope for now.
 - S19a: the NHL's `standings/now` answers with a redirect, so each run makes two back-to-back requests while the polite client counts one. The runner drops a job's `run.fail` text when the job later throws. A standings outage under 50 h raises no alert, but games that start during it can keep an old record until `backfill` is run (DEPLOY.md section 8).
 - S19a, test gaps left on purpose: the hockey-kind guard in a team's roster, the public-ID tie-break, one empty NBA conference (15 teams, no warning), the standings health rule firing together with the others.
 - Playoffs (2026-12-25), nice to have: show a playoff game whose teams or time aren't decided ("TBD", "time to be decided") instead of leaving it out; the next game's date on a series in the bracket; mark the teams of your players in the bracket; a player's series record on his page.
+- Playoffs, small things left from the PR #51 review: a source that goes on listing an unneeded game flips it SCHEDULED and back to CANCELLED within one run (the end state is right); the Table | Bracket pill disappears for a moment while the other league's bracket loads the first time.
 - Playoffs: the bracket is built from the table on the day the regular season ends. If the `standings` job is down that whole day (NHL: the list is empty from the next day), round 1's seeds come from the table before it; the pairs correct themselves from the games played.
 
 ## Session log
@@ -719,5 +720,6 @@ One entry per session, newest last, at most ~12 lines. Format:
 - Changed: play-in games stored (round 0); round, game and series score on every game; unneeded games cancelled; undecided teams and times left out; `GET /v1/bracket/{league}`; bracket view in the standings; series lines on Today, the game, team and player pages; playoff numbers from a player's second playoff game; LIVE alarm after 8 h.
 - Decisions: D-087, D-088, D-089, D-090.
 - After the owner's look at it: the bracket is offered only from about March; before the playoffs it shows points, sure spots and locked seeds; the standings' two switches look different now.
+- Two reviews of the whole PR, fixes: a stale table can't put a series under the wrong winner; the early bracket ends with the first playoff game played, not listed; a response without the round keeps the stored one; an NBA tie marks nobody too early; seeds are spoken; "Playoffs" no longer breaks in the roster switch with large fonts; a chosen table doesn't wait for the bracket.
 - Tested on last spring's recorded data from the play-in to the finals; the NHL bracket equals the league's own. Built in the tests, as it can't be recorded yet: games to come, undecided teams, unknown start times, an unneeded game 7.
 - Tests changed on purpose: the LIVE alarm's boundary (4 h → 8 h), the NBA adapter's "skips season type 5" case (now type 4), the player page and season panel cases for playoff games (D-088), `shownStanding` for a playoff game (null, as its line is the series).

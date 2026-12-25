@@ -1428,6 +1428,24 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    // The widest line: a four-letter code, its record and a mark.
+    name: 'standings-bracket-locked-nba',
+    take: async (page) => {
+      await page.context().route('**/v1/bracket/NBA', async (route) => {
+        const response = await route.fetch();
+        const json = bracketResponseSchema.parse(await response.json());
+        for (const { top, bottom } of json.rounds.flatMap((r) => r.series)) {
+          if (top.standing) top.standing.secured = 'seed';
+          if (bottom.standing) bottom.standing.secured = null;
+          if (top.team?.abbrev === 'OKC') top.team.abbrev = 'UTAH';
+        }
+        await route.fulfill({ response, json });
+      });
+      await standings(page, '?league=NBA&view=bracket');
+      await seen(page, 'UTAH', 'Seed locked');
+    },
+  },
+  {
     name: 'standings-bracket-projected-nba',
     take: async (page) => {
       await standings(page, '?league=NBA&view=bracket');
@@ -1522,7 +1540,9 @@ const SHOTS: Shot[] = [
       await seen(page, 'The final regular-season table.');
       await page.getByRole('radio', { name: 'Bracket', exact: true }).click();
       await page
-        .getByRole('button', { name: 'Pittsburgh Penguins 1, Philadelphia Flyers 3, open game' })
+        .getByRole('button', {
+          name: 'M2 Pittsburgh Penguins 1, M3 Philadelphia Flyers 3, open game',
+        })
         .click();
       await shown(page, 'Game 4').first().waitFor();
     },
@@ -1803,7 +1823,9 @@ const NARROW = [
   'playoffs-player',
   'playoffs-team',
   'standings-bracket-locked',
+  'standings-bracket-locked-nba',
   'standings-bracket-projected-nba',
+  'playoffs-team-roster',
   'standings-bracket-nhl',
   'standings-bracket-nba',
   'standings-bracket-final',

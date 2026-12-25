@@ -105,9 +105,11 @@ export function buildBracket(
   if (rows.length === 0 || rows.some((r) => r.gamesPlayed < PROJECTED_FROM))
     return { state: 'projected', rounds: [] };
 
+  // Rounds are listed days ahead, some maybe before the regular season ends: only a game played starts the playoffs.
+  const begun = playoffGames.some((g) => g.status === 'LIVE' || g.status === 'FINAL');
   // Seeds still move before the playoffs, so each team shows where it stands; after that only the series counts.
   const standing = (teamId: number | null) => {
-    const row = playoffGames.length === 0 && rows.find((r) => r.teamId === teamId);
+    const row = !begun && rows.find((r) => r.teamId === teamId);
     if (!row) return {};
     const { wins, losses, points } = row;
     return { standing: { wins, losses, points, secured: secured(league, rows, row) } };
@@ -146,7 +148,7 @@ export function buildBracket(
               ? nbaSpot(own, ranks[i] as number, true)
               : OPEN
             : { seed: ranks ? String(ranks[i]) : null, teamId };
-        if (!game && !ranks && playoffGames.length === 0) return [];
+        if (!game && !ranks && !begun) return [];
         const slot = {
           conference,
           top: spot(0, game?.homeTeamId),
@@ -158,7 +160,8 @@ export function buildBracket(
     rounds.push({ round: PLAY_IN, series });
   }
 
-  // Round 1: each series played goes to the slot drawn for its teams, or for one of them.
+  // Round 1: each series played goes to the slot drawn for its teams, else for its better seed, and only then for the
+  // other: a table a day behind may have the wild cards the wrong way round.
   let slots: Slot[] = conferenceSchema.options.flatMap((conference) =>
     FIRST_ROUND[league](conferenceRows(conference)).map(([top, bottom]) => ({
       conference,
@@ -168,13 +171,11 @@ export function buildBracket(
   );
   const open = ofRound(1);
   const played = new Map<Slot, Played>();
-  for (const shared of [2, 1])
+  for (const drawn of [['top', 'bottom'], ['top'], ['bottom']] as const)
     for (const slot of slots) {
       if (played.has(slot)) continue;
-      const i = open.findIndex(
-        ({ teamIds }) =>
-          teamIds.filter((id) => id === slot.top.teamId || id === slot.bottom.teamId).length >=
-          shared,
+      const i = open.findIndex(({ teamIds }) =>
+        drawn.every((side) => teamIds.some((id) => id === slot[side].teamId)),
       );
       if (i >= 0) played.set(slot, open.splice(i, 1)[0] as Played);
     }
@@ -197,7 +198,7 @@ export function buildBracket(
       return toSeries(slot, found?.games ?? [], SERIES_WINS);
     });
     rounds.push({ round, series });
-    if (playoffGames.length === 0 || series.length === 1) break;
+    if (!begun || series.length === 1) break;
 
     // The next round: two neighbours' winners. Its own games name them too, should a win be missing here.
     const next = ofRound(round + 1);
@@ -226,7 +227,7 @@ export function buildBracket(
   const final = rounds.at(-1);
   const finished = final?.series.length === 1 && final.series[0]?.winner !== null;
   return {
-    state: playoffGames.length === 0 ? 'projected' : finished ? 'finished' : 'started',
+    state: !begun ? 'projected' : finished ? 'finished' : 'started',
     rounds,
   };
 }

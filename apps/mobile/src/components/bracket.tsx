@@ -12,6 +12,8 @@ import {
   bracketMarks,
   bracketNote,
   bracketRounds,
+  FOR_EIGHTH,
+  forEighth,
   MARKS,
   type Mark,
   seriesLabel,
@@ -19,15 +21,28 @@ import {
   standingText,
 } from '../lib/playoffs';
 import { teamName } from '../lib/team-names';
-import { pressTint, useTheme } from '../theme';
+import { pressTint, type Theme, useTheme } from '../theme';
 import { Caption } from './caption';
 import { Section } from './card';
 import { TeamStripe } from './matchup';
 
+// Tighter where a line also holds the season so far and a mark: "UTAH 52–30" and a lock on a 360 dp phone.
+const tilePadding = (t: Theme, projected: unknown) => (projected ? t.space.sm : t.space.md);
+
 const MARK_ICONS = { spot: 'checkmark-circle', seed: 'lock-closed' } as const;
-function MarkIcon({ mark }: { mark: Mark }) {
+// Named beside a team; silent in the legend, whose words follow it.
+function MarkIcon({ mark, named = false }: { mark: Mark; named?: boolean }) {
   const t = useTheme();
-  return <Ionicons name={MARK_ICONS[mark]} size={t.icon.mark} color={t.colors.textMuted} />;
+  return (
+    <Ionicons
+      name={MARK_ICONS[mark]}
+      size={t.icon.mark}
+      color={t.colors.textMuted}
+      {...(named
+        ? { accessibilityRole: 'image', accessibilityLabel: MARKS[mark] }
+        : { 'aria-hidden': true })}
+    />
+  );
 }
 
 // Two teams, one over the other, each with its seed and its wins; the winner strong, the loser muted, as in Other
@@ -76,7 +91,9 @@ function SeriesTile({
           {named && spot.team ? teamName(league, spot.team.abbrev) : spotText(league, round, spot)}
         </Text>
         {/* A play-in game is one game: who went through says it. */}
-        {round !== PLAY_IN && gameId ? <Text style={style}>{spot.wins}</Text> : null}
+        {round !== PLAY_IN && gameId && !spot.standing ? (
+          <Text style={style}>{spot.wins}</Text>
+        ) : null}
         {spot.standing ? (
           <Text
             style={{
@@ -92,7 +109,7 @@ function SeriesTile({
         {marks.length > 0 ? (
           <View style={{ width: t.icon.mark }}>
             {marks.map((m) =>
-              spot.standing?.secured === m ? <MarkIcon key={m} mark={m} /> : null,
+              spot.standing?.secured === m ? <MarkIcon key={m} mark={m} named /> : null,
             )}
           </View>
         ) : null}
@@ -103,13 +120,13 @@ function SeriesTile({
     minHeight: t.layout.target,
     justifyContent: 'center',
     gap: t.space.xs / 2,
-    paddingHorizontal: t.space.md,
+    paddingHorizontal: tilePadding(t, series.top.standing || series.bottom.standing),
     paddingVertical: t.space.sm,
     borderRadius: t.radius.control,
   } as const;
   const lines = (
     <>
-      {round === PLAY_IN && series.top.seed === null ? <Caption>For the 8th seed</Caption> : null}
+      {forEighth(round, series) ? <Caption>{FOR_EIGHTH}</Caption> : null}
       {line('top')}
       {line('bottom')}
     </>
@@ -149,9 +166,9 @@ export function Bracket({ bracket }: { bracket: BracketResponse }) {
   const column =
     (Math.min(width, t.layout.maxWidth) - 2 * (t.layout.gutter + t.space.xs) - t.space.md) / 2;
   const need =
-    2 * t.space.md +
+    2 * tilePadding(t, bracket.state === 'projected') +
     t.layout.stripe +
-    4 * t.space.xs +
+    5 * t.space.xs +
     (t.layout.seedSlot + t.layout.abbrevSlot + t.space.sm) * Math.max(1, fontScale) +
     // Before the playoffs a team's points or record stand there, wider than its wins, and maybe a mark.
     (bracket.state === 'projected' ? t.layout.bracketAside : 0) * Math.max(1, fontScale);

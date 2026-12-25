@@ -16,7 +16,7 @@ const gamesLeft = (league: League, r: Racer): number =>
   Math.max(0, (league === 'NHL' && r.season >= '2026-27' ? 84 : 82) - r.gamesPlayed);
 
 // What no result can take from a team any more: its seed, or its playoff spot. By our own table, one way for both
-// leagues. A tie counts as open until both teams are done, so against the leagues' own marks, which know the
+// leagues. A tie counts as open until the teams are done, so against the leagues' own marks, which know the
 // tie-breakers, it may come some days late but never early (checked on the NHL's last month of 2025-26).
 export function secured<T extends Racer>(
   league: League,
@@ -25,11 +25,14 @@ export function secured<T extends Racer>(
 ): BracketStanding['secured'] {
   const has = (r: Racer) => r.points ?? r.wins;
   const most = (r: Racer) => has(r) + gamesLeft(league, r) * (league === 'NHL' ? 2 : 1);
+  const others = rows.filter((r) => r !== row && r.conference === row.conference);
+  const done = (list: readonly Racer[]) => list.every((r) => gamesLeft(league, r) === 0);
+  // The source's order settles a tie of two finished teams. Not yet in the NBA while anyone plays on: a third team
+  // that joins the tie changes its order there.
   const above = (a: Racer, b: Racer) =>
     has(a) > most(b) ||
-    (gamesLeft(league, a) + gamesLeft(league, b) === 0 && a.conferenceRank < b.conferenceRank);
+    (done(league === 'NBA' ? [row, ...others] : [a, b]) && a.conferenceRank < b.conferenceRank);
 
-  const others = rows.filter((r) => r !== row && r.conference === row.conference);
   // A division's top three are ranked in it, everyone else in the conference.
   const rivals =
     row.divisionRank !== null && row.divisionRank <= 3

@@ -100,23 +100,31 @@ export async function upsertGames(db: Db, list: readonly Game[]): Promise<number
       'homeScore',
       'awayScore',
       'endedIn',
-      'playoffRound',
-      'playoffGame',
     ],
     'updatedAt',
   );
-  // A feed without period scores (schedule, a postponed game) keeps the stored ones but updates the rest.
-  const periodScores = sql`coalesce(excluded.period_scores, ${games.periodScores})`;
+  // A feed without period scores (schedule, a postponed game) keeps the stored ones but updates the rest; one that
+  // doesn't name a playoff game's round keeps that too, or a finished series would lose a win for good.
+  const kept = {
+    periodScores: sql`coalesce(excluded.period_scores, ${games.periodScores})`,
+    playoffRound: sql`coalesce(excluded.playoff_round, ${games.playoffRound})`,
+    playoffGame: sql`coalesce(excluded.playoff_game, ${games.playoffGame})`,
+  };
   const written = await db
     .insert(games)
     .values(rows)
     .onConflictDoUpdate({
       target: games.publicId,
       // finalAt, boxscoreFetchedAt and correctedAt are the jobs' bookkeeping, not the model's.
-      set: { ...set, periodScores },
+      set: { ...set, ...kept },
       // A stale feed (a FINAL game listed as LIVE) skips the row whole.
       setWhere: and(
-        or(setWhere, sql`${games.periodScores} is distinct from ${periodScores}`),
+        or(
+          setWhere,
+          sql`${games.periodScores} is distinct from ${kept.periodScores}`,
+          sql`${games.playoffRound} is distinct from ${kept.playoffRound}`,
+          sql`${games.playoffGame} is distinct from ${kept.playoffGame}`,
+        ),
         sql`not (${games.status} = 'FINAL' and excluded.status <> 'FINAL')`,
       ),
     })

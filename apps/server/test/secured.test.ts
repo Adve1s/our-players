@@ -66,3 +66,76 @@ describe('what a team can no longer lose', () => {
     expect(of('NBA', open, 'DET')).toBe('seed');
   });
 });
+
+// Rows with only what the rule reads; `left` games to play.
+const team = (
+  league: 'NHL' | 'NBA',
+  name: string,
+  value: number,
+  left: number,
+  over: Partial<Standing> = {},
+): Standing => {
+  const [base] = league === 'NHL' ? nhl('2026-04-17') : nbaEast;
+  return {
+    ...(base as Standing),
+    teamAbbrev: name,
+    gamesPlayed: 82 - left,
+    ...(league === 'NHL' ? { points: value } : { wins: value }),
+    ...over,
+  };
+};
+
+describe('the line between in and out', () => {
+  // Six or five others who can still end above A (45 wins, none left).
+  it.each([
+    [5, 'spot'],
+    [6, null],
+  ])('NBA: with %i teams that can pass it: %s', (threats, expected) => {
+    const a = team('NBA', 'A', 45, 0);
+    const rows = [a, ...Array.from({ length: threats }, (_, i) => team('NBA', `T${i}`, 44, 2))];
+    expect(secured('NBA', rows, a)).toBe(expected);
+  });
+
+  it('NBA: level with a finished team it is not above it while a third can join the tie', () => {
+    const a = team('NBA', 'A', 45, 0, { conferenceRank: 5 });
+    const rows = (left: number) => [
+      a,
+      ...[60, 57, 54, 50].map((wins, i) =>
+        team('NBA', `T${i}`, wins, 0, { conferenceRank: i + 1 }),
+      ),
+      team('NBA', 'B', 45, 0, { conferenceRank: 6 }),
+      team('NBA', 'C', 44, left, { conferenceRank: 7 }),
+    ];
+    expect(secured('NBA', rows(1), a)).toBeNull();
+    expect(secured('NBA', rows(0), a)).toBe('seed');
+  });
+
+  const own = { division: 'Central', divisionRank: 1 };
+  const other = { division: 'Pacific' };
+  const many = (n: number, over: Partial<Standing>) =>
+    Array.from({ length: n }, (_, i) => team('NHL', `T${i}`, 90, 5, over));
+  it.each([
+    ['two of its division can pass it, whatever the other does', 2, 8, 'spot'],
+    ['three of its division and four of the other', 3, 4, 'spot'],
+    ['three of its division and five of the other', 3, 5, null],
+    ['five of its division', 5, 0, null],
+  ])('NHL: %s', (_, inOwn, inOther, expected) => {
+    const a = team('NHL', 'A', 91, 0, own);
+    const rows = [a, ...many(inOwn, own), ...many(inOther, other)];
+    expect(secured('NHL', rows, a)).toBe(expected);
+  });
+
+  it('NHL: a wild card another division can still pass has a spot, not a seed', () => {
+    const a = team('NHL', 'A', 91, 0, { division: 'Central', divisionRank: 4 });
+    const rows = [a, team('NHL', 'B', 90, 1, { ...other, divisionRank: 4 })];
+    expect(secured('NHL', rows, a)).toBe('spot');
+  });
+
+  it('the other conference never counts', () => {
+    const a = team('NBA', 'A', 45, 0, { conferenceRank: 1 });
+    const west = Array.from({ length: 6 }, (_, i) =>
+      team('NBA', `W${i}`, 44, 2, { conference: 'WEST' }),
+    );
+    expect(secured('NBA', [a, ...west], a)).toBe('seed');
+  });
+});

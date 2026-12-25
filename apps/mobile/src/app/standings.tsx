@@ -154,9 +154,11 @@ export default function Standings() {
   // Offered from the regular season's last weeks through the summer: the API sends no rounds before that. A bracket
   // that was asked for and failed keeps the way back to the table.
   const switchable = bracket.data ? bracket.data.rounds.length > 0 : view === 'bracket';
-  // The view and its switch hang on the bracket, so nothing shows before it: the table would flash or jump. Where the
+  // The view and its switch hang on the bracket, so nothing shows before it: the table would flash or jump,
+  // and a team's row slip out of view. Only a chosen table doesn't wait. Where the
   // bracket can't load the table opens.
-  const undecided = bracket.isPending && bracket.fetchStatus !== 'paused';
+  const undecided =
+    params.view !== 'table' && bracket.isPending && bracket.fetchStatus !== 'paused';
   const { edge, onScroll } = useBarEdge();
 
   // The `team` parameter's row comes into view once per opening: when both it and the list are laid out, whichever
