@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
 import { upsertPlayers } from '../src/db/players';
 import { jobRuns, players, teams } from '../src/db/schema';
@@ -65,8 +65,6 @@ function routes(skip: string[] = [], cbj: RawRoster = roster('CBJ')): Record<str
 
 let handle: DbHandle;
 let ctx: JobContext;
-
-beforeAll(async () => (await createTestDb()).close(), 30_000);
 
 beforeEach(async () => {
   handle = await createTestDb();

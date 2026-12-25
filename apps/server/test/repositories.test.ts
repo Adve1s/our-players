@@ -1,6 +1,6 @@
 import type { Source, StatKind, StatLine } from '@our-players/shared';
 import { and, eq } from 'drizzle-orm';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Db, DbHandle } from '../src/db/client';
 import { upsertGames, upsertStatLines } from '../src/db/games';
 import { finishJobRun, startJobRun } from '../src/db/job-runs';
@@ -128,8 +128,6 @@ const withoutKey = (stats: Record<string, unknown>, key: string) =>
   Object.fromEntries(Object.entries(stats).filter(([k]) => k !== key));
 
 describe('repositories', () => {
-  // The first createTestDb() migrates this file's template (~3 s, longer under parallel load).
-  beforeAll(async () => (await createTestDb()).close(), 30_000);
   let handle: DbHandle | undefined;
   afterEach(async () => {
     await handle?.close();

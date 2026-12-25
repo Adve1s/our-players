@@ -1,6 +1,6 @@
 import type { Game } from '@our-players/shared';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { games, standings, statLines, teams } from '../src/db/schema';
@@ -19,8 +19,6 @@ import { list, obj } from './json';
 let handle: DbHandle;
 let ctx: JobContext;
 let warnings: string[];
-
-beforeAll(async () => (await createTestDb()).close(), 30_000);
 
 beforeEach(async () => {
   handle = await createTestDb();

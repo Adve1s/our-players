@@ -1,6 +1,6 @@
 import type { Game, GameStanding, League, PastRecord, Standing } from '@our-players/shared';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Db, DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { games, standings } from '../src/db/schema';
@@ -127,7 +127,6 @@ const past = (
 let handle: DbHandle;
 let db: Db;
 
-beforeAll(async () => (await createTestDb()).close(), 30_000);
 beforeEach(async () => {
   handle = await createTestDb();
   db = handle.db;

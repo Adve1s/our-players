@@ -6,7 +6,7 @@ import {
   type PublicId,
 } from '@our-players/shared';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/api/app';
 import { loadBracket } from '../src/api/bracket';
 import { loadDataHealth } from '../src/api/data-health';
@@ -28,7 +28,6 @@ import { list, obj } from './json';
 import { seedPostseason } from './postseason-seed';
 
 let handle: DbHandle;
-beforeAll(async () => (await createTestDb()).close(), 30_000);
 beforeEach(async () => {
   handle = await createTestDb();
 });

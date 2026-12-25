@@ -1,8 +1,8 @@
 import type { PGlite } from '@electric-sql/pglite';
 import type { Prefs } from '@our-players/shared';
-import { eq } from 'drizzle-orm';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type DbHandle, openPglite } from '../src/db/client';
+import { eq, sql } from 'drizzle-orm';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DbHandle } from '../src/db/client';
 import { upsertGames, upsertStatLines } from '../src/db/games';
 import { upsertPlayers } from '../src/db/players';
 import { players, statLines } from '../src/db/schema';
@@ -241,26 +241,24 @@ const lva: Prefs = {
 
 let handle: DbHandle;
 
-beforeAll(async () => (await createTestDb()).close(), 30_000);
-
-beforeEach(async () => {
-  handle = await createTestDb();
-  const ctx: JobContext = {
-    db: handle.db,
-    client: fakeClient(routes()),
-    now: () => new Date(`${ROSTER_DAY}T12:00:00Z`),
-    log: createLogger(() => {}),
-    overrides: NO_OVERRIDES,
-  };
-  await runJob(ctx, 'roster', rosterJob, { league: 'NHL' });
-  await runJob(ctx, 'results', resultsJob, { league: 'NHL', date: DATE });
-  // A healthy scratch: on CBJ's roster, not in the box score.
-  await upsertPlayers(handle.db, [{ ...girgensons, currentTeamExternalId: '29' }], NO_OVERRIDES);
-});
-
-afterEach(() => handle.close());
-
 describe('loadRecap', () => {
+  beforeEach(async () => {
+    handle = await createTestDb();
+    const ctx: JobContext = {
+      db: handle.db,
+      client: fakeClient(routes()),
+      now: () => new Date(`${ROSTER_DAY}T12:00:00Z`),
+      log: createLogger(() => {}),
+      overrides: NO_OVERRIDES,
+    };
+    await runJob(ctx, 'roster', rosterJob, { league: 'NHL' });
+    await runJob(ctx, 'results', resultsJob, { league: 'NHL', date: DATE });
+    // A healthy scratch: on CBJ's roster, not in the box score.
+    await upsertPlayers(handle.db, [{ ...girgensons, currentTeamExternalId: '29' }], NO_OVERRIDES);
+  });
+
+  afterEach(() => handle.close());
+
   it("the day's recap shows the game, both LVA goalies' lines and Girgensons not in lineup", async () => {
     const text = formatRecap(DATE, ['LVA'], gameDayRows(await loadRecap(handle.db, DATE), lva));
 
@@ -349,15 +347,15 @@ describe('loadRecap', () => {
     );
   });
 
-  // A fresh PGlite boots cold, slowly under a full parallel run.
   it('a database that was never migrated says to run a job first', async () => {
-    const fresh = openPglite();
+    const { db } = handle;
+    await db.execute(sql`alter table games rename to gone`);
     try {
-      await expect(loadRecap(fresh.db, DATE)).rejects.toThrow(
+      await expect(loadRecap(db, DATE)).rejects.toThrow(
         'the database has no tables yet: run `pnpm job` (any job migrates it) first',
       );
     } finally {
-      await fresh.close();
+      await db.execute(sql`alter table gone rename to games`);
     }
-  }, 30_000);
+  });
 });

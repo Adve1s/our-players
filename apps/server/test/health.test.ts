@@ -5,9 +5,9 @@ import {
   healthResponseSchema,
 } from '@our-players/shared';
 import { and, eq, sql } from 'drizzle-orm';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/api/app';
-import type { Db } from '../src/db/client';
+import type { Db, DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { finishJobRun, type JobStatus, startJobRun } from '../src/db/job-runs';
 import { upsertPlayers } from '../src/db/players';
@@ -15,11 +15,8 @@ import { games, jobRuns, seasonStats } from '../src/db/schema';
 import { upsertSeasonStats } from '../src/db/season-stats';
 import { upsertTeams } from '../src/db/teams';
 import { createLogger } from '../src/jobs/runner';
-import { createTestDb } from './db';
+import { createTestDb, unreachableDb } from './db';
 import { cbj, girgensons, NO_OVERRIDES, nhlGame, nhlSeasonStats, nyi } from './db-data';
-
-// The first createTestDb() migrates this file's template (~3 s, longer under parallel load).
-beforeAll(async () => (await createTestDb()).close(), 30_000);
 
 // Before the wall clock, so job runs (finished_at = DB now()) are never older than the 50 h schedule limit.
 const NOW = new Date('2026-03-17T12:00:00Z');
@@ -29,8 +26,17 @@ async function run(db: Db, job: string, status: JobStatus, league = 'NHL') {
   if (status !== 'running') await finishJobRun(db, id, { status, counts: {}, error: null });
 }
 
+let handle: DbHandle;
+beforeEach(async () => {
+  handle = await createTestDb();
+});
+afterEach(() => handle.close());
+
+function appOn(db: Db, lines: string[] = []) {
+  return createApp({ db, now: () => NOW, log: createLogger((_, line) => lines.push(line)) });
+}
+
 async function setup() {
-  const handle = await createTestDb();
   const roster = await startJobRun(handle.db, 'roster', { league: 'NHL' });
   await finishJobRun(handle.db, roster, { status: 'succeeded', counts: {}, error: null });
   const results = await startJobRun(handle.db, 'results', { league: 'NHL' });
@@ -38,12 +44,7 @@ async function setup() {
   await run(handle.db, 'standings', 'succeeded');
   await run(handle.db, 'standings', 'succeeded', 'NBA');
   const lines: string[] = [];
-  const app = createApp({
-    db: handle.db,
-    now: () => NOW,
-    log: createLogger((_, line) => lines.push(line)),
-  });
-  return { handle, app, lines };
+  return { app: appOn(handle.db, lines), lines };
 }
 
 it('GET /health answers ok with the last success per job, skipping jobs that never succeeded', async () => {
@@ -56,10 +57,8 @@ it('GET /health answers ok with the last success per job, skipping jobs that nev
   expect(body.lastSuccess).not.toHaveProperty('results');
 });
 
-it('GET /health answers 503 UNAVAILABLE when the database is closed', async () => {
-  const { app, handle } = await setup();
-  await handle.close();
-  const res = await app.request('/health');
+it('GET /health answers 503 UNAVAILABLE when the database is down', async () => {
+  const res = await appOn(unreachableDb()).request('/health');
   expect(res.status).toBe(503);
   const body = errorResponseSchema.parse(await res.json());
   expect(body.error.code).toBe('UNAVAILABLE');
@@ -89,8 +88,8 @@ it('request logs carry the path but never the query string', async () => {
 // setup() also stores one failed NHL results run, short of the three that count as stale.
 async function dataSetup() {
   const s = await setup();
-  await run(s.handle.db, 'schedule', 'succeeded');
-  await run(s.handle.db, 'schedule', 'succeeded', 'NBA');
+  await run(handle.db, 'schedule', 'succeeded');
+  await run(handle.db, 'schedule', 'succeeded', 'NBA');
   return s;
 }
 
@@ -102,7 +101,7 @@ it('GET /health/data answers ok when the schedule ran and no game is late', asyn
 });
 
 it('GET /health/data answers 503 STALE naming a game with no box score 5 h after its start', async () => {
-  const { app, handle } = await dataSetup();
+  const { app } = await dataSetup();
   await upsertTeams(handle.db, [cbj, nyi]);
   const startTimeUtc = new Date(NOW.getTime() - 5 * 3_600_000).toISOString();
   await upsertGames(handle.db, [{ ...nhlGame, status: 'SCHEDULED', startTimeUtc }]);
@@ -115,7 +114,7 @@ it('GET /health/data answers 503 STALE naming a game with no box score 5 h after
 });
 
 it('GET /health/data answers 503 when the newest 3 finished NHL results runs all fell short', async () => {
-  const { app, handle } = await dataSetup();
+  const { app } = await dataSetup();
   // An older success and a newer running run must both be left out of the last 3.
   for (const status of ['succeeded', 'partial', 'partial', 'partial', 'running'] as const) {
     await run(handle.db, 'results', status);
@@ -129,7 +128,7 @@ it('GET /health/data answers 503 when the newest 3 finished NHL results runs all
 });
 
 it('GET /health/data ignores results runs started more than 48 h ago', async () => {
-  const { app, handle } = await dataSetup();
+  const { app } = await dataSetup();
   for (let i = 0; i < 3; i++) await run(handle.db, 'results', 'partial');
   // started_at defaults to the DB's now(), so the test moves the runs back before the fixed clock.
   await handle.db
@@ -142,14 +141,14 @@ it('GET /health/data ignores results runs started more than 48 h ago', async () 
 
 // finished_at is the DB's now(), after the fixed clock, so any counted run is fresh.
 it('GET /health/data counts a partial schedule run as a success', async () => {
-  const { app, handle } = await setup();
+  const { app } = await setup();
   await run(handle.db, 'schedule', 'partial');
   await run(handle.db, 'schedule', 'partial', 'NBA');
   expect((await app.request('/health/data')).status).toBe(200);
 });
 
 it('GET /health/data does not count a failed schedule run as a success', async () => {
-  const { app, handle } = await setup();
+  const { app } = await setup();
   await run(handle.db, 'schedule', 'failed');
   await run(handle.db, 'schedule', 'succeeded', 'NBA');
   const res = await app.request('/health/data');
@@ -160,7 +159,7 @@ it('GET /health/data does not count a failed schedule run as a success', async (
 });
 
 it('GET /health/data answers 503 when only the NBA schedule keeps failing', async () => {
-  const { app, handle } = await setup();
+  const { app } = await setup();
   await run(handle.db, 'schedule', 'succeeded');
   await run(handle.db, 'schedule', 'failed', 'NBA');
   const res = await app.request('/health/data');
@@ -171,7 +170,7 @@ it('GET /health/data answers 503 when only the NBA schedule keeps failing', asyn
 });
 
 it('GET /health/data does not count a partial standings run as a success', async () => {
-  const { app, handle } = await dataSetup();
+  const { app } = await dataSetup();
   await handle.db
     .update(jobRuns)
     .set({ status: 'partial' })
@@ -196,7 +195,7 @@ describe('GET /health/data and the season stats', () => {
   });
 
   async function health(list: Game[], stored: { at: Date; seasonType: 'REG' | 'POST' }[]) {
-    const { app, handle } = await dataSetup();
+    const { app } = await dataSetup();
     await upsertTeams(handle.db, [cbj, nyi]);
     await upsertPlayers(handle.db, [girgensons], NO_OVERRIDES);
     await upsertGames(handle.db, list);
@@ -211,7 +210,6 @@ describe('GET /health/data and the season stats', () => {
     }
     const res = await app.request('/health/data');
     const body: unknown = await res.json();
-    await handle.close();
     return res.status === 200 ? 'ok' : errorResponseSchema.parse(body).error.message;
   }
 
@@ -256,10 +254,8 @@ describe('GET /health/data and the season stats', () => {
   });
 });
 
-it('GET /health/data answers 503 UNAVAILABLE when the database is closed', async () => {
-  const { app, handle } = await dataSetup();
-  await handle.close();
-  const res = await app.request('/health/data');
+it('GET /health/data answers 503 UNAVAILABLE when the database is down', async () => {
+  const res = await appOn(unreachableDb()).request('/health/data');
   expect(res.status).toBe(503);
   expect(errorResponseSchema.parse(await res.json()).error.code).toBe('UNAVAILABLE');
 });

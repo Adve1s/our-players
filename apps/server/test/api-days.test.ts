@@ -29,7 +29,7 @@ import {
   seedMixedNight,
   seedStandings,
 } from './api-seed';
-import { createTestDb } from './db';
+import { createTestDb, unreachableDb } from './db';
 import { cbj, nhlGame, nyi } from './db-data';
 
 const CACHE = 'public, max-age=0, s-maxage=60';
@@ -523,9 +523,7 @@ describe('logs', () => {
   });
 
   it('a database failure answers 500 INTERNAL and logs the path without the query', async () => {
-    const closed = await createTestDb();
-    await closed.close();
-    const { get, lines } = setup(closed.db);
+    const { get, lines } = setup(unreachableDb());
 
     const { body } = await get('/v1/days/2026-01-17?countries=LVA', 500, errorResponseSchema);
 
@@ -540,9 +538,12 @@ describe('logs', () => {
     let broken: DbHandle;
     beforeAll(async () => {
       broken = await createTestDb();
-      await broken.db.execute(sql`drop table players cascade`);
+      await broken.db.execute(sql`alter table players rename to gone`);
     });
-    afterAll(() => broken.close());
+    afterAll(async () => {
+      await broken.db.execute(sql`alter table gone rename to players`);
+      await broken.close();
+    });
 
     it.each([
       {

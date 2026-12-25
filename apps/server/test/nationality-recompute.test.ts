@@ -1,15 +1,6 @@
 import type { Player } from '@our-players/shared';
 import { eq } from 'drizzle-orm';
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  type MockInstance,
-  vi,
-} from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import type { Db, DbHandle } from '../src/db/client';
 import { upsertPlayers } from '../src/db/players';
 import { players } from '../src/db/schema';
@@ -50,8 +41,6 @@ async function nationalityOf(db: Db, publicId: string) {
 }
 
 describe('recomputeNationalities', () => {
-  // The first createTestDb() migrates this file's template (~3 s, longer under parallel load).
-  beforeAll(async () => (await createTestDb()).close(), 30_000);
   let handle: DbHandle | undefined;
   let warn: MockInstance<typeof console.warn>;
   beforeEach(() => {
