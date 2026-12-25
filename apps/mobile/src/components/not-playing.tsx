@@ -7,6 +7,7 @@ import { laidOut } from '../lib/laid-out';
 import { seriesBrief } from '../lib/playoffs';
 import { cardBand, gameHeader, sideHeader } from '../lib/side';
 import { teamName } from '../lib/team-names';
+import { trustedRoom } from '../lib/tonight';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
@@ -69,8 +70,8 @@ function Missed({ game, sides, now }: { game: DayGameResponse; sides: Sides; now
       .map((text) => ({ text, type: t.type.meta })),
   ];
   const word = Math.max(0, ...words.map((_, i) => w[i] ?? 0));
-  const beside =
-    w.row === undefined || word + (w.score ?? 0) + 2 * (t.space.lg + t.space.sm) <= w.row;
+  const room = trustedRoom(w.row);
+  const beside = room === null || word + (w.score ?? 0) + 2 * (t.space.lg + t.space.sm) <= room;
   return (
     <View onLayout={on('row')} style={{ flexDirection: beside ? 'row' : 'column' }}>
       <View style={beside ? { flex: 1 } : undefined}>

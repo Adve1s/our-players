@@ -42,7 +42,7 @@ import {
 } from '../../lib/team-page';
 import { trustedRoom } from '../../lib/tonight';
 import { usePrefs } from '../../state/prefs-store';
-import { pressTint, useTheme } from '../../theme';
+import { pressTint, type Theme, useTheme } from '../../theme';
 
 // Four columns in both leagues: the NHL's seven tiles go 4 + 3, the NBA's eight 4 + 4, all on the same lines.
 function Season({ league, row }: { league: League; row: StandingRow }) {
@@ -56,6 +56,9 @@ function Season({ league, row }: { league: League; row: StandingRow }) {
   );
 }
 
+// How far the place's link reaches under its line: the plate, which clips, leaves it that room.
+const placeBelow = (t: Theme) => t.layout.target - t.type.body.lineHeight - t.space.sm;
+
 // "2nd in Atlantic · 23-12-9 ›": opens the standings at this team.
 function PlaceLink({ league, row }: { league: League; row: StandingRow }) {
   const t = useTheme();
@@ -63,7 +66,7 @@ function PlaceLink({ league, row }: { league: League; row: StandingRow }) {
   // The 48 dp target reaches into the space around the line, which the margins hand back: a little over it,
   // so the tint stays off the name, the rest under it.
   const above = t.space.sm;
-  const below = t.layout.target - t.type.body.lineHeight - above;
+  const below = placeBelow(t);
   return (
     <Pressable
       accessibilityRole="link"
@@ -116,7 +119,8 @@ function Hero({
         borderRadius: t.radius.sheet,
         overflow: 'hidden',
         paddingHorizontal: t.space.lg,
-        paddingVertical: t.space.md,
+        paddingTop: t.space.md,
+        paddingBottom: standing ? placeBelow(t) : t.space.md,
       }}
     >
       <TeamEdge league={team.league} abbrev={team.abbrev} />

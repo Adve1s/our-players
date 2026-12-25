@@ -339,7 +339,6 @@ export default function Today() {
       accessibilityRole="link"
       accessibilityLabel={`${label}, change countries`}
       onPress={() => router.navigate('/settings')}
-      onFocus={toTop}
       style={(state) => ({
         maxWidth: '100%',
         flexDirection: 'row',
@@ -365,9 +364,10 @@ export default function Today() {
     </Pressable>
   );
   // Without a day yet there is no date to name, so the title is just "Today". The eyebrow is relative
-  // to Tonight's game day ("Last night", "3 nights ago").
+  // to Tonight's game day ("Last night", "3 nights ago"); until that day is known, only the words that hold
+  // by the device's date, or a night would read "2 nights ago" first after local midnight.
   const header = (d: string | null) => {
-    const eyebrow = d === null ? null : dayDistance(d, tense);
+    const eyebrow = d === null ? null : (night ? dayDistance : dayEyebrow)(d, tense);
     const buttons = 3 * t.layout.target - inset;
     // A narrow window or a large font: a word would break in what the buttons leave.
     const under =

@@ -402,7 +402,7 @@ export default function Settings() {
             ) : null}
           </View>
 
-          <Section title="Leagues" list={leagues.length > 1}>
+          <Section title="Leagues" list>
             {/* No gap between rows: each draws its own divider. */}
             <View>
               {LEAGUES.map((l, i) => {
@@ -420,7 +420,12 @@ export default function Settings() {
                 );
               })}
             </View>
-            {leagues.length === 1 ? <Caption>At least one league stays on.</Caption> : null}
+            {/* Its own room under it: the box's padding stays, so the rows never move under the finger. */}
+            {leagues.length === 1 ? (
+              <View style={{ paddingBottom: t.space.md }}>
+                <Caption>At least one league stays on.</Caption>
+              </View>
+            ) : null}
           </Section>
 
           <PlayerList
