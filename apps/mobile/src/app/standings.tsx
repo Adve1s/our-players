@@ -150,13 +150,13 @@ export default function Standings() {
   const { league, team } = standingsParams(params, leagues);
   const q = useStandings(league);
   const bracket = useBracket(league);
-  const view = standingsView(params, bracket.data?.state);
-  // Which view opens hangs on the bracket's state, so nothing shows before it: the table would flash. Where the
+  const view = standingsView(params, bracket.data);
+  // Offered from the regular season's last weeks through the summer: the API sends no rounds before that. A bracket
+  // that was asked for and failed keeps the way back to the table.
+  const switchable = bracket.data ? bracket.data.rounds.length > 0 : view === 'bracket';
+  // The view and its switch hang on the bracket, so nothing shows before it: the table would flash or jump. Where the
   // bracket can't load the table opens.
-  const undecided =
-    bracket.isPending &&
-    bracket.fetchStatus !== 'paused' &&
-    view !== standingsView(params, 'started');
+  const undecided = bracket.isPending && bracket.fetchStatus !== 'paused';
   const { edge, onScroll } = useBarEdge();
 
   // The `team` parameter's row comes into view once per opening: when both it and the list are laid out, whichever
@@ -293,12 +293,14 @@ export default function Standings() {
               value={league}
               onChange={(to) => router.setParams({ league: to })}
             />
-            <Segments
-              label="View"
-              options={VIEWS}
-              value={view}
-              onChange={(to) => router.setParams({ view: to })}
-            />
+            {switchable ? (
+              <Segments
+                label="View"
+                options={VIEWS}
+                value={view}
+                onChange={(to) => router.setParams({ view: to })}
+              />
+            ) : null}
           </View>
           {body}
         </View>

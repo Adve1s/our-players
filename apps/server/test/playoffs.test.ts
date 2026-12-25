@@ -15,7 +15,7 @@ import { loadTeam } from '../src/api/teams';
 import type { DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { cancelUnneeded } from '../src/db/playoffs';
-import { games } from '../src/db/schema';
+import { games, standings } from '../src/db/schema';
 import { resultsJob } from '../src/jobs/results';
 import { createLogger, type JobClient, type JobContext, runJob } from '../src/jobs/runner';
 import { seasonStatsJob } from '../src/jobs/season-stats';
@@ -238,6 +238,17 @@ describe('before the playoffs', () => {
       expect(bracket.rounds.flatMap((r) => r.series).every((s) => s.gameId === null)).toBe(true);
     },
   );
+
+  it.each([
+    [59, 0],
+    [60, 1],
+  ])('with a team at %i games the bracket has %i rounds', async (gamesPlayed, rounds) => {
+    await seedPostseason(handle, 'NHL', { to: '2026-04-13' });
+    const [row] = await handle.db.select().from(standings).limit(1);
+    if (!row) throw new Error('no table');
+    await handle.db.update(standings).set({ gamesPlayed }).where(eq(standings.teamId, row.teamId));
+    expect((await loadBracket(handle.db, 'NHL')).rounds).toHaveLength(rounds);
+  });
 
   it('is empty with no table', async () => {
     expect(await loadBracket(handle.db, 'NHL')).toEqual({

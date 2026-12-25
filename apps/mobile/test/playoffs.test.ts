@@ -140,7 +140,12 @@ describe('standingsView', () => {
     ['a team’s row in the table', { team: 'nhl-5' }, 'started', 'table'],
     ['nothing for a view it does not know', { view: 'x' }, 'started', 'bracket'],
   ] as const)('%s', (_, params, state, view) => {
-    expect(standingsView(params, state)).toBe(view);
+    const bracket = state && { state, rounds: [{ round: 1, series: [series()] }] };
+    expect(standingsView(params, bracket)).toBe(view);
+  });
+
+  it('the table while there is no bracket to show, even when asked for it', () => {
+    expect(standingsView({ view: 'bracket' }, { state: 'projected', rounds: [] })).toBe('table');
   });
 });
 

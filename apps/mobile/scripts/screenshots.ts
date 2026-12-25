@@ -1389,6 +1389,20 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    // Most of the season the API sends no rounds: only the table, whatever the address asks for.
+    name: 'standings-no-bracket',
+    take: async (page) => {
+      await page.context().route('**/v1/bracket/*', async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json()), rounds: [] } });
+      });
+      await standings(page, '?league=NHL&view=bracket');
+      await seen(page, 'Eastern Conference');
+      if ((await page.getByRole('radio', { name: 'Bracket' }).count()) > 0)
+        throw new Error('a bracket is offered without rounds');
+    },
+  },
+  {
     name: 'standings-bracket-projected',
     take: async (page) => {
       await standings(page, '?league=NHL&view=bracket');

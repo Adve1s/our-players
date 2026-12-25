@@ -116,12 +116,6 @@ export function Bracket({ bracket }: { bracket: BracketResponse }) {
     4 * t.space.xs +
     (t.layout.seedSlot + t.layout.abbrevSlot + t.space.sm) * Math.max(1, fontScale);
   const stacked = column < need;
-  if (rounds.length === 0)
-    return (
-      <View style={{ paddingHorizontal: t.space.xs }}>
-        <Caption>The bracket shows once every team has played.</Caption>
-      </View>
-    );
   return (
     <>
       {note ? (

@@ -90,11 +90,12 @@ export type StandingsView = 'table' | 'bracket';
 // viewer chose or came for a team's row.
 export function standingsView(
   params: { view?: unknown; team?: unknown },
-  state: BracketResponse['state'] | undefined,
+  bracket: Pick<BracketResponse, 'state' | 'rounds'> | undefined,
 ): StandingsView {
+  if (bracket?.rounds.length === 0) return 'table';
   if (params.view === 'table' || params.view === 'bracket') return params.view;
   if (params.team) return 'table';
-  return state === 'started' || state === 'finished' ? 'bracket' : 'table';
+  return bracket && bracket.state !== 'projected' ? 'bracket' : 'table';
 }
 
 type Roster = TeamResponse['roster'];

@@ -21,6 +21,10 @@ type Slot = { conference: Conference | null; top: Spot; bottom: Spot };
 // Two teams' games of one round, by start.
 type Played = { teamIds: [number, number]; games: GameRow[] };
 
+// From early March, when the race is on: every team with about three quarters of its games played. Before that who
+// would meet says little, and the app offers no bracket.
+const PROJECTED_FROM = 60;
+
 const OPEN: Spot = { seed: null, teamId: null };
 
 // The first round as each league pairs it, in bracket order: neighbours meet in the next round.
@@ -97,8 +101,7 @@ export function buildBracket(
   playoffGames: GameRow[],
   team: (id: number) => { id: PublicId; abbrev: string },
 ): Pick<BracketResponse, 'state' | 'rounds'> {
-  // Early on the table is in no order yet.
-  if (rows.length === 0 || rows.some((r) => r.gamesPlayed === 0))
+  if (rows.length === 0 || rows.some((r) => r.gamesPlayed < PROJECTED_FROM))
     return { state: 'projected', rounds: [] };
 
   const toSeries = ({ conference, top, bottom }: Slot, list: GameRow[], needed: number) => {

@@ -275,8 +275,8 @@ export const bracketResponseSchema = z.object({
   season: z.string().nullable(),
   // projected: the first round if the playoffs started from today's table.
   state: z.enum(['projected', 'started', 'finished']),
-  // Rounds in order, the East's series first; two neighbours of one round meet in the next. Empty until every
-  // team has played.
+  // Rounds in order, the East's series first; two neighbours of one round meet in the next. Empty until the
+  // regular season's last weeks.
   rounds: z.array(z.object({ round: z.int().min(0), series: z.array(bracketSeriesSchema) })),
 });
 export type BracketResponse = z.infer<typeof bracketResponseSchema>;
