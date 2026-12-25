@@ -46,8 +46,8 @@ async function seedLeagues(db: Db): Promise<void> {
     .onConflictDoNothing();
 }
 
-export function openPglite(dataDir?: string): DbHandle {
-  return dataDir ? openLocked(dataDir, false) : pgliteHandle(new PGlite());
+export function openPglite(dataDir: string): DbHandle {
+  return openLocked(dataDir, false);
 }
 
 // For db:reset: the delete runs under the lock, so it can't pull the dir out from under another process.

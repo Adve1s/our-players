@@ -115,9 +115,12 @@ describe('formatRecap', () => {
     );
   });
 
-  it('a dnp row reads its reason', () => {
-    expect(recapOf([{ player, side: 'away', kind: 'dnp', reason: "COACH'S DECISION" }])).toMatch(
-      /CBJ {2}DNP — Coach's decision$/m,
+  it.each([
+    ["COACH'S DECISION", "DNP — Coach's decision"],
+    [null, 'DNP'],
+  ])('a dnp row with reason %s reads %s', (reason, text) => {
+    expect(recapOf([{ player, side: 'away', kind: 'dnp', reason }])).toMatch(
+      new RegExp(`CBJ {2}${text}$`, 'm'),
     );
   });
 
@@ -127,14 +130,18 @@ describe('formatRecap', () => {
     );
   });
 
-  it("an upcoming row reads its game's state", () => {
-    expect(
-      recapOf([{ player, side: 'away', kind: 'upcoming' }], game({ status: 'LIVE' })),
-    ).toContain('Elvis Merzlikins  CBJ  In progress');
+  it.each<[Over, string]>([
+    [{ status: 'LIVE', endedIn: null }, 'In progress'],
+    [{ status: 'FINAL' }, 'Waiting for stats'],
+  ])('an upcoming row in a game %o reads %s', (over, text) => {
+    expect(recapOf([{ player, side: 'away', kind: 'upcoming' }], game(over))).toContain(
+      `Elvis Merzlikins  CBJ  ${text}`,
+    );
   });
 
   it.each<[Over, string]>([
     [{}, 'CBJ 4 – 3 PIT  Final/SO'],
+    [{ endedIn: 'REG' }, 'CBJ 4 – 3 PIT  Final'],
     [{ status: 'LIVE', endedIn: null }, 'CBJ 4 – 3 PIT  Live'],
     [{ status: 'SCHEDULED', noScore: true, endedIn: null }, 'CBJ @ PIT  23:00 UTC'],
     [{ status: 'POSTPONED', noScore: true, endedIn: null }, 'CBJ @ PIT  Postponed'],

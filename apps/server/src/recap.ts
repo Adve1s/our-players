@@ -166,6 +166,7 @@ export async function loadBoxScore(
           db,
           and(
             eq(games.gameDate, game.summary.gameDate),
+            // This game's lines were read above; one stored since then would bring half a box score.
             ne(games.id, game.id),
             inArray(statLines.playerId, missing),
           ),

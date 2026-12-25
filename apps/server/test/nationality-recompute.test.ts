@@ -159,7 +159,7 @@ describe('recomputeNationalities', () => {
       await storePlayers(db);
       const { warnings } = await recomputeNationalities(
         db,
-        overrides(override(porzingis.publicId, 'KRISTAPS PORZIŅĢIS', 'LVA')),
+        overrides(override(porzingis.publicId, 'KRISTAPS PORZINGIS', 'LVA')),
       );
       expect(warnings).toEqual([]);
     });
