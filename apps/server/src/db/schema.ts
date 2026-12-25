@@ -16,6 +16,7 @@ import {
   statKindSchema,
   type TeamRecord,
 } from '@our-players/shared';
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   date,
@@ -183,6 +184,10 @@ export const games = pgTable(
     unique().on(t.source, t.externalId),
     // The game-day view.
     index('games_league_game_date_idx').on(t.league, t.gameDate),
+    // Every list of games counts each one's series wins (db/playoffs.ts); empty outside the playoffs.
+    index('games_playoff_idx')
+      .on(t.league, t.season, t.playoffRound)
+      .where(sql`${t.playoffRound} is not null`),
   ],
 );
 
@@ -229,13 +234,18 @@ export const seasonStats = pgTable(
   (t) => [primaryKey({ columns: [t.playerId, t.season, t.seasonType, t.kind] })],
 );
 
-export const jobRuns = pgTable('job_runs', {
-  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-  job: text('job').notNull(),
-  args: jsonb('args').notNull().$type<Record<string, unknown>>(),
-  startedAt: timestamp('started_at', tz).notNull().defaultNow(),
-  finishedAt: timestamp('finished_at', tz),
-  status: jobStatusEnum('status').notNull(),
-  counts: jsonb('counts').$type<Record<string, number>>(),
-  error: text('error'),
-});
+export const jobRuns = pgTable(
+  'job_runs',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    job: text('job').notNull(),
+    args: jsonb('args').notNull().$type<Record<string, unknown>>(),
+    startedAt: timestamp('started_at', tz).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', tz),
+    status: jobStatusEnum('status').notNull(),
+    counts: jsonb('counts').$type<Record<string, number>>(),
+    error: text('error'),
+  },
+  // The table grows by some hundred rows a day, and /v1/meta asks it for the last results run.
+  (t) => [index('job_runs_job_finished_at_idx').on(t.job, t.finishedAt)],
+);

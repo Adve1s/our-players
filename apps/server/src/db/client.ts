@@ -174,7 +174,8 @@ export function pgliteHandle(client: PGlite): DbHandle {
 
 export function openPostgres(url: string, log: Logger = createLogger()): DbHandle {
   // shortcut: exercised by the local compose smoke run (S10b); still untested in CI
-  const pool = new Pool({ connectionString: url });
+  // Four at most: the host has one CPU, so more don't answer sooner, and each holds up to about 5 MB.
+  const pool = new Pool({ connectionString: url, max: 4 });
   // An idle client's error (e.g. Postgres restarting) is emitted on the pool; unhandled, it would crash the API.
   // The pool drops that client and opens a new one on the next query.
   pool.on('error', (e) => log.error('postgres pool error', { error: e.message }));
