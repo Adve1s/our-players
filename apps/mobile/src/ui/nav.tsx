@@ -2,7 +2,7 @@ import { type Href, router, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { tint, useColors } from '../theme';
+import { tint, useColors, useRoom } from '../theme';
 import { layout, SIDE_RAIL, space } from '../tokens';
 import { Icon, type IconName } from './button';
 import { Txt } from './text';
@@ -40,6 +40,7 @@ function useKeyboardUp(): boolean {
 
 // At the thumb on a phone. It clears Android's navigation bar for every page above it.
 export function BottomBar() {
+  const { tight } = useRoom();
   const c = useColors();
   const path = usePathname();
   const insets = useSafeAreaInsets();
@@ -80,6 +81,7 @@ export function BottomBar() {
               c={here ? 'paint' : 'muted'}
               numberOfLines={1}
               maxFontSizeMultiplier={1.4}
+              style={tight ? { fontSize: 12 } : undefined}
             >
               {label}
             </Txt>

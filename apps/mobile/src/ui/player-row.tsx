@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { flag } from '../lib/flags';
 import { playerMeta } from '../lib/players';
-import { useColors } from '../theme';
+import { useColors, useRoom } from '../theme';
 import { layout, space } from '../tokens';
 import { Tap } from './button';
 import { Badge } from './shirt';
@@ -26,6 +26,7 @@ export function PlayerRow({
   end?: ReactNode;
 }) {
   const c = useColors();
+  const { tight } = useRoom();
   const name = `${player.firstName} ${player.lastName}`;
   const meta = playerMeta(player, lastTeam);
   return (
@@ -50,7 +51,9 @@ export function PlayerRow({
           opacity: dimmed ? 0.55 : 1,
         }}
       >
-        <Badge league={player.league} abbrev={player.team?.abbrev ?? lastTeam ?? ''} size={40} />
+        {tight ? null : (
+          <Badge league={player.league} abbrev={player.team?.abbrev ?? lastTeam ?? ''} size={40} />
+        )}
         <View style={{ flex: 1 }}>
           <Txt v="strong">{name}</Txt>
           <Txt v="small" c="muted">

@@ -40,7 +40,7 @@ const VIEWS: { value: StandingsView; label: string }[] = [
 ];
 
 function Lead({ league, row, place }: { league: League; row: StandingRow; place: number }) {
-  const { width, fontScale } = useRoom();
+  const { width, fontScale, tight } = useRoom();
   const { abbrev } = row.team;
   const scale = Math.max(1, fontScale);
   return (
@@ -48,7 +48,7 @@ function Lead({ league, row, place }: { league: League; row: StandingRow; place:
       <Txt v="small" c="muted" num style={{ width: 18 * scale, textAlign: 'right' }}>
         {place}
       </Txt>
-      <Badge league={league} abbrev={abbrev} size={26} />
+      {tight ? null : <Badge league={league} abbrev={abbrev} size={26} />}
       {/* The shirt and the code on a phone; the full name where it has the room. */}
       <Txt style={{ flex: 1 }} numberOfLines={1} v="strong">
         {width / scale >= 620 ? teamName(league, abbrev) : abbrev}

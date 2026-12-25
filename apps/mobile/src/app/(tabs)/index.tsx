@@ -260,8 +260,8 @@ export default function Nights() {
   }
 
   return (
-    <Page title={null} refresh={{ refreshing, onRefresh }} handlers={swipe.handlers}>
-      <Animated.View style={swipe.style}>
+    <Page title={null} refresh={{ refreshing, onRefresh }}>
+      <Animated.View {...swipe.handlers} style={[{ flexGrow: 1 }, swipe.style]}>
         {header}
         {body}
       </Animated.View>

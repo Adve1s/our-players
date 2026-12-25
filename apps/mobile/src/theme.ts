@@ -6,10 +6,16 @@ export const useDark = (): boolean => useColorScheme() === 'dark';
 export const useColors = (): Colors => (useDark() ? dark : light);
 
 // `width`: what a page has, beside the side rail on a wide window.
-export function useRoom(): { width: number; wide: boolean; fontScale: number } {
+// `tight`: so narrow, or its text so large, that a drawing beside a line would leave the words no room.
+export function useRoom(): { width: number; wide: boolean; tight: boolean; fontScale: number } {
   const { width, fontScale } = useWindowDimensions();
   const wide = width >= WIDE;
-  return { width: wide ? width - SIDE_RAIL : width, wide, fontScale };
+  return {
+    width: wide ? width - SIDE_RAIL : width,
+    wide,
+    tight: width / Math.max(1, fontScale) < 270,
+    fontScale,
+  };
 }
 
 // react-native-web adds `hovered` to Pressable's state; Android never sets it.

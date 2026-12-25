@@ -9,7 +9,7 @@ import {
 import { type QueryState, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useGame } from '../../api/queries';
 import { useNightSeasons, useNumbers } from '../../api/use-night';
 import { boxNote, pageId, rowLabel, scoreText, shortName, statusLabel } from '../../lib/format';
@@ -146,10 +146,15 @@ function Score({ game }: { game: AnyGame }) {
 
 function Periods({ game }: { game: GameResponse }) {
   const c = useColors();
-  const { fontScale } = useRoom();
+  const { width, fontScale } = useRoom();
+  const gutter = useGutter();
   const table = periodTable(game);
   if (!table) return null;
-  const cell = 34 * Math.max(1, fontScale);
+  const scale = Math.max(1, fontScale);
+  const cell = 34 * scale;
+  const least = 86 * scale + table.labels.length * cell;
+  // Too many periods for large text: the table keeps its columns apart and scrolls sideways.
+  const scrolls = least > width - 2 * gutter;
   const row = (key: string, lead: ReactNode, cells: string[], head = false) => (
     <View
       key={key}
@@ -178,19 +183,25 @@ function Periods({ game }: { game: GameResponse }) {
   );
   return (
     <Section title="By period">
-      <View accessible accessibilityLabel={periodTableLabel(table, game.league)}>
-        {row('head', null, table.labels, true)}
-        {table.rows.map((r) =>
-          row(
-            r.abbrev,
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <Badge league={game.league} abbrev={r.abbrev} />
-              <Txt v="strong">{r.abbrev}</Txt>
-            </View>,
-            r.cells,
-          ),
-        )}
-      </View>
+      <ScrollView horizontal={scrolls} scrollEnabled={scrolls}>
+        <View
+          accessible
+          accessibilityLabel={periodTableLabel(table, game.league)}
+          style={scrolls ? { width: least } : undefined}
+        >
+          {row('head', null, table.labels, true)}
+          {table.rows.map((r) =>
+            row(
+              r.abbrev,
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                <Badge league={game.league} abbrev={r.abbrev} />
+                <Txt v="strong">{r.abbrev}</Txt>
+              </View>,
+              r.cells,
+            ),
+          )}
+        </View>
+      </ScrollView>
     </Section>
   );
 }
@@ -207,7 +218,7 @@ function Mine({
   number: string | null;
   season: Preview;
 }) {
-  const { width } = useRoom();
+  const { width, tight } = useRoom();
   const { player } = row;
   const { abbrev } = game[row.side];
   const line = row.type === 'line' ? row.line : null;
@@ -219,11 +230,38 @@ function Mine({
         value: values(line, 'box')[i] ?? '',
       }))
     : (form?.cells ?? []);
+  const figures = (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        rowGap: space.sm,
+        width: tight ? '100%' : undefined,
+      }}
+    >
+      {cells.map((cell) => (
+        <View key={cell.label} style={{ minWidth: 58, paddingRight: space.md }}>
+          <Txt v="strong" num>
+            {cell.value}
+          </Txt>
+          <Txt v="small" c="muted">
+            {cell.label}
+          </Txt>
+        </View>
+      ))}
+    </View>
+  );
   return (
     <Tap
       accessibilityLabel={`${rowLabel(row, game.status, teamName(game.league, abbrev))}${form ? `, ${form.label}` : ''}, open player`}
       onPress={() => router.push(`/player/${player.id}`)}
-      style={{ flexDirection: 'row', gap: space.lg, paddingVertical: space.md, borderRadius: 0 }}
+      style={{
+        flexDirection: 'row',
+        flexWrap: tight ? 'wrap' : 'nowrap',
+        gap: space.lg,
+        paddingVertical: space.md,
+        borderRadius: 0,
+      }}
     >
       <Shirt
         league={game.league}
@@ -251,19 +289,9 @@ function Mine({
             {form.caption.replace(' · ', ', ')}
           </Txt>
         ) : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.sm }}>
-          {cells.map((cell) => (
-            <View key={cell.label} style={{ minWidth: 58, paddingRight: space.md }}>
-              <Txt v="strong" num>
-                {cell.value}
-              </Txt>
-              <Txt v="small" c="muted">
-                {cell.label}
-              </Txt>
-            </View>
-          ))}
-        </View>
+        {tight ? null : figures}
       </View>
+      {tight ? figures : null}
     </Tap>
   );
 }

@@ -135,6 +135,7 @@ export function Tonight({
   rows: TonightRow[];
   games: readonly DayGameResponse[];
 }) {
+  const { tight } = useRoom();
   return (
     <Section title="Tonight">
       <View>
@@ -154,7 +155,7 @@ export function Tonight({
                   minHeight: 60,
                 }}
               >
-                {game ? (
+                {game && !tight ? (
                   <View style={{ flexDirection: 'row', gap: 2 }}>
                     <Badge league={game.league} abbrev={game.away.abbrev} size={34} />
                     <Badge league={game.league} abbrev={game.home.abbrev} size={34} />
@@ -180,6 +181,7 @@ export function Tonight({
 
 // A team's games, its own side: day, opponent's shirt, result or start.
 export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: string }) {
+  const { tight } = useRoom();
   return (
     <View>
       {games.map((g) => {
@@ -199,7 +201,7 @@ export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: str
                 paddingVertical: space.xs + 2,
               }}
             >
-              <Badge league={g.league} abbrev={other.abbrev} size={32} />
+              {tight ? null : <Badge league={g.league} abbrev={other.abbrev} size={32} />}
               <View style={{ flex: 1 }}>
                 <Txt v="strong">{row.where}</Txt>
                 <Txt v="small" c="muted" num>

@@ -40,29 +40,23 @@ export function Figures({
 // His last game against his own average: the mark in the middle of each track is a usual night, the bar is this one.
 export function AgainstUsual({ heading, rows }: { heading: string; rows: NormalRow[] }) {
   const c = useColors();
-  const { fontScale } = useRoom();
+  const { fontScale, tight } = useRoom();
   const scale = Math.max(1, fontScale);
   return (
     <View style={{ gap: space.sm }}>
       <Txt v="small" c="muted" aria-hidden>
         {`${heading.replace(/^vs /, 'Against his ').replace(/avg$/, 'average')}, the mark in the middle`}
       </Txt>
-      {rows.map((r) => (
-        <View
-          key={r.stat}
-          accessible
-          accessibilityLabel={r.label}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}
-        >
-          <View style={{ width: 82 * scale, flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-            <Txt v="figure" num>
-              {r.value}
-            </Txt>
-            <Txt v="small" c="muted">
-              {r.stat}
-            </Txt>
-          </View>
-          <View style={{ flex: 1, height: 22, justifyContent: 'center' }}>
+      {rows.map((r) => {
+        const track = (
+          <View
+            key="track"
+            style={[
+              { height: 22, justifyContent: 'center' },
+              // A line of its own under the figures.
+              tight ? { width: '100%' } : { flex: 1 },
+            ]}
+          >
             <View style={{ height: 10, backgroundColor: c.panel }}>
               <View
                 style={{
@@ -85,7 +79,10 @@ export function AgainstUsual({ heading, rows }: { heading: string; rows: NormalR
               }}
             />
           </View>
+        );
+        const delta = (
           <Txt
+            key="delta"
             v={r.better ? 'strong' : 'body'}
             c={r.better ? 'paint' : 'muted'}
             num
@@ -93,8 +90,34 @@ export function AgainstUsual({ heading, rows }: { heading: string; rows: NormalR
           >
             {r.multiple ?? r.delta}
           </Txt>
-        </View>
-      ))}
+        );
+        return (
+          <View
+            key={r.stat}
+            accessible
+            accessibilityLabel={r.label}
+            style={{
+              flexDirection: 'row',
+              flexWrap: tight ? 'wrap' : 'nowrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              columnGap: space.md,
+            }}
+          >
+            <View
+              style={{ width: 82 * scale, flexDirection: 'row', alignItems: 'baseline', gap: 6 }}
+            >
+              <Txt v="figure" num>
+                {r.value}
+              </Txt>
+              <Txt v="small" c="muted">
+                {r.stat}
+              </Txt>
+            </View>
+            {tight ? [delta, track] : [track, delta]}
+          </View>
+        );
+      })}
     </View>
   );
 }

@@ -37,7 +37,6 @@ export function Page({
   scrollRef,
   onScroll,
   onLayout,
-  handlers,
 }: {
   // The web tab's name; null is the app's own.
   title: string | null;
@@ -51,7 +50,6 @@ export function Page({
   scrollRef?: Ref<ScrollViewInstance>;
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   onLayout?: (e: LayoutChangeEvent) => void;
-  handlers?: object;
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -109,7 +107,6 @@ export function Page({
             />
           ) : undefined
         }
-        {...handlers}
       >
         {children}
       </ScrollView>
