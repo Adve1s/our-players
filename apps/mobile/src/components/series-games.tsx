@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
-import type { SeriesRow } from '../lib/series';
+import { type SeriesRow, scoresBeside } from '../lib/series';
 import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
 
@@ -9,9 +9,10 @@ import { DotLine } from './dot-line';
 // winner is strong and the loser muted, as everywhere. Each row opens its game.
 export function SeriesGames({ rows, teams }: { rows: SeriesRow[]; teams: [string, string] }) {
   const t = useTheme();
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const scale = Math.max(1, fontScale);
   const column = { width: t.layout.abbrevSlot * scale, textAlign: 'right' } as const;
+  const beside = scoresBeside(width, fontScale);
   const inset = { marginHorizontal: -t.space.sm, paddingHorizontal: t.space.sm };
   return (
     <View>
@@ -49,13 +50,12 @@ export function SeriesGames({ rows, teams }: { rows: SeriesRow[]; teams: [string
           <View
             style={{
               flex: 1,
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              columnGap: t.space.sm,
+              ...(beside
+                ? { flexDirection: 'row', alignItems: 'center', gap: t.space.sm }
+                : { flexDirection: 'column' }),
             }}
           >
-            <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: t.layout.statLeadMin * scale }}>
+            <View style={beside ? { flex: 1 } : undefined}>
               <Text style={{ color: t.colors.text, ...t.type.bodyStrong }}>{title}</Text>
               <DotLine
                 text={line}
@@ -66,7 +66,13 @@ export function SeriesGames({ rows, teams }: { rows: SeriesRow[]; teams: [string
                 }}
               />
             </View>
-            <View style={{ flexDirection: 'row', gap: t.space.sm, marginLeft: 'auto' }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                gap: t.space.sm,
+                alignSelf: beside ? 'center' : 'flex-end',
+              }}
+            >
               {scores ? (
                 scores.map((score, i) => {
                   const lost = score < (scores[1 - i] ?? 0);

@@ -23,6 +23,7 @@ import {
   spotNumber,
   spotText,
   standingText,
+  treeWidths,
 } from '../lib/playoffs';
 import { seriesHref } from '../lib/series';
 import { teamName } from '../lib/team-names';
@@ -160,19 +161,6 @@ function SeriesTile({
       )}
     </View>
   );
-}
-
-// What a tree's tile needs beside its text: padding, stripe, gaps.
-const treeTile = (t: Theme) => 2 * t.space.sm + t.layout.stripe + 3 * t.space.xs;
-const treeText = (t: Theme) => t.layout.abbrevSlot + t.layout.statGap;
-
-// The widths of a tree's tiles in `room`, round 1's (with its seeds) and a later round's; null when they don't fit.
-function treeWidths(t: Theme, league: League, room: number, fontScale: number) {
-  const scale = Math.max(1, fontScale);
-  const seed = (league === 'NHL' ? t.layout.seedSlot : t.layout.statRank) * scale + t.space.xs;
-  const later = treeTile(t) + treeText(t) * scale;
-  const spare = (room - 2 * t.layout.bracketLine - 3 * later - seed) / 3;
-  return spare < 0 ? null : { first: later + seed + spare, later: later + spare };
 }
 
 // One conference from left to right, each pair of series joined to the one its winners meet in. Each half is as tall
@@ -333,7 +321,7 @@ export function Bracket({ bracket }: { bracket: BracketResponse }) {
   const season = bracket.season?.replace('-', '–');
   const tree = bracketTree(bracket);
   const room = Math.min(width, t.layout.maxWidth) - 2 * (t.layout.gutter + t.space.xs);
-  const widths = treeWidths(t, league, room, fontScale);
+  const widths = treeWidths(league, room, fontScale);
   // On top while it is played, under the bracket once it has filled the last seeds.
   const first = rounds.find(({ round }) => round === PLAY_IN);
   const deciding = first ? [...first.east, ...first.west].some((s) => s.winner === null) : false;

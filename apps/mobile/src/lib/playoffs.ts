@@ -12,6 +12,7 @@ import {
   type SeasonStatsEntry,
   type TeamResponse,
 } from '@our-players/shared';
+import { layout, space } from '../tokens';
 import { teamName, withTeamNames } from './team-names';
 
 // The one stats rule (D-088): a player's numbers are his playoff numbers from his second playoff game on, and his
@@ -74,6 +75,17 @@ export function bracketTree({
   const final = of(null, 4)[0];
   const whole = [east, west].every((side) => side.map((r) => r.length).join() === '4,2,1');
   return whole && final ? { east, west, final } : null;
+}
+
+// The widths of a tree's tiles in `room`, round 1's (with its seeds) and a later round's; null when they don't fit.
+export function treeWidths(league: League, room: number, fontScale: number) {
+  const scale = Math.max(1, fontScale);
+  const seed = (league === 'NHL' ? layout.seedSlot : layout.statRank) * scale + space.xs;
+  // Padding, stripe and gaps, then the code and the wins.
+  const later =
+    2 * space.sm + layout.stripe + 3 * space.xs + (layout.abbrevSlot + layout.statGap) * scale;
+  const spare = (room - 2 * layout.bracketLine - 3 * later - seed) / 3;
+  return spare < 0 ? null : { first: later + seed + spare, later: later + spare };
 }
 
 // What stands beside a team: a series' wins from its first known game on; in the play-in, one game, its points, or

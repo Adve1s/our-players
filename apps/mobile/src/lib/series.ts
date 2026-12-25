@@ -9,6 +9,7 @@ import {
   PLAY_IN,
   type PublicId,
 } from '@our-players/shared';
+import { icon, layout, space } from '../tokens';
 import { pageId, scoreText, statusLabel } from './format';
 import { extraTime } from './player-page';
 import { opensSeries } from './playoffs';
@@ -57,6 +58,14 @@ export function findSeries(
     bottom: { ...series.bottom.team, wins: bottom.wins },
     games,
   };
+}
+
+// Whether a game's two scores stand beside its name in a window this wide; else under it, for the whole list. Reckoned,
+// not left to flexWrap, which has broken a line that had room on Android.
+export function scoresBeside(width: number, fontScale: number): boolean {
+  const room = Math.min(width, layout.maxWidth) - 2 * (layout.gutter + space.xs);
+  const text = (layout.statLeadMin + 2 * layout.abbrevSlot) * Math.max(1, fontScale);
+  return text + 3 * space.sm + icon.inline <= room;
 }
 
 export type SeriesRow = {

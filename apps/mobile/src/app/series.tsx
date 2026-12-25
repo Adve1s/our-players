@@ -23,7 +23,7 @@ export default function SeriesScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const ref = seriesParams(useLocalSearchParams());
-  const q = useBracket(ref?.league ?? 'NHL');
+  const q = useBracket(ref?.league ?? null);
   const { edge, onScroll } = useBarEdge();
   const page = ref && q.data ? findSeries(q.data, ref) : null;
 

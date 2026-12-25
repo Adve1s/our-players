@@ -1,6 +1,7 @@
 import type { BracketResponse, BracketSeries, GameSummary } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import { findSeries, seriesHref, seriesParams, seriesRows } from '../src/lib/series';
+import { bracketQuery } from '../src/api/queries';
+import { findSeries, scoresBeside, seriesHref, seriesParams, seriesRows } from '../src/lib/series';
 
 const PIT = { id: 'nhl-5' as const, abbrev: 'PIT' };
 const PHI = { id: 'nhl-4' as const, abbrev: 'PHI' };
@@ -156,4 +157,20 @@ describe('seriesRows', () => {
       rows(upcoming(5, { playoff: { round: 1, game: null, awayWins: 0, homeWins: 0 } })),
     ).toMatchObject([{ title: 'Game' }]);
   });
+});
+
+describe('scoresBeside', () => {
+  it.each([
+    ['a 412 dp phone', 412, 1, true],
+    ['a 320 dp phone', 320, 1, true],
+    ['200% zoom', 206, 1, false],
+    ['a 360 dp phone at twice the font', 360, 2, false],
+  ])('%s', (_, width, scale, beside) => {
+    expect(scoresBeside(width, scale)).toBe(beside);
+  });
+});
+
+it('an address that names no series asks the API for nothing', () => {
+  expect(bracketQuery(null).enabled).toBe(false);
+  expect(bracketQuery('NHL').enabled).toBe(true);
 });

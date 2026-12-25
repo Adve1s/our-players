@@ -10,7 +10,7 @@ import { useRowPress, useTheme } from '../theme';
 type Action = { text: string; label: string; strong: boolean; onPress: () => void };
 
 // Name, then flag and "FLA, Defense"; `tag` ("Hidden") sits muted beside the name. A two-line row:
-// `layout.rowTwoLine` tall, so the name and its meta keep air above and below, as a country row does.
+// `layout.rowTwoLine` tall, so the name and its meta keep air above and below.
 // `children` are icon buttons beside the name (the star); `action` is a text button at the row's end
 // (Remove, Undo) that tints the whole row as the name does. `chevron` ends a row with nothing else to
 // do but open the player with a muted ›, as the log's rows that open a game. `lastTeam` (Search) is the

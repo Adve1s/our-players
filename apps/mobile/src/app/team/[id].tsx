@@ -46,14 +46,7 @@ import { pressTint, type Theme, useTheme } from '../../theme';
 
 // Four columns in both leagues: the NHL's seven tiles go 4 + 3, the NBA's eight 4 + 4, all on the same lines.
 function Season({ league, row }: { league: League; row: StandingRow }) {
-  return (
-    <TileGrid
-      kind="basketball_player"
-      tiles={seasonTiles(league, row).map(({ wide: _, ...tile }) => tile)}
-      small
-      accessible
-    />
-  );
+  return <TileGrid kind="basketball_player" tiles={seasonTiles(league, row)} small accessible />;
 }
 
 // How far the place's link reaches under its line: the plate, which clips, leaves it that room.

@@ -171,7 +171,7 @@ export const layout = {
   statGap: 8,
   // A table that overflows by less than its gaps narrows them to this, so a goalie's five fit at 412 dp.
   statGapMin: 2,
-  // A two-line row (a name over its flag and team, a country over its counts): air above and below.
+  // A two-line row (a name over its flag and team, or over why he sat out): air above and below.
   rowTwoLine: 60,
   // The player page's bar: its four buttons without words, and Hide's word ("Hidden") at font scale 1. A window
   // too narrow for both drops the word, or Hide's target would lie over Home's.

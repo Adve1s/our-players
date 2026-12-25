@@ -21,6 +21,7 @@ import {
   spotText,
   standingsView,
   standingText,
+  treeWidths,
 } from '../src/lib/playoffs';
 
 const side = (abbrev: string | null, wins = 0, seed: string | null = null) => ({
@@ -410,5 +411,29 @@ describe('logGroups', () => {
       ['Regular season', 1],
     ]);
     expect(titles([entry('POST')])).toEqual([['Playoffs', 1]]);
+  });
+});
+
+describe('treeWidths', () => {
+  // A window less the page's gutters.
+  const room = (width: number) => width - 32;
+
+  it.each([
+    ['a 360 dp phone', 'NHL', 360, 1, true],
+    ['a 360 dp phone', 'NBA', 360, 1, true],
+    ['a 412 dp phone', 'NHL', 412, 1, true],
+    ['a 320 dp phone', 'NHL', 320, 1, false],
+    ['a 320 dp phone', 'NBA', 320, 1, false],
+    ['a large font', 'NHL', 412, 1.5, false],
+    ['a small font, which gives no room back', 'NHL', 320, 0.85, false],
+  ] as const)('%s, %s: drawn or a list', (_, league, width, scale, drawn) => {
+    expect(treeWidths(league, room(width), scale) !== null).toBe(drawn);
+  });
+
+  it('fills the room, round 1 wider by its seeds', () => {
+    const widths = treeWidths('NHL', room(412), 1);
+    if (!widths) throw new Error('no tree');
+    expect(widths.first + 2 * widths.later + 2 * 14).toBeCloseTo(room(412));
+    expect(widths.first - widths.later).toBeCloseTo(38);
   });
 });

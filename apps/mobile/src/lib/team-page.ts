@@ -26,8 +26,7 @@ import { withTeamNames } from './team-names';
 const DASH = '–';
 
 // `spoken`: what a screen reader says for a tile whose value it would read as a sum or a date ("13-2-2").
-// `wide`: a three-part record ("17-14-10") needs more than one of five columns.
-export type SeasonTile = Cell & { spoken?: string; wide?: boolean };
+export type SeasonTile = Cell & { spoken?: string };
 
 export function seasonTiles(league: League, row: StandingRow): SeasonTile[] {
   const tile = (label: string, value: string | number | null): SeasonTile[] =>
@@ -53,10 +52,8 @@ export function seasonTiles(league: League, row: StandingRow): SeasonTile[] {
         ]),
     ...record('L10', 'last 10', row.lastTen),
     ...tile('STREAK', row.streak),
-    ...[...record('HOME', 'home', row.home), ...record('AWAY', 'away', row.away)].map((cell) => ({
-      ...cell,
-      wide: league === 'NHL',
-    })),
+    ...record('HOME', 'home', row.home),
+    ...record('AWAY', 'away', row.away),
   ];
 }
 

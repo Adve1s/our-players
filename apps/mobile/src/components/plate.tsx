@@ -62,7 +62,7 @@ export function Plate({
     );
   const placed =
     boxes.teams && boxes.names && boxes.away && boxes.home
-      ? nameBoxes(boxes.teams, boxes.names, boxes.away, boxes.home, 0)
+      ? nameBoxes(boxes.teams, boxes.names, boxes.away, boxes.home)
       : null;
   const sideBySide = namesShareLine(boxes.names ? boxes.names.width : null, fontScale);
   const areas = linkAreas(boxes.panel?.width ?? 0, placed?.away, placed?.home);

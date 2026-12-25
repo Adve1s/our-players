@@ -74,17 +74,17 @@ type Size = { width: number; height: number };
 type Box = Size & { x: number; y: number };
 
 // Where the plate's two names stand in it, reckoned from sizes: on web onLayout reports a box that grew or shrank,
-// not one that only moved. Their row ends the teams' block and keeps `inset` free at each end; the away name starts
+// not one that only moved. Their row ends the teams' block; the away name starts
 // it, the home name ends it, on the next line when they don't share one (the row is then as tall as both).
-export function nameBoxes(teams: Box, names: Size, away: Size, home: Size, inset: number) {
-  const x = teams.x + inset;
+export function nameBoxes(teams: Box, names: Size, away: Size, home: Size) {
+  const { x } = teams;
   const y = teams.y + teams.height - names.height;
   // A dp of slack for rounding.
   const stacked = names.height > Math.max(away.height, home.height) + 1;
   return {
     away: { x, y, width: away.width, height: away.height },
     home: {
-      x: teams.x + names.width - inset - home.width,
+      x: x + names.width - home.width,
       y: stacked ? y + names.height - home.height : y,
       width: home.width,
       height: home.height,
