@@ -223,7 +223,7 @@ export const layout = {
   swipeMax: 96,
   swipeExit: 128,
 } as const;
-// Team color stripes beside abbreviations, never text or under text. A stripe marks a side as
+// Team color stripes and edges, never under text and as text only in a jersey number (large type, 3:1). A stripe marks a side as
 // a graphic, so each reaches 3:1 on its scheme's surface and plate (test/tokens.test.ts):
 // the team's own hue, darkened for light and lightened for dark where it has to be.
 export type Teams = Record<'NHL' | 'NBA', Record<string, string>>;
