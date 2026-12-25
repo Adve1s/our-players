@@ -1,4 +1,7 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
+
+// Fakes setTimeout, which an idle PGlite uses too: in a shared worker the fake clock would run the database's timer.
+const FAKE_CLOCK = 'apps/server/test/polite-client.test.ts';
 
 export default defineConfig({
   test: {
@@ -12,9 +15,11 @@ export default defineConfig({
         test: {
           name: 'server',
           include: ['{apps/server,packages/shared}/{src,test}/**/*.test.ts'],
+          exclude: [...configDefaults.exclude, FAKE_CLOCK],
           isolate: false,
         },
       },
+      { test: { name: 'server-clock', include: [FAKE_CLOCK] } },
       { test: { name: 'mobile', include: ['apps/mobile/{src,test}/**/*.test.{ts,tsx}'] } },
     ],
   },

@@ -742,3 +742,4 @@ One entry per session, newest last, at most ~12 lines. Format:
 - Checked: 651 responses byte-identical to `main`. Removed tests: the code they covered was broken in 47 ways and a remaining test failed for 46 (the other is a prefilter that `correctionDue` repeats).
 - Reviewer: approve with fixes; 0 Critical, 2 Important, both fixed: two test merges had gone too far (an override name without diacritics; the recap's own status and final label), so those cases are back. Not checked: the new queries on `postgres:17`.
 - `/code-review` on PR #55: 2 nits, both fixed: a test's mock is restored even when it fails, and a finished parking-lot item is struck.
+- Found during the handoff: `polite-client.test.ts` failed about once in 15 runs, because its fake clock ran the timer of a waiting test database. It now runs in a process of its own.
