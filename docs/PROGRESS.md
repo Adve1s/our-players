@@ -3,7 +3,8 @@
 Read this first in every session. **Current state** is rewritten at each `/handoff`; the sections below it are append-only.
 
 ## Current state
-- **Last session:** the current look, polished (2026-12-25, branch `polish-current`, PR #53, D-091). The owner picked it over the two redesigns (`redesign-a`, `redesign-b`, not to be merged). **After the merge, deploy the API** (`docs/DEPLOY.md`): `/v1/bracket/{league}` gained `games`, with no migration; until then a series' box opens its game as before.
+- **Last session:** the server tuned for the shared 1 GB host (2026-12-25, branch `tune-server`, D-092). **After the merge, deploy the API** (it has a migration with two indexes, new Postgres settings and a new Caddy site file) and run `deploy/measure.sh` before and after (`docs/DEPLOY.md`, section 7).
+- **Before that:** the current look, polished (2026-12-25, branch `polish-current`, PR #53, D-091). The owner picked it over the two redesigns (`redesign-a`, `redesign-b`, not to be merged). **After the merge, deploy the API** (`docs/DEPLOY.md`): `/v1/bracket/{league}` gained `games`, with no migration; until then a series' box opens its game as before.
 - **Before that, the same day:** ready for the playoffs (PR #51, D-087 to D-090, merged) and NHL season stats load again (PR #50, D-086, merged and live).
 - **PR #51's API is live** (seen 2026-12-25: `/v1/bracket/NHL` answers 200 in production).
 - **Early April 2027: a short check of the real playoff schedule** (from about 2027-04-05; the NHL's regular season ends 2027-04-10, the NBA's around 04-11, the play-in follows). It compares what the sources list with what D-087 assumed from last spring:
@@ -18,7 +19,7 @@ Read this first in every session. **Current state** is rewritten at each `/hando
 - **Google Play:** 1.2.0 (versionCode 7) went for review on the closed track on 2026-12-12; testers get it once it's published. The next app update is on hold by the owner's choice, so phones keep 1.2.0 and the API must keep working with it.
 - **How to try it:** on the phone against production: `EXPO_PUBLIC_API_URL=https://api.ourplayers.adveis.dev pnpm dev:mobile --clear` (`--tunnel` if phone and laptop aren't on the same Wi-Fi; if the app says "Couldn't refresh", close Expo Go fully and scan the QR again — a reopened project keeps the old bundle). Web dev can't use production (its CORS allows only the web app's origin). Seeded web: `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium pnpm screenshots --serve`, then http://localhost:8091 (clock 2026-03-24; `/?date=2026-01-17` for a two-sided card, `/?date=2026-03-23`, `/player/nhl-8475810`).
 - **Try this session:** the phone command above; Tue Dec 22 and Wed Dec 23 show the most. At the largest font, look at a day when someone sat out and at a player's Last game card (web can't scale fonts). `pnpm screenshots --only sat-out` writes the sat-out card.
-- **Next:** the owner merges PR #53, then the API deploy. The Play update with S19b's screens and later fixes waits for the owner's go. S15 follows once 12+ testers have been opted in for 14 days. On the laptop run the full tests in parts (Known issues).
+- **Next:** the owner runs `/handoff` for `tune-server`, merges it, then the API deploy (it brings PR #53's API along). The Play update with S19b's screens and later fixes waits for the owner's go. S15 follows once 12+ testers have been opted in for 14 days. On the laptop run the full tests in parts (Known issues).
 - **Also open:** if Play's review of 1.2.0 flags anything, fix it in a fix session and ship as in `docs/store/release.md` → Ship an update. Then testers over time (SESSIONS "Between S11 and S15").
 - **Worth checking on a real phone:** the swipe near the screen edge, pull-to-refresh, bottom insets, a light ↔ dark switch with the app open, the largest system font on Tonight's "+N" line.
 - **Where the notes are:** the app `docs/app-notes.md` · production `docs/DEPLOY.md` · Play Store `docs/store/release.md` · security `docs/SECURITY-CHECKS.md`.
@@ -735,3 +736,10 @@ One entry per session, newest last, at most ~12 lines. Format:
 - `/code-review` on PR #53: 8 findings (2 important), all fixed: a player whose game is live got the small sat-out row; the team page's standings link was clipped; the tile layout is now a tested pure function (`tileGrid`).
 - Before the merge: `/code-review` again (7 nits, all fixed) and `/security-review` (nothing found). Tests changed on purpose: the plate's name widths and boxes (its inset is gone), the unused `wide` flag's test removed with the flag.
 - Verify: typecheck, lint; all 3131 tests; 312 screenshots. The series page isn't checked on a phone.
+
+### tune-server — less memory, less disk, faster answers — 2026-12-25 — PR into `main` (`tune-server`)
+- Changed: `Dockerfile` (bundle on distroless), `deploy/` (Postgres settings, health check times, gzip in the site file, old images removed, new `measure.sh`), `loadRecap`'s `keep`, `gameDayRows`, two indexes (`0004_indexes.sql`), the pool's size.
+- Decisions: D-092.
+- Measured on the laptop against the live version (3db3f85), `postgres:17`, the season's 713 games, all nine jobs of a scheduler's round replayed at one request a second. API: peak 151 → 69 MB, after the round 140 → 67, after a fresh start 128 → 42. Postgres: peak 40 → 28, after 34 → 22. Image 310 → 160 MB. Start about 5.5 → 1.2 s. A day for LVA,USA,CAN: 126 → 15 kB, p50 88 → 34 ms; for LVA 7.3 → 1.2 kB, 30 → 17 ms. Meta plus seven days at once, as the app opens: about 370 → 180 ms.
+- Checked: 254 responses byte-identical to the live version; the jobs' counts identical; upgrade and rollback with the real compose file on Docker 29; the scripts in the image; a clean stop. Not checked: production itself.
+- The laptop rebooted during the session: git, dependencies, the dev database and the disk were checked afterwards, nothing was damaged; every number above was measured after it.
