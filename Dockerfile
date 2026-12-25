@@ -1,5 +1,5 @@
 # The API image (S10b). Built on the owner's machine by deploy/deploy.sh; see docs/DEPLOY.md.
-FROM node:24-trixie-slim AS deps
+FROM node:24-trixie-slim AS build
 WORKDIR /app
 RUN corepack enable
 # The mobile manifest only lets the frozen lockfile match; --filter keeps its dependencies out.
@@ -7,22 +7,28 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/server/package.json apps/server/
 COPY apps/mobile/package.json apps/mobile/
 COPY packages/shared/package.json packages/shared/
-RUN pnpm install --frozen-lockfile --prod --filter @our-players/server...
-
-FROM node:24-trixie-slim
-WORKDIR /app
-# Manifests and every node_modules level, including the workspace link to packages/shared.
-COPY --from=deps /app ./
+RUN pnpm install --frozen-lockfile --filter @our-players/server...
+COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/server/src apps/server/src
 COPY apps/server/scripts apps/server/scripts
-COPY apps/server/drizzle apps/server/drizzle
-COPY apps/server/data apps/server/data
-# tsx, not node: the source imports without file extensions, which Node's type stripping can't load.
-ENV NODE_ENV=production PATH=/app/node_modules/.bin:$PATH
-# The API runs tsx from node_modules and never npm; npm's bundled packages were all of the image's Node CVEs.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
-USER node
-WORKDIR /app/apps/server
+RUN pnpm --filter @our-players/server build
+
+# Node and the libraries it needs, no shell or package manager: `docker compose exec api sh` doesn't work.
+FROM gcr.io/distroless/nodejs24-debian13:nonroot
+# deploy.sh finds this project's untagged images by it.
+LABEL app=our-players
+# Bundled files find their data at ../../, as src/db and src/nationality do in the repo.
+COPY apps/server/drizzle /app/drizzle
+COPY apps/server/data /app/data
+COPY --from=build /app/apps/server/dist/server /app/dist/server
+# The base has node outside PATH and as its entrypoint; this way `node <file>` works as in any Node image.
+# The two thresholds (128 KB, glibc's starting value, here fixed) give a large upstream response's memory back to the
+# host once it is read; glibc otherwise raises them after the first one and keeps some 20 MB for good.
+ENV NODE_ENV=production PATH=/nodejs/bin:/usr/bin:/bin \
+  MALLOC_MMAP_THRESHOLD_=131072 MALLOC_TRIM_THRESHOLD_=131072
+WORKDIR /app/dist/server
 EXPOSE 3001
-CMD ["tsx", "src/main.ts"]
+ENTRYPOINT []
+# V8's default keeps up to 16 MB halves for new objects; 8 saves about 10 MB, and below that requests get slower.
+CMD ["node", "--max-semi-space-size=8", "main.mjs"]

@@ -1,9 +1,10 @@
-import type {
-  DayGameResponse,
-  DayResponse,
-  GameResponse,
-  PlayerRow,
-  Prefs,
+import {
+  type DayGameResponse,
+  type DayResponse,
+  type GameResponse,
+  isShown,
+  type PlayerRow,
+  type Prefs,
 } from '@our-players/shared';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
@@ -89,7 +90,7 @@ function summary(game: DayGame) {
 }
 
 export async function loadDay(db: Db, date: string, prefs: Prefs): Promise<DayResponse> {
-  const data = await loadRecap(db, date);
+  const data = await loadRecap(db, date, (player) => isShown(player, prefs));
   const ofLeagues = {
     ...data,
     games: data.games.filter((g) => prefs.leagues.has(g.league) && !isUnneeded(g)),

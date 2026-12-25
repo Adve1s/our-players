@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import pkg from '../package.json' with { type: 'json' };
 import { parseJobArgs } from '../src/cli-args';
 import { loadConfig } from '../src/config';
 import { openDb } from '../src/db/client';
@@ -19,9 +19,6 @@ async function main(): Promise<number> {
     throw e;
   }
   const { name, args } = parsed;
-  const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')) as {
-    version: string;
-  };
   const client = createPoliteClient({
     userAgent: userAgent(pkg.version, loadConfig(process.env).contactUrl),
   });

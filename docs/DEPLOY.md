@@ -12,7 +12,7 @@ The API lives at `https://api.ourplayers.adveis.dev` and the web app at `https:/
 ## 1. What runs where
 
 ```
-internet ──443/80──▶ the host's Caddy (TLS) ──▶ api:3001 (Hono + scheduler, tsx) ──▶ db:5432 (postgres:17)
+internet ──443/80──▶ the host's Caddy (TLS) ──▶ api:3001 (Hono + scheduler) ──▶ db:5432 (postgres:17)
                      its own project            not published                       not published, volume pgdata
 ```
 
@@ -20,10 +20,11 @@ internet ──443/80──▶ the host's Caddy (TLS) ──▶ api:3001 (Hono +
 - **`/opt/our-players` on the host:** `compose.yaml` (copied from the repo's `deploy/` by `deploy/deploy.sh`) and `.env` (secrets; it exists only on the host and is never committed).
 - **Compose project `our-players`:** services `db`, `api`; volume `our-players_pgdata` (the database).
 - **The host's Caddy** holds ports 80 and 443 for every app on the host and gets the TLS certificates. It's a separate Compose project in `/opt/server`, kept in the owner's private `server` repo. It reaches only the API, as `our-players-api` on the network `web-our-players`, which that project creates. `deploy.sh` installs our site file, `deploy/our-players.caddy`, with `/opt/server/add-site`.
-- **The API image** `localhost/our-players-api:<git-short-sha>` is built on your computer and streamed to the host over ssh (no registry). Old images stay on the host for rollbacks.
+- **The API image** `localhost/our-players-api:<git-short-sha>` is built on your computer and streamed to the host over ssh (no registry). The host keeps the running image and the one it replaced, for a rollback.
 - **Migrations** run on every API start (and before every job), so a deploy that brings a migration applies it by itself.
 - **Logs:** Docker keeps up to 5 × 10 MB per service. The API's request log (path, status, ms; no query string, no IP) is the access log. Caddy writes no access log; its error log has query strings and client IPs filtered out, and gives no reason for a failed request (a 502), so look at the API's log.
-- **On the host, every script runs inside the API container:** `docker compose run --rm api tsx scripts/<script>.ts …`. In production the server refuses to start without `CORS_ORIGINS` and `DATABASE_URL`, and `docker compose run` passes both.
+- **Memory limits:** API 256 MB, Postgres 192 MB, each with a little swap on top (`deploy/compose.yaml`). A container that passes its limit is killed and restarted alone; a one-off `docker compose run` job has its own limit and isn't restarted (exit code 137). To see whether it happened: `dmesg -T | grep -i 'out of memory'`; for the API also `docker inspect -f '{{.RestartCount}}' our-players-api-1`, for Postgres `docker compose logs db | grep 'terminated by signal 9'` (only the connection with the large query is killed, so its container doesn't restart).
+- **On the host, every script runs inside the API container:** `docker compose run --rm api node <script>.mjs …`. In production the server refuses to start without `CORS_ORIGINS` and `DATABASE_URL`, and `docker compose run` passes both. The image holds bundled files and no shell: `docker compose exec api sh` doesn't work, and an image from before D-092 (after a rollback) wants `tsx scripts/<script>.ts` instead of `node <script>.mjs`.
 - **Long manual jobs** (a `backfill` of more than one day, `season-stats`): run `docker compose stop api` first and `docker compose up -d --wait` after. The job lock is per process, so the scheduler inside the running API could start the same job alongside yours. Short jobs can run with the API up.
 
 `.env` keys (`deploy/.env.example` lists them):
@@ -88,7 +89,7 @@ It builds the image (with `docker`, or `podman` if Docker isn't usable), streams
 **On the host:**
 ```bash
 cd /opt/our-players
-docker compose run --rm --no-deps api tsx scripts/probe.ts
+docker compose run --rm --no-deps api node probe.mjs
 ```
 Success: one line per endpoint, ending with `N/N ok` (all of them ok). Paste the output into the session (criterion 1). `--no-deps` keeps the database stopped; the probe doesn't need it.
 
@@ -136,22 +137,24 @@ docker compose up -d --wait
 ```bash
 cd /opt/our-players
 docker compose stop api
-docker compose run --rm api tsx scripts/job.ts season-stats --league nhl
+docker compose run --rm api node job.mjs season-stats --league nhl
 docker compose up -d --wait
 ```
 Success: `"status":"succeeded"` with `"requests":33` and several hundred `rows`. Then `/health/data` answers `{"ok":true}`, and `curl -s https://api.ourplayers.adveis.dev/v1/players/nhl-8478402` shows the `gamesPlayed` nhl.com has for McDavid (39 on 2026-12-25; it stood at 23).
+
+**The tuning release (D-092)** changes Postgres' settings, so its container restarts too: the API is away for some seconds longer than usual. Its migration (`0004_indexes.sql`, two indexes) runs by itself. The first deploy also removes every older image but the one it replaces. Measure before and after (section 7, "What the stack uses").
 
 **The playoff release (D-087)** has a migration (`0003_playoffs.sql`, two empty columns) that runs by itself at the start; nothing to run by hand. Check: `curl -sS https://api.ourplayers.adveis.dev/v1/bracket/NHL | head -c 300; echo` answers `{"league":"NHL","season":"2026-27","state":"projected","rounds":[]}` until about early March (D-089), then round 1's pairs. Rolling back is safe: the older version ignores the columns.
 
 ## 4. Rollback
 
-The previous images stay on the host. **On the host:**
+The image the last deploy replaced stays on the host. To go back further, check out that commit on your computer and deploy it. **On the host:**
 ```bash
 cd /opt/our-players
 grep '^API_TAG=' .env
 docker images localhost/our-players-api
 ```
-The first line is the version running now; the list shows every shipped tag, newest first. Pick the one before it (`git log --oneline` on your computer shows which commit each tag is) and put it in place of `<previous-tag>`:
+The first line is the version running now; the list shows the tags still on the host, newest first. Pick the one before it (`git log --oneline` on your computer shows which commit each tag is) and put it in place of `<previous-tag>`:
 ```bash
 sed -i 's/^API_TAG=.*/API_TAG=<previous-tag>/' .env
 docker compose up -d --wait
@@ -159,11 +162,13 @@ curl -fsS "https://$(grep '^API_HOST=' .env | cut -d= -f2)/health"; echo
 ```
 Success: `{"ok":true,…}`.
 
+The compose file and the Caddy site file stay at the newer version; an older image runs with both (tested for D-092).
+
 **Migrations only move forward.** The old version starts on the newer schema. That works when the newer migrations only added things or loosened them (new tables, new nullable columns, a dropped NOT NULL), which is true of all of them so far (look at the SQL in `apps/server/drizzle/` between the two commits). `0001_nullable_position` (S10b) lets a player's position be null; an image older than it still serves those rows, but its NBA adapter rejects the box-score shapes S10b fixed again (`docs/sources/espn-nba.md`, Quirks). If a migration renamed or dropped something, roll forward with a fix instead, or do the rebuild (section 5) on the old version.
 
 **Rolled back to a version without standings** (before S19a)? It writes no team records. After deploying the newer version again, wait for a successful `standings` run of each league, then run the `backfill` from section 8 ("no successful standings run in 50 h") for both leagues and the days in between.
 
-**Pruning old images** (each is ~300 MB; the disk is 25 GB). Keep the running tag and the one before it:
+**Pruning old images.** `deploy.sh` does it: after a healthy deploy it keeps the new image and the one it replaced, and removes the rest, this project's untagged images included (from before D-092 they have no label: `docker image prune -f` once). It keeps everything if the replaced version didn't answer. By hand (`docker images` on Docker 29 shows about 324 MB "disk usage" and 160 MB "content" per image, 585 and 259 from before D-092; the disk is 25 GB):
 ```bash
 docker images localhost/our-players-api
 docker rmi localhost/our-players-api:<old-tag>
@@ -203,18 +208,18 @@ Success: `Container our-players-db-1 Healthy`.
 
 Step 2, rosters (all current players, so the backfill finds them):
 ```bash
-docker compose run --rm api tsx scripts/job.ts roster --league nhl
-docker compose run --rm api tsx scripts/job.ts roster --league nba
+docker compose run --rm api node job.mjs roster --league nhl
+docker compose run --rm api node job.mjs roster --league nba
 ```
 Step 3, every game of the season so far, up to yesterday (UTC), with each team's record from before the game:
 ```bash
-docker compose run --rm api tsx scripts/job.ts backfill --league nhl --from 2026-09-29 --to "$(date -u -d yesterday +%F)"
-docker compose run --rm api tsx scripts/job.ts backfill --league nba --from 2026-10-20 --to "$(date -u -d yesterday +%F)"
+docker compose run --rm api node job.mjs backfill --league nhl --from 2026-09-29 --to "$(date -u -d yesterday +%F)"
+docker compose run --rm api node job.mjs backfill --league nba --from 2026-10-20 --to "$(date -u -d yesterday +%F)"
 ```
 Step 4, season stats:
 ```bash
-docker compose run --rm api tsx scripts/job.ts season-stats --league nhl
-docker compose run --rm api tsx scripts/job.ts season-stats --league nba
+docker compose run --rm api node job.mjs season-stats --league nhl
+docker compose run --rm api node job.mjs season-stats --league nba
 ```
 Jobs make at most one request per second per upstream host; a late-October rebuild is some hundreds of requests, well under an hour. If you run step 3 between about 00:00 and 08:00 UTC, last night's games may still be on: the scheduler picks them up after step 5.
 
@@ -386,6 +391,12 @@ SQL
 ```
 `delay` is the box score's arrival minus the start of the last `results` run that still saw the game not final, an upper bound on "minutes after the final". Success: every `delay` is at most `00:15:00`. Paste the output.
 
+**What the stack uses** (memory per container, disk, response sizes and times; reads only, and works for every version, so run it before and after a deploy that should change them). **On your computer:**
+```bash
+ssh root@<server-ip> 'bash -s' < deploy/measure.sh
+```
+For reference, on the laptop's copy of production (D-092): after a full round of jobs the API holds about 65 MB and Postgres about 25 MB.
+
 **Disk and log sizes:**
 ```bash
 df -h /
@@ -397,10 +408,16 @@ The disk shouldn't pass ~80% (prune old images, section 4). Container logs stay 
 
 **Latency on the host's Postgres** (reads only, safe with the API up). Pick a game day of this season with many games (both leagues playing):
 ```bash
-docker compose run --rm api tsx scripts/latency.ts --date <YYYY-MM-DD>
-docker compose run --rm api tsx scripts/latency.ts --date <YYYY-MM-DD> --countries LVA,USA,CAN
+docker compose run --rm api node latency.mjs --date <YYYY-MM-DD>
+docker compose run --rm api node latency.mjs --date <YYYY-MM-DD> --countries LVA,USA,CAN
 ```
 Paste both outputs. For comparison, locally on PGlite (2,881 games, 91,339 lines, 2025-12-23): LVA p95 128.8 ms, LVA,USA,CAN p95 424.7 ms. On the host (2026-10-25, 314 games, 8,155 lines, 2026-10-24): LVA p50 24.1 / p95 42.7 / max 151.5 ms; LVA,USA,CAN p50 101.6 / p95 222.3 / max 334.1 ms.
+
+**The real playoff schedule, once, in early April 2027.** From about 2027-04-05 (the NHL's regular season ends 2027-04-10, the NBA's around 04-11, the play-in follows). It compares what the sources list with what D-087 assumed from last spring:
+1. ESPN `scoreboard?dates=<each play-in day and the first weekend>`: is the play-in season type 5; what do undecided teams look like (we expect IDs that aren't positive, or an ID over 30) and is `timeValid` false on games without a time; do the headlines still say "Game N"?
+2. NHL `schedule/<first playoff week>`: does every game have `seriesStatus`; how does it list undecided teams (one with a positive ID would be stored as a team, and `/v1/bracket/NHL` would answer 500)?
+3. Production: `/v1/bracket/NHL` and `/v1/bracket/NBA` against nhl.com and nba.com, the check and lock marks too (never earlier than the leagues'; a few days later is normal, D-090); no "TBD" team in `teams`; warnings of the `schedule` runs in the log.
+4. After the first round 1 night: series scores right on Today, `/health/data` ok, `season-stats` has POST rows two days later.
 
 ## 8. Monitoring
 
@@ -425,7 +442,7 @@ The first thing to look at:
     ```bash
     cd /opt/our-players
     docker compose stop api
-    docker compose run --rm api tsx scripts/job.ts backfill --league <nhl|nba> --from <first-day> --to <last-day>
+    docker compose run --rm api node job.mjs backfill --league <nhl|nba> --from <first-day> --to <last-day>
     docker compose up -d --wait
     ```
     Success: `"status":"succeeded"`, with `recordsFilled` in its counts (0 when every record was already right, unless the log also warns `no records`: then ESPN sent none). A repaired NBA game has a record but no place (D-081).

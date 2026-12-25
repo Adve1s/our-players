@@ -1,0 +1,2 @@
+CREATE INDEX "games_playoff_idx" ON "games" USING btree ("league","season","playoff_round") WHERE "games"."playoff_round" is not null;--> statement-breakpoint
+CREATE INDEX "job_runs_job_finished_at_idx" ON "job_runs" USING btree ("job","finished_at");

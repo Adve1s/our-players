@@ -65,9 +65,22 @@ if [[ $ship_only -eq 1 ]]; then
   exit 0
 fi
 
+# The image a rollback would go back to; empty if none answers. It asks the API itself, because Docker's own health
+# status can be 15 minutes old. Not `compose ps`: once this deploy has moved a tag, it shows a bare sha256.
+health="fetch('http://localhost:3001/health', { signal: AbortSignal.timeout(5000) }).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+previous=$(ssh "$target" "{ docker exec our-players-api-1 node -e \"$health\" && docker inspect -f '{{.Config.Image}}' our-players-api-1; } 2>/dev/null || true")
 # --wait returns once db and api report healthy (or fails if one doesn't).
-ssh "$target" "cd $remote_dir && docker compose up -d --wait && docker compose ps"
+ssh "$target" "cd $remote_dir && docker compose up -d --wait --wait-timeout 180 && docker compose ps"
 # Keeps the previous site file if Caddy rejects this one.
 ssh "$target" "$add_site our-players" < deploy/our-players.caddy
 ssh "$target" "cd $remote_dir && curl -fsS --retry 5 --retry-delay 3 --retry-all-errors \"https://\$(grep '^API_HOST=' .env | cut -d= -f2)/health\" && echo"
+# Keeps this version and the one it replaced. Without a healthy other one (first deploy, same commit again, a fix
+# after a broken version) no version goes.
+if [[ -n $previous && $previous != "$image" ]]; then
+  ssh "$target" "docker images localhost/our-players-api --format '{{.Repository}}:{{.Tag}}' | grep -vxF -e '$image' -e '$previous' | xargs -r docker rmi" ||
+    echo "warning: some old images weren't removed (docs/DEPLOY.md, section 4)" >&2
+fi
+# The same commit again leaves its older image without a tag. The label keeps other projects' images out of this.
+ssh "$target" "docker image prune -f --filter label=app=our-players" ||
+  echo "warning: untagged images weren't removed (docs/DEPLOY.md, section 4)" >&2
 echo "deployed $tag"

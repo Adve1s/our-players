@@ -1,13 +1,10 @@
-import { readFile } from 'node:fs/promises';
 import { hostname } from 'node:os';
+import pkg from '../package.json' with { type: 'json' };
 import { loadConfig } from '../src/config';
 import { userAgent } from '../src/http/polite-client';
 import { probeTargets, runProbe } from '../src/probe';
 
 const now = new Date();
-const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')) as {
-  version: string;
-};
 const ua = userAgent(pkg.version, loadConfig(process.env).contactUrl);
 
 console.log(`probe from ${hostname()} at ${now.toISOString()} as ${ua}`);
