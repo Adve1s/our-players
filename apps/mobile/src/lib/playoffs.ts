@@ -1,6 +1,7 @@
 import {
   type BracketResponse,
   type BracketSeries,
+  type BracketStanding,
   byRosterOrder,
   type GameLogEntry,
   type GameSummary,
@@ -60,12 +61,49 @@ export const bracketRounds = (rounds: Rounds): BracketRound[] =>
 export const spotText = (league: League, round: number, { team }: Spot): string =>
   team?.abbrev ?? (league === 'NBA' && round === 1 ? 'Play-In' : 'TBD');
 
+// A team's season so far in the projected bracket.
+export const standingText = ({ wins, losses, points }: BracketStanding): string =>
+  points === null ? `${wins}–${losses}` : String(points);
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export const MARKS = { spot: 'Sure of a playoff spot', seed: 'Seed locked' } as const;
+export type Mark = keyof typeof MARKS;
+
+const spokenStanding = ({ wins, losses, points, secured }: BracketStanding): string =>
+  [
+    points === null
+      ? `${plural(wins, 'win', 'wins')}, ${plural(losses, 'loss', 'losses')}`
+      : plural(points, 'point', 'points'),
+    secured && MARKS[secured].toLowerCase(),
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+const standingsOf = (rounds: Rounds) =>
+  rounds.flatMap(({ series }) =>
+    series.flatMap((s) => [s.top, s.bottom].flatMap((side) => side.standing ?? [])),
+  );
+const allLocked = (rounds: Rounds): boolean => {
+  const list = standingsOf(rounds);
+  return list.length > 0 && list.every((s) => s.secured === 'seed');
+};
+
+// The marks to draw and explain; none once every seed is locked, which the note says for all.
+export const bracketMarks = ({ rounds }: Pick<BracketResponse, 'rounds'>): Mark[] =>
+  allLocked(rounds)
+    ? []
+    : (['spot', 'seed'] as const).filter((m) => standingsOf(rounds).some((s) => s.secured === m));
+
 export function seriesLabel(league: League, round: number, s: BracketSeries): string {
   const name = ({ team }: Spot) => (team ? teamName(league, team.abbrev) : 'a team to be decided');
+  const placed = (spot: Spot) =>
+    [name(spot), spot.standing && spokenStanding(spot.standing)].filter(Boolean).join(', ');
   const scored = round !== PLAY_IN && s.top.wins + s.bottom.wins > 0;
   const sides = scored
     ? `${name(s.top)} ${s.top.wins}, ${name(s.bottom)} ${s.bottom.wins}`
-    : `${name(s.top)} against ${name(s.bottom)}`;
+    : s.top.standing || s.bottom.standing
+      ? `${placed(s.top)}, against ${placed(s.bottom)}`
+      : `${name(s.top)} against ${name(s.bottom)}`;
   return [
     sides,
     s.winner ? `${name(s[s.winner])} won${round === PLAY_IN ? '' : ' the series'}` : null,
@@ -78,7 +116,10 @@ export function seriesLabel(league: League, round: number, s: BracketSeries): st
 const TROPHY: Record<League, string> = { NHL: 'the Stanley Cup', NBA: 'the NBA championship' };
 
 export function bracketNote({ league, state, rounds }: BracketResponse): string | null {
-  if (state === 'projected') return 'If the playoffs started today. Teams can still move.';
+  if (state === 'projected')
+    return allLocked(rounds)
+      ? 'The regular season is decided: every seed is locked.'
+      : `If the playoffs started today, with each team’s ${league === 'NHL' ? 'points' : 'wins and losses'} so far. Teams can still move.`;
   const final = rounds.at(-1)?.series[0];
   const champion = state === 'finished' && final?.winner ? final[final.winner].team : null;
   return champion ? `The ${teamName(league, champion.abbrev)} won ${TROPHY[league]}.` : null;

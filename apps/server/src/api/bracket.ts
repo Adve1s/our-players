@@ -12,6 +12,7 @@ import {
 import { and, asc, eq, isNotNull, ne } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { games, standings, teams } from '../db/schema';
+import { secured } from './secured';
 
 type Row = typeof standings.$inferSelect;
 type GameRow = typeof games.$inferSelect;
@@ -104,12 +105,20 @@ export function buildBracket(
   if (rows.length === 0 || rows.some((r) => r.gamesPlayed < PROJECTED_FROM))
     return { state: 'projected', rounds: [] };
 
+  // Seeds still move before the playoffs, so each team shows where it stands; after that only the series counts.
+  const standing = (teamId: number | null) => {
+    const row = playoffGames.length === 0 && rows.find((r) => r.teamId === teamId);
+    if (!row) return {};
+    const { wins, losses, points } = row;
+    return { standing: { wins, losses, points, secured: secured(league, rows, row) } };
+  };
   const toSeries = ({ conference, top, bottom }: Slot, list: GameRow[], needed: number) => {
     const finals = list.filter((g) => g.status === 'FINAL');
     const side = ({ seed, teamId }: Spot) => ({
       seed,
       team: teamId === null ? null : team(teamId),
       wins: finals.filter((g) => winnerId(g) === teamId).length,
+      ...standing(teamId),
     });
     const sides = { top: side(top), bottom: side(bottom) };
     const winner = (['top', 'bottom'] as const).find((s) => sides[s].wins >= needed) ?? null;

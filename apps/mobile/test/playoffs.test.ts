@@ -1,11 +1,13 @@
 import type {
   BracketSeries,
+  BracketStanding,
   GameLogEntry,
   SeasonStatsEntry,
   TeamResponse,
 } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  bracketMarks,
   bracketNote,
   bracketRounds,
   logGroups,
@@ -15,6 +17,7 @@ import {
   spokenSeries,
   spotText,
   standingsView,
+  standingText,
 } from '../src/lib/playoffs';
 
 const side = (abbrev: string | null, wins = 0, seed: string | null = null) => ({
@@ -118,10 +121,67 @@ describe('seriesLabel', () => {
   });
 });
 
+describe('before the playoffs', () => {
+  const standing = (over: Partial<BracketStanding> = {}): BracketStanding => ({
+    wins: 50,
+    losses: 23,
+    points: 109,
+    secured: null,
+    ...over,
+  });
+  const pair = (top: BracketStanding, bottom: BracketStanding) =>
+    series({
+      top: { ...side('PIT', 0, 'M2'), standing: top },
+      bottom: { ...side('PHI', 0, 'M3'), standing: bottom },
+      gameId: null,
+    });
+  const bracket = (...list: BracketSeries[]) => ({
+    league: 'NHL' as const,
+    season: '2026-27',
+    state: 'projected' as const,
+    rounds: [{ round: 1, series: list }],
+  });
+
+  it('a team shows its points, in the NBA its record', () => {
+    expect(standingText(standing())).toBe('109');
+    expect(standingText(standing({ points: null }))).toBe('50–23');
+  });
+
+  it('says aloud where each team stands and what is locked', () => {
+    const s = pair(standing({ secured: 'seed' }), standing({ points: 98, secured: 'spot' }));
+    expect(seriesLabel('NHL', 1, s)).toBe(
+      'Pittsburgh Penguins, 109 points, seed locked, against Philadelphia Flyers, 98 points, sure of a playoff spot',
+    );
+    const nba = pair(standing({ points: null }), standing({ points: null, wins: 1, losses: 1 }));
+    expect(seriesLabel('NHL', 1, nba)).toBe(
+      'Pittsburgh Penguins, 50 wins, 23 losses, against Philadelphia Flyers, 1 win, 1 loss',
+    );
+  });
+
+  it('explains only the marks in sight', () => {
+    expect(bracketMarks(bracket(pair(standing(), standing())))).toEqual([]);
+    expect(bracketMarks(bracket(pair(standing({ secured: 'spot' }), standing())))).toEqual([
+      'spot',
+    ]);
+    expect(
+      bracketMarks(bracket(pair(standing({ secured: 'spot' }), standing({ secured: 'seed' })))),
+    ).toEqual(['spot', 'seed']);
+  });
+
+  it('with every seed locked says so once, without a mark on each team', () => {
+    const done = bracket(pair(standing({ secured: 'seed' }), standing({ secured: 'seed' })));
+    expect(bracketMarks(done)).toEqual([]);
+    expect(bracketNote(done)).toBe('The regular season is decided: every seed is locked.');
+  });
+});
+
 describe('bracketNote', () => {
   const rounds = [{ round: 4, series: [series({ conference: null, winner: 'bottom' })] }];
   it.each([
-    ['projected', 'If the playoffs started today. Teams can still move.'],
+    [
+      'projected',
+      'If the playoffs started today, with each team’s points so far. Teams can still move.',
+    ],
     ['started', null],
     ['finished', 'The Philadelphia Flyers won the Stanley Cup.'],
   ] as const)('%s', (state, note) => {

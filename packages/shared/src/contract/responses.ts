@@ -255,10 +255,20 @@ export const standingsResponseSchema = z.object({
 export type StandingsResponse = z.infer<typeof standingsResponseSchema>;
 
 // `seed` is the place that earned the spot ("A1", "WC2"; the NBA's "7"), known before its team can be.
+const bracketStanding = z.object({
+  wins: z.int().min(0),
+  losses: z.int().min(0),
+  points: z.int().min(0).nullable(), // null for the NBA
+  // What no result can take away any more: the seed, or at least a playoff spot.
+  secured: z.enum(['seed', 'spot']).nullable(),
+});
+export type BracketStanding = z.infer<typeof bracketStanding>;
 const bracketSide = z.object({
   seed: z.string().nullable(),
   team: z.object({ id: publicIdSchema, abbrev: z.string() }).nullable(),
   wins: z.int().min(0),
+  // The team's regular season so far, only while the bracket is projected.
+  standing: bracketStanding.nullish(),
 });
 export const bracketSeriesSchema = z.object({
   conference: conferenceSchema.nullable(), // null: the final

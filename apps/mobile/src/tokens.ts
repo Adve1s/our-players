@@ -133,7 +133,7 @@ export const motion = {
   swipeIn: 200,
   swipeBack: 160,
 } as const;
-export const icon = { inline: 16, bar: 22 } as const;
+export const icon = { mark: 14, inline: 16, bar: 22 } as const;
 export const layout = {
   target: 48,
   maxWidth: 600,
@@ -154,6 +154,8 @@ export const layout = {
   statRank: 17,
   // A bracket spot's seed ("WC2") at type.meta.
   seedSlot: 34,
+  // What a team's season so far and its mark take over its wins there, at font scale 1.
+  bracketAside: 24,
   // The fixed name column of a scrolling box score, its inset included.
   statLead: 140,
   // Its narrowest at font scale 1, on a 320 dp phone: an initial and a short surname.

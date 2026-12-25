@@ -239,6 +239,20 @@ describe('before the playoffs', () => {
     },
   );
 
+  it('each team shows its season so far and what is locked, until the first playoff game', async () => {
+    const buffalo = async (to: string) => {
+      await seedPostseason(handle, 'NHL', { to });
+      return (await loadBracket(handle.db, 'NHL')).rounds[0]?.series[0]?.top;
+    };
+    expect((await buffalo('2026-04-13'))?.standing).toEqual({
+      wins: 50,
+      losses: 23,
+      points: 109,
+      secured: 'seed',
+    });
+    expect((await buffalo('2026-04-18'))?.standing).toBeUndefined();
+  });
+
   it.each([
     [59, 0],
     [60, 1],

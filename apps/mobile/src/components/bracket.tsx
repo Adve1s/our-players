@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   type BracketResponse,
   type BracketSeries,
@@ -7,12 +8,27 @@ import {
 } from '@our-players/shared';
 import { router } from 'expo-router';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
-import { bracketNote, bracketRounds, seriesLabel, spotText } from '../lib/playoffs';
+import {
+  bracketMarks,
+  bracketNote,
+  bracketRounds,
+  MARKS,
+  type Mark,
+  seriesLabel,
+  spotText,
+  standingText,
+} from '../lib/playoffs';
 import { teamName } from '../lib/team-names';
 import { pressTint, useTheme } from '../theme';
 import { Caption } from './caption';
 import { Section } from './card';
 import { TeamStripe } from './matchup';
+
+const MARK_ICONS = { spot: 'checkmark-circle', seed: 'lock-closed' } as const;
+function MarkIcon({ mark }: { mark: Mark }) {
+  const t = useTheme();
+  return <Ionicons name={MARK_ICONS[mark]} size={t.icon.mark} color={t.colors.textMuted} />;
+}
 
 // Two teams, one over the other, each with its seed and its wins; the winner strong, the loser muted, as in Other
 // games. Opens the series' game: under way, next, or the last one played.
@@ -20,11 +36,13 @@ function SeriesTile({
   league,
   round,
   series,
+  marks = [],
   named = false,
 }: {
   league: League;
   round: number;
   series: BracketSeries;
+  marks?: readonly Mark[];
   named?: boolean;
 }) {
   const t = useTheme();
@@ -59,6 +77,25 @@ function SeriesTile({
         </Text>
         {/* A play-in game is one game: who went through says it. */}
         {round !== PLAY_IN && gameId ? <Text style={style}>{spot.wins}</Text> : null}
+        {spot.standing ? (
+          <Text
+            style={{
+              color: t.colors.textMuted,
+              fontVariant: ['tabular-nums'],
+              ...t.type.meta,
+            }}
+          >
+            {standingText(spot.standing)}
+          </Text>
+        ) : null}
+        {/* The slot stays without a mark, so the numbers line up. */}
+        {marks.length > 0 ? (
+          <View style={{ width: t.icon.mark }}>
+            {marks.map((m) =>
+              spot.standing?.secured === m ? <MarkIcon key={m} mark={m} /> : null,
+            )}
+          </View>
+        ) : null}
       </View>
     );
   };
@@ -107,6 +144,7 @@ export function Bracket({ bracket }: { bracket: BracketResponse }) {
   const { league } = bracket;
   const rounds = bracketRounds(bracket.rounds);
   const note = bracketNote(bracket);
+  const marks = bracketMarks(bracket);
   // Side by side while a column holds a tile: its padding, seed, stripe, code and wins at the current font scale.
   const column =
     (Math.min(width, t.layout.maxWidth) - 2 * (t.layout.gutter + t.space.xs) - t.space.md) / 2;
@@ -114,13 +152,35 @@ export function Bracket({ bracket }: { bracket: BracketResponse }) {
     2 * t.space.md +
     t.layout.stripe +
     4 * t.space.xs +
-    (t.layout.seedSlot + t.layout.abbrevSlot + t.space.sm) * Math.max(1, fontScale);
+    (t.layout.seedSlot + t.layout.abbrevSlot + t.space.sm) * Math.max(1, fontScale) +
+    // Before the playoffs a team's points or record stand there, wider than its wins, and maybe a mark.
+    (bracket.state === 'projected' ? t.layout.bracketAside : 0) * Math.max(1, fontScale);
   const stacked = column < need;
   return (
     <>
       {note ? (
         <View style={{ paddingHorizontal: t.space.xs }}>
           <Caption>{note}</Caption>
+          {marks.length > 0 ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                columnGap: t.space.lg,
+                paddingTop: t.space.xs,
+              }}
+            >
+              {marks.map((m) => (
+                <View
+                  key={m}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}
+                >
+                  <MarkIcon mark={m} />
+                  <Caption>{MARKS[m]}</Caption>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </View>
       ) : null}
       {rounds.map(({ round, east, west, final }, i) => (
@@ -151,6 +211,7 @@ export function Bracket({ bracket }: { bracket: BracketResponse }) {
                       league={league}
                       round={round}
                       series={series}
+                      marks={marks}
                     />
                   ))}
                 </View>

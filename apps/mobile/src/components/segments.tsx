@@ -3,18 +3,21 @@ import { Platform, Pressable, Text, View, type ViewInstance } from 'react-native
 import { pressTint, useTheme } from '../theme';
 import { spaceKey } from './space-key';
 
-// One of a few views of the same page, all in sight: a recessed track, the chosen one raised in it. Neutral, as amber
-// means "yours".
+// One of a few views of the same page, all in sight, no wider than its words: a pill track with the chosen one raised
+// in it, or with `tabs` plain headings with the chosen one underlined, for what the whole page is about. Neutral, as
+// amber means "yours".
 export function Segments<T extends string>({
   label,
   options,
   value,
   onChange,
+  tabs = false,
 }: {
   label: string;
   options: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  tabs?: boolean;
 }) {
   const t = useTheme();
   const items = useRef<(ViewInstance | null)[]>([]);
@@ -24,10 +27,25 @@ export function Segments<T extends string>({
       accessibilityLabel={label}
       style={{
         flexDirection: 'row',
-        backgroundColor: t.colors.plate,
-        borderRadius: t.radius.control,
+        alignSelf: 'flex-start',
+        maxWidth: '100%',
+        gap: tabs ? t.space.xl : 0,
       }}
     >
+      {/* The track is drawn inside the 48 dp target, so it stays slim. */}
+      {tabs ? null : (
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: t.space.xs,
+            bottom: t.space.xs,
+            backgroundColor: t.colors.plate,
+            borderRadius: t.radius.full,
+          }}
+        />
+      )}
       {options.map((o, i) => {
         const selected = o.value === value;
         const press = () => {
@@ -70,24 +88,36 @@ export function Segments<T extends string>({
                 else space(e);
               })
             }
-            // The whole track is the target; the choice is drawn a little inside it.
-            style={{ flex: 1, minHeight: t.layout.target, padding: t.space.xs }}
+            style={{
+              minWidth: t.layout.target,
+              minHeight: t.layout.target,
+              flexShrink: 1,
+              ...(tabs ? {} : { paddingVertical: 2 * t.space.xs, paddingHorizontal: t.space.xs }),
+            }}
           >
             {(state) => (
               <View
                 style={{
                   flex: 1,
                   justifyContent: 'center',
-                  paddingVertical: t.space.xs,
-                  borderRadius: t.radius.control - t.space.xs / 2,
-                  backgroundColor: selected ? t.colors.surface : pressTint(t, state),
+                  ...(tabs
+                    ? {
+                        borderBottomWidth: t.layout.markBar,
+                        borderColor: selected ? t.colors.text : 'transparent',
+                        backgroundColor: pressTint(t, state),
+                      }
+                    : {
+                        paddingHorizontal: t.space.md,
+                        borderRadius: t.radius.full,
+                        backgroundColor: selected ? t.colors.surface : pressTint(t, state),
+                      }),
                 }}
               >
                 <Text
                   style={{
                     textAlign: 'center',
                     color: selected ? t.colors.text : t.colors.textMuted,
-                    ...(selected ? t.type.bodyStrong : t.type.body),
+                    ...(tabs ? t.type.heading : t.type.bodyStrong),
                   }}
                 >
                   {o.label}

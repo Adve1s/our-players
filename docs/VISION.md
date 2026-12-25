@@ -251,7 +251,7 @@ All responses are JSON validated by zod schemas in `packages/shared/src/contract
 | `GET /v1/players?ids=` | player summaries for a list of IDs (favorites and hidden lists) |
 | `GET /v1/players/{playerId}` | bio, nationality with its source, season stats, last 10 game lines |
 | `GET /v1/standings/{league}` | the league's current table (`NHL` or `NBA`): `season`, `updatedAt` and every team's row; the app does the playoff grouping |
-| `GET /v1/bracket/{league}` | the league's playoff bracket (D-089): `state` (projected, started, finished) and the rounds with each series' teams, seeds, wins, winner and the game to open |
+| `GET /v1/bracket/{league}` | the league's playoff bracket (D-089): `state` (projected, started, finished) and the rounds with each series' teams, seeds, wins, winner and the game to open; before the playoffs each team's record so far and whether its spot or seed is locked (D-090) |
 | `GET /v1/teams/{teamId}?<prefs>` | team, its standings row (or null), up to 3 next games, last 5 final games, and the active roster with regular-season and playoff stats and shown players marked |
 | `GET /v1/countries?leagues=` | countries (by sporting nationality) that have active players, with counts per league |
 | `GET /health` | Liveness for the host's health check: 200 when the DB answers, plus the last successful run per job. Never fails because upstream data is stale |

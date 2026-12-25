@@ -9,6 +9,7 @@ export {
   type BoxScoreRow,
   type BracketResponse,
   type BracketSeries,
+  type BracketStanding,
   boxScoreRowSchema,
   bracketResponseSchema,
   bracketSeriesSchema,

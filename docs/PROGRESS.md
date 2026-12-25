@@ -3,13 +3,13 @@
 Read this first in every session. **Current state** is rewritten at each `/handoff`; the sections below it are append-only.
 
 ## Current state
-- **Last session:** ready for the playoffs (2026-12-25, branch `playoffs`, PR #51; D-087 to D-089): play-in games, the series on every playoff game, a bracket in the standings, playoff stats that say so.
+- **Last session:** ready for the playoffs (2026-12-25, branch `playoffs`, PR #51; D-087 to D-090): play-in games, the series on every playoff game, a bracket in the standings, playoff stats that say so.
 - **Before that, the same day:** NHL season stats load again (PR #50, D-086; merged and live): they had stood still since about 2026-11-19, and `/health/data` now reports such a stop.
 - **After the merge:** deploy the API. The migration runs by itself, nothing to run by hand (docs/DEPLOY.md section 3, "The playoff release").
 - **Early April 2027: a short check of the real playoff schedule** (from about 2027-04-05; the NHL's regular season ends 2027-04-10, the NBA's around 04-11, the play-in follows). It compares what the sources list with what D-087 assumed from last spring:
   1. ESPN `scoreboard?dates=<each play-in day and the first weekend>`: is the play-in season type 5; what do undecided teams look like (we expect IDs that aren't positive, or an ID over 30) and is `timeValid` false on games without a time; do the headlines still say "Game N"?
   2. NHL `schedule/<first playoff week>`: does every game have `seriesStatus`; how does it list undecided teams?
-  3. Production: `/v1/bracket/NHL` and `/v1/bracket/NBA` against nhl.com and nba.com; no "TBD" team in `teams`; warnings of the `schedule` runs in the log.
+  3. Production: `/v1/bracket/NHL` and `/v1/bracket/NBA` against nhl.com and nba.com, the check and lock marks too (never earlier than the leagues'; a few days later is normal, D-090); no "TBD" team in `teams`; warnings of the `schedule` runs in the log.
   4. After the first round 1 night: series scores right on Today, `/health/data` ok, `season-stats` has POST rows two days later.
 - **Check on the phone** (web can't show it): Home right beside Android's own Back arrow, also on Settings and a player page; dots during a fast drag of the dock.
 - **Production** has run `dfadccd` since 2026-12-25 (up to PR #50; NHL season stats reloaded, `/health/data` ok). TalkBack is built but not checked by hand (the owner's choice); wait for a report.
@@ -717,6 +717,7 @@ One entry per session, newest last, at most ~12 lines. Format:
 
 ### playoffs — ready for the playoffs — 2026-12-25 — PR #51 into `main` (`playoffs`)
 - Changed: play-in games stored (round 0); round, game and series score on every game; unneeded games cancelled; undecided teams and times left out; `GET /v1/bracket/{league}`; bracket view in the standings; series lines on Today, the game, team and player pages; playoff numbers from a player's second playoff game; LIVE alarm after 8 h.
-- Decisions: D-087, D-088, D-089.
+- Decisions: D-087, D-088, D-089, D-090.
+- After the owner's look at it: the bracket is offered only from about March; before the playoffs it shows points, sure spots and locked seeds; the standings' two switches look different now.
 - Tested on last spring's recorded data from the play-in to the finals; the NHL bracket equals the league's own. Built in the tests, as it can't be recorded yet: games to come, undecided teams, unknown start times, an unneeded game 7.
 - Tests changed on purpose: the LIVE alarm's boundary (4 h → 8 h), the NBA adapter's "skips season type 5" case (now type 4), the player page and season panel cases for playoff games (D-088), `shownStanding` for a playoff game (null, as its line is the series).

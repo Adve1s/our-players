@@ -6,6 +6,7 @@ import type { Server } from 'node:http';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import {
+  bracketResponseSchema,
   type DayGameResponse,
   dayResponseSchema,
   gameResponseSchema,
@@ -1406,7 +1407,31 @@ const SHOTS: Shot[] = [
     name: 'standings-bracket-projected',
     take: async (page) => {
       await standings(page, '?league=NHL&view=bracket');
-      await seen(page, 'If the playoffs started today', 'Round 1');
+      await seen(page, 'If the playoffs started today', 'Round 1', 'Sure of a playoff spot');
+    },
+  },
+  {
+    // The last week, when some seeds are locked: the March table with a few teams' marks set.
+    name: 'standings-bracket-locked',
+    take: async (page) => {
+      await page.context().route('**/v1/bracket/NHL', async (route) => {
+        const response = await route.fetch();
+        const json = bracketResponseSchema.parse(await response.json());
+        for (const { top, bottom } of json.rounds.flatMap((r) => r.series)) {
+          if (top.standing) top.standing.secured = 'seed';
+          if (bottom.standing) bottom.standing.secured = bottom.seed === 'WC2' ? null : 'spot';
+        }
+        await route.fulfill({ response, json });
+      });
+      await standings(page, '?league=NHL&view=bracket');
+      await seen(page, 'Sure of a playoff spot', 'Seed locked');
+    },
+  },
+  {
+    name: 'standings-bracket-projected-nba',
+    take: async (page) => {
+      await standings(page, '?league=NBA&view=bracket');
+      await seen(page, 'Round 1', 'Play-In');
     },
   },
   {
@@ -1777,6 +1802,8 @@ const NARROW = [
   'playoffs-game',
   'playoffs-player',
   'playoffs-team',
+  'standings-bracket-locked',
+  'standings-bracket-projected-nba',
   'standings-bracket-nhl',
   'standings-bracket-nba',
   'standings-bracket-final',

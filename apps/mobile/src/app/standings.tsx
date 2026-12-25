@@ -286,21 +286,34 @@ export default function Standings() {
         {/* Android draws edge to edge: the last row scrolls clear of the navigation bar. */}
         <View ref={content} style={{ paddingBottom: t.layout.gutter + insets.bottom }}>
           {/* The switch stays in every state, so a league that failed isn't a dead end. */}
-          <View style={[t.column, { padding: t.layout.gutter, gap: t.space.sm }]}>
-            <Segments
-              label="League"
-              options={LEAGUES}
-              value={league}
-              onChange={(to) => router.setParams({ league: to })}
-            />
-            {switchable ? (
+          <View style={[t.column, { paddingHorizontal: t.layout.gutter, paddingTop: t.space.sm }]}>
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                columnGap: t.space.sm,
+                paddingHorizontal: t.space.xs,
+                borderBottomWidth: t.layout.hairline,
+                borderColor: t.colors.border,
+              }}
+            >
               <Segments
-                label="View"
-                options={VIEWS}
-                value={view}
-                onChange={(to) => router.setParams({ view: to })}
+                tabs
+                label="League"
+                options={LEAGUES}
+                value={league}
+                onChange={(to) => router.setParams({ league: to })}
               />
-            ) : null}
+              {switchable ? (
+                <Segments
+                  label="View"
+                  options={VIEWS}
+                  value={view}
+                  onChange={(to) => router.setParams({ view: to })}
+                />
+              ) : null}
+            </View>
           </View>
           {body}
         </View>
