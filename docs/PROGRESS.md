@@ -763,3 +763,10 @@ One entry per session, newest last, at most ~12 lines. Format:
 - Reviewer: approve; 0 Critical/Important, 2 Minor, both fixed: the comparison had never sent `fav` or `hide`, and a comment on `loadRecap` was out of date.
 - Measured on the laptop, the images under production's limits, before → after. API memory: after a start 40 → 29 MB, after 120 large upstream answers 67 → 55 (average of three). p50: Today with one league 15.4 → 9.0 ms, a day with nobody to show 15.1 → 12.9, team 25.8 → 21.8, player 13.3 → 11.5, meta 11.3 → 10.0; the other day views unchanged. Image 160 → 157 MB. Production itself not measured with it yet.
 - Not done: a round of real jobs (the large answers were recorded ones from the fixtures).
+
+### reduce-mobile — less code, smaller bundle, faster tests — 2026-12-26 — PR into `main` (`reduce-mobile`)
+- Changed: `metro.config.js` (new), one copy of repeated helpers in `src/lib`, new `useStoredPrefs`, `useWidths`, `IconButton`, `Divider`, one reduced-motion listener, dead code, tokens and `expo-status-bar` gone; duplicate tests removed, test files share modules; `answerWith` in the screenshot script.
+- Decisions: D-096.
+- Measured, before → after: the web build's entry file 1,649 → 1,353 KB (gzip 386 → 346), fonts 750 → 682 KB; the app's tests 5.1 → 1.6 s (1,601 → 1,094); a team page's 12 game rows 1.5 → 0.25 ms on the laptop.
+- Checked: 312 screenshots byte-identical to `main`; about 3,000 automatic breakages of the code give the same 2,444 test failures with and without the removed tests. Typecheck, lint, all 2,519 tests. Not checked: a real phone.
+- Reviewer (Gemini Neon): one bug of this branch, fixed: a one-part line that gained a "·" was never measured on web, so a dot at a row's end stayed visible. Also fixed: a theme listener per divider, the order in which the dock asks for days.
