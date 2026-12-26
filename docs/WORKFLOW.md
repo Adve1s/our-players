@@ -9,7 +9,7 @@ The **superpowers** plugin drives every session: brainstorm the design, write a 
 | Step | Runs as | Your part |
 |---|---|---|
 | **Design** | `superpowers:brainstorming` in your session, with the SESSIONS.md section as input → `docs/superpowers/specs/…` | Answer its questions; approve the design |
-| **Plan** | `superpowers:writing-plans` → `docs/superpowers/plans/…`: small tasks, each with its test cycle and commit | Switch to auto mode (`Shift+Tab`), then approve the plan |
+| **Plan** | `superpowers:writing-plans` → `docs/superpowers/plans/…`: small tasks, each with its test cycle and commit | Check that the mode is auto, then approve the plan |
 | **Build** | `superpowers:subagent-driven-development`: a fresh Opus implementer per task, then a task review (spec + quality), up to five fix rounds | Watch or walk away; `Esc` if it drifts |
 | **Red tests for contract code** | the project `test-writer` agent, as the task right after the stubs — only for the selection rule, nationality and the two adapters | — |
 | **Final review** | the project `reviewer` agent (acceptance criteria, architecture rules, test trustworthiness, the ledger's deferred findings) over the whole branch; one fix wave follows | — |
@@ -40,7 +40,7 @@ Not used: git worktrees, agent teams, parallel sessions. Sessions depend on each
 | When | What happens | Who |
 |---|---|---|
 | Session start | Claude creates `s<nn>-<slug>` from the latest `main` | Claude |
-| `/handoff` | commit → push → PR into `main` → briefing comment → `/code-review high --comment` → CI result | Claude; you approve the push |
+| `/handoff` | commit → push → PR into `main` → briefing comment → `/code-review high --comment` → CI result | Claude |
 | Triage | read the inline comments; accept / reject / defer each | You |
 | Fixes | the "Review fixes" template on the same branch, then `/handoff` (pushes to the same PR, no second `/code-review`) | Claude |
 | Merge | CI green → **Create a merge commit** on GitHub → `git switch main && git pull --ff-only` | You |
@@ -49,7 +49,7 @@ Not used: git worktrees, agent teams, parallel sessions. Sessions depend on each
 - **Slices** stay as roadmap groups in SESSIONS.md; they no longer map to a branch or PR.
 - **CI** (GitHub Actions, added in S00) runs `pnpm verify` on Node 22 and 24 on every push to a PR. Tests never touch the network, so CI needs no secrets.
 - **Merge commits, not squash:** `main` keeps each task's commits, including the red test commits that show the tests came first, while `git log --first-parent main` reads as one entry per session.
-- **Claude never merges.** Merging always asks; pushes go through auto mode's check (D-094); force pushes and repo deletion are denied; branch protection (setup step 4) is the real guard for `main`.
+- **Claude never merges.** `git merge` and `gh pr merge` always ask; pushes and `gh api` go through auto mode's check (D-094); force pushes and repo deletion are denied; branch protection (setup step 4) is the real guard for `main`.
 - **Backup:** `origin/slice-0-setup` holds the earlier attempt at S00, S01 and R0 under the old workflow. It stays untouched and won't be merged.
 
 ## Cloud sessions
@@ -131,7 +131,7 @@ Each practice comes from Anthropic's Claude Code guidance or engineering write-u
 - Watch for test gaming: weakened assertions, skipped tests, mocks of the unit under test, edited fixtures. → CLAUDE.md, the fixture deny rule, the reviewer's checklist.
 
 ### 5. Guardrails: advisory vs enforced
-- CLAUDE.md and skills shape what Claude tries; permission rules, modes and hooks are enforced. → Biome via hook; `.env` reads and fixture edits denied; merges, resets and new dependencies always ask, even in auto mode.
+- CLAUDE.md and skills shape what Claude tries; permission rules, modes and hooks are enforced. → Biome via hook; `.env` reads and fixture edits denied; `git merge`, `gh pr merge`, `git reset` and `pnpm add` always ask, even in auto mode.
 - Permission rules match command text, so they're guardrails, not a security boundary. → branch protection keeps `main` safe.
 - Git is the real undo. → a branch per session, a commit per task, pushed at every handoff.
 
