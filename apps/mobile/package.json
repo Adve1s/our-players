@@ -5,8 +5,6 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "screenshots": "tsx scripts/screenshots.ts",
     "serve:web": "tsx scripts/serve-web.ts",

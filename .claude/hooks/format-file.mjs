@@ -2,7 +2,7 @@
 // PostToolUse hook (Edit|Write): formats the file Claude just edited with Biome.
 // Silent and never blocking: skips files Biome doesn't handle, recorded fixtures,
 // generated folders and anything outside the project, and does nothing until
-// Biome is installed (S00). Always exits 0.
+// Biome is installed. Always exits 0.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, isAbsolute, join, relative, resolve } from 'node:path';

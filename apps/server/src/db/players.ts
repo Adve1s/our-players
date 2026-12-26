@@ -57,7 +57,7 @@ export async function upsertPlayers(
       .values(rows)
       .onConflictDoUpdate({
         target: players.publicId,
-        // `active` is the roster job's rule (S04a), so a write leaves it alone.
+        // `active` is the roster job's rule, so a write leaves it alone.
         ...conflictUpdate(
           players,
           [

@@ -19,7 +19,7 @@ function decision(value: string | undefined, where: string): HockeyGoalieStats['
   return mapped;
 }
 
-// The box score only gives "E. Merzlikins"; S04a enriches stubs from the player landing.
+// The box score only gives "E. Merzlikins"; the results job enriches stubs from the player landing.
 function stub(p: RawPlayer, teamExternalId: string, where: string): Player {
   const name = p.name.default;
   const space = name.indexOf(' ');

@@ -35,7 +35,7 @@ export function countryRows(
     ...selected.filter((code) => !listed.has(code)).map((code) => ({ code, counts: {} })),
   ];
   const q = fold(query);
-  // Selected first, then by name, as country pickers usually are (owner's S17 choice, restored after S18);
+  // Selected first, then by name, as country pickers usually are (owner's choice);
   // a country with no players in the leagues on sinks to the end (none of them would show on Today).
   return all
     .map((c) => ({

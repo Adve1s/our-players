@@ -1,4 +1,4 @@
-# The API image (S10b). Built on the owner's machine by deploy/deploy.sh; see docs/DEPLOY.md.
+# The API image. Built on the owner's machine by deploy/deploy.sh; see docs/DEPLOY.md.
 FROM node:24-trixie-slim AS build
 WORKDIR /app
 RUN corepack enable

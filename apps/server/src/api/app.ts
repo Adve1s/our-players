@@ -76,7 +76,7 @@ const errorBody = (c: Context, status: ContentfulStatusCode, code: string, messa
 export function createApp({ db, now, log, corsOrigins = [], rateLimitPerMinute }: ApiDeps): Hono {
   const app = new Hono();
 
-  // Caddy adds no security headers, so the API sends them itself on every response (S16 H1).
+  // Caddy adds no security headers, so the API sends them itself on every response.
   app.use(secureHeaders());
 
   // c.req.path has no query string, so preferences (countries, favorites) never reach the logs.

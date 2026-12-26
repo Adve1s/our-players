@@ -174,7 +174,7 @@ export const games = pgTable(
     // Each team's record from before this game; only db/standings.ts writes them.
     awayStanding: jsonb('away_standing').$type<GameStanding>(),
     homeStanding: jsonb('home_standing').$type<GameStanding>(),
-    // Ingestion bookkeeping: S04a's jobs set these.
+    // Ingestion bookkeeping: the jobs set these.
     finalAt: timestamp('final_at', tz),
     boxscoreFetchedAt: timestamp('boxscore_fetched_at', tz),
     correctedAt: timestamp('corrected_at', tz),
