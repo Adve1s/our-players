@@ -12,6 +12,7 @@ import { pressTint, useReducedMotion, useTheme } from '../theme';
 import { DotLine } from './dot-line';
 import { TeamLine, TeamScore } from './matchup';
 import { Measure } from './measure';
+import { useWidths } from './widths';
 
 const web = Platform.OS === 'web';
 // Equal columns whatever they hold: a zero basis, so only a cell's padding (the same in each) counts
@@ -67,7 +68,7 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
   // A lone game keeps the left column's width unless its status, measured unwrapped below, would wrap
   // there; until measured it counts as fitting. The grid's own laid-out width, once known, stands in for
   // the window's, which a zoomed web page doesn't shrink.
-  const [widths, setWidths] = useState<Record<string, number>>({});
+  const [widths, measure] = useWidths();
   const [across, setAcross] = useState<number | null>(null);
   const asked = new Set<string>();
   const grid = scoreGrid(
@@ -266,9 +267,7 @@ export function OtherGames({ games, now }: { games: DayGameResponse[]; now?: num
         {[...asked].map((status) => (
           <Text
             key={status}
-            onLayout={laidOut(({ width: v }) =>
-              setWidths((p) => (p[status] === v ? p : { ...p, [status]: v })),
-            )}
+            onLayout={measure(status)}
             style={{ fontVariant: ['tabular-nums'], ...t.type.meta }}
           >
             {status}

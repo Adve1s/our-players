@@ -1,15 +1,13 @@
-import {
-  type GameSummary,
-  type League,
-  localDate,
-  type StandingRow,
-  type TeamRecord,
-  type TeamResponse,
+import type {
+  GameSummary,
+  League,
+  StandingRow,
+  TeamRecord,
+  TeamResponse,
 } from '@our-players/shared';
-import { shortName, spokenStart, statusLabel } from './format';
+import { extraTime, shortName, spokenStart, statusLabel } from './format';
 import {
   type Cell,
-  extraTime,
   logLead,
   logResultLabel,
   seasonCells,
@@ -26,7 +24,7 @@ import { withTeamNames } from './team-names';
 const DASH = '–';
 
 // `spoken`: what a screen reader says for a tile whose value it would read as a sum or a date ("13-2-2").
-export type SeasonTile = Cell & { spoken?: string };
+type SeasonTile = Cell & { spoken?: string };
 
 export function seasonTiles(league: League, row: StandingRow): SeasonTile[] {
   const tile = (label: string, value: string | number | null): SeasonTile[] =>
@@ -59,7 +57,7 @@ export function seasonTiles(league: League, row: StandingRow): SeasonTile[] {
 
 type RosterPlayer = TeamResponse['roster'][number];
 type RosterRow = { player: RosterPlayer; values: string[] };
-export type RosterGroup = {
+type RosterGroup = {
   title: 'Forwards' | 'Defense' | 'Goalies' | 'Players';
   columns: Column[];
   rows: RosterRow[];
@@ -142,7 +140,7 @@ export const rosterLabel = ({ columns }: RosterGroup, { player, values }: Roster
     ...(player.shown ? ['your player'] : []),
   ].join(', ');
 
-export type TeamGame = {
+type TeamGame = {
   day: string;
   where: string;
   record: string | null;
@@ -158,7 +156,7 @@ export type TeamGame = {
 export function teamGame(
   g: GameSummary,
   abbrev: string,
-  now: Date,
+  today: string,
   locale?: string,
   timeZone?: string,
 ): TeamGame {
@@ -167,7 +165,7 @@ export function teamGame(
   const { where, mark, text } = logLead(entry, locale, timeZone);
   const { score, status: word } = cardBand(g, side, { status: statusLabel(g, locale, timeZone) });
   const standing = shownStanding(g, side === 'home' ? 'away' : 'home');
-  const day = logDay(g.gameDate, localDate(now, timeZone));
+  const day = logDay(g.gameDate, today);
   // The score's own words already say a final.
   const status = settled(g)
     ? null

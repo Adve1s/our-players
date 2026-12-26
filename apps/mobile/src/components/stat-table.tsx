@@ -144,14 +144,13 @@ export function StatTable({
   const trail = chevron ? t.icon.inline + t.space.xs : 0;
   const crowded =
     !scroll && width !== null && width * NAME_SHARE + t.space.md + total + trail > width;
-  const edge = width;
   // The name column as it was when it reached `lg` past the section on each side and inset its names
   // by as much: the same room for names, now from the section's edge.
   // A box score widens it so `yours` stay on one line beside their bar.
   const beside = t.layout.markBar + 2 * t.space.sm + t.layout.hairline;
   const lead =
     leadWidth(
-      edge === null ? null : edge + 2 * t.space.lg,
+      width === null ? null : width + 2 * t.space.lg,
       fontScale,
       // A dp of slack for Android's rounding.
       yours > 0 ? yours + beside + 1 + t.space.lg : 0,
@@ -164,7 +163,7 @@ export function StatTable({
   const pad = t.space.sm;
   // The stats pane: what the name column leaves of the edge until it is measured. The gap and the mask
   // both use this one width, so a column the gap brings in is never masked.
-  const pane = view.width > 0 ? view.width : edge === null ? 0 : edge - lead - end;
+  const pane = view.width > 0 ? view.width : width === null ? 0 : width - lead - end;
   const gap =
     (scroll || crowded) && pane > 0
       ? fitGap(widths, t.layout.statGap, t.layout.statGapMin, pane, pad, hint)

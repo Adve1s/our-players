@@ -63,7 +63,6 @@ describe('sideHeader', () => {
       {},
       'away',
       {
-        mark: 'W',
         team: 'CBJ',
         status: 'Final',
         label: 'Win, Columbus Blue Jackets 4–3 SO at Pittsburgh Penguins, Final, NHL',
@@ -74,7 +73,6 @@ describe('sideHeader', () => {
       {},
       'home',
       {
-        mark: 'L',
         team: 'PIT',
         status: 'Final',
         label: 'Loss, Pittsburgh Penguins 3–4 SO vs Columbus Blue Jackets, Final, NHL',
@@ -85,7 +83,6 @@ describe('sideHeader', () => {
       { endedIn: 'REG', away: { abbrev: 'PIT', score: 7 }, home: { abbrev: 'COL', score: 2 } },
       'away',
       {
-        mark: 'W',
         team: 'PIT',
         status: 'Final',
         label: 'Win, Pittsburgh Penguins 7–2 at Colorado Avalanche, Final, NHL',
@@ -103,7 +100,6 @@ describe('sideHeader', () => {
       },
       'away',
       {
-        mark: null,
         team: 'PIT',
         status: 'Sat 04:00',
         label: 'Pittsburgh Penguins at Colorado Avalanche, Sat 04:00, NHL',
@@ -114,7 +110,6 @@ describe('sideHeader', () => {
       { status: 'LIVE', endedIn: null, away: { abbrev: 'CBJ', score: 2 } },
       'home',
       {
-        mark: null,
         team: 'PIT',
         status: 'Live',
         label: 'Pittsburgh Penguins 3–2 vs Columbus Blue Jackets, Live, NHL',
@@ -130,7 +125,6 @@ describe('sideHeader', () => {
       },
       'home',
       {
-        mark: null,
         team: 'PIT',
         status: 'Postponed',
         label: 'Pittsburgh Penguins vs Columbus Blue Jackets, Postponed, NHL',
@@ -161,9 +155,8 @@ describe('sideHeader', () => {
 
   // A final whose players still wait for stats has its result all the same.
   it('a final still waiting for stats has its result', () => {
-    expect(at({ rows: [{ type: 'upcoming', side: 'home', player: PLAYER }] }, 'home').mark).toBe(
-      'L',
-    );
+    const { label } = at({ rows: [{ type: 'upcoming', side: 'home', player: PLAYER }] }, 'home');
+    expect(label).toMatch(/^Loss, /);
   });
 });
 
@@ -179,7 +172,6 @@ const PLAYER: PlayerRow['player'] = {
 describe('gameHeader', () => {
   it('writes a two-sided final away first, with no result', () => {
     expect(gameHeader(game, 'en-GB', 'Europe/Riga')).toEqual({
-      mark: null,
       team: 'CBJ',
       status: 'Final',
       label: 'Columbus Blue Jackets 4–3 SO at Pittsburgh Penguins, Final, NHL',

@@ -1,9 +1,7 @@
 import type { DayGameResponse, PlayerRow } from '@our-players/shared';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { rowLabel, rowNote } from '../lib/format';
-import { laidOut } from '../lib/laid-out';
 import { seriesBrief } from '../lib/playoffs';
 import { cardBand, gameHeader, sideHeader } from '../lib/side';
 import { teamName } from '../lib/team-names';
@@ -12,6 +10,7 @@ import { usePrefs } from '../state/prefs-store';
 import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
 import { Measure } from './measure';
+import { useWidths } from './widths';
 
 type Sides = { side: 'away' | 'home'; rows: PlayerRow[] }[];
 
@@ -58,9 +57,7 @@ function Missed({ game, sides, now }: { game: DayGameResponse; sides: Sides; now
   const t = useTheme();
   const only = sides.length === 1 ? sides[0]?.side : undefined;
   const rows = sides.flatMap((s) => s.rows);
-  const [w, setW] = useState<Record<string, number>>({});
-  const on = (key: string) =>
-    laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
+  const [w, on] = useWidths();
   const words = [
     ...rows
       .flatMap((r) => `${r.player.firstName} ${r.player.lastName}\u00a0★`.split(' '))

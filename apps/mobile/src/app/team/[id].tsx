@@ -26,9 +26,9 @@ import { Segments } from '../../components/segments';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable } from '../../components/stat-table';
 import { TeamGames } from '../../components/team-games';
+import { useWidths } from '../../components/widths';
 import { errorMessage } from '../../lib/errors';
 import { pageId } from '../../lib/format';
-import { laidOut } from '../../lib/laid-out';
 import { seasonHeading } from '../../lib/player-page';
 import { countsAsPlayoffs, playoffRoster } from '../../lib/playoffs';
 import { isLastSeason, recordText, rowPlace, spokenRecord } from '../../lib/standings';
@@ -41,12 +41,12 @@ import {
   seasonTiles,
 } from '../../lib/team-page';
 import { trustedRoom } from '../../lib/tonight';
-import { usePrefs } from '../../state/prefs-store';
+import { useStoredPrefs } from '../../state/prefs-store';
 import { pressTint, type Theme, useTheme } from '../../theme';
 
 // Four columns in both leagues: the NHL's seven tiles go 4 + 3, the NBA's eight 4 + 4, all on the same lines.
 function Season({ league, row }: { league: League; row: StandingRow }) {
-  return <TileGrid kind="basketball_player" tiles={seasonTiles(league, row)} small accessible />;
+  return <TileGrid kind="basketball_player" tiles={seasonTiles(league, row)} small />;
 }
 
 // How far the place's link reaches under its line: the plate, which clips, leaves it that room.
@@ -171,9 +171,7 @@ function Roster({
   const roster = (view === 'POST' && playoffs) || regular;
   // Each name's own width and the room it has: once one doesn't fit, all take the box score's short form, so the
   // surname isn't what a "…" cuts.
-  const [w, setW] = useState<Record<string, number>>({});
-  const on = (key: string) =>
-    laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
+  const [w, on] = useWidths();
   const crowded = roster.some(
     ({ id }) => (w[`need ${id}`] ?? 0) > (trustedRoom(w[`room ${id}`]) ?? Infinity),
   );
@@ -230,11 +228,7 @@ export default function TeamPage() {
   const insets = useSafeAreaInsets();
   const { id: raw } = useLocalSearchParams<{ id?: string | string[] }>();
   const id = pageId(raw);
-  const leagues = usePrefs((s) => s.leagues);
-  const countries = usePrefs((s) => s.countries);
-  const favorites = usePrefs((s) => s.favorites);
-  const hidden = usePrefs((s) => s.hidden);
-  const q = useTeam(id, { leagues, countries, favorites, hidden });
+  const q = useTeam(id, useStoredPrefs());
   const { edge, onScroll } = useBarEdge();
   const data = q.data;
   // The full name comes with the standings row.

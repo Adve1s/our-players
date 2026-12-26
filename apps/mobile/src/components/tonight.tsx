@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { laidOut } from '../lib/laid-out';
+import { count } from '../lib/format';
 import { leadFits, namesShown, type TonightRow, tonightCap, trustedRoom } from '../lib/tonight';
 import { pressTint, type Theme, useTheme } from '../theme';
 import { SectionHeading } from './card';
@@ -9,6 +9,7 @@ import { DotLine } from './dot-line';
 import { LinkRow } from './link-row';
 import { TeamStripe } from './matchup';
 import { Measure } from './measure';
+import { useWidths } from './widths';
 
 // A prefix's text, its stars included: the key its measured width is kept under.
 const joined = (names: string[], starred: number, k: number) =>
@@ -56,8 +57,8 @@ export function Tonight({ rows: all }: { rows: TonightRow[] }) {
   // A big country's names stay one line: the whole names that fit the line's laid-out width (not the
   // window's, which a zoomed web page doesn't shrink), then "+N" for the rest. Every name list and "+N"
   // a row may show is measured unwrapped below, keyed by its text.
-  const [rooms, setRooms] = useState<Record<string, number>>({});
-  const [widths, setWidths] = useState<Record<string, number>>({});
+  const [rooms, measureRoom] = useWidths();
+  const [widths, measure] = useWidths();
   // A lone name too long for its line falls back to the box's short form before it ellipsizes.
   const names = new Map(
     rows.flatMap((r) =>
@@ -70,8 +71,6 @@ export function Tonight({ rows: all }: { rows: TonightRow[] }) {
     ),
   );
   const plus = new Set(rows.flatMap((r) => r.names.slice(1).map((_, i) => `+${i + 1}`)));
-  const measured = (text: string) =>
-    laidOut(({ width: v }) => setWidths((p) => (p[text] === v ? p : { ...p, [text]: v })));
   const moreStyle = {
     flexShrink: 0,
     color: t.colors.textMuted,
@@ -128,9 +127,7 @@ export function Tonight({ rows: all }: { rows: TonightRow[] }) {
                 <View style={{ flex: 1, flexShrink: 1 }}>
                   {/* One line; a lone name too long for it shortens, then ellipsizes. */}
                   <View
-                    onLayout={laidOut(({ width: v }) =>
-                      setRooms((p) => (p[key] === v ? p : { ...p, [key]: v })),
-                    )}
+                    onLayout={measureRoom(key)}
                     style={{ flexDirection: 'row', gap: t.space.xs }}
                   >
                     <Names
@@ -170,7 +167,7 @@ export function Tonight({ rows: all }: { rows: TonightRow[] }) {
           <>
             {rule}
             <LinkRow
-              label={open ? 'Show fewer' : `${more} more ${more === 1 ? 'game' : 'games'} tonight`}
+              label={open ? 'Show fewer' : `${count(more, 'more game')} tonight`}
               expanded={open}
               onPress={() => setOpen((o) => !o)}
             />
@@ -179,12 +176,12 @@ export function Tonight({ rows: all }: { rows: TonightRow[] }) {
       </View>
       <Measure>
         {[...names].map(([text, { list, starred }]) => (
-          <View key={text} onLayout={measured(text)}>
+          <View key={text} onLayout={measure(text)}>
             <Names t={t} names={list} starred={starred} />
           </View>
         ))}
         {[...plus].map((text) => (
-          <Text key={text} onLayout={measured(text)} style={moreStyle}>
+          <Text key={text} onLayout={measure(text)} style={moreStyle}>
             {text}
           </Text>
         ))}

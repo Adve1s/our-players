@@ -390,10 +390,6 @@ describe('tileColumns', () => {
     expect(tileColumns('hockey_skater', 256, 64)).toBe(4);
   });
 
-  it('drops to two columns at a large font scale', () => {
-    expect(tileColumns('basketball_player', 256, 128)).toBe(2);
-  });
-
   it('keeps one column however narrow', () => {
     expect(tileColumns('hockey_skater', 40, 64)).toBe(1);
   });

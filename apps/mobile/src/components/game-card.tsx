@@ -5,10 +5,8 @@ import {
   playoffText,
 } from '@our-players/shared';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { plateFits } from '../lib/game-page';
-import { laidOut } from '../lib/laid-out';
 import { sideResult } from '../lib/player-page';
 import { cardPreviews, type Preview } from '../lib/season-preview';
 import { cardBand, gameHeader, sideHeader } from '../lib/side';
@@ -20,6 +18,7 @@ import { TeamEdge, TeamStripe } from './matchup';
 import { Measure } from './measure';
 import { GameRowLine } from './player-line';
 import { ResultTag } from './result-tag';
+import { useWidths } from './widths';
 
 // Today's box for a game with your players: a band in three lanes over their rows, a team at each end (its code
 // over its record) and the score alone in the middle, always at the same place, over its
@@ -51,9 +50,7 @@ export function GameCard({
   );
   // The band's width and what each lane needs, measured unwrapped: when three lanes don't fit (a large font), the
   // middle one goes under the teams, still centred.
-  const [w, setW] = useState<Record<string, number>>({});
-  const on = (key: string) =>
-    laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
+  const [w, on] = useWidths();
   const lanes = plateFits(
     w.row === undefined ? null : w.row - 2 * t.space.lg,
     w.middle ?? 0,

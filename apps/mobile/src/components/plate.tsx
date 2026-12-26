@@ -11,6 +11,7 @@ import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
 import { TeamEdge } from './matchup';
 import { Measure } from './measure';
+import { useWidths } from './widths';
 
 type TeamScore = DayGameResponse['away'];
 
@@ -40,9 +41,7 @@ export function Plate({
   const scoreType = t.type.scoreLarge;
   // What each part needs, measured unwrapped, and the row's width: when the scores, the status and
   // their gaps don't fit, the status takes the line under the scores, over the date (scores stay large).
-  const [w, setW] = useState<Record<string, number>>({});
-  const on = (key: string) =>
-    laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
+  const [w, on] = useWidths();
   const inline = plateFits(
     w.row ?? null,
     w.center ?? 0,

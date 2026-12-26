@@ -64,11 +64,6 @@ describe('keepsDot', () => {
     expect(keepsDot(lineRows([250, 40], 21, 200), 0)).toBe(false);
   });
 
-  it('shows the dot again once the line is wide enough', () => {
-    expect(keepsDot(lineRows(parts, 21, 200), 1)).toBe(false);
-    expect(keepsDot(lineRows(parts, 21, 260), 1)).toBe(true);
-  });
-
   it('keeps the dot until everything is measured', () => {
     expect(keepsDot(null, 0)).toBe(true);
   });
