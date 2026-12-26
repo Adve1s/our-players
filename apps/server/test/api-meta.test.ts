@@ -8,16 +8,13 @@ import { seedApiDb } from './api-seed';
 import { createTestDb } from './db';
 
 let seeded: DbHandle;
-let empty: DbHandle;
 
 beforeAll(async () => {
   seeded = await seedApiDb();
-  empty = await createTestDb();
 }, 60_000);
 
 afterAll(async () => {
   await seeded.close();
-  await empty.close();
 });
 
 // 08:00 in Riga (EET) on 2026-03-24.
@@ -93,12 +90,17 @@ describe('GET /v1/meta', () => {
   );
 
   it('an empty database has no season, no game day and no update time', async () => {
-    expect(await meta(empty.db)).toEqual({
-      leagues: [
-        { league: 'NHL', currentSeason: null, latestGameDate: null },
-        { league: 'NBA', currentSeason: null, latestGameDate: null },
-      ],
-      dataUpdatedAt: null,
-    });
+    const handle = await createTestDb();
+    try {
+      expect(await meta(handle.db)).toEqual({
+        leagues: [
+          { league: 'NHL', currentSeason: null, latestGameDate: null },
+          { league: 'NBA', currentSeason: null, latestGameDate: null },
+        ],
+        dataUpdatedAt: null,
+      });
+    } finally {
+      await handle.close();
+    }
   });
 });
