@@ -22,6 +22,8 @@ Each game day shows the games your players were in first, with a stat line for e
 
 Tap a game for its full box score. Tap a player for their season stats and recent games.
 
+See where the teams stand: standings for both leagues, a page for every team with its games and roster, and the playoff bracket in spring.
+
 Search for any player to make them a favorite, so you see them wherever they're from. Hide the players you'd rather not see.
 
 There's no account to create, and there are no ads.
@@ -57,8 +59,9 @@ All of these are in `docs/store/graphics/`, ready to upload.
 | Phone screenshots, in this order | `screenshots/01-night-mixed.png` | 1080×2160 |
 | | `screenshots/02-game-basketball.png` | 1080×2160 |
 | | `screenshots/03-player-skater.png` | 1080×2160 |
-| | `screenshots/04-settings.png` | 1080×2160 |
+| | `screenshots/04-standings-nhl.png` | 1080×2160 |
+| | `screenshots/05-settings.png` | 1080×2160 |
 
 Leave the tablet and other device slots empty. Success: the console accepts each file with no size warning, and the listing's preview shows the screenshots in this order.
 
-To make them again: `pnpm screenshots --store` for the screenshots (needs the internet: `04-settings` takes its country list from production, since the seed has only 10 countries) and `pnpm --filter @our-players/mobile store-graphics` for the icon and feature graphic, from the repo root.
+To make them again: `pnpm screenshots --store` for the screenshots (needs the internet: `05-settings` takes its country list from production, since the seed has only 10 countries) and `pnpm --filter @our-players/mobile store-graphics` for the icon and feature graphic, from the repo root.

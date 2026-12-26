@@ -1899,22 +1899,16 @@ const SHOTS: Shot[] = [
 ];
 
 // The Play listing's phone screenshots. 360x720 @3x is 1080x2160, exactly at Play's 2:1 limit.
-// `scroll` ends the image on a row's edge instead of mid-row.
 const STORE_SHOTS: {
   name: string;
   setup?: (page: Page) => Promise<void>;
-  scroll?: (page: Page) => Promise<void>;
 }[] = [
   { name: 'night-mixed' },
   // Not game-hockey: at this width its table cuts TOI mid-digit and shows no player of ours.
-  {
-    name: 'game-basketball',
-    scroll: (page) =>
-      page
-        .getByRole('button', { name: /^Draymond Green, / })
-        .evaluate((el) => el.scrollIntoView({ block: 'end' })),
-  },
+  { name: 'game-basketball' },
   { name: 'player-skater' },
+  { name: 'standings-nhl' },
+  // No team page: the seed's next game is from another season.
   // No search-results: the seed lacks most rosters, so its teamless rows would misrepresent real players.
   // Unscrolled, so Latvia shows ticked. The seed has 10 countries, so its A–Z short list (Canada second)
   // isn't the app's: the country list comes from production.
@@ -2201,13 +2195,12 @@ async function main(): Promise<void> {
     // Every file here gets uploaded, so a renamed or dropped shot must not leave its old image behind.
     rmSync(storeDir, { recursive: true, force: true });
     mkdirSync(storeDir, { recursive: true });
-    for (const [i, { name, setup, scroll }] of STORE_SHOTS.entries()) {
+    for (const [i, { name, setup }] of STORE_SHOTS.entries()) {
       const shot = SHOTS.find((s) => s.name === name);
       if (!shot) throw new Error(`no shot named ${name}`);
       const take = async (page: Page) => {
         await setup?.(page);
         await shot.take(page);
-        await scroll?.(page);
       };
       const file = resolve(storeDir, `${String(i + 1).padStart(2, '0')}-${name}.png`);
       await step(`store-${name}`, () =>
