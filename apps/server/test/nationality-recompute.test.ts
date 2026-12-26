@@ -127,7 +127,8 @@ describe('recomputeNationalities', () => {
         db,
         overrides(override(porzingis.publicId, 'Kristaps Porziņģis', 'LVA')),
       );
-      expect(result.updated).toBe(1);
+      // The warning's comparison drops the override's diacritics too, not only the stored name's.
+      expect(result).toEqual({ updated: 1, warnings: [] });
       expect(await nationalityOf(db, porzingis.publicId)).toEqual({
         nationality: 'LVA',
         source: 'override',
