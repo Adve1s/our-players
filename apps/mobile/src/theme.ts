@@ -51,7 +51,7 @@ export function useTheme(): Theme {
 type PressState = { pressed: boolean; hovered?: boolean };
 
 // Press and web-hover feedback for a row or button: a translucent tint over whatever it sits on.
-// Icon-only buttons dim with opacity.pressed instead.
+// The mark buttons and the search field's clear button dim with opacity.pressed instead.
 export function pressTint(t: Theme, { pressed, hovered }: PressState): string | undefined {
   return pressed ? t.colors.pressed : hovered ? t.colors.hover : undefined;
 }

@@ -18,8 +18,9 @@ beforeAll(() => {
     },
   });
 });
-// The other test files share this one's globals.
+// The other test files share this one's globals and modules, the filled store among them.
 afterAll(() => {
+  vi.resetModules();
   vi.unstubAllGlobals();
 });
 
