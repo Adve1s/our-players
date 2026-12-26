@@ -6,12 +6,11 @@ import type {
   Prefs,
   PublicId,
 } from '@our-players/shared';
-import { and, inArray, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import type { Db } from '../db/client';
-import { isUnneeded, notUnneeded } from '../db/playoffs';
 import { games } from '../db/schema';
 import { boxScoreRows, byStartTime, type Day, type DayRow, gameDayRows } from '../game-day-rows';
-import { loadBoxScore, loadRecap } from '../recap';
+import { listed, loadBoxScore, loadRecap } from '../recap';
 
 function playerRow(row: DayRow): PlayerRow {
   const { side } = row;
@@ -43,12 +42,6 @@ function dayGames(data: Day, prefs: Prefs): DayGameResponse[] {
 
 export async function loadDay(db: Db, date: string, prefs: Prefs): Promise<DayResponse> {
   const data = await loadRecap(db, date, prefs);
-  const ofLeagues = {
-    ...data,
-    games: data.games.filter(
-      ({ summary }) => prefs.leagues.has(summary.league) && !isUnneeded(summary),
-    ),
-  };
   const [nav] = await db
     .select({
       prev: sql`max(${games.gameDate}) filter (where ${games.gameDate} < ${date})`.mapWith(
@@ -59,12 +52,12 @@ export async function loadDay(db: Db, date: string, prefs: Prefs): Promise<DayRe
       ),
     })
     .from(games)
-    .where(and(inArray(games.league, [...prefs.leagues]), notUnneeded));
+    .where(listed(prefs));
   return {
     gameDate: date,
     prevGameDate: nav?.prev ?? null,
     nextGameDate: nav?.next ?? null,
-    games: dayGames(ofLeagues, prefs),
+    games: dayGames(data, prefs),
   };
 }
 

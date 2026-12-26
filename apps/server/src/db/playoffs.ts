@@ -14,8 +14,6 @@ import { games } from './schema';
 export const notPlayIn = sql`${games.playoffRound} is distinct from ${PLAY_IN}`;
 
 // A decided series' leftover games: they were never going to be news, so no list shows them.
-export const isUnneeded = (g: { seasonType: string; status: string }): boolean =>
-  g.seasonType === 'POST' && g.status === 'CANCELLED';
 export const notUnneeded = not(
   and(eq(games.seasonType, 'POST'), eq(games.status, 'CANCELLED')) as SQL,
 );
