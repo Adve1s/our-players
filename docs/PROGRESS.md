@@ -3,11 +3,12 @@
 Read this first in every session. **Current state** is rewritten at each `/handoff`; the sections below it are append-only.
 
 ## Current state
-- **Last session:** Claude Code permissions (branch `chore-auto-permissions`, D-094): pushes and most gh writes no longer prompt, auto mode's check decides, so `/handoff` can run unattended. No app or server change, nothing to deploy. Before it: the server reduced (PR #55, D-093), deployed on 2026-12-25.
+- **Last session:** a second look at the server by two models (branch `second-look`, D-095): PRs #54 and #55 hold up, one test gap closed; less memory, and a faster Today for one league. Before it: Claude Code permissions (D-094).
+- **Waits for a deploy:** D-095, with migration `0005` (one index; the image now live runs on it too, so a rollback works).
 - **Permissions:** pick Auto in T3 Code's permission selector; the project sets no mode. What still asks is under `ask` in `.claude/settings.json`.
 - **Next:** nothing is open. S15 (`docs/SESSIONS.md`) starts once 12+ testers have been opted in for 14 days. Until then only bug fixes and small changes, on the templates in `docs/SESSIONS.md`.
 - **What works:** the full v1 app on Android and web, with S18's design (D-076), the calmer Today (D-078), team and standings screens (D-082 to D-084), the playoffs (D-087 to D-090) and the polished look (D-091; the redesign branches aren't merged). The production API sits behind the host's own Caddy (`/opt/server`).
-- **Production** runs `b4bf49f` since 2026-12-25 20:59 UTC: everything in `main` up to PR #55, migrations included (`0004` came with PR #54 the same day); nothing waits for a deploy. `/health/data` ok. Rollback image: `5d3c20a`. TalkBack is built but not checked by hand (the owner's choice).
+- **Production** runs `b4bf49f` since 2026-12-25 20:59 UTC: everything in `main` up to PR #55, migrations included (`0004` came with PR #54 the same day). `/health/data` ok. Rollback image: `5d3c20a`. TalkBack is built but not checked by hand (the owner's choice).
 - **Early April 2027:** check the real playoff schedule (`docs/DEPLOY.md`, end of section 7).
 - **Host:** monthly maintenance (`docs/SECURITY-CHECKS.md` section 6) next due late January. The TLS certificate renewed itself on 2026-12-24, the first time since Caddy moved (now until 2027-03-24). To check: apt held back kernel 6.8.0-163. The other projects on the host need memory limits of their own.
 - **Google Play:** 1.2.0 (versionCode 7) went for review on the closed track on 2026-12-12. If the review flags anything, fix it and ship as in `docs/store/release.md` → Ship an update. The next app update waits for the owner's go, so phones keep 1.2.0 and the API must keep working with it. S15 follows once 12+ testers have been opted in for 14 days.
@@ -110,7 +111,7 @@ Ideas that came up but are out of scope for now.
 - PR #13 review, deferred to S10b (it rewires `main.ts` for deploy, where restarts happen):
   - ~~`main.ts` startup: the DB opens before `package.json`/overrides load and before the signal handlers are registered, so a bad local overrides file (the committed one is checked by `nationality-overrides.test.ts`) or a Ctrl-C during startup exits with PGlite open; the pid lock is taken over at the next start. Load them before `openDb()` and register `shutdown` right after it.~~ Fixed in S10b.
   - ~~`main.ts` shutdown never closes the `serve()` server: requests that arrive during `scheduler.stop()` or after `handle.close()` get a 500. Keep `serve()`'s return value and `server.close()` it first.~~ Fixed in S10b.
-  - `api/day.ts` `loadDay`: if the production p95 misses 150 ms, run the prev/next query alongside `loadRecap` (`Promise.all`; PGlite runs one query at a time, so the dev number won't move) and pass the leagues into `loadRecap`.
+  - `api/day.ts` `loadDay`: if the production p95 misses 150 ms, run the prev/next query alongside `loadRecap` (`Promise.all`; PGlite runs one query at a time, so the dev number won't move). ~~And pass the leagues into `loadRecap`.~~ Done in `second-look`.
 - `apps/server/src/api/players.ts:55` — `shortcut:` search is a full scan of `players` (strpos); add a `pg_trgm` index if search shows in the p95.
 - S07 deferred minors (task and final reviews): the game log has no tiebreaker after `start_time_utc`; `seed` run guard lets a `partial` job pass; the seed's byathlete cut hard-codes `count: 50`. Tests missing: `_` wildcard, exactly 200 IDs, a preflight from a disallowed origin, `season === null` → `[]`, a POST row, end-to-end `fav` through the client, a non-2xx JSON body of another shape, a client `baseUrl` with a trailing slash.
 - ~~S10b (PR #14 review): with `CORS_ORIGINS` unset, `loadConfig` falls back to `http://localhost:8081` in every environment, so a production deploy that forgets the variable starts with only localhost allowed (the web build then fails its CORS checks), and there's no way to allow zero origins. Settle it with S10b's production config: require the variable in production, or default only in dev.~~ Fixed in S10b: production requires `CORS_ORIGINS` (and `DATABASE_URL`).
@@ -752,3 +753,11 @@ One entry per session, newest last, at most ~12 lines. Format:
 - Reviewer: approve with fixes; 0 Critical, 3 Important, all fixed: three docs still described the old prompts, and D-094 left out what `gh api` and `--body-file` can do.
 - `/code-review` on PR #57: 6 findings (2 important), all fixed: force pushes spelled `+branch`, risky gh commands and `pnpm --filter … add` had no rule; the security check prints all three lists; the cloud steps say Auto.
 - Verify: typecheck, lint, all 3026 tests. The first `/handoff` under the new rules ran without a block.
+
+### second-look — two models review the tuned server — 2026-12-26 — PR into `main` (`second-look`)
+- Changed: the bundle (PGlite stub, zod imports with a Biome rule), `Dockerfile` (one malloc arena), `loadRecap` (followed leagues only, early stop), index `0005`, CI runs two bundled scripts, `api-meta.test.ts` (one database less at a time).
+- Decisions: D-095 (amends D-092's "Not done").
+- PRs #54 and #55: no bug in production code. One removed test case had lost its cover (an override name with diacritics); breaking the code passed all tests, now one fails.
+- Checked: 5,611 answers (two seasons, both playoffs, errors included) byte-identical between 3db3f85, b4bf49f and this branch, on `postgres:17`. All 3026 tests.
+- Measured on the laptop, the images under production's limits, before → after. API memory: after a start 40 → 29 MB, after 120 large upstream answers 67 → 55 (average of three). p50: Today with one league 15.4 → 9.0 ms, a day with nobody to show 15.1 → 12.9, team 25.8 → 21.8, player 13.3 → 11.5, meta 11.3 → 10.0; the other day views unchanged. Image 160 → 157 MB. Production itself not measured with it yet.
+- Not done: a round of real jobs (the large answers were recorded ones from the fixtures).
