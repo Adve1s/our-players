@@ -19,7 +19,7 @@ Do these steps in order. If a step fails, stop and report instead of improvising
 5. **`docs/DECISIONS.md`.** Append this session's decisions (next ID, date, decision, why, alternatives). Skip if there were none.
 6. **CLAUDE.md.** If you learned something *every* future session needs (a command, a gotcha), show me the exact edit and wait for my OK. Area-specific knowledge belongs in `docs/` or `.claude/rules/`. Keep CLAUDE.md short: for a line you add, look for one to remove.
 7. **Commit** with Conventional Commit message(s), including the session's spec and plan under `docs/superpowers/`.
-8. **Push:** `git push -u origin HEAD` — I'll approve the prompt. If there's no `origin` remote, or `gh` isn't logged in on my machine, stop and tell me.
+8. **Push:** `git push -u origin HEAD`. If there's no `origin` remote, or `gh pr view` says you aren't logged in, stop and tell me.
 9. **Pull request.** If `gh pr view` finds none, create it (`gh pr create --base main`, not a draft) titled `S<nn> — <session name>`, with the session goal and acceptance criteria from `docs/SESSIONS.md` as a checklist and links to the spec and plan. On a branch without a session ID (`fix-…`, `chore-…`, docs), title it after the change and put the problem and how it was verified in the body. If the PR exists (review fixes), leave its body and continue.
 10. **Briefing.** Write it in exactly this shape, and post it as a comment headed `S<nn> — <session name>: handoff`, or `<branch>: handoff` without a session ID (`gh pr comment --body-file -`):
     - **Done** — 3–6 bullets, user-visible changes first

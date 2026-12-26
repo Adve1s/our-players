@@ -235,14 +235,14 @@ Success, line by line:
 pnpm config get minimumReleaseAge
 gh api '/advisories?affects=wrangler@4.151.3' --jq length
 git ls-remote https://github.com/DietrichGebert/ponytail refs/tags/v5.3.1
-node -e 'const p=require("./.claude/settings.json").permissions; console.log(p.allow.filter(r=>/gh |git (fetch|pull)/.test(r)))'
+node -e 'const p=require("./.claude/settings.json").permissions; console.log(p.allow.filter(r=>/gh |git (fetch|pull)/.test(r)), p.ask, p.deny)'
 grep -n '"ponytail"' -A6 ~/.claude/settings.json
 ```
 Success, line by line:
 - `1440` (T3: pnpm installs nothing published less than a day ago). In `pnpm-workspace.yaml`, `allowBuilds` still lets only `esbuild` run install scripts.
 - `0` advisories for wrangler (use the version in `apps/mobile/package.json` if it changed; C4).
 - `6f1c2bfff0c837d268929a7c4e490918eb4fab29	refs/tags/v5.3.1`. A different SHA means the ponytail tag moved: **stop, and review what changed in the plugin before the next session.** (Claude Code clones a marketplace with `git clone --branch <ref>`, so it can only follow a tag, not a commit; T1.)
-- Only `git fetch`, `git fetch origin`, `git pull --ff-only` and read-only `gh` rules (`view`, `diff`, `checks`, `list`). Every `gh` command that can write (`gh pr create/edit/comment/review/ready/reopen`, `gh api`, `gh issue`, `gh gist`, `gh release`, `gh secret`, `gh variable`, `gh workflow`, `gh run rerun/cancel/delete`, `gh repo`, `gh label`, `gh cache`, `gh discussion`, `gh ssh-key`, `gh gpg-key`, `gh extension`, `gh skill`, `gh auth`, `gh codespace`, `gh project`, `gh agent-task`, `gh alias`, `gh config`, `gh pr update-branch/revert/lock/unlock/checkout`) sits under `ask` (A1–A3; widened by the owner on 2026-10-31). A new wildcard `allow` rule for a command that can run another program, post a file or call an API is a finding.
+- Three lists: `allow`, `ask`, `deny`. Under `allow`, only `git fetch`, `git fetch origin`, `git pull --ff-only` and read-only `gh` rules (`view`, `diff`, `checks`, `list`). Under `ask`: `git merge/rebase/reset`, deleting a remote branch, `pnpm add/remove` (also with `--filter`), `pnpm db:reset`, `gh pr merge`, `gh alias/auth/config/extension/gpg-key/release/repo/secret/ssh-key/variable/workflow`, and `gh api` calls that delete or touch branch protection. Under `deny`: every form of force push and `gh repo delete`. The other `gh` writes and `git push` have no rule, so auto mode's check decides (A1–A3, relaxed by the owner on 2026-12-26, D-094). A new wildcard `allow` rule for a command that can run another program, post a file or call an API is a finding.
 - Your own `~/.claude/settings.json` ponytail entry has `"ref": "v5.3.1"` under `"source"`, like the project's.
 
 The project's deny rules (`.claude/settings.json`) still include `Read(.env)`, `Read(.env.*)`, `Read(**/.env)` and `Read(**/.env.*)` (T2).
@@ -253,6 +253,7 @@ These show up in a re-run on purpose. Anything else is new.
 
 | ID | What a re-run shows | Why it's accepted |
 | --- | --- | --- |
+| A1, A3 | `gh pr create/edit/comment` (with `--body-file`) and most `gh api` calls have no `ask` rule. | The owner's choice (D-094): auto mode's check decides, so `/handoff` runs unattended. |
 | D1 | `pnpm audit`: 3 ignored, zod 3 (`GHSA-mrhx-c7xc-m3w5`), uuid 7 (`GHSA-w5hq-g745-h8pq`), esbuild 0.18 (`GHSA-67mh-4wv8-2f99`); `trivy fs` lists uuid in `pnpm-lock.yaml`. | All inside `@expo/cli`/`@expo/config`/`drizzle-kit`: build and dev tools on your computer and in CI. None reaches the server (`--prod` audit is clean) or the web bundle; the fixes need a major bump inside Expo or drizzle-kit. Listed with reasons in `pnpm-workspace.yaml` `audit.ignore`. Re-check on each Expo SDK upgrade. |
 | D3 | `pnpm audit`: 3 more ignored, all moderate: minimatch 10 (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`), glob 13 (`GHSA-qxr8-q827-836c`). | Inside Expo's build tooling (`@expo/config-plugins`, `@expo/metro-config`, `@expo/config`), on your computer and in CI only; no path via wrangler or the server. The fixes need a major bump inside Expo. Listed with reasons in `audit.ignore`. Re-check on each Expo SDK upgrade. |
 | I1 remainder | `trivy image`: 1 HIGH Debian 13 CVE (`CVE-2026-146838`, glibc's character conversion), no fix yet. About 40 before D-092. | An OS library routine the API never calls; the container runs as `nonroot`, without a shell, with no way in except HTTP through Caddy. `deploy.sh --pull` picks up Debian fixes on the next deploy. Re-scan monthly. |
