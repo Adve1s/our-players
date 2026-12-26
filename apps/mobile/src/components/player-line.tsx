@@ -11,6 +11,7 @@ import { columns, type LineKind, shootingLine, tileGrid, values } from '../lib/s
 import { teamName } from '../lib/team-names';
 import { usePrefs } from '../state/prefs-store';
 import { pressTint, type Theme, useTheme } from '../theme';
+import { Divider } from './card';
 import { DotLine } from './dot-line';
 import { Measure } from './measure';
 import { Bar, usePulse } from './skeleton';
@@ -23,7 +24,7 @@ const valueStyle = (t: Theme, value: string, small: boolean, zeros = small) => (
 });
 
 // A number over its muted label, on one line; `small` is the season grid, one step under a game's tiles.
-export function StatTile({
+function StatTile({
   value,
   label,
   small = false,
@@ -48,7 +49,7 @@ export function StatTile({
 
 // Tiles in fixed columns, as many per row as the sport takes (lib/stat-table), so a goalie's numbers
 // sit under another goalie's; his wide SV/SA and SV% borrow from GA and DEC (tileGrid). Fewer columns when the
-// width or a large font needs it, in even rows; `accessible` makes each tile one stop for the screen reader (the season grid).
+// width or a large font needs it, in even rows; `small` is a season's grid, each tile one stop for the screen reader.
 // A game's line whose figure is wider than its column (a narrow window at a large zoom) sets the whole
 // line a step smaller, so a "30/33" never breaks over two lines; the small grid has no smaller step, so
 // it takes wider columns instead, fewer to a row.
@@ -56,13 +57,11 @@ export function TileGrid({
   kind,
   tiles,
   small = false,
-  accessible = false,
 }: {
   kind: LineKind;
   // `spoken`: the tile's words for a screen reader, where its value and label don't read as they look.
   tiles: { value: string; label: string | undefined; wide?: boolean; spoken?: string }[];
   small?: boolean;
-  accessible?: boolean;
 }) {
   const t = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -91,7 +90,7 @@ export function TileGrid({
         <View
           // biome-ignore lint/suspicious/noArrayIndexKey: a column's place is its identity.
           key={i}
-          accessible={accessible}
+          accessible={small}
           accessibilityLabel={tile.spoken}
           style={{ width: `${(100 * (spans[i] ?? 1)) / n}%`, paddingRight: t.space.xs }}
         >
@@ -192,9 +191,7 @@ export function PlayerLine({
   const shooting = line ? shootingLine(line) : null;
   return (
     <>
-      {divider ? (
-        <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />
-      ) : null}
+      {divider ? <Divider /> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}

@@ -273,7 +273,7 @@ describe('rosterLabel', () => {
   });
 });
 
-const NOW = new Date('2026-12-24T12:00:00Z');
+const TODAY = '2026-12-24';
 const standing = (wins: number, losses: number, otLosses: number): GameStanding => ({
   ...record(wins, losses, otLosses),
   place: null,
@@ -295,7 +295,7 @@ const scored = (away: number, home: number, over: Partial<GameSummary> = {}) => 
   const g = game({ status: 'FINAL', ...over });
   return { ...g, away: { ...g.away, score: away }, home: { ...g.home, score: home } };
 };
-const seen = (g: GameSummary, team = 'PIT') => teamGame(g, team, NOW, 'en-GB', 'Europe/Riga');
+const seen = (g: GameSummary, team = 'PIT') => teamGame(g, team, TODAY, 'en-GB', 'Europe/Riga');
 
 describe('teamGame', () => {
   it('away, still to play: the opponent’s record and a start with its local weekday', () => {

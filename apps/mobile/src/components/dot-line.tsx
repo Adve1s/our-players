@@ -26,11 +26,15 @@ export function DotLine({
   const [widths, setWidths] = useState<(number | undefined)[]>([]);
   const [line, setLine] = useState<number | null>(null);
   const parts = text.split(' · ');
-  const rows = lineRows(
-    parts.map((_, i) => widths[i]),
-    t.space.sm,
-    line,
-  );
+  // A single part has no dot to place, so nothing is measured.
+  const dotted = parts.length > 1;
+  const rows = dotted
+    ? lineRows(
+        parts.map((_, i) => widths[i]),
+        t.space.sm,
+        line,
+      )
+    : null;
   const align = lead ? ('baseline' as const) : undefined;
   const partStyle = {
     flexDirection: 'row',
@@ -40,7 +44,7 @@ export function DotLine({
   } as const;
   return (
     <View
-      onLayout={laidOut((l) => setLine(l.width))}
+      onLayout={dotted ? laidOut((l) => setLine(l.width)) : undefined}
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
@@ -53,9 +57,13 @@ export function DotLine({
         <View
           // biome-ignore lint/suspicious/noArrayIndexKey: a part's place is its identity.
           key={i}
-          onLayout={laidOut(({ width }) =>
-            setWidths((p) => (p[i] === width ? p : Object.assign([...p], { [i]: width }))),
-          )}
+          onLayout={
+            dotted
+              ? laidOut(({ width }) =>
+                  setWidths((p) => (p[i] === width ? p : Object.assign([...p], { [i]: width }))),
+                )
+              : undefined
+          }
           style={partStyle}
         >
           {/* A part wider than the line wraps inside itself rather than run off. */}

@@ -307,21 +307,15 @@ describe('scoreText', () => {
 });
 
 describe('rowText', () => {
-  it.each<[string, PlayerRow, GameStatus, string[]]>([
-    ['a skater line', skaterRow, 'FINAL', ['1 G · 1 A · +2 · 4 SOG · 18:32']],
-    [
-      'a basketball line',
-      basketballRow,
-      'FINAL',
-      ['22 PTS · 7 REB · 5 AST · 29 MIN', 'FG 7-17 · 3PT 2-6 · FT 6-7'],
-    ],
-    ["a coach's decision DNP", dnpRow("COACH'S DECISION"), 'FINAL', ["DNP — Coach's decision"]],
-    ['an injury DNP', dnpRow('INJURY/ILLNESS'), 'FINAL', ['DNP — Injury/illness']],
-    ['a DNP without a reason', dnpRow(null), 'FINAL', ['DNP']],
-    ['not in lineup', notInLineupRow, 'FINAL', ['Not in lineup']],
-    ['upcoming in a SCHEDULED game', upcomingRow, 'SCHEDULED', ['Not started']],
-    ['upcoming in a LIVE game', upcomingRow, 'LIVE', ['In progress']],
-    ['upcoming in a FINAL game', upcomingRow, 'FINAL', ['Waiting for stats']],
+  it.each<[string, PlayerRow, GameStatus, string | undefined]>([
+    ['a stat line has none: its numbers show instead', skaterRow, 'FINAL', undefined],
+    ["a coach's decision DNP", dnpRow("COACH'S DECISION"), 'FINAL', "DNP — Coach's decision"],
+    ['an injury DNP', dnpRow('INJURY/ILLNESS'), 'FINAL', 'DNP — Injury/illness'],
+    ['a DNP without a reason', dnpRow(null), 'FINAL', 'DNP'],
+    ['not in lineup', notInLineupRow, 'FINAL', 'Not in lineup'],
+    ['upcoming in a SCHEDULED game', upcomingRow, 'SCHEDULED', 'Not started'],
+    ['upcoming in a LIVE game', upcomingRow, 'LIVE', 'In progress'],
+    ['upcoming in a FINAL game', upcomingRow, 'FINAL', 'Waiting for stats'],
   ])('%s reads its text', (_label, row, status, text) => {
     expect(rowText(row, status)).toEqual(text);
   });

@@ -47,7 +47,7 @@ type QueryState = Pick<
   'fetchStatus' | 'isRefetchError' | 'isLoadingError' | 'isPlaceholderData'
 >;
 
-export type DayBanner = { text: string; retry: boolean };
+type DayBanner = { text: string; retry: boolean };
 
 // The line above the day on screen (`shown`), or null when it is the fresh `requested` day.
 export function refreshBanner(

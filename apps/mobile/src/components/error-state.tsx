@@ -1,10 +1,18 @@
+import { Text, View } from 'react-native';
 import { errorMessage } from '../lib/errors';
-import { Message, PageMessage } from './day-message';
+import { useTheme } from '../theme';
+import { PageMessage } from './day-message';
+import { TonalButton } from './tonal-button';
 
 // Inside a box (Search's favorites, Settings' countries): the message and Try again at the box's own padding.
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const t = useTheme();
   return (
-    <Message text={errorMessage(error)} actions={[{ label: 'Try again', onPress: onRetry }]} />
+    // Left-aligned like every other box's content.
+    <View style={{ gap: t.space.md, alignItems: 'flex-start' }}>
+      <Text style={{ color: t.colors.text, ...t.type.body }}>{errorMessage(error)}</Text>
+      <TonalButton label="Try again" onPress={onRetry} />
+    </View>
   );
 }
 

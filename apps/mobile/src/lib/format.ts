@@ -1,4 +1,5 @@
 import {
+  addDays,
   type DayGameResponse,
   dnpText,
   finalLabel,
@@ -6,7 +7,6 @@ import {
   gameDateSchema,
   type League,
   type LineStats,
-  lineText,
   localDate,
   type MetaResponse,
   type PlayerRow,
@@ -40,7 +40,7 @@ export function startTime(
 }
 
 // No-break spaces inside the time, so a forced wrap falls after startTime's weekday, never before "PM".
-export const clockTime = (at: Date, locale?: string, timeZone?: string): string =>
+const clockTime = (at: Date, locale?: string, timeZone?: string): string =>
   new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone }).format(at).replace(/ /g, ' ');
 
 const WEEKDAYS = 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
@@ -73,13 +73,12 @@ export function dayTitle(date: string): string {
   return `${full(WEEKDAYS, d.getUTCDay())}, ${full(MONTHS, d.getUTCMonth())}\u00a0${d.getUTCDate()}`;
 }
 
-// UTC days are all 24 h, so stepping by a day's milliseconds never skips or repeats one at DST.
-export function stripDays(date: string, span = 14): string[] {
-  const start = utc(date).getTime();
-  return Array.from({ length: 2 * span + 1 }, (_, i) =>
-    new Date(start + (i - span) * 86_400_000).toISOString().slice(0, 10),
-  );
-}
+// Calendar days from one date to another, below 0 when `to` is earlier. UTC days are all 24 h, so DST never shifts it.
+export const daysBetween = (from: string, to: string): number =>
+  (utc(to).getTime() - utc(from).getTime()) / 86_400_000;
+
+export const stripDays = (date: string, span = 14): string[] =>
+  Array.from({ length: 2 * span + 1 }, (_, i) => addDays(date, i - span));
 
 // A strip day's top line: its weekday, or on the 1st its short month, so a strip crossing into a new
 // month says so (the dock is the only date left on a scrolled page).
@@ -92,9 +91,7 @@ export function stripTopLabel(date: string): string {
 // the previous on the left ("‹ Sun 15"), with the dock's top line.
 export function swipePeek(date: string, key: 'increment' | 'decrement'): string {
   const next = key === 'increment';
-  const to = new Date(utc(date).getTime() + (next ? 1 : -1) * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
+  const to = addDays(date, next ? 1 : -1);
   const label = `${stripTopLabel(to)} ${utc(to).getUTCDate()}`;
   return next ? `${label} \u203a` : `\u2039 ${label}`;
 }
@@ -104,8 +101,7 @@ const STEPS: Record<string, number> = { ArrowLeft: -1, decrement: -1, ArrowRight
 // The calendar day an arrow key (web) or a screen reader's adjust gesture (native) moves the strip to.
 export function stripStep(date: string, key: string): string | null {
   const step = STEPS[key];
-  if (step === undefined) return null;
-  return new Date(utc(date).getTime() + step * 86_400_000).toISOString().slice(0, 10);
+  return step === undefined ? null : addDays(date, step);
 }
 
 // A day's width in the strip: the view split into the most whole days of at least `min`, an odd
@@ -141,6 +137,10 @@ export function statusLabel(
   }
 }
 
+// The period a game ran past regulation into, if it did.
+export const extraTime = (endedIn: DayGameResponse['endedIn']): 'OT' | 'SO' | null =>
+  endedIn === 'OT' || endedIn === 'SO' ? endedIn : null;
+
 // Shared's signed() with a minus sign (U+2212), as wide as "+", so a column of +/- lines up; screen
 // readers say "minus" for it, and the row labels spell the number out anyway.
 export const plusMinus = (n: number): string => signed(n).replace('-', '\u2212');
@@ -153,23 +153,24 @@ export function scoreText({ away, home }: Pick<DayGameResponse, 'away' | 'home'>
     : `${away.abbrev} ${away.score}–${home.score} ${home.abbrev}`;
 }
 
-export function rowText(row: PlayerRow, status: GameStatus): string[] {
+// The text for a row without a stat line; a line shows its numbers instead.
+export function rowText(row: PlayerRow, status: GameStatus): string | undefined {
   switch (row.type) {
     case 'line':
-      return lineText(row.line);
+      return undefined;
     case 'dnp':
-      return [dnpText(row.reason)];
+      return dnpText(row.reason);
     case 'not-in-lineup':
-      return ['Not in lineup'];
+      return 'Not in lineup';
     case 'upcoming':
-      return [upcomingText(status)];
+      return upcomingText(status);
   }
 }
 
 // A box score's text row: under the box's "Did not play" heading a DNP row gives only why, and nothing when
 // there is none (a dressed backup goalie), which "No reason given" made read as missing data. Today keeps "DNP — …".
 export function boxNote(row: PlayerRow, status: GameStatus): string | undefined {
-  if (row.type !== 'dnp') return rowText(row, status)[0];
+  if (row.type !== 'dnp') return rowText(row, status);
   return row.reason === null ? undefined : sentenceCase(row.reason);
 }
 
@@ -235,24 +236,23 @@ function rowParts(row: PlayerRow, status: GameStatus): (string | null)[] {
 
 // The text under a row's name: a line shows tiles instead, and a scheduled game's plate already says it hasn't started.
 export function rowNote(row: PlayerRow, status: GameStatus): string | null {
-  if (row.type === 'line' || (row.type === 'upcoming' && status === 'SCHEDULED')) return null;
-  return rowText(row, status)[0] ?? null;
+  if (row.type === 'upcoming' && status === 'SCHEDULED') return null;
+  return rowText(row, status) ?? null;
 }
 
 const EYEBROWS: Record<number, string> = { [-1]: 'Last night', 0: 'Tonight', 1: 'Tomorrow' };
 
 // today is the game day Today counts from (lib/tonight tenseDay), so "last night" is the day before it.
 export function dayEyebrow(gameDate: string, today: string): string | null {
-  const days = Math.round((utc(gameDate).getTime() - utc(today).getTime()) / 86_400_000);
-  return EYEBROWS[days] ?? null;
+  return EYEBROWS[daysBetween(today, gameDate)] ?? null;
 }
 
 // How far the day is from tonight, for the days without a word of their own: the newest night can be two or
 // three days back over a holiday, and its date alone doesn't say so.
 export function dayDistance(gameDate: string, today: string): string {
-  const named = dayEyebrow(gameDate, today);
-  if (named !== null) return named;
-  const days = Math.round((utc(gameDate).getTime() - utc(today).getTime()) / 86_400_000);
+  const days = daysBetween(today, gameDate);
+  const named = EYEBROWS[days];
+  if (named) return named;
   const past = days < 0;
   const n = Math.abs(days);
   const [count, unit] =

@@ -3,7 +3,7 @@ import type { QueryObserverResult } from '@tanstack/react-query';
 import type { Mark } from '../state/prefs';
 import { currentTeam, teamName } from './team-names';
 
-export const SEARCH_MIN = 2;
+const SEARCH_MIN = 2;
 export const SEARCH_MAX = 50;
 
 export function searchTerm(raw: string): string | null {
@@ -13,7 +13,7 @@ export function searchTerm(raw: string): string | null {
 
 // A term with no match is often a misspelt name ("merzlikens"): its first letters usually still find him.
 // Null for a term already that short, or one the cut leaves under SEARCH_MIN.
-export const FALLBACK_LENGTH = 4;
+const FALLBACK_LENGTH = 4;
 export function fallbackTerm(term: string | null): string | null {
   const letters = [...(term ?? '')];
   if (letters.length <= FALLBACK_LENGTH) return null;
@@ -21,23 +21,27 @@ export function fallbackTerm(term: string | null): string | null {
   return short.length < SEARCH_MIN ? null : short;
 }
 
-export type SearchView = 'hint' | 'offline' | 'error' | 'loading' | 'empty' | 'results';
+type SearchView = 'hint' | 'offline' | 'error' | 'loading' | 'empty' | 'results';
 type SearchState = Pick<
   QueryObserverResult<{ players: PlayerSummary[] }>,
   'data' | 'isPending' | 'isError' | 'fetchStatus' | 'isPlaceholderData'
 >;
 
-export function searchView(term: string | null, r: SearchState): SearchView {
-  if (term === null) return 'hint';
+// What a list shows before it has rows of its own; null once `count` can be trusted.
+function waiting(r: SearchState, count: number): 'offline' | 'error' | 'loading' | null {
   // keepPreviousData makes a new term start as success, not pending, after any earlier search resolved.
   if (r.fetchStatus === 'paused' && (r.isPending || r.isPlaceholderData)) return 'offline';
   // A failed background refetch keeps its data; only show the error with nothing to show.
   if (r.isError && !r.data) return 'error';
-  // An old empty result would claim the new term has no match.
+  // An old empty result would claim the new term has no match, or the new IDs no player.
+  return r.isPending || (r.isPlaceholderData && count === 0) ? 'loading' : null;
+}
+
+export function searchView(term: string | null, r: SearchState): SearchView {
+  if (term === null) return 'hint';
   // Pick drops the union that ties data to isPending, hence the ?? 0.
   const count = r.data?.players.length ?? 0;
-  if (r.isPending || (r.isPlaceholderData && count === 0)) return 'loading';
-  return count === 0 ? 'empty' : 'results';
+  return waiting(r, count) ?? (count === 0 ? 'empty' : 'results');
 }
 
 const POSITIONS: Record<League, Record<string, string>> = {
@@ -77,7 +81,7 @@ export function searchOrder(
   return [...players].sort((a, b) => rank(a) - rank(b));
 }
 
-export type ListRow = { player: PlayerSummary; removed: boolean };
+type ListRow = { player: PlayerSummary; removed: boolean };
 
 export function listRows(
   players: readonly PlayerSummary[],
@@ -93,7 +97,7 @@ export function listRows(
     .map((player) => ({ player, removed: removed.has(player.id) }));
 }
 
-export type ListView = 'empty' | 'offline' | 'error' | 'loading' | 'none-shown' | 'rows';
+type ListView = 'empty' | 'offline' | 'error' | 'loading' | 'none-shown' | 'rows';
 
 export function listView(
   ids: readonly PublicId[],
@@ -101,12 +105,8 @@ export function listView(
   rows: readonly ListRow[],
 ): ListView {
   if (ids.length === 0) return 'empty';
-  if (r.fetchStatus === 'paused' && (r.isPending || r.isPlaceholderData)) return 'offline';
-  if (r.isError && !r.data) return 'error';
-  // An older key's players can all fall outside the new IDs; that's not "none shown" yet.
-  if (r.isPending || (r.isPlaceholderData && rows.length === 0)) return 'loading';
   // Stored IDs but no row: all in a deselected league, or gone from the server.
-  return rows.length === 0 ? 'none-shown' : 'rows';
+  return waiting(r, rows.length) ?? (rows.length === 0 ? 'none-shown' : 'rows');
 }
 
 export function listIds(

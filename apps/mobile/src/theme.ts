@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Platform, useColorScheme, useWindowDimensions } from 'react-native';
 import {
   type Colors,
@@ -11,7 +11,6 @@ import {
   motion,
   opacity,
   radius,
-  shadow,
   space,
   type Teams,
   type,
@@ -25,7 +24,6 @@ export type Theme = {
   motion: typeof motion;
   icon: typeof icon;
   layout: typeof layout;
-  shadow: typeof shadow;
   opacity: typeof opacity;
   column: typeof column;
   teams: Teams;
@@ -34,7 +32,7 @@ export type Theme = {
 
 // Wide windows: every screen's content sits in one centered column.
 const column = { width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center' } as const;
-const shared = { space, radius, type, motion, icon, layout, shadow, opacity, column };
+const shared = { space, radius, type, motion, icon, layout, opacity, column };
 const light: Theme = { colors: lightColors, teams: lightTeams, ...shared, dark: false };
 const dark: Theme = { colors: darkColors, teams: darkTeams, ...shared, dark: true };
 
@@ -75,19 +73,26 @@ export function useRowPress(t: Theme) {
   };
 }
 
-// false until the system answers, so the first frame may animate; with reduce motion on, show end states.
-export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((on) => {
-      if (live) setReduced(on);
-    });
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
-    return () => {
-      live = false;
-      sub.remove();
+// One listener for the whole app, on from its first reader.
+let reduced = false;
+let listening = false;
+const readers = new Set<() => void>();
+function subscribeReduced(reader: () => void) {
+  readers.add(reader);
+  if (!listening) {
+    listening = true;
+    const update = (on: boolean) => {
+      reduced = on;
+      for (const read of readers) read();
     };
-  }, []);
-  return reduced;
+    void AccessibilityInfo.isReduceMotionEnabled().then(update);
+    AccessibilityInfo.addEventListener('reduceMotionChanged', update);
+  }
+  return () => {
+    readers.delete(reader);
+  };
 }
+
+// false until the system answers, so the first frame may animate; with reduce motion on, show end states.
+export const useReducedMotion = (): boolean =>
+  useSyncExternalStore(subscribeReduced, () => reduced);

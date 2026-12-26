@@ -94,7 +94,7 @@ describe('dayQuery', () => {
 
 // One dock day's options; the list has one entry per day asked.
 function dockOf(date: string, online: boolean) {
-  const [options] = dockDayQueries([date], DEFAULT_PREFS, online);
+  const [options] = dockDayQueries([date], DEFAULT_PREFS, () => online);
   if (!options) throw new Error('no options');
   return options;
 }

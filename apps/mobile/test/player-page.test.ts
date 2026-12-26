@@ -8,8 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   age,
   baseline,
-  capHeight,
-  type Fact,
+  type Cell,
   factCells,
   jerseyFits,
   logLead,
@@ -242,7 +241,7 @@ const player: PlayerResponse = {
 
 describe('factCells', () => {
   const today = '2026-10-22';
-  it.each<[string, PlayerResponse, Fact[]]>([
+  it.each<[string, PlayerResponse, Cell[]]>([
     [
       'a player who plays for his birth country shows age and birthplace, the country by name',
       player,
@@ -434,16 +433,14 @@ describe('jerseyFits', () => {
   });
 });
 
-// Instrument Sans centres its 0.72 em caps in a line box, so a line's caps start lineHeight / 2 − 0.36 em
-// down and its baseline sits lineHeight / 2 + 0.36 em down; the system font scale grows both.
-describe('capHeight and baseline', () => {
-  it.each<[string, { fontSize: number; lineHeight: number }, number, number, number]>([
-    ['the jersey at 64/64', { fontSize: 64, lineHeight: 64 }, 1, 46.08, 55.04],
-    ['the title at 26/32', { fontSize: 26, lineHeight: 32 }, 1, 18.72, 25.36],
-    ['the body at 15/20', { fontSize: 15, lineHeight: 20 }, 1, 10.8, 15.4],
-    ['the jersey at font scale 1.3', { fontSize: 64, lineHeight: 64 }, 1.3, 59.904, 71.552],
-  ])('%s', (_, style, scale, cap, base) => {
-    expect(capHeight(style, scale)).toBeCloseTo(cap, 5);
+// Instrument Sans centres its 0.72 em caps in a line box, so a line's baseline sits lineHeight / 2 + 0.36 em down; the system font scale grows both.
+describe('baseline', () => {
+  it.each<[string, { fontSize: number; lineHeight: number }, number, number]>([
+    ['the jersey at 64/64', { fontSize: 64, lineHeight: 64 }, 1, 55.04],
+    ['the title at 26/32', { fontSize: 26, lineHeight: 32 }, 1, 25.36],
+    ['the body at 15/20', { fontSize: 15, lineHeight: 20 }, 1, 15.4],
+    ['the jersey at font scale 1.3', { fontSize: 64, lineHeight: 64 }, 1.3, 71.552],
+  ])('%s', (_, style, scale, base) => {
     expect(baseline(style, scale)).toBeCloseTo(base, 5);
   });
 });

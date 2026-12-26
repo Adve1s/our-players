@@ -7,24 +7,6 @@ import { TonalButton } from './tonal-button';
 
 type Action = { label: string; onPress: () => void };
 
-// A message and its buttons, for inside a box: Settings' countries error, Search's favorites error.
-export function Message({ text, actions = [] }: { text: string; actions?: Action[] }) {
-  const t = useTheme();
-  return (
-    // Left-aligned like every other box's content.
-    <View style={{ gap: t.space.md, alignItems: 'flex-start' }}>
-      <Text style={{ color: t.colors.text, ...t.type.body }}>{text}</Text>
-      {actions.length > 0 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm }}>
-          {actions.map((a) => (
-            <TonalButton key={a.label} label={a.label} onPress={a.onPress} />
-          ))}
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
 // A screen with nothing else to show (an error, a game or player that doesn't exist), printed on the
 // page as Today's empty day is: the first sentence as a heading (an h2, the h1 when it is the whole
 // page), the rest a muted line, then the buttons.

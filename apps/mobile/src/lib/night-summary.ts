@@ -6,11 +6,11 @@ import {
   type PlayerRow,
   type PlayerSummary,
 } from '@our-players/shared';
-import type { StoredPrefs } from '../state/prefs';
+import { type StoredPrefs, toPrefs } from '../state/prefs';
 import { countryLabel } from './countries';
 
 // The sentence under Today's "Your players": `lead` is the count the eye looks for ("1 of 7"), `rest` the words.
-export type NightSummary = { lead: string; rest: string };
+type NightSummary = { lead: string; rest: string };
 
 const OVER = new Set<DayGameResponse['status']>(['FINAL', 'POSTPONED', 'CANCELLED']);
 // No-break spaces keep a phrase on one line, so a wrap never strands "Plus 1" or "games.".
@@ -60,12 +60,7 @@ export function nightSummary(
   today: string,
   hiddenPlayers?: readonly Pick<PlayerSummary, 'id' | 'league' | 'nationality' | 'active'>[],
 ): NightSummary | null {
-  const shownBy = {
-    leagues: new Set(prefs.leagues),
-    countries: new Set(prefs.countries),
-    favorites: new Set(prefs.favorites),
-    hidden: new Set(prefs.hidden),
-  };
+  const shownBy = toPrefs(prefs);
   const followed = shownBy.countries;
   if (followed.size === 0 && shownBy.favorites.size === 0) return null;
   // A day of postponements only isn't played: on it or later, one final game has to be among them.

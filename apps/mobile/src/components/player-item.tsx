@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { flag } from '../lib/flags';
 import { playerMeta } from '../lib/players';
 import { useRowPress, useTheme } from '../theme';
+import { Divider } from './card';
 
 type Action = { text: string; label: string; strong: boolean; onPress: () => void };
 
@@ -38,9 +39,7 @@ export function PlayerItem({
   const press = useRowPress(t);
   return (
     <>
-      {divider ? (
-        <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />
-      ) : null}
+      {divider ? <Divider /> : null}
       <View
         style={{
           flexDirection: 'row',

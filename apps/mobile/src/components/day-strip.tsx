@@ -24,7 +24,7 @@ import {
   stripTopLabel,
 } from '../lib/format';
 import { laidOut } from '../lib/laid-out';
-import { usePrefs } from '../state/prefs-store';
+import { useStoredPrefs } from '../state/prefs-store';
 import { pressTint, useTheme } from '../theme';
 import { spaceKey } from './space-key';
 
@@ -67,10 +67,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
   const start = stripOffset(view, cell, days.length);
   // The days in view get a dot when their own day holds your players: loaded as the strip shows them
   // (at rest centred on the day; after a hand scroll, where it settled), so they double as prefetch.
-  const leagues = usePrefs((s) => s.leagues);
-  const countries = usePrefs((s) => s.countries);
-  const favorites = usePrefs((s) => s.favorites);
-  const hidden = usePrefs((s) => s.hidden);
+  const prefs = useStoredPrefs();
   const online = useOnline();
   const focused = useIsFocused();
   // A hand scroll counts for the strip it scrolled: a new day or a new cell width (the Latest cell
@@ -91,16 +88,14 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
   const [dragged, setDragged] = useState<{ date: string; more: number } | null>(null);
   if (dragged && (!focused || dragged.date !== date)) setDragged(null);
   const drag = () => setDragged((d) => (d?.date === date ? d : { date, more: WAVE }));
-  const prefs = { leagues, countries, favorites, hidden };
-  const load = nearestFirst(days, inView).slice(0, inView.length + (dragged?.more ?? 0));
-  const loading = useDockDays(load, prefs, online && focused);
-  const waveDone = loading.every((q) => q.fetchStatus !== 'fetching');
+  const load = new Set(nearestFirst(days, inView).slice(0, inView.length + (dragged?.more ?? 0)));
+  // Every day already in the cache shows its dot, loading or not.
+  const dock = useDockDays(days, prefs, (d) => online && focused && load.has(d));
+  const waveDone = dock.every((q, i) => !load.has(days[i] ?? '') || q.fetchStatus !== 'fetching');
   useEffect(() => {
     if (dragged && waveDone && dragged.more < days.length)
       setDragged({ ...dragged, more: dragged.more + WAVE });
   }, [dragged, waveDone, days.length]);
-  // Every day already in the cache shows its dot.
-  const dock = useDockDays(days, prefs, false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: on mount only; later moves are measured.
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ x: start, animated: false });

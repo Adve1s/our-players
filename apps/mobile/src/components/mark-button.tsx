@@ -8,7 +8,7 @@ import { useTheme } from '../theme';
 import { spaceKey } from './space-key';
 
 // The ★ and Hide toggles of Search and the player page.
-export function MarkButton({
+function MarkButton({
   label,
   checked,
   onPress,

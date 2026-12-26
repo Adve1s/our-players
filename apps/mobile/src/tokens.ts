@@ -28,7 +28,7 @@ export type Colors = Record<ColorRole, string>;
 export const light: Colors = {
   background: '#F1F1EF',
   surface: '#FFFFFF',
-  // The day dock and the tab bar: the cards' white here; dark sets it a step below them.
+  // The day dock: the cards' white here; dark sets it a step below them.
   chrome: '#FFFFFF',
   // A light raised tint with ink on it, so the score strip never outweighs the players under it.
   plate: '#E6E7E3',
@@ -58,7 +58,7 @@ export const light: Colors = {
 export const dark: Colors = {
   background: '#000000',
   surface: '#202327',
-  // The day dock and the tab bar, recessed like the plate so the bottom of a night screen isn't its heaviest block.
+  // The day dock, recessed like the plate so the bottom of a night screen isn't its heaviest block.
   chrome: '#0E1012',
   // Between the page and the surface: recessed under the players, yet clear of the black, so a card keeps its top.
   plate: '#16181B',
@@ -86,7 +86,6 @@ export const dark: Colors = {
 // Weight comes from the static family, never fontWeight, so Android doesn't synthesize bold.
 export const FONTS = {
   regular: 'InstrumentSans_400Regular',
-  medium: 'InstrumentSans_500Medium',
   semiBold: 'InstrumentSans_600SemiBold',
   bold: 'InstrumentSans_700Bold',
   // The same family at its condensed width (assets/fonts): a scoreboard's figures, large without the room.
@@ -94,11 +93,10 @@ export const FONTS = {
 } as const;
 
 // Every face above (OS/2: capHeight 720, typo ascender 970, descender −250 of 1000 units) draws its caps
-// 0.72 em tall, centred in a line box: lib/player-page's capHeight and baseline place a line's ink.
+// 0.72 em tall, centred in a line box: lib/player-page's baseline places a line's ink.
 export const CAP_EM = 0.72;
 
 export const type = {
-  score: { fontFamily: FONTS.bold, fontSize: 30, lineHeight: 34 },
   scoreLarge: { fontFamily: FONTS.numeral, fontSize: 44, lineHeight: 46 },
   title: { fontFamily: FONTS.bold, fontSize: 26, lineHeight: 32 },
   // A conference over its divisions: between the page's title and a section's heading.
@@ -123,13 +121,12 @@ export const type = {
   label: { fontFamily: FONTS.semiBold, fontSize: 12, lineHeight: 16 },
 } as const;
 
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
 export const radius = { tag: 4, control: 8, sheet: 12, full: 999 } as const;
 // Milliseconds.
 // tapGuard: how long the dock ignores presses after Latest, while a day slides under the finger.
 // A day swipe's release: the old day leaving, the new one arriving, a short drag easing back.
 export const motion = {
-  press: 100,
   expand: 200,
   pulse: 900,
   tapGuard: 400,
@@ -369,8 +366,6 @@ export const darkTeams: Teams = {
   },
 };
 
-// The Latest pill only; boxes stay flat.
-export const shadow = { float: '0 4px 14px rgba(0, 0, 0, 0.25)' } as const;
 // veil: the page over a table's cut columns, so they show faint until they are whole.
 // swipe: the list at swipeMax under a day swipe, a light dim that says the drag is taken.
 export const opacity = { pressed: 0.6, disabled: 0.4, dimmed: 0.5, veil: 0.6, swipe: 0.7 } as const;

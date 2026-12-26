@@ -13,6 +13,7 @@ import {
   type TeamResponse,
 } from '@our-players/shared';
 import { layout, space } from '../tokens';
+import { count } from './format';
 import { teamName, withTeamNames } from './team-names';
 
 // The one stats rule (D-088): a player's numbers are his playoff numbers from his second playoff game on, and his
@@ -115,15 +116,14 @@ export const spotText = (league: League, round: number, { team }: Spot): string 
 export const standingText = ({ wins, losses, points }: BracketStanding): string =>
   points === null ? `${wins}–${losses}` : String(points);
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 export const MARKS = { spot: 'Sure of a playoff spot', seed: 'Seed locked' } as const;
 export type Mark = keyof typeof MARKS;
 
 const spokenStanding = ({ wins, losses, points, secured }: BracketStanding): string =>
   [
     points === null
-      ? `${plural(wins, 'win', 'wins')}, ${plural(losses, 'loss', 'losses')}`
-      : plural(points, 'point', 'points'),
+      ? `${count(wins, 'win')}, ${count(losses, 'loss', 'losses')}`
+      : count(points, 'point'),
     secured && MARKS[secured].toLowerCase(),
   ]
     .filter(Boolean)
@@ -211,7 +211,7 @@ export function playoffRoster(roster: Roster): Roster | null {
   return roster.map((p) => ({ ...p, seasonStats: p.playoffStats ?? null })).sort(byRosterOrder);
 }
 
-const TITLES = { PRE: 'Preseason', REG: 'Regular season', POST: 'Playoffs' } as const;
+export const SEASON_TYPES = { PRE: 'Preseason', REG: 'Regular season', POST: 'Playoffs' } as const;
 
 // Recent games in stretches of one season type, named once any but the regular season is in the list.
 export function logGroups(
@@ -220,12 +220,13 @@ export function logGroups(
   const groups: { title: string; log: GameLogEntry[] }[] = [];
   for (const entry of log) {
     const { league, seasonType, playoff } = entry.game;
-    const title = playoff?.round === PLAY_IN ? roundName(league, PLAY_IN) : TITLES[seasonType];
+    const title =
+      playoff?.round === PLAY_IN ? roundName(league, PLAY_IN) : SEASON_TYPES[seasonType];
     const last = groups.at(-1);
     if (last?.title === title) last.log.push(entry);
     else groups.push({ title, log: [entry] });
   }
-  return groups.every((g) => g.title === TITLES.REG)
+  return groups.every((g) => g.title === SEASON_TYPES.REG)
     ? groups.map((g) => ({ ...g, title: null }))
     : groups;
 }

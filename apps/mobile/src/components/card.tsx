@@ -43,6 +43,12 @@ export function SectionHeading({
   );
 }
 
+// The hairline between a box's rows.
+export function Divider() {
+  const t = useTheme();
+  return <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />;
+}
+
 // `list`: rows that bring their own height, so the box adds only a sliver over and under them.
 export function Card({ children, list = false }: { children: ReactNode; list?: boolean }) {
   const t = useTheme();

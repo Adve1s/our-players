@@ -29,6 +29,7 @@ import { PlayerLine, TileGrid } from '../../components/player-line';
 import { ResultTag } from '../../components/result-tag';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable } from '../../components/stat-table';
+import { useWidths } from '../../components/widths';
 import { errorMessage } from '../../lib/errors';
 import { pageId, rowLabel, rowNote, rowText } from '../../lib/format';
 import { laidOut } from '../../lib/laid-out';
@@ -61,18 +62,16 @@ import { pressTint, useHeaderInset, useTheme } from '../../theme';
 // photo. Its ink ends on the name's line, so the facts run the full width under both. When the name's
 // longest word wouldn't fit beside it, the number goes back into the role line ("#17 Right wing,
 // Pittsburgh Penguins") and the hero is one column.
-function Bio({ player }: { player: PlayerResponse }) {
+function Bio({ player, today }: { player: PlayerResponse; today: string }) {
   const t = useTheme();
-  const facts = factCells(player, localDate(new Date())).map((f) => `${f.label} ${f.value}`);
+  const facts = factCells(player, today).map((f) => `${f.label} ${f.value}`);
   const name = `${player.firstName} ${player.lastName}`;
   const words = name.split(' ');
   // The row's room and height (chip, name and role; the column takes none), each name word's width and
   // the column's size, measured unwrapped.
   const [hero, setHero] = useState<{ width: number; height: number } | null>(null);
-  const [w, setW] = useState<Record<string, number>>({});
+  const [w, on] = useWidths();
   const [col, setCol] = useState<{ width: number; height: number } | undefined>(undefined);
-  const on = (key: string) =>
-    laidOut(({ width: v }) => setW((p) => (p[key] === v ? p : { ...p, [key]: v })));
   const gap = t.space.md;
   // The figures' baseline sits on the hero's second line's: the name's first with a chip, else the role
   // line. That line's top (measured) plus its baseline is also where the column's ink ends.
@@ -226,7 +225,7 @@ function Bio({ player }: { player: PlayerResponse }) {
 function Season({ entry }: { entry: SeasonStatsEntry }) {
   return (
     <Section title={seasonHeading(entry)} flat>
-      <TileGrid kind={entry.kind} tiles={seasonCells(entry)} small accessible />
+      <TileGrid kind={entry.kind} tiles={seasonCells(entry)} small />
     </Section>
   );
 }
@@ -254,11 +253,16 @@ function HiddenNote({ player, unfavorited }: { player: PlayerResponse; unfavorit
 
 // The log entry is a day row without the player, so the day row's label words it the same way; over
 // the normal rows, which say the line themselves, it stops at the game.
-function logLabel(entry: GameLogEntry, player: PlayerResponse, brief = false): string {
+function logLabel(
+  entry: GameLogEntry,
+  player: PlayerResponse,
+  today: string,
+  brief = false,
+): string {
   // Spoken with the teams in words; the caption on screen keeps the code beside the score.
   const game = withTeamNames(entry.game);
   const head = [
-    logDay(game.gameDate, localDate(new Date())),
+    logDay(game.gameDate, today),
     logResultLabel(logResult({ ...entry, game })),
     spokenSeries(entry.game),
   ]
@@ -288,14 +292,14 @@ function ResultCaption({ mark, text }: LogResult) {
 function LastGame({
   entry,
   player,
-  seasons,
+  today,
 }: {
   entry: GameLogEntry;
   player: PlayerResponse;
-  seasons: SeasonStatsEntry[];
+  today: string;
 }) {
   const t = useTheme();
-  const normal = normalRows(entry, seasons);
+  const normal = normalRows(entry, player.seasonStats);
   const series = playoffText(entry.game);
   const note = normal && entry.type === 'line' ? normalNote(entry.line) : null;
   return (
@@ -303,7 +307,7 @@ function LastGame({
       {/* The card's padding already spaces the row from its edges, and its gap from the rows below. */}
       <View style={{ marginVertical: -t.space.md }}>
         <PlayerLine
-          title={logDay(entry.game.gameDate, localDate(new Date()))}
+          title={logDay(entry.game.gameDate, today)}
           caption={
             <>
               <ResultCaption {...logResult(entry)} />
@@ -314,7 +318,7 @@ function LastGame({
           }
           line={!normal && entry.type === 'line' ? entry.line : null}
           note={rowNote({ ...entry, player }, entry.game.status)}
-          label={logLabel(entry, player, normal !== null)}
+          label={logLabel(entry, player, today, normal !== null)}
           onPress={() => router.push(`/game/${entry.game.id}`)}
           chevron
         />
@@ -333,7 +337,15 @@ function LastGame({
   );
 }
 
-function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntry[] }) {
+function RecentGames({
+  player,
+  log,
+  today,
+}: {
+  player: PlayerResponse;
+  log: GameLogEntry[];
+  today: string;
+}) {
   const t = useTheme();
   const row = (entry: GameLogEntry) => {
     const { day, where, ...result } = logLead(entry);
@@ -353,8 +365,8 @@ function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntr
         </>
       ),
       values: entry.type === 'line' ? values(entry.line, 'today') : null,
-      text: rowText({ ...entry, player }, entry.game.status)[0],
-      label: logLabel(entry, player),
+      text: rowText({ ...entry, player }, entry.game.status),
+      label: logLabel(entry, player, today),
       onPress: () => router.push(`/game/${entry.game.id}`),
     };
   };
@@ -364,7 +376,7 @@ function RecentGames({ player, log }: { player: PlayerResponse; log: GameLogEntr
       title="Recent games"
       aside={logSeasons(
         log.map((e) => e.game.gameDate),
-        localDate(new Date()),
+        today,
       )}
     >
       {/* One table per run of the same kind (a DNP joins its run), so one header; no gap between them. */}
@@ -402,6 +414,7 @@ export default function PlayerPage() {
   let body: ReactNode;
   if (p) {
     const [last, ...older] = p.gameLog;
+    const today = localDate(new Date());
     body = (
       <ScrollView scrollEventThrottle={16} onScroll={onScroll}>
         {/* space.xl between sections, as on Settings; the hidden note belongs to the hero above it. */}
@@ -417,10 +430,10 @@ export default function PlayerPage() {
           ]}
         >
           <View style={{ gap: t.space.md }}>
-            <Bio player={p} />
+            <Bio player={p} today={today} />
             {hidden ? <HiddenNote player={p} unfavorited={unfavorited} /> : null}
           </View>
-          {last ? <LastGame entry={last} player={p} seasons={p.seasonStats} /> : null}
+          {last ? <LastGame entry={last} player={p} today={today} /> : null}
           {p.seasonStats.length > 0 ? (
             p.seasonStats.map((e) => <Season key={`${e.seasonType}-${e.season}`} entry={e} />)
           ) : (
@@ -431,7 +444,7 @@ export default function PlayerPage() {
           )}
           {/* Always titled, so the page has the same sections for every player. */}
           {older.length > 0 ? (
-            <RecentGames player={p} log={older} />
+            <RecentGames player={p} log={older} today={today} />
           ) : (
             <Section title="Recent games" flat>
               <Caption>{last ? 'No other games yet.' : 'No games yet.'}</Caption>

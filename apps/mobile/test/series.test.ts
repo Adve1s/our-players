@@ -87,9 +87,8 @@ describe('seriesParams', () => {
 describe('findSeries', () => {
   it('finds a team’s series of a round, from either side', () => {
     const s = series();
-    expect(findSeries(bracket(1, s), { round: 1, team: 'nhl-5' })?.series).toBe(s);
+    expect(findSeries(bracket(1, s), { round: 1, team: 'nhl-5' })?.games).toBe(s.games);
     expect(findSeries(bracket(1, s), { round: 1, team: 'nhl-4' })).toEqual({
-      series: s,
       top: { ...PIT, wins: 1 },
       bottom: { ...PHI, wins: 3 },
       games: s.games,
