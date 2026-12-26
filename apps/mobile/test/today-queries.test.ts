@@ -104,6 +104,13 @@ describe('dockDayQueries', () => {
     expect(dockOf(A, true).queryKey).toEqual(dayQuery(A, DEFAULT_PREFS).queryKey);
   });
 
+  it('loads only the days asked for, not the whole strip', () => {
+    const enabled = (day: string) =>
+      dockDayQueries([A, B], DEFAULT_PREFS, (d) => d === day).map((q) => q.enabled);
+    expect(enabled(A)).toEqual([true, false]);
+    expect(enabled(B)).toEqual([false, true]);
+  });
+
   it('never shows another day while its own loads, so a dot is only ever its own day', async () => {
     const qc = client();
     const observer = new QueryObserver(qc, { ...dockOf(A, true), queryFn: async () => dayOf(A) });
