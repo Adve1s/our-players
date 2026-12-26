@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/main.ts",
-    "build": "esbuild src/main.ts scripts/job.ts scripts/latency.ts scripts/probe.ts scripts/recap.ts --bundle --splitting --platform=node --target=node24 --format=esm --external:pg-native --entry-names=[name] --out-extension:.js=.mjs --outdir=dist/server \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "build": "esbuild src/main.ts scripts/job.ts scripts/latency.ts scripts/probe.ts scripts/recap.ts --bundle --splitting --platform=node --target=node24 --format=esm --external:pg-native --alias:@electric-sql/pglite=./src/db/pglite-stub.ts --entry-names=[name] --out-extension:.js=.mjs --outdir=dist/server \"--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
     "typecheck": "tsc --noEmit",
     "fixtures:record": "tsx scripts/fixtures-record.ts",
     "inspect": "tsx scripts/inspect.ts",

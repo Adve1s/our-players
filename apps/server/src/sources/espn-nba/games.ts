@@ -7,7 +7,7 @@ import {
   type PlayoffSlot,
   type Team,
 } from '@our-players/shared';
-import type { z } from 'zod';
+import type * as z from 'zod';
 import { lookup, parsePayload, SEASON_TYPES, seasonFromYear, toTeam } from './common';
 import { type scoreboardEventSchema, scoreboardSchema } from './schemas';
 

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 // The 249 officially assigned codes from Debian iso-codes 4.20.1 (/usr/share/iso-codes/json/iso_3166-1.json), inlined so nothing reads files at runtime.
 export const COUNTRY_CODES = [

@@ -1,5 +1,5 @@
 import type { SeasonStats, SeasonType } from '@our-players/shared';
-import type { z } from 'zod';
+import type * as z from 'zod';
 import { lookup, parsePayload, seasonFromId } from './common';
 import { SEASON_TYPES } from './games';
 import { clubStatsSchema } from './schemas';

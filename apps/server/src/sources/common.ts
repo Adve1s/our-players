@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import type { PoliteClient } from '../http/polite-client';
 
 // Helpers every adapter shares; `source` is the message prefix ("nhl", "espn-nba").

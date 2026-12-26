@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import type { GameStatus, League, SeasonType } from './enums';
 
 // Round 0 is the NBA's play-in: it decides the last seeds, and its stats count for neither the regular season nor

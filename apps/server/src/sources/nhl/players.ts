@@ -1,5 +1,5 @@
 import type { Player } from '@our-players/shared';
-import type { z } from 'zod';
+import type * as z from 'zod';
 import { birthCountry, parsePayload, positionGroup } from './common';
 import { playerLandingSchema, rosterSchema } from './schemas';
 

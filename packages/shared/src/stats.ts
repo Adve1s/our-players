@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import type { StatKind } from './enums';
 
 // VISION §8. Strict objects: an unknown key is a typo, not data.

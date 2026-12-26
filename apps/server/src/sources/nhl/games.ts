@@ -7,7 +7,7 @@ import type {
   SeasonType,
   Team,
 } from '@our-players/shared';
-import type { z } from 'zod';
+import type * as z from 'zod';
 import { lookup, parsePayload, seasonFromId, toTeam } from './common';
 import {
   type scheduleGameSchema,

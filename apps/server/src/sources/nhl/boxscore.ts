@@ -1,5 +1,5 @@
 import type { HockeyGoalieStats, Player, StatLine, Team } from '@our-players/shared';
-import type { z } from 'zod';
+import type * as z from 'zod';
 import { lookup, parsePayload, positionGroup, toiSeconds, toTeam } from './common';
 import { boxscoreSchema } from './schemas';
 

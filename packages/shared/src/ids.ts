@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import type { League } from './enums';
 
 // D-010: derived from source IDs so favorites stored on devices survive DB rebuilds.
