@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 // Raw NHL payloads, the fields we use only: z.object strips unknown keys, the ones listed are strict.
 const localized = z.object({ default: z.string() });

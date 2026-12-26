@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 // Raw ESPN NBA payloads, the fields we use only: z.object strips unknown keys, the ones listed are strict.
 // ESPN IDs are strings everywhere ("9", "3102531").

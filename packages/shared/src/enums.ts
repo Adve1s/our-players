@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
 export const leagueSchema = z.enum(['NHL', 'NBA']);
 export type League = z.infer<typeof leagueSchema>;

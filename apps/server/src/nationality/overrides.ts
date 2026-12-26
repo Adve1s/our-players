@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { countryCodeSchema, type PublicId, publicIdSchema } from '@our-players/shared';
-import { z } from 'zod';
+import * as z from 'zod';
 
 const overrideSchema = z.strictObject({
   player: publicIdSchema,

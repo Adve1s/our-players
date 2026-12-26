@@ -1,5 +1,5 @@
 import type { Conference, Standing } from '@our-players/shared';
-import type { z } from 'zod';
+import type * as z from 'zod';
 import { lookup, parsePayload, seasonFromId } from './common';
 import { standingsSchema } from './schemas';
 

@@ -15,6 +15,7 @@ import {
 import { and, eq, inArray, ne, or, type SQL } from 'drizzle-orm';
 import { gameSummaryFields, toGameSummary } from './api/game-summary';
 import type { Db } from './db/client';
+import { notUnneeded } from './db/playoffs';
 import { games, players, statLines } from './db/schema';
 import { awayTeam, homeTeam } from './db/teams';
 import type {
@@ -33,7 +34,10 @@ const neverMigrated = (e: unknown) =>
 
 type StoredGame = DayGame & { id: number };
 
-async function loadGames(db: Db, where: SQL): Promise<StoredGame[]> {
+// The games a list of days may show: of the leagues the user follows, without a decided series' leftovers.
+export const listed = (prefs: Prefs) => and(inArray(games.league, [...prefs.leagues]), notUnneeded);
+
+async function loadGames(db: Db, where: SQL | undefined): Promise<StoredGame[]> {
   const rows = await db
     .select({
       ...gameSummaryFields,
@@ -98,16 +102,18 @@ const loadPlayers = (db: Db, where: SQL | undefined): Promise<(DayPlayer & { id:
     .from(players)
     .where(where);
 
-// The day's games, and of the players involved (those with a line plus those whose current team plays) the shown ones
-// with their lines.
+// The day's listed games, and of the players involved (those with a line plus those whose current team plays) the
+// shown ones with their lines.
 export async function loadRecap(db: Db, date: string, prefs: Prefs): Promise<Day> {
-  const dayGames = await loadGames(db, eq(games.gameDate, date)).catch((e: unknown) => {
-    throw neverMigrated(e)
-      ? new Error('the database has no tables yet: run `pnpm job` (any job migrates it) first', {
-          cause: e,
-        })
-      : e;
-  });
+  const dayGames = await loadGames(db, and(listed(prefs), eq(games.gameDate, date))).catch(
+    (e: unknown) => {
+      throw neverMigrated(e)
+        ? new Error('the database has no tables yet: run `pnpm job` (any job migrates it) first', {
+            cause: e,
+          })
+        : e;
+    },
+  );
   if (dayGames.length === 0) return { games: [], lines: [], players: [] };
   const inDay = inArray(
     statLines.gameId,
@@ -132,6 +138,7 @@ export async function loadRecap(db: Db, date: string, prefs: Prefs): Promise<Day
       ),
     );
   const shown = involved.filter((p) => isShown(p, prefs)).map((p) => p.id);
+  if (shown.length === 0) return { games: dayGames, lines: [], players: [] };
   return {
     games: dayGames,
     lines: await loadLines(db, and(inDay, inArray(statLines.playerId, shown))),

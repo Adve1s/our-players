@@ -184,6 +184,8 @@ export const games = pgTable(
     unique().on(t.source, t.externalId),
     // The game-day view.
     index('games_league_game_date_idx').on(t.league, t.gameDate),
+    // The league's current season (its last game started), asked for by /v1/meta and every player and team page.
+    index('games_league_start_time_idx').on(t.league, t.startTimeUtc),
     // Every list of games counts each one's series wins (db/playoffs.ts); empty outside the playoffs.
     index('games_playoff_idx')
       .on(t.league, t.season, t.playoffRound)

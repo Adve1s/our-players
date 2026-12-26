@@ -8,7 +8,7 @@ import {
   type Team,
   type TeamRecord,
 } from '@our-players/shared';
-import type { z } from 'zod';
+import type * as z from 'zod';
 import { lookup, parsePayload as parseSourcePayload } from '../common';
 
 export { lookup };

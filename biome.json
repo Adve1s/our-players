@@ -26,6 +26,28 @@
       "preset": "recommended"
     }
   },
+  "overrides": [
+    {
+      "includes": ["apps/server/src/**", "apps/server/scripts/**", "packages/shared/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "zod": {
+                    "importNames": ["z", "default"],
+                    "message": "Write `import * as z from 'zod'`: the named `z` puts all of zod's languages in the server's bundle (6 MB of memory)."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "javascript": {
     "formatter": {
       "quoteStyle": "single"

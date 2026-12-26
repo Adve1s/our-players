@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod';
 import { countryCodeSchema } from '../countries';
 import { leagueSchema } from '../enums';
 import { publicIdSchema } from '../ids';

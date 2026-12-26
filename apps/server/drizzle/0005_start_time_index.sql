@@ -1,0 +1,1 @@
+CREATE INDEX "games_league_start_time_idx" ON "games" USING btree ("league","start_time_utc");

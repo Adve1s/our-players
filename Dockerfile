@@ -24,9 +24,10 @@ COPY apps/server/data /app/data
 COPY --from=build /app/apps/server/dist/server /app/dist/server
 # The base has node outside PATH and as its entrypoint; this way `node <file>` works as in any Node image.
 # The two thresholds (128 KB, glibc's starting value, here fixed) give a large upstream response's memory back to the
-# host once it is read; glibc otherwise raises them after the first one and keeps some 20 MB for good.
+# host once it is read; glibc otherwise raises them after the first one and keeps some 20 MB for good. One arena, or
+# each of Node's threads keeps freed memory of its own (about 9 MB more).
 ENV NODE_ENV=production PATH=/nodejs/bin:/usr/bin:/bin \
-  MALLOC_MMAP_THRESHOLD_=131072 MALLOC_TRIM_THRESHOLD_=131072
+  MALLOC_MMAP_THRESHOLD_=131072 MALLOC_TRIM_THRESHOLD_=131072 MALLOC_ARENA_MAX=1
 WORKDIR /app/dist/server
 EXPOSE 3001
 ENTRYPOINT []

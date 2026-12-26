@@ -1,5 +1,5 @@
 import type { BasketballPlayerStats, Player, PublicId, StatLine, Team } from '@our-players/shared';
-import type { z } from 'zod';
+import type * as z from 'zod';
 import { parsePayload, position, toTeam } from './common';
 import { summarySchema } from './schemas';
 
