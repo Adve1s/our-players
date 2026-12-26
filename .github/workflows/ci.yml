@@ -43,7 +43,7 @@ jobs:
       - run: docker build -t localhost/our-players-api:ci .
       - run: docker network create web-our-players
       - run: docker compose -f deploy/compose.yaml up -d --wait --wait-timeout 180
-      # The other bundled scripts and the files they read. On an empty database this job asks no source for anything.
+      # The bundled job and recap scripts and the files they read. On an empty database this job asks no source for anything.
       - run: docker compose -f deploy/compose.yaml run --rm api node job.mjs season-stats --league nhl
       - run: docker compose -f deploy/compose.yaml run --rm api node recap.mjs --date 2026-01-01
       - if: failure()
