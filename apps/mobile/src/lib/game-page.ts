@@ -40,7 +40,7 @@ export function periodTableLabel(table: PeriodTable, league: League): string {
     .join('; ');
 }
 
-export type BoxSection = { side: 'away' | 'home'; abbrev: string; rows: BoxScoreRow[] };
+type BoxSection = { side: 'away' | 'home'; abbrev: string; rows: BoxScoreRow[] };
 
 export const boxSections = (game: GameResponse): BoxSection[] =>
   SIDES.map((side) => ({
@@ -116,7 +116,7 @@ export function linkAreas(plate: number, away: Box | undefined, home: Box | unde
 
 // The header's one-line score once the plate has scrolled away: "GS 137", "131 DAL" with the loser
 // muted, as the plate has it (a tie leaves both bright); nothing for a game without scores.
-export type CompactSide = { text: string; muted: boolean };
+type CompactSide = { text: string; muted: boolean };
 
 export function compactScore({
   away,

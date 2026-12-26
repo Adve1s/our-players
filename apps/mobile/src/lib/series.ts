@@ -10,14 +10,13 @@ import {
   type PublicId,
 } from '@our-players/shared';
 import { icon, layout, space } from '../tokens';
-import { pageId, scoreText, statusLabel } from './format';
-import { extraTime } from './player-page';
+import { extraTime, pageId, scoreText, statusLabel } from './format';
 import { opensSeries } from './playoffs';
 import { logDay } from './search-line';
 import { withTeamNames } from './team-names';
 
 // A series has no ID of its own: a team plays one a round, so its round and one of its teams name it.
-export type SeriesRef = { league: League; round: number; team: PublicId };
+type SeriesRef = { league: League; round: number; team: PublicId };
 
 // Where a bracket's box leads; null while no game of it is known.
 export function seriesHref(league: League, round: number, s: BracketSeries) {
@@ -36,8 +35,7 @@ export function seriesParams(params: Record<string, unknown>): SeriesRef | null 
 }
 
 type Team = NonNullable<BracketSeries['top']['team']>;
-export type SeriesPage = {
-  series: BracketSeries;
+type SeriesPage = {
   top: Team & { wins: number };
   bottom: Team & { wins: number };
   games: GameSummary[];
@@ -53,7 +51,6 @@ export function findSeries(
   if (!series?.top.team || !series.bottom.team || !series.games?.length) return null;
   const { top, bottom, games } = series;
   return {
-    series,
     top: { ...series.top.team, wins: top.wins },
     bottom: { ...series.bottom.team, wins: bottom.wins },
     games,

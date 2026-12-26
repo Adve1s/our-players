@@ -36,6 +36,7 @@ import { DayStrip } from '../components/day-strip';
 import { ErrorPage } from '../components/error-state';
 import { Chip, FlagChip } from '../components/flag-chip';
 import { GameCard } from '../components/game-card';
+import { IconButton } from '../components/icon-button';
 import { LatestCell } from '../components/latest-cell';
 import { NotPlaying } from '../components/not-playing';
 import { Notice } from '../components/notice';
@@ -48,6 +49,7 @@ import { type DayMessage, dayMessage, refreshBanner } from '../lib/day-message';
 import { neighbours, swipeClaims, swipeFollow, swipeStep } from '../lib/day-swipe';
 import { errorMessage } from '../lib/errors';
 import {
+  count,
   dateParam,
   dateParamFor,
   dayDistance,
@@ -63,7 +65,7 @@ import { previewIds } from '../lib/season-preview';
 import { bySide, satOut } from '../lib/side';
 import { latestNight, tenseDay, tonightDate as tonightOf, tonightRows } from '../lib/tonight';
 import type { StoredPrefs } from '../state/prefs';
-import { usePrefs } from '../state/prefs-store';
+import { useStoredPrefs } from '../state/prefs-store';
 import { pressTint, useReducedMotion, useTheme } from '../theme';
 
 const web = Platform.OS === 'web';
@@ -78,10 +80,8 @@ export default function Today() {
   const t = useTheme();
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const leagues = usePrefs((s) => s.leagues);
-  const countries = usePrefs((s) => s.countries);
-  const favorites = usePrefs((s) => s.favorites);
-  const hidden = usePrefs((s) => s.hidden);
+  const prefs = useStoredPrefs();
+  const { leagues, countries, favorites, hidden } = prefs;
   const { date: rawDate, id: stray } = useLocalSearchParams<{
     date?: string | string[];
     id?: string | string[];
@@ -96,7 +96,7 @@ export default function Today() {
   const latest = meta.data ? latestDate(meta.data, leagues) : null;
   const param = dateParam(rawDate);
   const date = param ?? latest;
-  const day = useDay(date, { leagues, countries, favorites, hidden });
+  const day = useDay(date, prefs);
   // How many players each country has, for "1 of 7" (summed over the leagues on); the line drops
   // "of 7" while it loads or if it fails.
   const counts = useCountries();
@@ -109,7 +109,7 @@ export default function Today() {
   const chipSlack = Math.max(0, t.layout.target - chipsHeight);
   const chipBelow = Math.min(chipSlack / 2, t.space.sm);
   const chipAbove = chipSlack - chipBelow;
-  const favoriteCount = `${favorites.length} ${favorites.length === 1 ? 'player' : 'players'}`;
+  const favoriteCount = count(favorites.length, 'player');
   // The header scrolls away with the list yet comes before the day dock in reading order (header →
   // days → content), so it can't sit inside the list: it lies over the list's top padding and moves
   // with its offset (on the native thread on Android, like a sticky header).
@@ -134,8 +134,8 @@ export default function Today() {
   // has none of the new rows, so the screen says it's loading rather than count the old ones.
   const [settled, setSettled] = useState<StoredPrefs | null>(null);
   useEffect(() => {
-    if (day.data && !day.isPlaceholderData) setSettled({ leagues, countries, favorites, hidden });
-  }, [day.data, day.isPlaceholderData, leagues, countries, favorites, hidden]);
+    if (day.data && !day.isPlaceholderData) setSettled(prefs);
+  }, [day.data, day.isPlaceholderData, prefs]);
   // shortcut: reads a ref during render (React forbids it; the React Compiler already skips Today), keep the last day in state if Today is ever made compilable.
   const data = day.data ?? (day.isLoadingError ? last.current : undefined);
   const online = useOnline();
@@ -152,11 +152,7 @@ export default function Today() {
   // Every day's "Last night" / "Tonight" / "played" counts from Tonight's day (the latest day's next), or
   // the latest while its night is in play, so a day still to start never reads as last night after local
   // midnight: the latest day's own query.
-  const [latestDay] = useDockDays(
-    latest === null ? [] : [latest],
-    { leagues, countries, favorites, hidden },
-    online && focused,
-  );
+  const [latestDay] = useDockDays(latest === null ? [] : [latest], prefs, () => online && focused);
   // Under new prefs that day's own query has no cache until it lands: the shown day, if it is the latest,
   // or the latest day last known holds the tense meanwhile.
   const knownLatest = useRef<DayResponse | undefined>(undefined);
@@ -168,18 +164,16 @@ export default function Today() {
   const tense = tenseDay(latest, localToday, night?.nextGameDate ?? null, night?.games);
   const [tonight] = useDockDays(
     tonightDate === null ? [] : [tonightDate],
-    { leagues, countries, favorites, hidden },
-    online && focused,
+    prefs,
+    () => online && focused,
   );
   // Once a day has settled, the days either side load in the background (our API, same key as the
   // day's own), so most swipes and steps open from cache.
   const queryClient = useQueryClient();
   const [before, after] = neighbours(day, online && focused);
   useEffect(() => {
-    for (const d of [before, after])
-      if (d)
-        queryClient.query(dayQuery(d, { leagues, countries, favorites, hidden })).catch(() => {});
-  }, [before, after, leagues, countries, favorites, hidden, queryClient]);
+    for (const d of [before, after]) if (d) queryClient.query(dayQuery(d, prefs)).catch(() => {});
+  }, [before, after, prefs, queryClient]);
 
   const retry = () => {
     void meta.refetch();
@@ -315,22 +309,13 @@ export default function Today() {
     icon: 'search-outline' | 'podium-outline' | 'settings-outline',
     to: Href,
   ) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
+    <IconButton
+      icon={icon}
+      label={label}
       onPress={() => router.navigate(to)}
       onFocus={toTop}
-      style={(state) => ({
-        width: t.layout.target,
-        height: t.layout.target,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: t.radius.full,
-        backgroundColor: pressTint(t, state),
-      })}
-    >
-      <Ionicons name={icon} size={t.icon.bar} color={t.colors.textMuted} />
-    </Pressable>
+      muted
+    />
   );
   // What Today follows is changed in Settings, so the chips lead there. The target reaches over the
   // gaps around them by as much as it adds, so the chips sit where they would unlinked.
@@ -584,8 +569,6 @@ export default function Today() {
   // A swiped day on its way: its title, its place in the dock, and the skeleton in its list.
   if (skeleton) return page(asked, strip(asked), <Skeleton heading={yoursHeading} />);
 
-  const today = localToday;
-  const prefs = { leagues, countries, favorites, hidden };
   const stale = otherPrefs(day.isPlaceholderData, settled, prefs);
   const summary = stale
     ? loadingSummary(prefs)
@@ -594,7 +577,7 @@ export default function Today() {
     data,
     latest,
     summary && summary.lead + summary.rest,
-    today,
+    localToday,
   );
   const shown = data.games.filter((g) => g.rows.length > 0);
   const others = data.games.filter((g) => g.rows.length === 0);
@@ -609,7 +592,7 @@ export default function Today() {
   const near = dayEyebrow(data.gameDate, tense) === 'Tonight' ? now : undefined;
   const tonightList = tonightRows(
     tonight?.data,
-    today,
+    localToday,
     latest,
     data.gameDate,
     undefined,

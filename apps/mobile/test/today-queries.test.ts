@@ -94,7 +94,7 @@ describe('dayQuery', () => {
 
 // One dock day's options; the list has one entry per day asked.
 function dockOf(date: string, online: boolean) {
-  const [options] = dockDayQueries([date], DEFAULT_PREFS, online);
+  const [options] = dockDayQueries([date], DEFAULT_PREFS, () => online);
   if (!options) throw new Error('no options');
   return options;
 }
@@ -102,6 +102,13 @@ function dockOf(date: string, online: boolean) {
 describe('dockDayQueries', () => {
   it('shares the day key, so the shown day and a dock day are one request', () => {
     expect(dockOf(A, true).queryKey).toEqual(dayQuery(A, DEFAULT_PREFS).queryKey);
+  });
+
+  it('loads only the days asked for, not the whole strip', () => {
+    const enabled = (day: string) =>
+      dockDayQueries([A, B], DEFAULT_PREFS, (d) => d === day).map((q) => q.enabled);
+    expect(enabled(A)).toEqual([true, false]);
+    expect(enabled(B)).toEqual([false, true]);
   });
 
   it('never shows another day while its own loads, so a dot is only ever its own day', async () => {

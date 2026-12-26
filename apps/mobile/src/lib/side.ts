@@ -21,7 +21,6 @@ export const satOut = (rows: readonly { type: string }[]): boolean =>
   rows.length > 0 && rows.every((r) => r.type === 'dnp' || r.type === 'not-in-lineup');
 
 export type SideHeader = {
-  mark: LogResult['mark'];
   team: string;
   status: string;
   label: string;
@@ -73,7 +72,6 @@ export function sideHeader(
   const status = said();
   const extra = spokenSeries(game) ?? spokenRecords(game, side);
   return {
-    mark,
     team,
     status: said(now),
     // Spoken in words ("Win, Pittsburgh Penguins 7–2 at Colorado Avalanche"): read aloud, a code is spelt out letter by letter.
@@ -90,5 +88,5 @@ export function gameHeader(
   now?: number,
 ): SideHeader {
   const away = sideHeader(game, 'away', locale, timeZone, now);
-  return { ...away, mark: null, label: away.label.replace(/^(Win|Loss), /, '') };
+  return { ...away, label: away.label.replace(/^(Win|Loss), /, '') };
 }

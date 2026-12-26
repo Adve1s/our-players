@@ -6,8 +6,10 @@ import type { Server } from 'node:http';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import {
+  type BracketResponse,
   bracketResponseSchema,
   type DayGameResponse,
+  type DayResponse,
   dayResponseSchema,
   gameResponseSchema,
   type League,
@@ -198,23 +200,36 @@ async function team(page: Page, id: string): Promise<void> {
   await page.goto(`${WEB}/team/${id}`);
 }
 
-// A team's real answer with some of it changed; the shared schema parses the result.
+// The API's real answer at a path (or under one ending in "/") with some of it changed; the shared schema parses both.
+// It wins over a seed's own redirect, so a shot of another seed names it here too.
+async function answerWith<T>(
+  page: Page,
+  path: string,
+  schema: { parse: (value: unknown) => T },
+  change: (real: T) => unknown,
+  seed: keyof typeof SEEDS = 'march',
+): Promise<void> {
+  await page.context().route(
+    ({ pathname }) => (path.endsWith('/') ? pathname.startsWith(path) : pathname === path),
+    async (route) => {
+      const url = route.request().url().replace(API, `http://localhost:${SEEDS[seed].port}`);
+      const response = await route.fetch({ url });
+      const real = schema.parse(await response.json());
+      await route.fulfill({ response, json: schema.parse(await change(real)) });
+    },
+  );
+}
+
+// A team's real answer with some of it changed.
 async function teamWith(
   page: Page,
   id: string,
   change: (real: TeamResponse) => Partial<TeamResponse>,
 ): Promise<void> {
-  await page.context().route(
-    (url) => url.pathname === `/v1/teams/${id}`,
-    async (route) => {
-      const response = await route.fetch();
-      const real = teamResponseSchema.parse(await response.json());
-      await route.fulfill({
-        response,
-        json: teamResponseSchema.parse({ ...real, ...change(real) }),
-      });
-    },
-  );
+  await answerWith(page, `/v1/teams/${id}`, teamResponseSchema, (real) => ({
+    ...real,
+    ...change(real),
+  }));
 }
 
 // A team's row, by the start of its label ("Colorado Avalanche, 1st in Central, …").
@@ -335,49 +350,38 @@ const SCHEDULED_GAMES: DayGameResponse[] = [
 // Stored as final they have no records either: theirs are the seeded table's.
 const TONIGHT_DATE = '2026-03-24';
 async function tonightScheduled(page: Page): Promise<void> {
-  await page.context().route(
-    (url) => url.pathname === `/v1/days/${TONIGHT_DATE}`,
-    async (route) => {
-      const response = await route.fetch();
-      const real = dayResponseSchema.parse(await response.json());
-      const table = standingsResponseSchema.parse(
-        await (await fetch(`${API}/v1/standings/NHL`)).json(),
-      );
-      const standing = (league: League, abbrev: string) => {
-        const row = table.teams.find((r) => league === 'NHL' && r.team.abbrev === abbrev);
-        if (!row) return null;
-        const { wins, losses, otLosses, conference, conferenceRank: rank } = row;
-        return { wins, losses, otLosses, place: { conference, rank } };
-      };
-      const games = real.games.map((g) => ({
-        ...g,
-        status: 'SCHEDULED' as const,
-        endedIn: null,
-        away: { ...g.away, score: null, standing: standing(g.league, g.away.abbrev) },
-        home: { ...g.home, score: null, standing: standing(g.league, g.home.abbrev) },
-        rows: g.rows.map(({ side, player }) => ({ type: 'upcoming' as const, side, player })),
-      }));
-      await route.fulfill({ response, json: dayResponseSchema.parse({ ...real, games }) });
-    },
-  );
+  await answerWith(page, `/v1/days/${TONIGHT_DATE}`, dayResponseSchema, async (real) => {
+    const table = standingsResponseSchema.parse(
+      await (await fetch(`${API}/v1/standings/NHL`)).json(),
+    );
+    const standing = (league: League, abbrev: string) => {
+      const row = table.teams.find((r) => league === 'NHL' && r.team.abbrev === abbrev);
+      if (!row) return null;
+      const { wins, losses, otLosses, conference, conferenceRank: rank } = row;
+      return { wins, losses, otLosses, place: { conference, rank } };
+    };
+    const games = real.games.map((g) => ({
+      ...g,
+      status: 'SCHEDULED' as const,
+      endedIn: null,
+      away: { ...g.away, score: null, standing: standing(g.league, g.away.abbrev) },
+      home: { ...g.home, score: null, standing: standing(g.league, g.home.abbrev) },
+      rows: g.rows.map(({ side, player }) => ({ type: 'upcoming' as const, side, player })),
+    }));
+    return { ...real, games };
+  });
 }
 
 // No seeded night has all your players sitting out, so a real one's rows are made so.
 async function everyoneOut(page: Page, seed: keyof typeof SEEDS = 'march'): Promise<void> {
-  await page.context().route(
-    (url) => url.pathname.startsWith('/v1/days/'),
-    async (route) => {
-      // This mock wins over the seed's own redirect, so it fetches from that seed itself.
-      const url = route.request().url().replace(API, `http://localhost:${SEEDS[seed].port}`);
-      const response = await route.fetch({ url });
-      const real = dayResponseSchema.parse(await response.json());
-      const games = real.games.map((g) => ({
-        ...g,
-        rows: g.rows.map(({ side, player }) => ({ type: 'not-in-lineup' as const, side, player })),
-      }));
-      await route.fulfill({ response, json: dayResponseSchema.parse({ ...real, games }) });
-    },
-  );
+  const out = (real: DayResponse) => ({
+    ...real,
+    games: real.games.map((g) => ({
+      ...g,
+      rows: g.rows.map(({ side, player }) => ({ type: 'not-in-lineup', side, player })),
+    })),
+  });
+  await answerWith(page, '/v1/days/', dayResponseSchema, out, seed);
 }
 
 // No name in the sat-out card breaks inside a word, which `nothingCut` can't see.
@@ -491,29 +495,23 @@ const warriors = ({ roster }: TeamResponse): Partial<TeamResponse> => ({
 // The longest team names on both sides, over a real game's scores; without its rows, so no player reads as theirs.
 const LONG_NAMES = 'nba-401810899';
 async function longNames(page: Page): Promise<void> {
-  await page.context().route(
-    (url) => url.pathname === `/v1/games/${LONG_NAMES}`,
-    async (route) => {
-      const response = await route.fetch();
-      const real = gameResponseSchema.parse(await response.json());
-      const standing = (wins: number, losses: number, rank: number) => ({
-        wins,
-        losses,
-        otLosses: null,
-        place: { conference: 'WEST' as const, rank },
-      });
-      const json = gameResponseSchema.parse({
-        ...real,
-        // Still on: a final shows no place.
-        status: 'LIVE',
-        endedIn: null,
-        away: { ...real.away, id: 'nba-16', abbrev: 'MIN', standing: standing(44, 28, 6) },
-        home: { ...real.home, id: 'nba-22', abbrev: 'POR', standing: standing(35, 37, 10) },
-        rows: [],
-      });
-      await route.fulfill({ response, json });
-    },
-  );
+  await answerWith(page, `/v1/games/${LONG_NAMES}`, gameResponseSchema, (real) => {
+    const standing = (wins: number, losses: number, rank: number) => ({
+      wins,
+      losses,
+      otLosses: null,
+      place: { conference: 'WEST' as const, rank },
+    });
+    return {
+      ...real,
+      // Still on: a final shows no place.
+      status: 'LIVE',
+      endedIn: null,
+      away: { ...real.away, id: 'nba-16', abbrev: 'MIN', standing: standing(44, 28, 6) },
+      home: { ...real.home, id: 'nba-22', abbrev: 'POR', standing: standing(35, 37, 10) },
+      rows: [],
+    };
+  });
 }
 
 // Clicks where each team's name, ›, record and place start and end on the plate; each must open that team. By place,
@@ -653,15 +651,10 @@ const SHOTS: Shot[] = [
     // A night of games still to play: start times in the scores' place, Postponed in its own.
     name: 'scheduled-night',
     take: async (page) => {
-      await page.context().route(
-        (url) => url.pathname === `/v1/days/${SCHEDULED_DATE}`,
-        async (route) => {
-          const response = await route.fetch();
-          const real = dayResponseSchema.parse(await response.json());
-          const json = dayResponseSchema.parse({ ...real, games: SCHEDULED_GAMES });
-          await route.fulfill({ response, json });
-        },
-      );
+      await answerWith(page, `/v1/days/${SCHEDULED_DATE}`, dayResponseSchema, (real) => ({
+        ...real,
+        games: SCHEDULED_GAMES,
+      }));
       await day(page, SCHEDULED_DATE);
       await seen(page, 'Porzingis', 'Other games (9)', '19:00', 'Postponed');
     },
@@ -1376,19 +1369,11 @@ const SHOTS: Shot[] = [
     // Before the new season's first table: the stored one is last season's.
     name: 'standings-last-season',
     take: async (page) => {
-      await page.context().route(
-        (url) => url.pathname === '/v1/standings/NHL',
-        async (route) => {
-          const response = await route.fetch();
-          const real = standingsResponseSchema.parse(await response.json());
-          const json = standingsResponseSchema.parse({
-            ...real,
-            season: '2024-25',
-            teams: real.teams.map((row) => ({ ...row, season: '2024-25' })),
-          });
-          await route.fulfill({ response, json });
-        },
-      );
+      await answerWith(page, '/v1/standings/NHL', standingsResponseSchema, (real) => ({
+        ...real,
+        season: '2024-25',
+        teams: real.teams.map((row) => ({ ...row, season: '2024-25' })),
+      }));
       await standings(page);
       await seen(page, 'Last season’s final table.', '2024–25');
     },
@@ -1451,10 +1436,10 @@ const SHOTS: Shot[] = [
     // Most of the season the API sends no rounds: only the table, whatever the address asks for.
     name: 'standings-no-bracket',
     take: async (page) => {
-      await page.context().route('**/v1/bracket/*', async (route) => {
-        const response = await route.fetch();
-        await route.fulfill({ response, json: { ...(await response.json()), rounds: [] } });
-      });
+      await answerWith(page, '/v1/bracket/', bracketResponseSchema, (real) => ({
+        ...real,
+        rounds: [],
+      }));
       await standings(page, '?league=NHL&view=bracket');
       await seen(page, 'Eastern Conference');
       if ((await page.getByRole('radio', { name: 'Bracket' }).count()) > 0)
@@ -1472,14 +1457,12 @@ const SHOTS: Shot[] = [
     // The last week, when some seeds are locked: the March table with a few teams' marks set.
     name: 'standings-bracket-locked',
     take: async (page) => {
-      await page.context().route('**/v1/bracket/NHL', async (route) => {
-        const response = await route.fetch();
-        const json = bracketResponseSchema.parse(await response.json());
-        for (const { top, bottom } of json.rounds.flatMap((r) => r.series)) {
+      await answerWith(page, '/v1/bracket/NHL', bracketResponseSchema, (real) => {
+        for (const { top, bottom } of real.rounds.flatMap((r) => r.series)) {
           if (top.standing) top.standing.secured = 'seed';
           if (bottom.standing) bottom.standing.secured = bottom.seed === 'WC2' ? null : 'spot';
         }
-        await route.fulfill({ response, json });
+        return real;
       });
       await standings(page, '?league=NHL&view=bracket');
       await seen(page, 'Sure of a playoff spot', 'Seed locked');
@@ -1489,15 +1472,13 @@ const SHOTS: Shot[] = [
     // The widest line: a four-letter code, its record and a mark.
     name: 'standings-bracket-locked-nba',
     take: async (page) => {
-      await page.context().route('**/v1/bracket/NBA', async (route) => {
-        const response = await route.fetch();
-        const json = bracketResponseSchema.parse(await response.json());
-        for (const { top, bottom } of json.rounds.flatMap((r) => r.series)) {
+      await answerWith(page, '/v1/bracket/NBA', bracketResponseSchema, (real) => {
+        for (const { top, bottom } of real.rounds.flatMap((r) => r.series)) {
           if (top.standing) top.standing.secured = 'seed';
           if (bottom.standing) bottom.standing.secured = null;
           if (top.team?.abbrev === 'OKC') top.team.abbrev = 'UTAH';
         }
-        await route.fulfill({ response, json });
+        return real;
       });
       await standings(page, '?league=NBA&view=bracket');
       await seen(page, 'UTAH', 'Seed locked');
@@ -1632,14 +1613,11 @@ const SHOTS: Shot[] = [
     after: async (page) => {
       const old = { name: /^Round 1, .*, open game$/ };
       if ((await page.getByRole('button', old).count()) > 0) throw new Error('no series page');
-      await page.context().route('**/v1/bracket/NBA', async (route) => {
-        const response = await route.fetch({
-          url: route.request().url().replace(API, `http://localhost:${SEEDS.playoffs.port}`),
-        });
-        const json = bracketResponseSchema.parse(await response.json());
-        for (const round of json.rounds) for (const series of round.series) delete series.games;
-        await route.fulfill({ response, json });
-      });
+      const gameless = (real: BracketResponse) => {
+        for (const round of real.rounds) for (const series of round.series) delete series.games;
+        return real;
+      };
+      await answerWith(page, '/v1/bracket/NBA', bracketResponseSchema, gameless, 'playoffs');
       await page.reload();
       await page.getByRole('button', old).first().waitFor();
     },
@@ -2008,19 +1986,11 @@ const NARROW_CHECKS: Record<string, (page: Page) => Promise<void>> = {
     // An NHL game shows no place.
     await plateOpens(page, teams, 2);
     // Without records a stacked name is one line high, and its link still a full target.
-    await page.context().route(
-      (url) => url.pathname === `/v1/games/${CBJ_PIT}`,
-      async (route) => {
-        const response = await route.fetch();
-        const real = gameResponseSchema.parse(await response.json());
-        const json = gameResponseSchema.parse({
-          ...real,
-          away: { ...real.away, standing: null },
-          home: { ...real.home, standing: null },
-        });
-        await route.fulfill({ response, json });
-      },
-    );
+    await answerWith(page, `/v1/games/${CBJ_PIT}`, gameResponseSchema, (real) => ({
+      ...real,
+      away: { ...real.away, standing: null },
+      home: { ...real.home, standing: null },
+    }));
     await page.reload();
     await page.getByRole('link', { name: 'Pittsburgh Penguins, open team', exact: true }).waitFor();
     await daysSettled(page);

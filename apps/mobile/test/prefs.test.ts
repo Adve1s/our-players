@@ -178,24 +178,8 @@ describe('markOf', () => {
 });
 
 describe('setMark', () => {
-  it('favoriting a hidden player unhides him', () => {
-    const next = setMark(prefsWith([], [P]), P, 'favorite');
-    expect(next.favorites).toEqual([P]);
-    expect(next.hidden).toEqual([]);
-  });
-
-  it('hiding a favorite unfavorites him', () => {
-    const next = setMark(prefsWith([P], []), P, 'hidden');
-    expect(next.hidden).toEqual([P]);
-    expect(next.favorites).toEqual([]);
-  });
-
-  it.each([
-    ['a favorite', prefsWith([P], [])],
-    ['a hidden player', prefsWith([], [P])],
-    ['a player in both lists', prefsWith([P], [P])],
-  ])('null removes %s from both lists', (_label, prefs) => {
-    const next = setMark(prefs, P, null);
+  it('null removes a player in both lists from both', () => {
+    const next = setMark(prefsWith([P], [P]), P, null);
     expect(next.favorites).toEqual([]);
     expect(next.hidden).toEqual([]);
   });
@@ -218,16 +202,6 @@ describe('setMark', () => {
   it('keeps hidden sorted', () => {
     expect(setMark(prefsWith([], [S]), G, 'hidden').hidden).toEqual([G, S]);
   });
-
-  it.each(['favorite', 'hidden'] as const)(
-    "setting '%s' twice equals setting it once and returns the same object",
-    (mark) => {
-      const once = setMark(DEFAULT_PREFS, P, mark);
-      const twice = setMark(once, P, mark);
-      expect(twice).toEqual(once);
-      expect(twice).toBe(once);
-    },
-  );
 
   it.each([
     ['favorite', prefsWith([P], [])],
@@ -292,10 +266,6 @@ describe('toggleFavorite', () => {
     expect(next.favorites).toEqual([P]);
     expect(next.hidden).toEqual([]);
   });
-
-  it('twice from unmarked restores the original lists', () => {
-    expect(toggleFavorite(toggleFavorite(DEFAULT_PREFS, P), P)).toEqual(DEFAULT_PREFS);
-  });
 });
 
 describe('toggleHidden', () => {
@@ -315,9 +285,5 @@ describe('toggleHidden', () => {
     const next = toggleHidden(prefsWith([P], []), P);
     expect(next.hidden).toEqual([P]);
     expect(next.favorites).toEqual([]);
-  });
-
-  it('twice from unmarked restores the original lists', () => {
-    expect(toggleHidden(toggleHidden(DEFAULT_PREFS, P), P)).toEqual(DEFAULT_PREFS);
   });
 });

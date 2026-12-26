@@ -10,7 +10,7 @@ import {
   type TeamRecord,
 } from '@our-players/shared';
 import { layout, space } from '../tokens';
-import { count, pageId } from './format';
+import { count, extraTime, pageId } from './format';
 import { settled } from './player-page';
 import { seasonOf } from './search-line';
 import { type Column, columnWidth } from './stat-table';
@@ -84,7 +84,7 @@ export function shownStanding(game: Sides, side: Side): GameStanding | null {
     return standing;
   const { wins, losses, otLosses } = standing;
   if (team.score > other) return { wins: wins + 1, losses, otLosses, place: null };
-  return otLosses !== null && (game.endedIn === 'OT' || game.endedIn === 'SO')
+  return otLosses !== null && extraTime(game.endedIn)
     ? { wins, losses, otLosses: otLosses + 1, place: null }
     : { wins, losses: losses + 1, otLosses, place: null };
 }
@@ -107,7 +107,7 @@ export const CONFERENCE_TITLES: Record<Conference, string> = {
 };
 
 // `title`: null for the NBA's one list, which its conference names. `cuts`: a line after the nth row.
-export type StandingsGroup = { title: string | null; rows: StandingRow[]; cuts: number[] };
+type StandingsGroup = { title: string | null; rows: StandingRow[]; cuts: number[] };
 
 const group = (title: string | null, rows: StandingRow[], cuts: number[] = []): StandingsGroup => ({
   title,

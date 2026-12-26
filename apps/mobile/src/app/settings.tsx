@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCountries, usePlayers } from '../api/queries';
 import { useBarEdge } from '../components/bar-edge';
 import { Caption } from '../components/caption';
-import { Card, Section, SectionHeading } from '../components/card';
+import { Card, Divider, Section, SectionHeading } from '../components/card';
 import { ErrorState } from '../components/error-state';
 import { LinkRow } from '../components/link-row';
 import { PlayerItem } from '../components/player-item';
@@ -32,6 +32,7 @@ import {
   pinnedRows,
 } from '../lib/countries';
 import { flag } from '../lib/flags';
+import { count } from '../lib/format';
 import { PRIVACY_URL } from '../lib/links';
 import { listIds, listRows, listView } from '../lib/players';
 import { type Mark, markOf } from '../state/prefs';
@@ -51,7 +52,7 @@ function CountryItem({ row, onPress }: { row: CountryRow; onPress: () => void })
     .join(', ');
   return (
     <>
-      <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />
+      <Divider t={t} />
       <Pressable
         accessibilityRole="checkbox"
         aria-checked={row.selected}
@@ -133,9 +134,7 @@ function LeagueRow({
   const inset = (t.layout.switchHeight - t.layout.switchThumb) / 2;
   return (
     <>
-      {divider ? (
-        <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />
-      ) : null}
+      {divider ? <Divider t={t} /> : null}
       <Pressable
         accessibilityRole="switch"
         aria-checked={on}
@@ -255,7 +254,7 @@ function PlayerList({
   return (
     <Section
       title={title}
-      aside={counted && n > 0 ? `${n} ${n === 1 ? 'player' : 'players'}` : undefined}
+      aside={counted && n > 0 ? count(n, 'player') : undefined}
       // An empty list is one line under its heading, not a card holding it; the card comes with rows.
       flat={view === 'empty'}
       list={view === 'rows'}
@@ -375,9 +374,7 @@ export default function Settings() {
                   ))}
                   {toggle ? (
                     <>
-                      <View
-                        style={{ height: t.layout.hairline, backgroundColor: t.colors.border }}
-                      />
+                      <Divider t={t} />
                       <LinkRow
                         label={
                           allCountries
@@ -462,7 +459,7 @@ export default function Settings() {
                 {/* Web only: on Android the app is already installed. */}
                 {Platform.OS === 'web' ? (
                   <>
-                    <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />
+                    <Divider t={t} />
                     <LinkRow
                       role="link"
                       label="Add to Home Screen"

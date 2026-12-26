@@ -9,10 +9,18 @@ import {
 } from '@our-players/shared';
 import { CAP_EM, layout, space } from '../tokens';
 import { countryLabel } from './countries';
-import { DECISIONS, monthDay, PLUS_MINUS, plusMinus, spokenToi, statusLabel } from './format';
+import {
+  DECISIONS,
+  extraTime,
+  monthDay,
+  PLUS_MINUS,
+  plusMinus,
+  spokenToi,
+  statusLabel,
+} from './format';
 import { positionName } from './players';
-import { countsAsPlayoffs } from './playoffs';
-import { seasonOf } from './search-line';
+import { countsAsPlayoffs, SEASON_TYPES } from './playoffs';
+import { lastSide, seasonOf } from './search-line';
 import { shootingLine } from './stat-table';
 import { currentTeam, teamName } from './team-names';
 
@@ -69,8 +77,6 @@ export function seasonCells(entry: SeasonStatsEntry): Cell[] {
   }
 }
 
-const SEASON_TYPES = { PRE: 'Preseason', REG: 'Regular season', POST: 'Playoffs' } as const;
-
 // Data keeps "2025-26"; the heading shows a range with an en dash, like the scores.
 export const seasonHeading = (entry: Pick<SeasonStatsEntry, 'seasonType' | 'season'>): string =>
   `${SEASON_TYPES[entry.seasonType]} ${entry.season.replace('-', '–')}`;
@@ -80,8 +86,6 @@ export function age(birthDate: string, today: string): number {
   const years = Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4));
   return today.slice(5) < birthDate.slice(5) ? years - 1 : years;
 }
-
-const lastSide = ({ gameLog: [last] }: PlayerResponse) => last?.game[last.side];
 
 // "#17 Right wing, Pittsburgh Penguins"; a free agent with no game logged is just "#90 Goalie". Without
 // `number` ("Right wing, Pittsburgh Penguins") the hero's number column shows it instead.
@@ -106,11 +110,8 @@ export const roleTeamId = (p: PlayerResponse): PublicId | null =>
 
 type Size = { width: number; height: number };
 
-type Line = { fontSize: number; lineHeight: number };
-
-// Where a line's ink is, from its line box's top, at the system font scale (which grows both sizes).
-export const capHeight = (s: Line, scale: number): number => CAP_EM * s.fontSize * scale;
-export const baseline = (s: Line, scale: number): number =>
+// Where a line's baseline is, from its line box's top, at the system font scale (which grows both sizes).
+export const baseline = (s: { fontSize: number; lineHeight: number }, scale: number): number =>
   (s.lineHeight / 2 + (CAP_EM / 2) * s.fontSize) * scale;
 
 // The hero's number column only while the name's longest word still fits beside it (`gap` between
@@ -131,14 +132,12 @@ export function jerseyFits(
   );
 }
 
-export type Fact = Cell;
-
 // No-break spaces hold a place name together ("United States"), so a wrap falls after its comma or dot.
 const whole = (name: string) => name.replaceAll(' ', '\u00a0');
 
 // Born names the country; Plays for (the sporting nationality) shows only when Born doesn't already
 // say it (an override, or no birth country), and the hero's flag chip carries the code.
-export function factCells(p: PlayerResponse, today: string): Fact[] {
+export function factCells(p: PlayerResponse, today: string): Cell[] {
   const born = [p.birthCity, p.birthCountry && countryLabel(p.birthCountry)]
     .filter((part) => part !== null)
     .map(whole)
@@ -148,7 +147,7 @@ export function factCells(p: PlayerResponse, today: string): Fact[] {
     (p.nationality === p.birthCountry && p.nationalitySource !== 'override')
       ? null
       : p.nationality;
-  const cells: (Fact | null)[] = [
+  const cells: (Cell | null)[] = [
     p.birthDate === null ? null : { label: 'Age', value: String(age(p.birthDate, today)) },
     born === '' ? null : { label: 'Born', value: born },
     nationality === null ? null : { label: 'Plays for', value: whole(countryLabel(nationality)) },
@@ -165,10 +164,6 @@ type Sided = {
   >;
   side: GameLogEntry['side'];
 };
-
-// The period a game ran past regulation into, if it did.
-export const extraTime = (endedIn: Sided['game']['endedIn']): 'OT' | 'SO' | null =>
-  endedIn === 'OT' || endedIn === 'SO' ? endedIn : null;
 
 // One side's score ("4–3 SO", the period only once final), its result and where it was played.
 function sideParts({ game, side }: Sided): {

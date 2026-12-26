@@ -20,7 +20,14 @@ export default defineConfig({
         },
       },
       { test: { name: 'server-clock', include: [FAKE_CLOCK] } },
-      { test: { name: 'mobile', include: ['apps/mobile/{src,test}/**/*.test.{ts,tsx}'] } },
+      {
+        // Files share their worker's modules here too: loading them again for each file took most of the run.
+        test: {
+          name: 'mobile',
+          include: ['apps/mobile/{src,test}/**/*.test.{ts,tsx}'],
+          isolate: false,
+        },
+      },
     ],
   },
 });

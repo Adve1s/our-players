@@ -46,3 +46,25 @@ describe('the bottom of each top-level screen', () => {
     expect(read('app/settings.tsx')).not.toContain('paddingTop: insets.top');
   });
 });
+
+describe('stack screens', () => {
+  it.each(['game', 'player', 'team'])(
+    '%s keeps its last row above the navigation bar in every state',
+    (screen) => {
+      const source = read(`app/${screen}/[id].tsx`);
+      const scroll = source.search(/<ScrollView\b/);
+      const pad = source.indexOf('paddingBottom: t.layout.gutter + insets.bottom');
+      expect(scroll).toBeGreaterThan(-1);
+      expect(pad).toBeGreaterThan(scroll);
+      // The not-found and error pages.
+      const messages = source.match(/<(PageMessage|ErrorPage)\b[\s\S]*?\/>/g) ?? [];
+      expect(messages).toHaveLength(2);
+      for (const m of messages) expect(m).toContain('bottom={insets.bottom}');
+    },
+  );
+
+  it('pads a page message by the inset it is given', () => {
+    expect(read('components/day-message.tsx')).toContain('paddingBottom: t.layout.gutter + bottom');
+    expect(read('components/error-state.tsx')).toContain('bottom={bottom}');
+  });
+});

@@ -43,12 +43,15 @@ export const useOnline = () => useSyncExternalStore(onlineManager.subscribe, isO
 
 // The dock's days, for their dots: each day's own response under the day's key (the shown day is
 // the same request), never another day's as a placeholder, so a dot only ever comes from its day.
-// `fetch` false (offline, or Today covered by Settings, so a tick doesn't load the week) reads only
-// what's cached.
-export const dockDayQueries = (days: string[], prefs: StoredPrefs, fetch: boolean) =>
-  days.map((d) => ({ ...dayQuery(d, prefs), placeholderData: undefined, enabled: fetch }));
+// `fetch` false (offline, Today covered by Settings, so a tick doesn't load the week, or a day out of view) reads
+// only what's cached.
+export const dockDayQueries = (
+  days: string[],
+  prefs: StoredPrefs,
+  fetch: (day: string) => boolean,
+) => days.map((d) => ({ ...dayQuery(d, prefs), placeholderData: undefined, enabled: fetch(d) }));
 
-export const useDockDays = (days: string[], prefs: StoredPrefs, fetch: boolean) =>
+export const useDockDays = (days: string[], prefs: StoredPrefs, fetch: (day: string) => boolean) =>
   useQueries({ queries: dockDayQueries(days, prefs, fetch) });
 
 export const searchQuery = (term: string | null, leagues: League[]) =>
@@ -97,7 +100,7 @@ export const playerQuery = (id: PublicId | null) =>
 
 export const usePlayer = (id: PublicId | null) => useQuery(playerQuery(id));
 
-// Search rows' last games: callers pass at most LAST_GAMES_MAX IDs (lib/search-line). `fetch` false (an
+// Players' pages by ID: callers pass at most LAST_GAMES_MAX (lib/search-line). `fetch` false (an
 // earlier term's rows, still on screen) reads only what's cached.
 export const lastGameQueries = (ids: PublicId[], fetch: boolean) =>
   ids.map((id) => ({ ...playerQuery(id), enabled: fetch }));

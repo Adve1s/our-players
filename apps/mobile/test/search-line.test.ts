@@ -1,13 +1,6 @@
 import type { GameLogEntry, PlayerResponse } from '@our-players/shared';
 import { describe, expect, it } from 'vitest';
-import {
-  LAST_GAMES_MAX,
-  lastGameIds,
-  lastTeam,
-  lineAge,
-  logDay,
-  logSeasons,
-} from '../src/lib/search-line';
+import { LAST_GAMES_MAX, lastGameIds, lastTeam, logDay, logSeasons } from '../src/lib/search-line';
 
 const base: PlayerResponse = {
   id: 'nhl-8478007',
@@ -127,29 +120,16 @@ describe('lastTeam', () => {
   });
 });
 
-describe('lineAge', () => {
-  it.each([
-    ['the same day', '2026-03-24', '2026-03-24', 'recent'],
-    ['last night', '2026-03-23', '2026-03-24', 'recent'],
-    ['a week ago', '2026-03-17', '2026-03-24', 'recent'],
-    ['eight days ago', '2026-03-16', '2026-03-24', 'older'],
-    ['two months ago, this season', '2026-01-17', '2026-03-24', 'older'],
-    // A season runs October to June, so one game can be half a year old and still this season's.
-    ['180 days ago, this season', '2025-10-30', '2026-04-28', 'older'],
-    ['181 days ago, this season', '2025-10-29', '2026-04-28', 'dated'],
-    ['last season’s finals, four months ago', '2025-06-17', '2025-10-20', 'dated'],
-    ['a June game seen in June: the same season', '2026-06-10', '2026-06-20', 'older'],
-  ] as const)('%s', (_, gameDate, today, age) => {
-    expect(lineAge(gameDate, today)).toBe(age);
-  });
-});
-
 // The player page's dates: a game from an earlier season or over half a year back also says its year.
 describe('logDay', () => {
   it.each([
     ['last night', '2026-03-23', '2026-03-24', 'Mon, Mar 23'],
     ['two months ago, this season', '2026-01-17', '2026-03-24', 'Sat, Jan 17'],
-    ['last season', '2025-06-17', '2025-10-20', 'Tue, Jun 17, 2025'],
+    // A season runs October to June, so one game can be half a year old and still this season's.
+    ['180 days ago, this season', '2025-10-30', '2026-04-28', 'Thu, Oct 30'],
+    ['181 days ago, this season', '2025-10-29', '2026-04-28', 'Wed, Oct 29, 2025'],
+    ['last season’s finals, four months ago', '2025-06-17', '2025-10-20', 'Tue, Jun 17, 2025'],
+    ['a June game seen in June: the same season', '2026-06-10', '2026-06-20', 'Wed, Jun 10'],
   ] as const)('%s', (_, gameDate, today, day) => {
     expect(logDay(gameDate, today)).toBe(day);
   });

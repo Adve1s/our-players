@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { GameSummary } from '@our-players/shared';
+import { type GameSummary, localDate } from '@our-players/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
@@ -9,6 +9,7 @@ import { pressTint, useTheme } from '../theme';
 import { DotLine } from './dot-line';
 import { Measure } from './measure';
 import { ResultTag } from './result-tag';
+import { useWidths } from './widths';
 
 // The longest word of a full name at type.bodyStrong ("Timberwolves"), with room to spare: what the opponent needs
 // beside the result, so it wraps between words. shortcut: measured by hand; measure again when a team with a longer
@@ -25,11 +26,11 @@ export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: str
   const { fontScale } = useWindowDimensions();
   const [scoreWidth, setScoreWidth] = useState(0);
   const [noteWidth, setNoteWidth] = useState(0);
-  const [lines, setLines] = useState<Record<string, number>>({});
-  const now = new Date();
+  const [lines, measure] = useWidths();
+  const today = localDate(new Date());
   const league = games[0]?.league;
   const rows = games.map((g) => {
-    const { day, record, ...row } = teamGame(g, abbrev, now);
+    const { day, record, ...row } = teamGame(g, abbrev, today);
     return { ...row, id: g.id, line: record === null ? day : `${day} · ${record}` };
   });
   // Kept in every row of a list with an overtime, so all its results need the same room.
@@ -116,12 +117,7 @@ export function TeamGames({ games, abbrev }: { games: GameSummary[]; abbrev: str
             SO
           </Text>
           {rows.map(({ id, line }) => (
-            <View
-              key={id}
-              onLayout={laidOut(({ width: v }) =>
-                setLines((p) => (p[id] === v ? p : { ...p, [id]: v })),
-              )}
-            >
+            <View key={id} onLayout={measure(id)}>
               <DotLine text={line} style={lineStyle} />
             </View>
           ))}

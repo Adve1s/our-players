@@ -28,6 +28,7 @@ import { GameRowLine } from '../../components/player-line';
 import { ResultTag } from '../../components/result-tag';
 import { Skeleton } from '../../components/skeleton';
 import { StatTable, type StatTableRow } from '../../components/stat-table';
+import { useWidths } from '../../components/widths';
 import { errorMessage } from '../../lib/errors';
 import { boxNote, pageId, rowLabel, scoreText, shortName, statusLabel } from '../../lib/format';
 import { boxSections, cachedGame, compactScore, pastPlate, periodTable } from '../../lib/game-page';
@@ -40,7 +41,7 @@ import { bySide } from '../../lib/side';
 import { shownStanding } from '../../lib/standings';
 import { boxGroups, columns, values } from '../../lib/stat-table';
 import { teamName, withTeamNames } from '../../lib/team-names';
-import { usePrefs } from '../../state/prefs-store';
+import { useStoredPrefs } from '../../state/prefs-store';
 import { useReducedMotion, useTheme } from '../../theme';
 
 // A box row's name: "E. Gudbranson", ending in "…" where the column is too narrow ("T. van Riems…"):
@@ -184,11 +185,7 @@ export default function GamePage() {
   const insets = useSafeAreaInsets();
   const { id: raw } = useLocalSearchParams<{ id?: string | string[] }>();
   const id = pageId(raw);
-  const leagues = usePrefs((s) => s.leagues);
-  const countries = usePrefs((s) => s.countries);
-  const favorites = usePrefs((s) => s.favorites);
-  const hidden = usePrefs((s) => s.hidden);
-  const q = useGame(id, { leagues, countries, favorites, hidden });
+  const q = useGame(id, useStoredPrefs());
   const queryClient = useQueryClient();
   const g = q.data;
   // A game without box-score rows (only upcoming ones, or none) has only your players to show.
@@ -201,7 +198,7 @@ export default function GamePage() {
   const [past, setPast] = useState(false);
   const { edge, onScroll } = useBarEdge();
   // Your players' names' own widths: the widest sets the name column of every box on the page.
-  const [names, setNames] = useState<Record<string, number>>({});
+  const [names, measureName] = useWidths();
 
   const box = {
     backgroundColor: t.colors.surface,
@@ -215,6 +212,7 @@ export default function GamePage() {
   if (g) {
     const table = periodTable(g);
     const sections = upcoming ? [] : boxSections(g);
+    const widest = Math.max(0, ...yours.map((r) => names[r.player.id] ?? 0));
     // One line per name, initial and surname; the label still says the full name. Your player's name may
     // take a second line on a narrow phone rather than lose its end.
     const tableRow = (row: BoxScoreRow, team: string): StatTableRow => ({
@@ -315,7 +313,7 @@ export default function GamePage() {
                       columns={group.kind ? columns(group.kind, 'box') : null}
                       rows={group.rows.map((row) => tableRow(row, team))}
                       title={group.title}
-                      yours={Math.max(0, ...yours.map((r) => names[r.player.id] ?? 0))}
+                      yours={widest}
                       ruled={i > 0}
                     />
                   ))}
@@ -328,12 +326,7 @@ export default function GamePage() {
           ) : (
             <Measure>
               {yours.map(({ player: { id, firstName, lastName } }) => (
-                <View
-                  key={id}
-                  onLayout={laidOut(({ width }) =>
-                    setNames((p) => (p[id] === width ? p : { ...p, [id]: width })),
-                  )}
-                >
+                <View key={id} onLayout={measureName(id)}>
                   <BoxName first={firstName} last={lastName} lines={1} strong />
                 </View>
               ))}

@@ -1,18 +1,16 @@
 import type { DayGameResponse, League } from '@our-players/shared';
-import { statusLabel } from './format';
+import { extraTime, statusLabel } from './format';
 
 type Game = Pick<DayGameResponse, 'league' | 'status' | 'endedIn' | 'startTimeUtc' | 'gameDate'>;
 
 export type GridTile<G> = { game: G; status: string | null };
-export type GridGroup<G> = {
+type GridGroup<G> = {
   league: League | null;
   // "NBA · Final", "NBA", "Final" (a one-league night) or nothing.
   caption: string | null;
   // Row by row; a null is an empty cell after a group's last tile.
   rows: (GridTile<G> | null)[][];
 };
-
-const extra = (g: Game) => g.endedIn === 'OT' || g.endedIn === 'SO';
 
 // Other games as a scoreboard grid. A group of finals says "Final" once in its caption, so a tile keeps a
 // status only where it adds something: OT or SO (as the app writes "137–131 OT"), a start time, Live,
@@ -35,11 +33,8 @@ export function scoreGrid<G extends Game>(
     const tiles = games.map((game) => ({
       game,
       status:
-        game.status === 'FINAL' && extra(game)
-          ? game.endedIn
-          : final
-            ? null
-            : statusLabel(game, locale, timeZone, now),
+        (game.status === 'FINAL' ? extraTime(game.endedIn) : null) ??
+        (final ? null : statusLabel(game, locale, timeZone, now)),
     }));
     const rows: (GridTile<G> | null)[][] = [];
     const status = lone ? tiles[0]?.status : null;
