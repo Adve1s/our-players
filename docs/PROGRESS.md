@@ -3,7 +3,7 @@
 Read this first in every session. **Current state** is rewritten at each `/handoff`; the sections below it are append-only.
 
 ## Current state
-- **Last session:** a second look at the server by two models (PR #58, `second-look`, D-095): PRs #54 and #55 hold up, one test gap closed; less memory, and a faster Today for one league. Before it: Claude Code permissions (D-094).
+- **Last session:** the app reduced by two models (`reduce-mobile`, D-096): a smaller bundle, faster tests, the same look; it reaches phones with the next app update. Before it: a second look at the server (PR #58, D-095).
 - **Waits for a deploy:** D-095, with migration `0005` (one index; the image now live runs on it too, so a rollback works).
 - **Permissions:** pick Auto in T3 Code's permission selector; the project sets no mode. What still asks is under `ask` in `.claude/settings.json`.
 - **Next:** nothing is open. S15 (`docs/SESSIONS.md`) starts once 12+ testers have been opted in for 14 days. Until then only bug fixes and small changes, on the templates in `docs/SESSIONS.md`.
@@ -36,13 +36,14 @@ Owner topics to look at once v1 (S00–S15) is done, when planning v2 changes. O
 
 ## Parking lot
 Ideas that came up but are out of scope for now.
+- `reduce-mobile`: Ionicons ships its whole font and name map (about 400 KB) for some 20 icons; a subset font would drop most of it. `install.tsx` has no bottom inset. The game page's `useSeasonPreviews` also asks while offline or covered by another page. The shared `localDate` builds an `Intl` formatter on every call (about 0.1 ms on the laptop).
 - `polish-current`: point both arrows on the game page's plate right (the left "‹" looks like Back, D-083); drop the team stripe or name inside a two-sided card, which repeats the band; Today's error and "No games yet" states no longer show whom you follow; on a 320 dp phone at the largest font "TOI" on the Last game card may break inside the word; the chips' press tint is cut a little by Today's header.
 - After a drag, the dock's strip counts as dragged until the day changes or another page covers Today, so bringing the app back from the background after 5 minutes on the same day refetches all 29 days, not 7 (`day-strip.tsx`). Under the API's limit; reset it when the app goes to the background if it ever matters.
 - S19b: on web, opening a page for the first time while offline shows the root "Something went wrong", not that page's offline state: each route is its own JS file, loaded on the first visit. It was so before S19b. Load the route files ahead, or give a failed route file its own message.
 - S19b, a phone at 200% zoom (206 dp wide), an older screen, left as it is: the game page's one-line score in the top bar, shown once the plate has scrolled away, ends in "…" for an NBA game ("MIN 137–131 POR"); the plate has it whole.
 - S19b: an NHL game page shows records without a place, since a game stores only the conference place (D-083). To show "2nd in Metropolitan" there, store the division place on the game too: a change to the `standings` job and the API, a deploy and a new season backfill.
 - S19b: before December 2027, keep records off the NBA Cup final on the server (ESPN marks it `competitions[].type.abbreviation` `"CC"`): it counts for no record, but the app would add its result to one frozen live (D-084).
-- S19b, final review, left as they are: at large fonts your own player's name can still end in "…" in a team roster ("K. Porzi…"; only box scores widen the name column for it); `SideHeader.mark` (`lib/side.ts`) is read only by tests now; the bold winner on Today's cards has no automated check, only the images.
+- S19b, final review, left as they are: at large fonts your own player's name can still end in "…" in a team roster ("K. Porzi…"; only box scores widen the name column for it); the bold winner on Today's cards has no automated check, only the images.
 - S19b, new with it: at 200% zoom (206 dp wide) the NHL standings show only GP, with the record and points a swipe away. Put points first there, or narrow the record column, if anyone uses the app that large.
 - `calmer-today` review leftovers: Tonight's expanded list stays open across day changes. `pnpm screenshots --store` needs production for `04-settings` (its country list).
 - The player hero opens for one frame as "#17 Center" with no number column, then swaps once `Measure` has the column's width (`jersey` needs `col`, `fix-phone-v5`); before, the column showed at once and could flicker the other way on long names. Reserve a width estimate from the font size if the swap is ever visible on the phone (final review).
