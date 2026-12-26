@@ -26,25 +26,7 @@
       "Bash(gh pr checks *)",
       "Bash(gh pr list *)",
       "Bash(gh run list *)",
-      "Bash(gh run view *)",
-      "mcp__playwright__browser_navigate",
-      "mcp__playwright__browser_navigate_back",
-      "mcp__playwright__browser_click",
-      "mcp__playwright__browser_hover",
-      "mcp__playwright__browser_type",
-      "mcp__playwright__browser_press_key",
-      "mcp__playwright__browser_fill_form",
-      "mcp__playwright__browser_select_option",
-      "mcp__playwright__browser_drag",
-      "mcp__playwright__browser_emulate_media",
-      "mcp__playwright__browser_resize",
-      "mcp__playwright__browser_wait_for",
-      "mcp__playwright__browser_tabs",
-      "mcp__playwright__browser_handle_dialog",
-      "mcp__playwright__browser_close",
-      "mcp__mobbin__search_screens",
-      "mcp__mobbin__search_flows",
-      "mcp__mobbin__search_sections"
+      "Bash(gh run view *)"
     ],
     "deny": [
       "Bash(git push --force*)",
@@ -135,14 +117,12 @@
       }
     ]
   },
-  "enabledMcpjsonServers": ["playwright"],
   "enabledPlugins": {
     "superpowers@claude-plugins-official": true,
     "context7@claude-plugins-official": true,
     "ponytail@ponytail": true,
     "claude-security@claude-plugins-official": true,
-    "frontend-design@claude-plugins-official": true,
-    "expo@claude-plugins-official": true
+    "frontend-design@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "ponytail": {

@@ -80,7 +80,7 @@ function stats(row: RawRow, cols: Record<Label, number>, where: string): Basketb
   };
 }
 
-// The box score only gives a display name and no birth data; S04a enriches stubs from the athlete endpoint.
+// The box score only gives a display name and no birth data; the results job enriches stubs from the athlete endpoint.
 function stub(athlete: Athlete, teamExternalId: string, where: string): Player {
   const { id, displayName, jersey } = athlete;
   const space = displayName.indexOf(' ');

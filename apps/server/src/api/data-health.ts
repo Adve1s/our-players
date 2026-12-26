@@ -8,7 +8,7 @@ import { games, jobRuns, players, seasonStats } from '../db/schema';
 import type { JobName } from '../jobs';
 
 const HOUR = 3_600_000;
-// Spec values (S10b): a box score this late, or no schedule or standings run for this long, means ingestion stalled.
+// A box score this late, or no schedule or standings run for this long, means ingestion stalled.
 const LINES_LATE_MS = 4 * HOUR;
 // The longest playoff games run six overtimes, about six hours; a game live for longer than this is stuck.
 const LIVE_LATE_MS = 8 * HOUR;

@@ -2,7 +2,7 @@
 
 Nationality-first sports tracker: how athletes from the countries a user follows (default: Latvia) did in NHL and NBA games, as a morning recap. Hobby project: I'm the product owner and reviewer; you write most of the code.
 
-Start with "Current state" and "Known issues" in `docs/PROGRESS.md` (search its Parking lot and Session log only when you need history). Then, when the task needs it: `docs/VISION.md` (product spec), `docs/DECISIONS.md` (why), `docs/app-notes.md` (how the app is built, what bit us), `docs/sources/` (NHL/ESPN APIs), `docs/DEPLOY.md`, `README.md` (all commands).
+The "Current state" of `docs/PROGRESS.md` loads by itself; read its Known issues too. Then only what the task needs: `docs/VISION.md` (product spec), `docs/DECISIONS.md` (why; search it by topic or D-number), `docs/app-notes.md` (how the app is built, what bit us), `docs/sources/` (NHL/ESPN APIs), `docs/DEPLOY.md`, `docs/SECURITY-CHECKS.md`, `docs/store/` (Google Play), `README.md` (all commands).
 
 ## Commands
 - `pnpm verify`: typecheck, lint and all tests. CI runs it on every PR. On my laptop (7.5 GB RAM) it swaps and times out; run `pnpm typecheck && pnpm lint && pnpm test --maxWorkers=2` there, with nothing heavy beside it.
@@ -35,7 +35,7 @@ Start with "Current state" and "Known issues" in `docs/PROGRESS.md` (search its 
 - Run the affected tests while you work and the full checks before each commit (a plan's red-phase `test:` commit is the exception). Repeat a green full run only if files changed since, or a skill step asks for it.
 
 ## Workflow
-- A planned session (a section in `docs/SESSIONS.md`): read `docs/SESSION-RULES.md` before the first superpowers skill and again after a compaction; it overrides them. Templates from SESSIONS.md skip the design doc and plan.
+- A planned session (one with its own section in `docs/SESSIONS.md`): read that file's "Rules for a planned session" before the first superpowers skill and again after a compaction; they override the skills. Its templates skip the design doc and plan.
 - One branch and one PR per session, from the latest `main` (cloud sessions too, instead of `claude/…`). No worktrees. Never merge, rebase, force-push or push to `main`, and don't use `superpowers:finishing-a-development-branch`: I run `/handoff`, then merge.
 - When compacting, keep: the session ID, the plan file path, the SDD ledger path and its `Ruling:` lines, files changed so far, and any failing test names.
 - Superpowers helper agents run with `model: opus`.

@@ -7,7 +7,7 @@ Play Console menu names change, so the paths below are the best current names: l
 - [First time on EAS](#first-time-on-eas)
 - [Ship an update](#ship-an-update)
 - [Internal track](#internal-track)
-- [Submit to the closed track](#submit-to-the-closed-track)
+- [Before a review with changed forms](#before-a-review-with-changed-forms)
 - [Add a tester](#add-a-tester)
 - [If Google rejects it](#if-google-rejects-it)
 - [Credentials](#credentials)
@@ -62,64 +62,24 @@ If the change adds an SDK, a logged field or a permission, redo `data-safety.md`
 
 No Google review and no waiting, so use it to check a build on your own phone.
 
-- [ ] **Create the app (once).** Play Console → Home → Create app. Name "Our Players", default language English, App, Free, then accept the two declarations. If it asks about Play App Signing, accept it: Google holds the signing key and your EAS keystore is the upload key.
-- [ ] **Add yourself.** Test and release → Testing → Internal testing → Testers → create an email list with your own Google account. Save.
-- [ ] **Upload.** Internal testing → Create new release → upload the AAB that passed §4.4. The first upload makes `dev.adveis.ourplayers` permanent.
+- [ ] **Upload.** Internal testing → Create new release → upload the AAB that passed §4.4.
 - [ ] **Read the warnings,** including any about 16 KB memory pages, and look at App bundle explorer.
-- [ ] **Roll out,** then copy the link from the Testers tab, open it on your phone, accept and install. Testers may see a temporary name at first.
-
-If the console demands more before an internal release, fill it in from the files in `docs/store/`.
+- [ ] **Roll out,** then copy the link from the Testers tab, open it on your phone, accept and install.
 
 Success: the app installs on your phone and Today loads from the production API.
 
-## Submit to the closed track
+## Before a review with changed forms
 
-Do these in order, after the S11 pull request is merged. The merge publishes the privacy page, and the Data safety answers rely on the log fixes, so the deploy comes first.
+The closed track is live since 2026-11-24. If an update changes what the forms say (a logged field, an SDK, a permission, the policy), do these before sending it for review:
 
-**1. Deploy the API, right after the merge.**
-
-On your computer (the tree must be clean):
-```bash
-cd "$(git rev-parse --show-toplevel)"
-git switch main && git pull && deploy/deploy.sh root@<server-ip>
-```
-Success: it ends with `deployed <tag>`, having shown `docker compose ps` and the health check's answer. The API is down for 10–40 s. If it fails, see `docs/DEPLOY.md` §3.
-
-**2. Check the logs.** On the host (`ssh root@<server-ip>`), in `/opt/our-players`, run `docs/SECURITY-CHECKS.md` §4.3's four log greps:
-```bash
-(cd /opt/server && docker compose logs --since 48h caddy) | grep -v '"logger":"admin.api"' | grep -cE 'remote_ip|client_ip|X-Forwarded-For'
-(cd /opt/server && docker compose logs --since 48h caddy) | grep -v '"logger":"admin.api"' | grep -v 'served key authentication' | sed -E 's/"User-Agent":\[[^]]*\]//' | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | grep -vcE '^(127\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)'
-docker compose logs --since 48h api | grep -c '"path":"[^"]*?'
-docker compose logs --since 48h api | grep -c 'Failed query'
-```
-Success: `0`, `0`, `0` and `0`. Anything else: stop and tell Claude. Don't submit.
-
-**3. Check the privacy page by its text.** On your computer:
-```bash
-gh run list --workflow "Deploy web" --branch main --limit 1
-curl -sS https://ourplayers.adveis.dev/privacy | grep -c 'Privacy policy'
-```
-Success: the run shows a ✓ in the terminal (`completed success` when piped), and the count is above `0` (it's `2` today). `0` means the site answered with the app and not the policy. Checking the status code proves nothing, because a missing page still answers 200. Then on your phone, tap Settings → About → Privacy policy. Success: the browser opens the policy.
-
-**4. Build the AAB that goes to the closed track,** whenever the app changed after the internal-track upload. For S11 it always did: the launcher icon and splash shrank to 70% after the phone check (versionCode 3 still has the big ones). Build it as in [Ship an update](#ship-an-update), repeat §4.4, put it on Internal testing and check it on your phone: the icon, the splash and that Today loads.
-
-**5. Fill in the console.** Only after steps 1 to 3:
-
-- [ ] **Account checks:** `app-content.md`, "Account".
-- [ ] **App content forms:** `app-content.md`.
-- [ ] **Data safety:** `data-safety.md`.
-- [ ] **Store listing and contact details:** `listing.md`. Graphics are in `docs/store/graphics/`.
-- [ ] **Countries:** Test and release → Testing → Closed testing → Countries / regions → all countries.
-- [ ] **Tester list:** Closed testing → Testers → create an email list with your own Google account. Save.
-- [ ] **The release:** on Internal testing, promote the step 4 release (not versionCode 3) to the closed track, or create a new release on Closed testing with the step 4 AAB.
-- [ ] **Dashboard:** its setup list must show nothing left to do.
-- [ ] **Submit:** Publishing overview → Send for review. The console's wording may differ.
-
-Success: the closed track's status shows it's in review. Google's pages give no review time; guides say about 1–5 days, and some accounts can take longer. No pull request waits for it.
-
-**6. Once Google approves it,** note the date in your private notes (`testers.md`). The opt-in link appears under Closed testing → Testers only once the track's status is "Published". Open it on your phone with your own account, opt in, install from Google Play and check Today loads. From then on you can add people.
-
-If Google rejects it, see [If Google rejects it](#if-google-rejects-it).
+1. Deploy the API if the change is there (`docs/DEPLOY.md` §3), then run `docs/SECURITY-CHECKS.md` §4.3's four log checks. All must print `0`; anything else: stop and tell Claude.
+2. Check the privacy page by its text, because a missing page still answers 200:
+   ```bash
+   curl -sS https://ourplayers.adveis.dev/privacy | grep -c 'Privacy policy'
+   ```
+   Success: a number above `0`. Then open Settings → About → Privacy policy on your phone.
+3. Update the forms from `app-content.md`, `data-safety.md` and `listing.md`. The Dashboard's setup list must show nothing left to do.
+4. Publishing overview → Send for review. Google gives no review time; guides say about 1–5 days.
 
 ## Add a tester
 
@@ -172,9 +132,9 @@ The forwarding address is deliberately not written in this repo: the repo is pub
 
 ## Notes
 
-- **`development` profile:** it needs `expo-dev-client`, which isn't installed, so it won't build as it stands. Expo Go is the development path. The profile exists because S11's scope lists it.
+- **`development` profile:** it needs `expo-dev-client`, which isn't installed, so it won't build as it stands. Expo Go is the development path. A test expects the profile.
 - **`eas submit` was left out on purpose.** It needs a Google Cloud service account and its key: a setup job and one more secret, to save about a minute per release. It can be added later without touching the app (D-071).
 - **16 KB memory pages:** updates must support them from 1 February 2027. After each upload, check the warnings and App bundle explorer (Test and release → Latest releases and bundles, or the nearest match).
 - **The production API URL** is pinned in `apps/mobile/eas.json`. `apps/mobile/.env` is git-ignored, so EAS doesn't upload it.
-- **As of S11 (November 2026):** the console flagged `android.hardware.screen.portrait` (from `"orientation": "portrait"`), ignored as "publishing is more critical" (parking lot). `zlib1g` (HIGH, Debian base) still had no rebuilt Node base image on 2026-11-23: re-check in the monthly routine (SECURITY-CHECKS §6). The privacy policy is dated 24 November 2026 (PR #33 dropped the SSH detail).
+- **Known warning:** the console flags `android.hardware.screen.portrait` (from `"orientation": "portrait"`); ignored so far (parking lot).
 - **Always:** never post keystore passwords; the owner values privacy, so flag anything that makes their identity public early.

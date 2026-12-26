@@ -6,7 +6,7 @@ describe('flag', () => {
   it.each([
     ['LVA', '🇱🇻'],
     ['USA', '🇺🇸'],
-    // England, Scotland and Wales map to GBR (CLAUDE.md), so one flag covers them.
+    // England, Scotland and Wales map to GBR (.claude/rules/adapters.md), so one flag covers them.
     ['GBR', '🇬🇧'],
     ['CHE', '🇨🇭'],
   ] as const)('%s shows %s', (code, emoji) => {

@@ -11,7 +11,7 @@ import type {
 } from '@our-players/shared';
 import type { NationalityOverride } from '../src/nationality/overrides';
 
-// Hand-written normalized objects (adapters arrive in S03), one small league slice each.
+// Hand-written normalized objects, one small league slice each.
 
 export const NO_OVERRIDES: ReadonlyMap<PublicId, NationalityOverride> = new Map();
 

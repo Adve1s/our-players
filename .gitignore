@@ -10,8 +10,15 @@ apps/mobile/.screenshots/
 
 # Expo
 .expo/
-apps/mobile/.expo/
 web-build/
+expo-env.d.ts
+.metro-health-check*
+
+# Generated native projects
+apps/mobile/ios/
+apps/mobile/android/
+.kotlin/
+*.orig.*
 
 # Wrangler (Cloudflare) local state from `wrangler deploy --dry-run`
 .wrangler/
@@ -22,6 +29,11 @@ web-build/
 !.env.example
 *.jks
 *.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
 credentials.json
 
 # Claude Code personal settings
@@ -38,8 +50,8 @@ Thumbs.db
 # superpowers working files (SDD ledgers, brainstorm mockups)
 .superpowers/
 
-# Reference screenshots for the visual overhaul (S17): other apps, not ours to publish
+# Reference screenshots of other apps, not ours to publish
 design-refs/
 
-# Playwright MCP output (S18 design loop)
+# Playwright MCP output
 .playwright-mcp/

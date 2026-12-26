@@ -56,7 +56,7 @@ function setup(db = handle.db) {
     now: () => new Date('2026-10-18T12:00:00Z'),
     log: createLogger((_, line) => lines.push(line)),
   });
-  // AC1: every response is checked against the shared contract.
+  // Every response is checked against the shared contract.
   async function get<S extends z.ZodType>(path: string, status: number, schema: S) {
     const res = await app.request(path);
     expect(res.status).toBe(status);

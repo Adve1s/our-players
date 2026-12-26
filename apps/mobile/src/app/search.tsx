@@ -155,7 +155,7 @@ export default function Search() {
     // Typed far enough, the debounce still running: the search is about to start.
     body = <ActivityIndicator color={t.colors.textMuted} />;
   } else if (view === 'offline') {
-    // shortcut: only web detects offline (no NetInfo, S09), on Android an offline fetch fails and shows the error; add NetInfo if Android needs the offline state.
+    // shortcut: only web detects offline (no NetInfo), on Android an offline fetch fails and shows the error; add NetInfo if Android needs the offline state.
     body = <Caption>You’re offline. Search works when you’re back online.</Caption>;
   } else if (view === 'error') {
     // The search itself failed: the page has nothing else, so it's printed flat as Today's error is.

@@ -1,4 +1,4 @@
-# Production stack (S10b): api (Hono + scheduler) -> db (Postgres). The host's own Caddy handles HTTPS. See docs/DEPLOY.md.
+# Production stack: api (Hono + scheduler) -> db (Postgres). The host's own Caddy handles HTTPS. See docs/DEPLOY.md.
 # Values come from .env next to this file; deploy/.env.example lists them.
 
 # Fixed, so container and volume names don't depend on the directory the file sits in.

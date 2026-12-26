@@ -21,7 +21,7 @@ const scaled = (s: number) =>
     `<g id="mark" transform="translate(512 512) scale(${s}) translate(-512 -512)"`,
   );
 const markOnly = source.replace(FIELD, '');
-// At full size the mark fills most of the 72 dp a launcher shows, which looked oversized on the phone (S11).
+// At full size the mark fills most of the 72 dp a launcher shows, which looked oversized on the phone.
 const launcherMark = scaled(0.7).replace(FIELD, '');
 // The launcher tints a monochrome icon itself; only the alpha counts.
 const monochrome = launcherMark.replace(/#(FFB547|F5F5F4)/g, '#FFFFFF');

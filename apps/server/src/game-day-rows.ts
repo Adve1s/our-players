@@ -115,7 +115,7 @@ function rowOrder<R extends DayRow>(before: (a: R, b: R) => number = () => 0) {
   };
 }
 
-// VISION §4.1's rows for one game day; S06's /v1/days reuses this so the recap and the app can't drift.
+// VISION §4.1's rows for one game day; /v1/days reuses this so the recap and the app can't drift.
 export function gameDayRows(day: Day, prefs: Prefs): { game: DayGame; rows: DayRow[] }[] {
   const shown = day.players.filter((p) => isShown(p, prefs));
   const lines = linesByPlayer(day.lines);

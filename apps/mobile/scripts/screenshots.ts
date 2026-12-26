@@ -931,7 +931,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    // Criterion 2 on web: no countries, so only the star puts Porziņģis on Today.
+    // On web: no countries, so only the star puts Porziņģis on Today.
     name: 'flow-favorite',
     prefs: { countries: [] },
     take: async (page) => {
@@ -950,7 +950,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    // Criterion 3 on web: Hide takes Silovs off Today, un-hiding brings him back (the image).
+    // On web: Hide takes Silovs off Today, un-hiding brings him back (the image).
     name: 'flow-hidden',
     take: async (page) => {
       await day(page, '2026-03-16');
@@ -1056,7 +1056,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    // AC5: a deep link renders, and Today sits under it (anchor), so back goes somewhere.
+    // A deep link renders, and Today sits under it (anchor), so back goes somewhere.
     name: 'flow-deep-link',
     take: async (page) => {
       await player(page, MERZLIKINS);
@@ -1071,7 +1071,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    // AC3/AC4: the shootout table, and the CBJ section opens with Merzļikins, marked.
+    // The shootout table, and the CBJ section opens with Merzļikins, marked.
     name: 'game-hockey',
     take: async (page) => {
       await game(page, CBJ_PIT);
@@ -1176,7 +1176,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    // AC2's other half: a card on Today opens its game.
+    // A card on Today opens its game.
     name: 'flow-today-to-game',
     take: async (page) => {
       await day(page, '2026-01-17');
@@ -1283,7 +1283,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    // AC2: a log row opens its game.
+    // A log row opens its game.
     name: 'flow-log-to-game',
     take: async (page) => {
       await player(page, PORZINGIS);
@@ -1944,6 +1944,9 @@ async function liveCountries(page: Page): Promise<void> {
 }
 const STORE_VIEWPORT = { width: 360, height: 720 };
 
+// Shots that check a path through the app, not a look: the screens they end on have shots of their own.
+const isFlow = (name: string) => name.startsWith('flow-') || name === 'settings-install-link';
+
 // These again on a 320 dp phone and at 206 dp, a 412 dp phone's page at 200% zoom; as tall as the others, to show
 // more of the page.
 const NARROW_WIDTHS = [320, 206];
@@ -2225,6 +2228,7 @@ async function main(): Promise<void> {
   } else {
     for (const colorScheme of ['light', 'dark'] as const) {
       for (const shot of SHOTS.filter(({ name }) => wanted(name))) {
+        if (colorScheme === 'dark' && isFlow(shot.name)) continue;
         const file = join(OUT, `${colorScheme}-${shot.name}.png`);
         await step(`${colorScheme}-${shot.name}`, () =>
           capture(b, shot, {
@@ -2236,6 +2240,8 @@ async function main(): Promise<void> {
         );
         written.push(file);
       }
+      // The schemes differ only in color, so what fits in one fits in the other.
+      if (colorScheme === 'dark') continue;
       for (const name of NARROW.filter(wanted)) {
         const shot = SHOTS.find((s) => s.name === name);
         if (!shot) throw new Error(`no shot named ${name}`);
@@ -2261,7 +2267,7 @@ async function main(): Promise<void> {
     }
   }
   console.log(`wrote ${written.length} screenshots:\n${written.join('\n')}`);
-  // S18's critics drive this seeded build through the Playwright MCP; Ctrl-C (SIGINT) stops it.
+  // Keeps the seeded build up to look at in a browser; Ctrl-C (SIGINT) stops it.
   if (process.argv.includes('--serve')) {
     await browser?.close();
     browser = undefined;

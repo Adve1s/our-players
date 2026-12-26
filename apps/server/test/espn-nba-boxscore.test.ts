@@ -329,7 +329,7 @@ describe('mapSummary: 401810126 WSH@CHI (a DNP row without an athlete ID)', () =
   });
 });
 
-describe('mapSummary: stats by label, not by position (AC2)', () => {
+describe('mapSummary: stats by label, not by position', () => {
   // One fixed permutation of the 14 columns: new column i holds old column PERMUTATION[i].
   const PERMUTATION = [13, 2, 0, 7, 11, 4, 9, 1, 12, 5, 3, 10, 8, 6];
   const permute = <T>(values: T[]): T[] => PERMUTATION.map((from) => values[from] as T);

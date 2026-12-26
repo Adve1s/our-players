@@ -4,8 +4,6 @@ What to put in the Play Console's Data safety form, and the evidence for each an
 
 **Where it goes:** Play Console → your app → Monitor and improve → Policy and programs → App content → Data safety. Console menu names change, so look for the nearest match. If the form asks anything this file doesn't answer, stop and ask Claude rather than guess.
 
-**Do this after the API deploy.** These answers rely on the deploy in `release.md` ("Submit to the closed track", step 1), which puts this session's two log fixes on the host. Don't submit the form before it.
-
 **If anything changes, answer again.** A new SDK, a new logged field or a new permission can make this form untrue. Before shipping one, come back here and re-answer it, and update the policy to match.
 
 ## The three top questions
@@ -38,9 +36,8 @@ Tick these four and nothing else. For each one, the form then asks the questions
 ## What the log holds, and how we know
 
 - **`apps/server/src/api/app.ts`** logs `c.req.path`, which has no query string.
-- **This session's first log fix:** the API's error log no longer holds query parameters. A failed database query's message carried them, so it now logs only the error code.
-- **The host's Caddy** (`Caddyfile` in the owner's `server` repo) strips the query from Caddy's logs and deletes client addresses from them.
-- **This session's second log fix:** Caddy's filter also drops `X-Forwarded-For`, a header that holds the client address, and cuts the client address from `error`, where a failed write to a client that left quotes it.
+- **The API's error log** holds no query parameters: a failed database query's message carries them, so only the error code and the SQL with placeholders (`$1`, `$2`, …) are logged.
+- **The host's Caddy** (`Caddyfile` in the owner's `server` repo) strips the query from Caddy's logs and deletes client addresses from them, also from the `X-Forwarded-For` header and from `error`, where a failed write to a client that left quotes one.
 - **`deploy/compose.yaml`** caps logs at 5 × 10 MB per service.
 - **`apps/server/src/api/rate-limit.ts`** holds the IP address in memory only. Later traffic or a restart clears it, and it isn't saved to disk or written to a log.
 - **`apps/mobile/package.json`** has no analytics, crash reporting, ads or update SDK.
