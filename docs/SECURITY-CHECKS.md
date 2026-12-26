@@ -1,6 +1,6 @@
 # Security checks
 
-How to re-run the S16 security audit by hand: the scanners, the manual checklist with the result to expect, and the findings we accepted on purpose. The audit itself, with every finding and its decision: `docs/superpowers/specs/2026-10-30-s16-security-audit.md` (D-062, D-064).
+How to re-run the security audit by hand: the scanners, the manual checklist with the result to expect, and the findings we accepted on purpose (D-064). Codes such as W1 or D3 name findings of the first audit (October 2026).
 
 **Placeholder.** Replace this one everywhere, including the `<` `>`:
 - `<server-ip>`: the Linode's public IPv4 address (Linode console → the Linode → Network).
@@ -14,9 +14,8 @@ How to re-run the S16 security audit by hand: the scanners, the manual checklist
 | Every Monday, automatically | The **Audit** workflow (`.github/workflows/audit.yml`) runs `pnpm audit` (fails on high) and the API's runtime dependencies alone (fails on moderate). A red run emails you: read the advisory, then fix (an update or an `overrides` entry in `pnpm-workspace.yaml`) or accept it (an `audit.ignore` entry with the reason). |
 | After adding or upgrading a dependency | Section 2: `pnpm audit`. After an Expo SDK upgrade also re-check the accepted D1 and D3 advisories (section 5): the upgrade may fix them, then delete their `ignore` lines. |
 | Monthly | Section 2: `pnpm audit` and `trivy image`. Section 6: host updates and image pulls. |
-| Before the closed test (S11) and before S15 (public launch) | Everything: sections 2, 3 and 4. Before S15 also a Claude Security codebase scan (section 3). |
-| Before uploading an Android build (S11) | Section 4.4, "The built app". |
-| Once, after S16 is merged | GitHub → the repo → Actions → **Audit** → Run workflow (branch `main`). Success: the run is green. This proves the workflow works before its first Monday. |
+| Before S15 (public launch) | Everything: sections 2, 3 (a codebase scan) and 4. |
+| Before uploading an Android build | Section 4.4, "The built app". |
 
 ## 2. Scanners
 
@@ -60,22 +59,22 @@ podman save -o /tmp/api-scan.tar our-players-api:scan
 trivy image --scanners vuln --severity CRITICAL,HIGH --input /tmp/api-scan.tar
 rm /tmp/api-scan.tar && podman rmi our-players-api:scan
 ```
-Success: the `Report Summary` shows `debian` with 0 CRITICAL and only HIGH rows whose `Fixed Version` is empty (accepted I1 remainder, section 5; 1 on 2026-12-25, 43 before the smaller base image, D-092). There is no `node-pkg` target: the packages are bundled into our own files, so `pnpm audit` and `trivy fs` above are what checks them. A CRITICAL or a row with a fixed version is new: a row with a fixed version usually means the host runs an old base, so redeploy (`deploy.sh` builds with `--pull`).
+Success: the `Report Summary` shows `debian` with 0 CRITICAL and only HIGH rows whose `Fixed Version` is empty (accepted I1 remainder, section 5; 1 on 2026-12-25). There is no `node-pkg` target: the packages are bundled into our own files, so `pnpm audit` and `trivy fs` above are what checks them. A CRITICAL or a row with a fixed version is new: a row with a fixed version usually means the host runs an old base, so redeploy (`deploy.sh` builds with `--pull`).
 
 **GitHub's own alerts:**
 ```bash
 gh api 'repos/{owner}/{repo}/dependabot/alerts?state=open' --jq length
 gh api 'repos/{owner}/{repo}/code-scanning/alerts?state=open' --jq '[.[] | {number, rule: .rule.id, path: .most_recent_instance.location.path}]'
 ```
-Success: `0` (the accepted D1 and D3 advisories, section 5, are dismissed on GitHub) and `[]`. Dependabot has read the pnpm lockfile since 2026-11-23 (it couldn't in S16, P1), but it can miss an advisory that `pnpm audit` lists, so run both.
+Success: `0` (the accepted D1 and D3 advisories, section 5, are dismissed on GitHub) and `[]`. Dependabot can miss an advisory that `pnpm audit` lists, so run both.
 
 ## 3. Claude Security
 
 The `claude-security` plugin (`/claude-security`) reasons about logic and cross-file flaws the scanners can't see. It costs real usage, so:
 - **Scan changes** on a pull request that touches `apps/server/src/api/`, `deploy/`, `.github/workflows/` or `.claude/settings.json`: `/claude-security` → scan changes → this branch. Cheap, minutes.
-- **Scan the codebase** (whole repository, effort `high`) before S15, and after a big change to the API, the deploy or the CI. In S16 it took ~19 minutes and ~1.07M subagent tokens; plan it for a day with usage to spare.
+- **Scan the codebase** (whole repository, effort `high`) before S15, and after a big change to the API, the deploy or the CI. The first one took ~19 minutes and ~1.07M subagent tokens; plan it for a day with usage to spare.
 
-Success: no Critical or High finding. Every finding gets a severity and a decision as in the S16 report. The report folder `CLAUDE-SECURITY-<timestamp>/` ignores itself in git: never commit it.
+Success: no Critical or High finding. Every finding gets a severity and a decision: fixed, or accepted with the reason in section 5. The report folder `CLAUDE-SECURITY-<timestamp>/` ignores itself in git: never commit it.
 
 ## 4. Manual checklist
 
@@ -128,7 +127,7 @@ curl -sS -D - -o /dev/null https://ourplayers.adveis.dev/ | grep -i '^HTTP\|^con
 curl -sS -X POST 'https://observatory-api.mdn.mozilla.net/api/v2/scan?host=ourplayers.adveis.dev'; echo
 curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://ourplayers.adveis.dev/_expo/static/js/web/entry.js.map
 ```
-Success: `HTTP/2 200` and all six headers from `apps/mobile/public/_headers` (W1); Mozilla Observatory `"grade":"A"` or `"A+"` (it was C, 50/100, before S16; `details_url` in the answer opens the full report); the `.map` URL answers `200 text/html` (the SPA fallback page, not a source map). Then open the site in a browser with the developer console open: Today and a player page load with no `Content-Security-Policy` errors. If the API URL ever changes, the CSP's `connect-src` in `_headers` must change with it (`deploy-web.yml` refuses to deploy until it does). An `eval` violation means zod's `jitless` config no longer loads first: check that `apps/mobile/package.json` `main` is still `index.ts`.
+Success: `HTTP/2 200` and all six headers from `apps/mobile/public/_headers` (W1); Mozilla Observatory `"grade":"A"` or `"A+"` (`details_url` in the answer opens the full report); the `.map` URL answers `200 text/html` (the SPA fallback page, not a source map). Then open the site in a browser with the developer console open: Today and a player page load with no `Content-Security-Policy` errors. If the API URL ever changes, the CSP's `connect-src` in `_headers` must change with it (`deploy-web.yml` refuses to deploy until it does). An `eval` violation means zod's `jitless` config no longer loads first: check that `apps/mobile/package.json` `main` is still `index.ts`.
 
 **The bundle** (build it as CI does, then look inside). **On your computer:**
 ```bash
@@ -174,8 +173,8 @@ Success, line by line:
 - `active`, and `APT::Periodic::Update-Package-Lists "1"` and `APT::Periodic::Unattended-Upgrade "1"`.
 - `755 /opt/our-players`, `600 /opt/our-players/.env`, `700 /root/.ssh`, `600 /root/.ssh/authorized_keys`; `1` key (yours; more means someone else can log in).
 - The API's newest image is your last deploy; `caddy:2` and `postgres:17` were created within the last month (section 6 pulls `postgres:17`, the `server` repo's monthly routine `caddy:2`).
-- `0`, `0`, `0` and `0`: no client IPs in Caddy's log fields (the `X-Forwarded-For` header included), no raw public IPv4 address anywhere else in Caddy's lines (a failed write to a client that left quotes its address in `error`), no query strings (preferences) in the API's, and no failed-query params in the API's (a Drizzle query error's message carries them). The third and fourth `0` are separate checks: the query-string one looks only at `path`. The `Failed query` check, the raw-address check, and `X-Forwarded-For` in the first, apply after S11's API deploy; before it any of them can be above `0`. The first two commands skip Caddy's `admin.api` lines: each deploy's `caddy reload` logs one with `"remote_ip":"127.0.0.1"` (Caddy reloading itself, not a visitor). The raw-address check also skips what isn't a visitor's address: certificate lines (`served key authentication`, with or without `certificate`: Let's Encrypt's validation servers, as in `docs/DEPLOY.md` §7), `User-Agent` values (a browser's `Chrome/120.0.0.0` looks like an address) and private addresses (the containers' own network). It looks at IPv4 only, because the API has no `AAAA` record (DNS check in section 4.1). To see what it counted, change its last `-vcE` to `-vE`.
-- The journal and container logs stay small (S16: 45.5M and 3.2M); Docker rotates container logs at 5 × 10 MB.
+- `0`, `0`, `0` and `0`: no client IPs in Caddy's log fields (the `X-Forwarded-For` header included), no raw public IPv4 address anywhere else in Caddy's lines (a failed write to a client that left quotes its address in `error`), no query strings (preferences) in the API's, and no failed-query params in the API's (a Drizzle query error's message carries them). The third and fourth `0` are separate checks: the query-string one looks only at `path`. The first two commands skip Caddy's `admin.api` lines: each deploy's `caddy reload` logs one with `"remote_ip":"127.0.0.1"` (Caddy reloading itself, not a visitor). The raw-address check also skips what isn't a visitor's address: certificate lines (`served key authentication`, with or without `certificate`: Let's Encrypt's validation servers, as in `docs/DEPLOY.md` §7), `User-Agent` values (a browser's `Chrome/120.0.0.0` looks like an address) and private addresses (the containers' own network). It looks at IPv4 only, because the API has no `AAAA` record (DNS check in section 4.1). To see what it counted, change its last `-vcE` to `-vE`.
+- The journal and container logs stay small (45.5M and 3.2M in October 2026); Docker rotates container logs at 5 × 10 MB.
 
 ### 4.4 Android
 
@@ -186,7 +185,7 @@ pnpm exec expo config --type introspect --json 2>/dev/null | grep -o '"uses-perm
 ```
 Success: `android.permission.INTERNET` with nothing else, and `SYSTEM_ALERT_WINDOW`, `VIBRATE`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` each with `"tools:node":"remove"` (AN1: removed from the build). A new permission without `remove` came with a new library: check that it's needed, and that the Play Console Data safety answers still fit.
 
-**The built app (S11, before uploading each build).** The final manifest is what Play sees. For an APK (`aapt` comes with the Android SDK build-tools):
+**The built app, before uploading each build.** The final manifest is what Play sees. For an APK (`aapt` comes with the Android SDK build-tools):
 ```bash
 aapt dump permissions <path-to.apk>
 ```
@@ -256,11 +255,11 @@ These show up in a re-run on purpose. Anything else is new.
 | A1, A3 | `gh pr create/edit/comment` (with `--body-file`) and most `gh api` calls have no `ask` rule. | The owner's choice (D-094): auto mode's check decides, so `/handoff` runs unattended. |
 | D1 | `pnpm audit`: 3 ignored, zod 3 (`GHSA-mrhx-c7xc-m3w5`), uuid 7 (`GHSA-w5hq-g745-h8pq`), esbuild 0.18 (`GHSA-67mh-4wv8-2f99`); `trivy fs` lists uuid in `pnpm-lock.yaml`. | All inside `@expo/cli`/`@expo/config`/`drizzle-kit`: build and dev tools on your computer and in CI. None reaches the server (`--prod` audit is clean) or the web bundle; the fixes need a major bump inside Expo or drizzle-kit. Listed with reasons in `pnpm-workspace.yaml` `audit.ignore`. Re-check on each Expo SDK upgrade. |
 | D3 | `pnpm audit`: 3 more ignored, all moderate: minimatch 10 (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`), glob 13 (`GHSA-qxr8-q827-836c`). | Inside Expo's build tooling (`@expo/config-plugins`, `@expo/metro-config`, `@expo/config`), on your computer and in CI only; no path via wrangler or the server. The fixes need a major bump inside Expo. Listed with reasons in `audit.ignore`. Re-check on each Expo SDK upgrade. |
-| I1 remainder | `trivy image`: 1 HIGH Debian 13 CVE (`CVE-2026-146838`, glibc's character conversion), no fix yet. About 40 before D-092. | An OS library routine the API never calls; the container runs as `nonroot`, without a shell, with no way in except HTTP through Caddy. `deploy.sh --pull` picks up Debian fixes on the next deploy. Re-scan monthly. |
+| I1 remainder | `trivy image`: 1 HIGH Debian 13 CVE (`CVE-2026-146838`, glibc's character conversion), no fix yet. | An OS library routine the API never calls; the container runs as `nonroot`, without a shell, with no way in except HTTP through Caddy. `deploy.sh --pull` picks up Debian fixes on the next deploy. Re-scan monthly. |
 | X2 | Host: a few packages upgradable. | Unattended-upgrades applies security updates daily but never reboots for a new kernel: section 6 does that monthly. |
 | X3 | Dockerfile without `HEALTHCHECK`; zizmor `concurrency-limits` and `anonymous-definition`; a 404 echoes the request path; Caddy's error log keeps request headers; `android:allowBackup="true"`; Dependabot security updates off. | `compose.yaml` has the health check; overlapping CI runs are harmless; workflow names are cosmetic; the 404 body is JSON, so the echo can't run as script; the error log had no IPs or query strings (section 4.3); the backup holds only preferences and restores to the same Google account; Dependabot alerts and the weekly Audit report problems, and updates are made by hand. |
 
-**Last full re-run (S11, 2026-11-23):** §2: `pnpm audit` found new `hono`/`@hono/node-server` advisories (one can crash the API on a dropped connection; the weekly Audit workflow was red from 2026-11-16) and `node-forge` ones → fixed (`f56ddfd`), then `5 ignored`, server `--prod` clean; `trivy fs` only the accepted D1/D3 and DS-0026; gitleaks none; zizmor 0 medium/high; API image 0 critical, 51 HIGH Debian, one fixable (`zlib1g`, the Node base image hasn't been rebuilt yet: re-check at the post-merge deploy). §4.1 all pass (rate limit `120 200`/`5 429`). §4.2 Observatory A+, bundle clean. §4.3 all pass, ports 22/80/443 only, all four log counts `0`. §4.4 on the AAB: package, targetSdk 36, `INTERNET` + the androidx receiver permission only. §4.5 all pass; 2FA on all five (Linode via its Google login); Cloudflare token unchanged. §4.6 pass.
+**Last full re-run:** 2026-11-23, before the closed test: everything passed after fixing new `hono` and `node-forge` advisories.
 
 ## 6. Monthly host routine
 

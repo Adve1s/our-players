@@ -1,6 +1,6 @@
 ---
 name: walkthrough
-description: Explain part of this codebase as a linear walkthrough the human can learn from, following how data and control actually flow. Usage — /walkthrough <area, file, flow, or "slice N">
+description: Explain part of this codebase as a linear walkthrough the human can learn from, following how data and control actually flow. Usage — /walkthrough <area, file or flow>
 disable-model-invocation: true
 argument-hint: "<area, file or flow>"
 ---

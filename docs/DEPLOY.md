@@ -1,6 +1,6 @@
 # Deploying the backend and the web app
 
-How the API, the ingestion scheduler and Postgres run on the Linode host, and how to set them up from zero, deploy, roll back, rebuild the data and rotate secrets. Design: `docs/superpowers/specs/2026-10-25-s10b-deploy.md` (D-054).
+How the API, the ingestion scheduler and Postgres run on the Linode host, and how to set them up from zero, deploy, roll back, rebuild the data and rotate secrets.
 
 The API lives at `https://api.ourplayers.adveis.dev` and the web app at `https://ourplayers.adveis.dev` (section 10): the domain `adveis.dev` is registered at Cloudflare, which also hosts its DNS.
 
@@ -24,7 +24,7 @@ internet ──443/80──▶ the host's Caddy (TLS) ──▶ api:3001 (Hono +
 - **Migrations** run on every API start (and before every job), so a deploy that brings a migration applies it by itself.
 - **Logs:** Docker keeps up to 5 × 10 MB per service. The API's request log (path, status, ms; no query string, no IP) is the access log. Caddy writes no access log; its error log has query strings and client IPs filtered out, and gives no reason for a failed request (a 502), so look at the API's log.
 - **Memory limits:** API 256 MB, Postgres 192 MB, each with a little swap on top (`deploy/compose.yaml`). A container that passes its limit is killed and restarted alone; a one-off `docker compose run` job has its own limit and isn't restarted (exit code 137). To see whether it happened: `dmesg -T | grep -i 'out of memory'`; for the API also `docker inspect -f '{{.RestartCount}}' our-players-api-1`, for Postgres `docker compose logs db | grep 'terminated by signal 9'` (only the connection with the large query is killed, so its container doesn't restart).
-- **On the host, every script runs inside the API container:** `docker compose run --rm api node <script>.mjs …`. In production the server refuses to start without `CORS_ORIGINS` and `DATABASE_URL`, and `docker compose run` passes both. The image holds bundled files and no shell: `docker compose exec api sh` doesn't work, and an image from before D-092 (after a rollback) wants `tsx scripts/<script>.ts` instead of `node <script>.mjs`.
+- **On the host, every script runs inside the API container:** `docker compose run --rm api node <script>.mjs …`. In production the server refuses to start without `CORS_ORIGINS` and `DATABASE_URL`, and `docker compose run` passes both. The image holds bundled files and no shell, so `docker compose exec api sh` doesn't work.
 - **Long manual jobs** (a `backfill` of more than one day, `season-stats`): run `docker compose stop api` first and `docker compose up -d --wait` after. The job lock is per process, so the scheduler inside the running API could start the same job alongside yours. Short jobs can run with the API up.
 
 `.env` keys (`deploy/.env.example` lists them):
@@ -35,7 +35,7 @@ internet ──443/80──▶ the host's Caddy (TLS) ──▶ api:3001 (Hono +
 | `POSTGRES_PASSWORD` | `openssl rand -hex 24` | **Hex only:** compose puts it into `DATABASE_URL` unescaped, so `@`, `/` or `:` would break the URL. |
 | `CORS_ORIGINS` | `https://ourplayers.adveis.dev` | Browser origins allowed to read `/v1`: the web app's address (section 10). Comma-separated. |
 | `API_TAG` | git short SHA | `deploy.sh` writes it. |
-| `SCHEDULER_ENABLED` | `1` | `0` switches the scheduler off (used in the staleness check). |
+| `SCHEDULER_ENABLED` | `1` | `0` switches the scheduler off. |
 | `CONTACT_URL` | empty | Optional contact URL in the upstream User-Agent; empty means the GitHub repo. |
 
 ## 2. First-time setup (from zero)
@@ -91,7 +91,7 @@ It builds the image (with `docker`, or `podman` if Docker isn't usable), streams
 cd /opt/our-players
 docker compose run --rm --no-deps api node probe.mjs
 ```
-Success: one line per endpoint, ending with `N/N ok` (all of them ok). Paste the output into the session (criterion 1). `--no-deps` keeps the database stopped; the probe doesn't need it.
+Success: one line per endpoint, ending with `N/N ok` (all of them ok). `--no-deps` keeps the database stopped; the probe doesn't need it.
 
 ### 2.10 Fill the database
 
@@ -118,33 +118,9 @@ deploy/deploy.sh root@<server-ip>
 ```
 It builds and ships the image as in 2.8, then on the host runs `docker compose up -d --wait` (replaces the API container; the database and its data stay), `docker compose ps`, `/opt/server/add-site` (installs our site file; Caddy keeps the old one if it rejects it) and a `curl` of `https://$API_HOST/health`. Success: `docker compose ps` lists `db` and `api` as `Up (healthy)`, then `{"ok":true,…}` and `deployed <sha>`.
 
-The API is unavailable for roughly 10–40 s while the new container starts and migrates; a running job tick gets up to 2 minutes to finish first. The scheduler catches up on anything it missed.
+A migration in the deploy runs by itself at the start. The API is unavailable for roughly 10–40 s while the new container starts and migrates; a running job tick gets up to 2 minutes to finish first. The scheduler catches up on anything it missed.
 
 If it fails: on the host, `cd /opt/our-players && docker compose ps && docker compose logs --tail 100 api`, then roll back (section 4) if the new version doesn't start. If `add-site` failed instead, the new API is already running and Caddy still uses the previous site file: fix `deploy/our-players.caddy` and deploy again.
-
-**Once, after deploying S19a (standings):** games already played have no team records yet (D-081), so fill them in. Do it during the European day, when no games are on: the API is down for about 5 minutes (one request per second, two per league for each day of the season). **On the host**, inside `tmux`:
-```bash
-cd /opt/our-players
-docker compose stop api
-```
-Run the two season `backfill` commands from section 5, step 3. Success for each: `"status":"succeeded"`, with `recordsFilled` in its counts. Then start the API again:
-```bash
-docker compose up -d --wait
-```
-`/health/data` can answer 503 with `no successful standings run in 50 h` until the first `standings` run has succeeded for both leagues. The scheduler starts one as soon as the API is up.
-
-**Once, after deploying D-086 (NHL season stats):** `/health/data` answers 503 with `NHL: REG season stats not updated since 2026-11-…` until the new stats are in; that is the new check seeing the old outage. The daily run at 11:00 UTC fixes it; to do it at once, **on the host** (the API is down for about a minute):
-```bash
-cd /opt/our-players
-docker compose stop api
-docker compose run --rm api node job.mjs season-stats --league nhl
-docker compose up -d --wait
-```
-Success: `"status":"succeeded"` with `"requests":33` and several hundred `rows`. Then `/health/data` answers `{"ok":true}`, and `curl -s https://api.ourplayers.adveis.dev/v1/players/nhl-8478402` shows the `gamesPlayed` nhl.com has for McDavid (39 on 2026-12-25; it stood at 23).
-
-**The tuning release (D-092)** changes Postgres' settings, so its container restarts too: the API is away for some seconds longer than usual. Its migration (`0004_indexes.sql`, two indexes) runs by itself. The first deploy also removes every older image but the one it replaces. Measure before and after (section 7, "What the stack uses").
-
-**The playoff release (D-087)** has a migration (`0003_playoffs.sql`, two empty columns) that runs by itself at the start; nothing to run by hand. Check: `curl -sS https://api.ourplayers.adveis.dev/v1/bracket/NHL | head -c 300; echo` answers `{"league":"NHL","season":"2026-27","state":"projected","rounds":[]}` until about early March (D-089), then round 1's pairs. Rolling back is safe: the older version ignores the columns.
 
 ## 4. Rollback
 
@@ -162,13 +138,11 @@ curl -fsS "https://$(grep '^API_HOST=' .env | cut -d= -f2)/health"; echo
 ```
 Success: `{"ok":true,…}`.
 
-The compose file and the Caddy site file stay at the newer version; an older image runs with both (tested for D-092).
+The compose file and the Caddy site file stay at the newer version; the images on the host run with both.
 
-**Migrations only move forward.** The old version starts on the newer schema. That works when the newer migrations only added things or loosened them (new tables, new nullable columns, a dropped NOT NULL), which is true of all of them so far (look at the SQL in `apps/server/drizzle/` between the two commits). `0001_nullable_position` (S10b) lets a player's position be null; an image older than it still serves those rows, but its NBA adapter rejects the box-score shapes S10b fixed again (`docs/sources/espn-nba.md`, Quirks). If a migration renamed or dropped something, roll forward with a fix instead, or do the rebuild (section 5) on the old version.
+**Migrations only move forward.** The old version starts on the newer schema. That works when the newer migrations only added things or loosened them (new tables, new nullable columns, a dropped NOT NULL), which is true of all of them so far (look at the SQL in `apps/server/drizzle/` between the two commits). If a migration renamed or dropped something, roll forward with a fix instead, or do the rebuild (section 5) on the old version.
 
-**Rolled back to a version without standings** (before S19a)? It writes no team records. After deploying the newer version again, wait for a successful `standings` run of each league, then run the `backfill` from section 8 ("no successful standings run in 50 h") for both leagues and the days in between.
-
-**Pruning old images.** `deploy.sh` does it: after a healthy deploy it keeps the new image and the one it replaced, and removes the rest, this project's untagged images included (from before D-092 they have no label: `docker image prune -f` once). It keeps everything if the replaced version didn't answer. By hand (`docker images` on Docker 29 shows about 324 MB "disk usage" and 160 MB "content" per image, 585 and 259 from before D-092; the disk is 25 GB):
+**Pruning old images.** `deploy.sh` does it: after a healthy deploy it keeps the new image and the one it replaced, and removes the rest, this project's untagged images included. It keeps everything if the replaced version didn't answer. By hand (an image takes about 160 to 320 MB; the disk is 25 GB):
 ```bash
 docker images localhost/our-players-api
 docker rmi localhost/our-players-api:<old-tag>
@@ -183,7 +157,7 @@ Rebuilds the whole database from the upstream APIs (D-021: nothing in it is lost
 
 **Preseason note:** `backfill` and `season-stats` fetch only the current season. A rebuild done before the regular season starts (roughly September to mid-October) stores no season stats for the season that just ended, so player pages show none until games are played. Late October onward this doesn't apply.
 
-**Season starts (2026-27),** from `docs/sources/nhl.md` and checked against the schedule: NHL regular season from **2026-09-29**, NBA from **2026-10-20**. Update these for later seasons (the first regular-season date of each league).
+**Season starts (2026-27):** NHL regular season from **2026-09-29**, NBA from **2026-10-20**. Update these for later seasons (the first regular-season date of each league).
 
 Run it inside `tmux`, so a dropped SSH connection doesn't stop it. **On the host:**
 ```bash
@@ -204,7 +178,7 @@ docker compose up -d --wait db
 ```
 Success: `Container our-players-db-1 Healthy`.
 
-**Steps 2–4: the jobs.** Run them one at a time. Each prints progress lines and ends with a `"msg":"finished"` line and `requests by host: …`. Success is `"status":"succeeded"` in the finished line. If one ends `"status":"partial"`, its `error` names the games that failed: copy that line into the session and carry on (the scheduler and a later run of the same command retry them; jobs are idempotent).
+**Steps 2–4: the jobs.** Run them one at a time. Each prints progress lines and ends with a `"msg":"finished"` line and `requests by host: …`. Success is `"status":"succeeded"` in the finished line. If one ends `"status":"partial"`, its `error` names the games that failed: note them and carry on (the scheduler and a later run of the same command retry them; jobs are idempotent).
 
 Step 2, rosters (all current players, so the backfill finds them):
 ```bash
@@ -243,13 +217,9 @@ from job_runs
 where started_at < coalesce((select min(started_at) from job_runs where job = 'schedule'), 'infinity');
 SQL
 ```
-Paste the output into the session; it goes in the table below. `duration` is wall time from the first job's start to the last one's end, including your pauses between commands.
+`duration` is wall time from the first job's start to the last one's end, including your pauses between commands.
 
-**Recorded rebuilds**
-
-| Date | Runs | Requests | Duration | Notes |
-| --- | --- | --- | --- | --- |
-| 2026-10-25 | 6 (1 partial) | 355 | 6 min 17 s | First fill of the Linode, back-to-back in tmux. NHL: 806 players, 179 games from 2026-09-29, 7,160 lines, 790 season rows. NBA: 518 players, 36 games from 2026-10-20 (34 with box scores), 940 lines, 319 season rows. NBA backfill `partial`: two box scores failed to parse (`MIN "--"`, position `"NA"`; fixed later in S10b and refetched). |
+The first fill (2026-10-25, 215 games) took 355 requests and 6 minutes.
 
 ## 6. Rotating secrets
 
@@ -281,7 +251,7 @@ Success: `new key works`. Then **on the host** remove the old key's line (it end
 
 ### Cloudflare
 
-Change the password under Manage account → Authentication, and keep two-factor authentication on. S14b's `CLOUDFLARE_API_TOKEN`: My Profile → API Tokens → roll it, then update the `production` environment's secret (`gh secret set CLOUDFLARE_API_TOKEN --env production`).
+Change the password under Manage account → Authentication, and keep two-factor authentication on. For CI's `CLOUDFLARE_API_TOKEN`: My Profile → API Tokens → roll it, then update the `production` environment's secret (`gh secret set CLOUDFLARE_API_TOKEN --env production`).
 
 ## 7. Checks
 
@@ -294,7 +264,7 @@ docker compose logs --tail 100 api
 ```
 `ps`: two services, `api` and `db`, `Up (healthy)`. Follow the API log live with `docker compose logs -f api` (`Ctrl-c` to stop).
 
-**Health** (criterion 2):
+**Health:**
 ```bash
 curl -sS -w ' %{http_code}\n' https://api.ourplayers.adveis.dev/health
 curl -sS -w ' %{http_code}\n' https://api.ourplayers.adveis.dev/health/data
@@ -302,7 +272,7 @@ curl -sS -w ' %{http_code}\n' https://api.ourplayers.adveis.dev/v1/meta
 ```
 `/health`: `{"ok":true,"lastSuccess":{…}} 200` (the database answers). `/health/data`: `{"ok":true} 200`, or 503 with the reasons (section 8). `/v1/meta`: each league's `latestGameDate` is the last game night and `dataUpdatedAt` is recent.
 
-**Job runs** (criterion 2, after a few hours: the scheduler's runs appear here):
+**Job runs:**
 ```bash
 docker compose exec -T db psql -U our_players <<'SQL'
 select id, job, args->>'league' as league, status, started_at, finished_at, counts->>'requests' as requests
@@ -310,12 +280,12 @@ from job_runs order by id desc limit 20;
 SQL
 ```
 
-**Access log without query strings** (criterion 6):
+**Access log without query strings:**
 ```bash
 curl -sS -o /dev/null -w '%{http_code}\n' "https://api.ourplayers.adveis.dev/v1/days/$(date -u -d yesterday +%F)?countries=LVA"
 docker compose logs api | grep '/v1/days' | tail -1
 ```
-Success: a line like `{"level":"info","msg":"request","method":"GET","path":"/v1/days/2026-10-26","status":200,"ms":12}`: the path without `?countries=LVA`. Paste it.
+Success: a line like `{"level":"info","msg":"request","method":"GET","path":"/v1/days/2026-10-26","status":200,"ms":12}`: the path without `?countries=LVA`.
 
 **No client IPs in Caddy's logs:**
 ```bash
@@ -336,14 +306,14 @@ curl -sS https://api.ourplayers.adveis.dev/v1/teams/nhl-5 | head -c 300; echo
 ```
 Success: `{"league":"NHL","season":"2026-27","updatedAt":"…","teams":[{…` with this season and a recent `updatedAt`, then `{"team":{"id":"nhl-5","league":"NHL","abbrev":"PIT","name":"Penguins"},"standing":{…`. `"teams":[]` or `"standing":null` means no `standings` run has succeeded yet.
 
-**Rate limit** (criterion 10). **On your computer** (it waits for the next full minute, because the limit counts per clock minute):
+**Rate limit.** **On your computer** (it waits for the next full minute, because the limit counts per clock minute):
 ```bash
 sleep $((60 - 10#$(date +%S))); for i in $(seq 125); do curl -s -o /dev/null -w '%{http_code}\n' https://api.ourplayers.adveis.dev/v1/meta; done | uniq -c
 curl -sS -i https://api.ourplayers.adveis.dev/v1/meta | grep -i '^HTTP\|^retry-after\|^{'
 ```
-Success: `120 200` then `5 429`, and the second command shows `HTTP/2 429`, `retry-after: …` and `{"error":{"code":"RATE_LIMITED",…}}` (if the minute has rolled over by then it shows 200; run both again). If you see more than 120 × `200`, the loop crossed a minute boundary: run it again. Paste the output.
+Success: `120 200` then `5 429`, and the second command shows `HTTP/2 429`, `retry-after: …` and `{"error":{"code":"RATE_LIMITED",…}}` (if the minute has rolled over by then it shows 200; run both again). If you see more than 120 × `200`, the loop crossed a minute boundary: run it again.
 
-**Forced staleness: `/health/data` alerts** (criterion 7). Simulates a dead scheduler; nothing is lost. Do it during the European day, when last night's games started 5–20 hours ago, with the monitors from section 8 set up.
+**Forced staleness: does `/health/data` alert?** Simulates a dead scheduler; nothing is lost. Do it during the European day, when last night's games started 5–20 hours ago, with the monitors from section 8 set up.
 1. Stop the scheduler:
    ```bash
    sed -i 's/^SCHEDULER_ENABLED=.*/SCHEDULER_ENABLED=0/' .env
@@ -367,7 +337,7 @@ Success: `120 200` then `5 429`, and the second command shows `HTTP/2 429`, `ret
    curl -sS -w ' %{http_code}\n' https://api.ourplayers.adveis.dev/health/data
    curl -sS -w ' %{http_code}\n' https://api.ourplayers.adveis.dev/health
    ```
-   Success: `{"error":{"code":"STALE","message":"<that game>: started over 4 h ago, no box score yet"}} 503`, while `/health` stays `200`. Within ~5–10 minutes UptimeRobot emails that the data monitor is down. Paste both lines and confirm the email.
+   Success: `{"error":{"code":"STALE","message":"<that game>: started over 4 h ago, no box score yet"}} 503`, while `/health` stays `200`. Within ~5–10 minutes UptimeRobot emails that the data monitor is down.
 4. Restore:
    ```bash
    sed -i 's/^SCHEDULER_ENABLED=.*/SCHEDULER_ENABLED=1/' .env
@@ -377,7 +347,7 @@ Success: `120 200` then `5 429`, and the second command shows `HTTP/2 429`, `ret
    ```
    Success: `{"ok":true} 200`: the startup catch-up fetched the box score again. UptimeRobot then emails that the monitor is up. Still 503? Wait a few minutes and run the curl again: the startup tick runs NHL's jobs before NBA's, and daily jobs may be due first.
 
-**Lines within 15 minutes** (criterion 9). The morning after a game night the scheduler handled live (not a backfilled night: `backfill` sets `final_at` to its own run time, so the numbers would mean nothing). `current_date - 1` is last night's US game date when you run it in the European morning:
+**Lines within 15 minutes.** The morning after a game night the scheduler handled live (not a backfilled night: `backfill` sets `final_at` to its own run time, so the numbers would mean nothing). `current_date - 1` is last night's US game date when you run it in the European morning:
 ```bash
 docker compose exec -T db psql -U our_players <<'SQL'
 with r as (select started_at, args->>'league' as league from job_runs where job = 'results')
@@ -389,7 +359,7 @@ select g.public_id, g.final_at, g.boxscore_fetched_at,
 from games g where g.game_date = current_date - 1 and g.status = 'FINAL' order by delay desc;
 SQL
 ```
-`delay` is the box score's arrival minus the start of the last `results` run that still saw the game not final, an upper bound on "minutes after the final". Success: every `delay` is at most `00:15:00`. Paste the output.
+`delay` is the box score's arrival minus the start of the last `results` run that still saw the game not final, an upper bound on "minutes after the final". Success: every `delay` is at most `00:15:00`.
 
 **What the stack uses** (memory per container, disk, response sizes and times; reads only, and works for every version, so run it before and after a deploy that should change them). **On your computer:**
 ```bash
@@ -411,7 +381,7 @@ The disk shouldn't pass ~80% (prune old images, section 4). Container logs stay 
 docker compose run --rm api node latency.mjs --date <YYYY-MM-DD>
 docker compose run --rm api node latency.mjs --date <YYYY-MM-DD> --countries LVA,USA,CAN
 ```
-Paste both outputs. For comparison, locally on PGlite (2,881 games, 91,339 lines, 2025-12-23): LVA p95 128.8 ms, LVA,USA,CAN p95 424.7 ms. On the host (2026-10-25, 314 games, 8,155 lines, 2026-10-24): LVA p50 24.1 / p95 42.7 / max 151.5 ms; LVA,USA,CAN p50 101.6 / p95 222.3 / max 334.1 ms.
+For comparison, on the host before D-092 made it faster (2026-10-25, 314 games): LVA p95 43 ms, LVA,USA,CAN p95 222 ms.
 
 **The real playoff schedule, once, in early April 2027.** From about 2027-04-05 (the NHL's regular season ends 2027-04-10, the NBA's around 04-11, the play-in follows). It compares what the sources list with what D-087 assumed from last spring:
 1. ESPN `scoreboard?dates=<each play-in day and the first weekend>`: is the play-in season type 5; what do undecided teams look like (we expect IDs that aren't positive, or an ID over 30) and is `timeValid` false on games without a time; do the headlines still say "Game N"?
@@ -434,7 +404,7 @@ The first thing to look at:
   - `<game-id>: started over 4 h ago, no box score yet`: box scores aren't arriving. Is the scheduler running (`docker compose logs api | grep scheduler`)? Are `results` runs failing (the job-runs query in section 7, and `docker compose logs --tail 200 api | grep '"level":"error"'`)? A game stuck upstream alerts for at most 48 h; after 24 h only a catch-up run polls it again (`docker compose restart api`, whose startup tick is one).
     A game still live alerts only 8 h after its start, as a playoff game can take six (D-087).
   - `<league>: last 3 results runs failed or partial`: the upstream API is down or changed; the runs' `error` column says which (a partial run logs at `info`, so the `"level":"error"` grep above doesn't show it). If it changed shape, the adapter needs a fix (a session with Claude).
-  - `<league>: REG season stats not updated since <date>` (or `POST`, or `never stored`): games were played, but no player's season numbers changed for two daily runs. Scores and stat lines aren't affected. Read the `error` of that league's `season-stats` runs in `job_runs`; a run that says `succeeded` means the source itself stands still (D-086). Once fixed, run `season-stats` by hand (below) or wait for the daily run at 11:00 UTC.
+  - `<league>: REG season stats not updated since <date>` (or `POST`, or `never stored`): games were played, but no player's season numbers changed for two daily runs. Scores and stat lines aren't affected. Read the `error` of that league's `season-stats` runs in `job_runs`; a run that says `succeeded` means the source itself stands still (D-086). Once fixed, run `season-stats` by hand (section 5, step 4, with the API stopped) or wait for the daily run at 11:00 UTC.
   - `<league>: no successful schedule run in 50 h`: that league's daily `schedule` job failed twice; same places to look.
   - `<league>: no successful standings run in 50 h`: the league's table can't be read, so its standings and the records on new games are out of date; scores and stat lines aren't affected. Only a fully successful run counts (a failed fetch ends `partial`): read the `error` of the `standings` runs in `job_runs`. In the NBA's opening week, a team with no games yet may be the cause (D-081).
 
@@ -451,11 +421,11 @@ These rules live in `apps/server/src/api/data-health.ts`; postponed and cancelle
 
 ## 9. Production API URL
 
-`https://api.ourplayers.adveis.dev`. It's S14b's `WEB_API_URL` repo variable and the API URL of the Android production build profile (set in S11).
+`https://api.ourplayers.adveis.dev`. It's baked into every build: the web's through the `WEB_API_URL` repo variable, Android's through the profiles in `apps/mobile/eas.json`.
 
 ## 10. Web app
 
-The Expo web export runs on Cloudflare Workers static assets: the Worker `our-players` (no Worker code, `apps/mobile/wrangler.jsonc`) at the custom domain `https://ourplayers.adveis.dev`. Cloudflare creates the domain's DNS record and certificate on the first deploy; there is no `workers.dev` address (D-061). It's built from `apps/mobile` with the API URL baked in: the `WEB_API_URL` repo variable, `https://api.ourplayers.adveis.dev`. Design: `docs/superpowers/specs/2026-10-26-s14b-web-live.md`.
+The Expo web export runs on Cloudflare Workers static assets: the Worker `our-players` (no Worker code, `apps/mobile/wrangler.jsonc`) at the custom domain `https://ourplayers.adveis.dev`. Cloudflare creates the domain's DNS record and certificate on the first deploy; there is no `workers.dev` address (D-061). It's built from `apps/mobile` with the API URL baked in: the `WEB_API_URL` repo variable, `https://api.ourplayers.adveis.dev`.
 
 The privacy policy is `apps/mobile/public/privacy.html`, served at `/privacy` and deployed with the site; check it by its text, because a missing file answers 200 with the app: `curl -sS https://ourplayers.adveis.dev/privacy | grep -c 'Privacy policy'`.
 
