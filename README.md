@@ -72,7 +72,7 @@ Start the API first (`pnpm dev:server`), then `pnpm dev:mobile`.
 
 `pnpm screenshots --serve` then keeps the seeded build on http://localhost:8091 until Ctrl-C, for clicking through screens the season can't show today. Its clock stands at 2026-03-24; good places to look are `/?date=2026-03-23`, `/?date=2026-01-17` and `/player/nhl-8475810`.
 
-`pnpm screenshots --store` writes the Play listing's four phone screenshots instead, to `docs/store/graphics/screenshots/`: it empties that tracked folder first, so `git diff` shows what changed and `git checkout` undoes a failed run.
+`pnpm screenshots --store` writes the Play listing's phone screenshots instead, to `docs/store/graphics/screenshots/`: it empties that tracked folder first, so `git diff` shows what changed and `git checkout` undoes a failed run.
 
 It needs a Chromium: either `pnpm --filter @our-players/mobile exec playwright install chromium` once (without `--with-deps`, which fails on Arch), or a system one via `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium pnpm screenshots`.
 
