@@ -3,7 +3,7 @@
 Read this first in every session. **Current state** is rewritten at each `/handoff`; the sections below it are append-only.
 
 ## Current state
-- **Last session:** the app reduced by two models (`reduce-mobile`, D-096): a smaller bundle, faster tests, the same look; it reaches phones with the next app update. Before it: a second look at the server (PR #58, D-095).
+- **Last session:** the app reduced by two models (PR #59, `reduce-mobile`, D-096): a smaller bundle, faster tests, the same look; it reaches phones with the next app update. Before it: a second look at the server (PR #58, D-095).
 - **Waits for a deploy:** D-095, with migration `0005` (one index; the image now live runs on it too, so a rollback works).
 - **Permissions:** pick Auto in T3 Code's permission selector; the project sets no mode. What still asks is under `ask` in `.claude/settings.json`.
 - **Next:** nothing is open. S15 (`docs/SESSIONS.md`) starts once 12+ testers have been opted in for 14 days. Until then only bug fixes and small changes, on the templates in `docs/SESSIONS.md`.
@@ -13,7 +13,7 @@ Read this first in every session. **Current state** is rewritten at each `/hando
 - **Host:** monthly maintenance (`docs/SECURITY-CHECKS.md` section 6) next due late January. The TLS certificate renewed itself on 2026-12-24, the first time since Caddy moved (now until 2027-03-24). To check: apt held back kernel 6.8.0-163. The other projects on the host need memory limits of their own.
 - **Google Play:** 1.2.0 (versionCode 7) went for review on the closed track on 2026-12-12. If the review flags anything, fix it and ship as in `docs/store/release.md` → Ship an update. The next app update waits for the owner's go, so phones keep 1.2.0 and the API must keep working with it. S15 follows once 12+ testers have been opted in for 14 days.
 - **How to try it:** on the phone against production: `EXPO_PUBLIC_API_URL=https://api.ourplayers.adveis.dev pnpm dev:mobile --clear` (`--tunnel` if phone and laptop aren't on the same Wi-Fi; if the app says "Couldn't refresh", close Expo Go fully and scan the QR again). Web dev can't use production (CORS). Seeded web: `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium pnpm screenshots --serve`, then http://localhost:8091 (clock 2026-03-24; `/?date=2026-01-17`, `/?date=2026-03-23`, `/player/nhl-8475810`).
-- **Worth checking on a real phone:** Today and one game page against the new API; Home beside Android's own Back arrow, also on Settings and a player page; dots during a fast drag of the dock; the swipe near the screen edge; pull-to-refresh; bottom insets; a light ↔ dark switch with the app open; at the largest font Tonight's "+N" line, a day when someone sat out and a player's Last game card.
+- **Worth checking on a real phone:** the app starts at all since D-096 (its new Metro config has only run on web), and reduced motion switched on and off with the app open; Today and one game page against the new API; Home beside Android's own Back arrow, also on Settings and a player page; dots during a fast drag of the dock; the swipe near the screen edge; pull-to-refresh; bottom insets; a light ↔ dark switch with the app open; at the largest font Tonight's "+N" line, a day when someone sat out and a player's Last game card.
 - On the laptop run the full tests with `--maxWorkers=2` (Known issues).
 - **Where the notes are:** the app `docs/app-notes.md` · production `docs/DEPLOY.md` · Play Store `docs/store/release.md` · security `docs/SECURITY-CHECKS.md`.
 
@@ -764,9 +764,9 @@ One entry per session, newest last, at most ~12 lines. Format:
 - Measured on the laptop, the images under production's limits, before → after. API memory: after a start 40 → 29 MB, after 120 large upstream answers 67 → 55 (average of three). p50: Today with one league 15.4 → 9.0 ms, a day with nobody to show 15.1 → 12.9, team 25.8 → 21.8, player 13.3 → 11.5, meta 11.3 → 10.0; the other day views unchanged. Image 160 → 157 MB. Production itself not measured with it yet.
 - Not done: a round of real jobs (the large answers were recorded ones from the fixtures).
 
-### reduce-mobile — less code, smaller bundle, faster tests — 2026-12-26 — PR into `main` (`reduce-mobile`)
+### reduce-mobile — less code, smaller bundle, faster tests — 2026-12-26 — PR #59 into `main` (`reduce-mobile`)
 - Changed: `metro.config.js` (new), one copy of repeated helpers in `src/lib`, new `useStoredPrefs`, `useWidths`, `IconButton`, `Divider`, one reduced-motion listener, dead code, tokens and `expo-status-bar` gone; duplicate tests removed, test files share modules; `answerWith` in the screenshot script.
 - Decisions: D-096.
 - Measured, before → after: the web build's entry file 1,649 → 1,353 KB (gzip 386 → 346), fonts 750 → 682 KB; the app's tests 5.1 → 1.6 s (1,601 → 1,094); a team page's 12 game rows 1.5 → 0.25 ms on the laptop.
-- Checked: 312 screenshots byte-identical to `main`; about 3,000 automatic breakages of the code give the same 2,444 test failures with and without the removed tests. Typecheck, lint, all 2,519 tests. Not checked: a real phone.
-- Reviewer (Gemini Neon): one bug of this branch, fixed: a one-part line that gained a "·" was never measured on web, so a dot at a row's end stayed visible. Also fixed: a theme listener per divider, the order in which the dock asks for days.
+- Checked: 312 screenshots byte-identical to `main`; about 3,000 automatic breakages of the code give the same 2,444 test failures with and without the removed tests. Typecheck, lint, all 2,520 tests. Not checked: a real phone.
+- Reviewer (Gemini Neon): one bug of this branch, fixed: a one-part line that gained a "·" was never measured on web, so a dot at a row's end stayed visible. Also fixed: a theme listener per divider, the order in which the dock asks for days. `reviewer` in the handoff: approve; 3 Minor, 2 fixed (a test that the dock loads only the days asked for, a docs line), 1 left (the "·" fix has no automatic test: the app's tests don't render components).
