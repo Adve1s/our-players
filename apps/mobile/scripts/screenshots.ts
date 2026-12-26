@@ -931,7 +931,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    // Criterion 2 on web: no countries, so only the star puts Porziņģis on Today.
+    // On web: no countries, so only the star puts Porziņģis on Today.
     name: 'flow-favorite',
     prefs: { countries: [] },
     take: async (page) => {
@@ -950,7 +950,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    // Criterion 3 on web: Hide takes Silovs off Today, un-hiding brings him back (the image).
+    // On web: Hide takes Silovs off Today, un-hiding brings him back (the image).
     name: 'flow-hidden',
     take: async (page) => {
       await day(page, '2026-03-16');
@@ -1056,7 +1056,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    // AC5: a deep link renders, and Today sits under it (anchor), so back goes somewhere.
+    // A deep link renders, and Today sits under it (anchor), so back goes somewhere.
     name: 'flow-deep-link',
     take: async (page) => {
       await player(page, MERZLIKINS);
@@ -1071,7 +1071,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    // AC3/AC4: the shootout table, and the CBJ section opens with Merzļikins, marked.
+    // The shootout table, and the CBJ section opens with Merzļikins, marked.
     name: 'game-hockey',
     take: async (page) => {
       await game(page, CBJ_PIT);
@@ -1176,7 +1176,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    // AC2's other half: a card on Today opens its game.
+    // A card on Today opens its game.
     name: 'flow-today-to-game',
     take: async (page) => {
       await day(page, '2026-01-17');
@@ -1283,7 +1283,7 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    // AC2: a log row opens its game.
+    // A log row opens its game.
     name: 'flow-log-to-game',
     take: async (page) => {
       await player(page, PORZINGIS);

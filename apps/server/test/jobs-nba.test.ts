@@ -280,7 +280,7 @@ describe('NBA corrections', () => {
     expect(countOf(result, 'corrected')).toBe(1);
   });
 
-  it('asks only ESPN hosts across the day loop and the corrections (AC8)', async () => {
+  it('asks only ESPN hosts across the day loop and the corrections', async () => {
     await seedFetchedEarly();
     at(9 * H);
     await results({ catchUp: true });
@@ -463,7 +463,7 @@ describe('NBA season stats', () => {
     expect(stored.map((r) => r.player).sort()).toEqual([DONCIC, SGA]);
   });
 
-  it('a page count over the budget fails the run after one request (AC7)', async () => {
+  it('a page count over the budget fails the run after one request', async () => {
     useRoutes({ [PAGE_1]: pageOne({ pages: 21, count: 1050 }) });
     const result = await seasonStats();
 

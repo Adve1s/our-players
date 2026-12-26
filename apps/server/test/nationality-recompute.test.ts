@@ -48,7 +48,7 @@ describe('recomputeNationalities', () => {
     return handle.db;
   }
 
-  describe('stored players get the resolver’s nationality (AC 4)', () => {
+  describe('stored players get the resolver’s nationality', () => {
     it('the overridden player gets the override code with source override', async () => {
       const db = await open();
       await storePlayers(db);
@@ -136,7 +136,7 @@ describe('recomputeNationalities', () => {
     });
   });
 
-  describe('warnings (AC 4)', () => {
+  describe('warnings', () => {
     const notStored = 'nationality override nba-3059318 (Joel Embiid): player not in the database';
     const mismatch =
       'nationality override nba-3059318: name "Joel Embiid" does not match stored "Joel Embid"';

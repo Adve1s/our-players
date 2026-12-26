@@ -145,12 +145,12 @@ describe('repositories', () => {
       ['Kārlis Čukste', 'karlis cukste'],
       ['Nikola Jokić', 'nikola jokic'],
       ['Joel Embiid', 'joel embiid'],
-      // shortcut in the spec: letters that don't decompose stay as they are.
+      // Letters that don't decompose stay as they are.
       ['Jonas Røndbjerg', 'jonas røndbjerg'],
     ])('%s → %s', (name, expected) => expect(searchName(name)).toBe(expected));
   });
 
-  describe('idempotent writes (AC 2)', () => {
+  describe('idempotent writes', () => {
     it.each([
       ['NHL', nhl, { players: 3, lines: 2 }],
       ['NBA', nba, { players: 3, lines: 3 }],
@@ -173,7 +173,7 @@ describe('repositories', () => {
     );
   });
 
-  describe('changes update in place (AC 2)', () => {
+  describe('changes update in place', () => {
     it('a changed score updates the one game row with a later updated_at', async () => {
       const db = await open();
       await writeSlice(db, nhl);
@@ -263,7 +263,7 @@ describe('repositories', () => {
     });
   });
 
-  describe('invalid stat payloads are rejected (AC 3)', () => {
+  describe('invalid stat payloads are rejected', () => {
     // One fault per kind; packages/shared's stats.test.ts has every fault of every kind.
     it.each<[StatKind, string, LeagueSlice, StatLine, StatLine]>([
       [
