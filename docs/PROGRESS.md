@@ -3,7 +3,7 @@
 Read this first in every session. **Current state** is rewritten at each `/handoff`; the sections below it are append-only.
 
 ## Current state
-- **Last session:** a second look at the server by two models (branch `second-look`, D-095): PRs #54 and #55 hold up, one test gap closed; less memory, and a faster Today for one league. Before it: Claude Code permissions (D-094).
+- **Last session:** a second look at the server by two models (PR #58, `second-look`, D-095): PRs #54 and #55 hold up, one test gap closed; less memory, and a faster Today for one league. Before it: Claude Code permissions (D-094).
 - **Waits for a deploy:** D-095, with migration `0005` (one index; the image now live runs on it too, so a rollback works).
 - **Permissions:** pick Auto in T3 Code's permission selector; the project sets no mode. What still asks is under `ask` in `.claude/settings.json`.
 - **Next:** nothing is open. S15 (`docs/SESSIONS.md`) starts once 12+ testers have been opted in for 14 days. Until then only bug fixes and small changes, on the templates in `docs/SESSIONS.md`.
@@ -758,6 +758,7 @@ One entry per session, newest last, at most ~12 lines. Format:
 - Changed: the bundle (PGlite stub, zod imports with a Biome rule), `Dockerfile` (one malloc arena), `loadRecap` (followed leagues only, early stop), index `0005`, CI runs two bundled scripts, `api-meta.test.ts` (one database less at a time).
 - Decisions: D-095 (amends D-092's "Not done").
 - PRs #54 and #55: no bug in production code. One removed test case had lost its cover (an override name with diacritics); breaking the code passed all tests, now one fails.
-- Checked: 5,611 answers (two seasons, both playoffs, errors included) byte-identical between 3db3f85, b4bf49f and this branch, on `postgres:17`. All 3026 tests.
+- Checked: 8,777 answers (two seasons, both playoffs, errors, 3,166 of them with `fav` and `hide`) byte-identical between 3db3f85, b4bf49f and this branch, on `postgres:17`; both older images also run on a database with `0005`. All 3026 tests.
+- Reviewer: approve; 0 Critical/Important, 2 Minor, both fixed: the comparison had never sent `fav` or `hide`, and a comment on `loadRecap` was out of date.
 - Measured on the laptop, the images under production's limits, before → after. API memory: after a start 40 → 29 MB, after 120 large upstream answers 67 → 55 (average of three). p50: Today with one league 15.4 → 9.0 ms, a day with nobody to show 15.1 → 12.9, team 25.8 → 21.8, player 13.3 → 11.5, meta 11.3 → 10.0; the other day views unchanged. Image 160 → 157 MB. Production itself not measured with it yet.
 - Not done: a round of real jobs (the large answers were recorded ones from the fixtures).

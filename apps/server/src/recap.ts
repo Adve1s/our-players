@@ -102,8 +102,8 @@ const loadPlayers = (db: Db, where: SQL | undefined): Promise<(DayPlayer & { id:
     .from(players)
     .where(where);
 
-// The day's games, and of the players involved (those with a line plus those whose current team plays) the shown ones
-// with their lines.
+// The day's listed games, and of the players involved (those with a line plus those whose current team plays) the
+// shown ones with their lines.
 export async function loadRecap(db: Db, date: string, prefs: Prefs): Promise<Day> {
   const dayGames = await loadGames(db, and(listed(prefs), eq(games.gameDate, date))).catch(
     (e: unknown) => {
