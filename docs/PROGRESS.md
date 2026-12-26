@@ -4,7 +4,7 @@ Read this first in every session. **Current state** is rewritten at each `/hando
 
 ## Current state
 - **Last session:** Claude Code permissions (branch `chore-auto-permissions`, D-094): pushes and most gh writes no longer prompt, auto mode's check decides, so `/handoff` can run unattended. No app or server change, nothing to deploy. Before it: the server reduced (PR #55, D-093), deployed on 2026-12-25.
-- **Permissions:** pick Auto in T3 Code's permission selector; the project sets no mode. 11 commands still ask (`.claude/settings.json`).
+- **Permissions:** pick Auto in T3 Code's permission selector; the project sets no mode. What still asks is under `ask` in `.claude/settings.json`.
 - **Next:** nothing is open. S15 (`docs/SESSIONS.md`) starts once 12+ testers have been opted in for 14 days. Until then only bug fixes and small changes, on the templates in `docs/SESSIONS.md`.
 - **What works:** the full v1 app on Android and web, with S18's design (D-076), the calmer Today (D-078), team and standings screens (D-082 to D-084), the playoffs (D-087 to D-090) and the polished look (D-091; the redesign branches aren't merged). The production API sits behind the host's own Caddy (`/opt/server`).
 - **Production** runs `b4bf49f` since 2026-12-25 20:59 UTC: everything in `main` up to PR #55, migrations included (`0004` came with PR #54 the same day); nothing waits for a deploy. `/health/data` ok. Rollback image: `5d3c20a`. TalkBack is built but not checked by hand (the owner's choice).
@@ -747,7 +747,8 @@ One entry per session, newest last, at most ~12 lines. Format:
 - Deployed 2026-12-25 (`b4bf49f`). On production's Postgres 17, 35 answers (6 day views, 25 game pages, 4 others) byte-identical before and after. `latency.mjs` with both images on the host, three rounds: no difference on Today (p50 about 12 ms for LVA, 33 ms for LVA,USA,CAN on 2026-12-23). A game page takes the API about 10 ms; seen from the laptop it is unchanged (143 ms, mostly network), so the laptop's 82 → 13 ms doesn't show there.
 
 ### chore-auto-permissions — auto mode decides, /handoff runs unattended — 2026-12-26 — PR into `main` (`chore-auto-permissions`)
-- Changed: `.claude/settings.json` (`ask` 44 → 11 rules, `defaultMode` gone; `allow` and `deny` as before), the handoff skill, and the docs that described the old rules.
+- Changed: `.claude/settings.json` (`ask` keeps only what `/handoff` doesn't need, `defaultMode` gone, `deny` covers more forms of force push), the handoff skill, and the docs that described the old rules.
 - Decisions: D-094 (amends D-064 and D-022).
 - Reviewer: approve with fixes; 0 Critical, 3 Important, all fixed: three docs still described the old prompts, and D-094 left out what `gh api` and `--body-file` can do.
-- Verify: typecheck, lint, all 3026 tests. This handoff is the first one under the new rules.
+- `/code-review` on PR #57: 6 findings (2 important), all fixed: force pushes spelled `+branch`, risky gh commands and `pnpm --filter … add` had no rule; the security check prints all three lists; the cloud steps say Auto.
+- Verify: typecheck, lint, all 3026 tests. The first `/handoff` under the new rules ran without a block.

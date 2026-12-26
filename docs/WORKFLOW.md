@@ -49,7 +49,7 @@ Not used: git worktrees, agent teams, parallel sessions. Sessions depend on each
 - **Slices** stay as roadmap groups in SESSIONS.md; they no longer map to a branch or PR.
 - **CI** (GitHub Actions, added in S00) runs `pnpm verify` on Node 22 and 24 on every push to a PR. Tests never touch the network, so CI needs no secrets.
 - **Merge commits, not squash:** `main` keeps each task's commits, including the red test commits that show the tests came first, while `git log --first-parent main` reads as one entry per session.
-- **Claude never merges.** `git merge` and `gh pr merge` always ask; pushes and `gh api` go through auto mode's check (D-094); force pushes and repo deletion are denied; branch protection (setup step 4) is the real guard for `main`.
+- **Claude never merges.** `git merge` and `gh pr merge` always ask; pushes and most `gh api` calls go through auto mode's check (D-094); force pushes and `gh repo delete` are denied; branch protection (setup step 4) is the real guard for `main`, so `gh api` calls that delete or touch it ask.
 - **Backup:** `origin/slice-0-setup` holds the earlier attempt at S00, S01 and R0 under the old workflow. It stays untouched and won't be merged.
 
 ## Cloud sessions
@@ -59,7 +59,7 @@ A cloud session runs on an Anthropic-managed VM against your GitHub repo. Start 
 - **Usage:** cloud sessions share your plan's limits with local ones. If your account shows a cloud-session credit, check `/usage` after the first cloud session before relying on it.
 - **What fits:** sessions marked *either* in the SESSIONS.md Overview — the backend sessions S02a–S07. Keep S00, S01, the app sessions and the shipping sessions local (machine setup, phone, live upstream calls, consoles).
 - **Branch:** it starts on `claude/…` but can push any branch, so it creates `s<nn>-<slug>` from `origin/main` (CLAUDE.md says so). `/handoff` then works as it does locally.
-- **Mode:** pick **Accept edits** in the mode dropdown (there is no Default); switch it to **Auto** *before* you reply with your plan approval, because execution starts on that reply.
+- **Mode:** pick **Auto** in the mode dropdown, as locally (D-094).
 - **Resume:** the SDD ledger is gitignored and stays on the VM, so let the plan finish in the cloud before you `claude --teleport` the session (SESSIONS.md → Sizing).
 - **What it reads:** CLAUDE.md, `.claude/settings.json` (permissions, hooks, project plugins), skills, agents, rules. Not your `~/.claude`, so no typescript-lsp.
 - **Its machine:** Ubuntu, Node 22, pnpm, `gh`; `node_modules` installed fresh by a SessionStart hook (from S00). Network is limited to package registries and GitHub: the NHL/ESPN APIs and context7 are unreachable. Live checks ("run by you") stay on your machine.
@@ -92,7 +92,7 @@ A cloud session runs on an Anthropic-managed VM against your GitHub repo. Start 
 
 | File | Purpose |
 |---|---|
-| `.claude/settings.json` | Allow rules for routine commands and read-only `gh pr …`/`gh run …`; **ask** rules, which prompt even in auto mode, only for `git merge/rebase/reset`, `gh pr merge`, `pnpm add/remove`, `pnpm db:reset`, `gh repo/secret/auth/release`; pushes and the other gh writes are left to auto mode's check (D-094); **deny** rules for force pushes, deleting the repo, reading `.env` files at any depth, editing fixtures and the expo plugin's unpinned `npx` feedback call; the two hooks; the project plugins |
+| `.claude/settings.json` | Allow rules for routine commands and read-only `gh pr …`/`gh run …`; **ask** rules, which prompt even in auto mode, only for `git merge/rebase/reset`, deleting a remote branch, `pnpm add/remove` (also with `--filter`), `pnpm db:reset`, `gh pr merge`, `gh alias/auth/config/extension/gpg-key/release/repo/secret/ssh-key/variable/workflow`, and `gh api` calls that delete or touch branch protection; pushes and the other gh writes are left to auto mode's check (D-094); **deny** rules for force pushes, deleting the repo, reading `.env` files at any depth, editing fixtures and the expo plugin's unpinned `npx` feedback call; the two hooks; the project plugins |
 | `.claude/hooks/session-start.mjs` | At startup, after `/clear` and after compaction: branch, uncommitted changes, recent commits and PROGRESS.md "Current state" |
 | `.claude/hooks/format-file.mjs` | After every Edit/Write: formats the file with Biome (silent; skips fixtures; inactive until S00 installs Biome) |
 | `.claude/agents/reviewer.md` | Read-only final review: acceptance criteria, architecture rules, test trustworthiness; reports, never edits |
