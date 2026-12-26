@@ -68,7 +68,7 @@ Start the API first (`pnpm dev:server`), then `pnpm dev:mobile`.
 
 ## Screenshots
 
-`pnpm screenshots` builds the web app, runs it against a seeded in-memory API (recorded fixtures, never your dev database) and captures the key screens into `apps/mobile/.screenshots/` (git-ignored): the looks in light and dark, the narrow widths and the click-through checks in light only. `--only <name>,<name>` takes only the shots with one of these in their name. It uses ports :3101 and :8091, so it runs next to the dev servers, and refuses to start if either is taken. CI doesn't run it.
+`pnpm screenshots` builds the web app, runs it against a seeded in-memory API (recorded fixtures, never your dev database) and captures the key screens into `apps/mobile/.screenshots/` (git-ignored): the looks in light and dark, the narrow widths and the click-through checks in light only. `--only <name>,<name>` takes only the shots with one of these in their name. It uses ports :3101 to :3103 and :8091, so it runs next to the dev servers, and refuses to start if one is taken. CI doesn't run it.
 
 `pnpm screenshots --serve` then keeps the seeded build on http://localhost:8091 until Ctrl-C, for clicking through screens the season can't show today. Its clock stands at 2026-03-24; good places to look are `/?date=2026-03-23`, `/?date=2026-01-17` and `/player/nhl-8475810`.
 
@@ -87,7 +87,7 @@ It needs a Chromium: either `pnpm --filter @our-players/mobile exec playwright i
 
 On top of Quick start (Omarchy/Arch):
 
-- `mise use -g node@24`; `sudo pacman -S github-cli typescript-language-server`, then `gh auth login`.
+- `sudo pacman -S github-cli typescript-language-server`, then `gh auth login`.
 - Phone testing through the firewall: `sudo ufw allow proto tcp from 192.168.0.0/16 to any port 8081,3001,8090` (adjust the range to your network).
 - Claude Code: accept the trust prompt in the repo; it then offers the plugins from `.claude/settings.json`. Install `typescript-lsp@claude-plugins-official` at user scope yourself. Personal settings go in `.claude/settings.local.json` and `CLAUDE.local.md` (both git-ignored).
 - For an Expo SDK upgrade, install the `expo@claude-plugins-official` plugin at local scope for its upgrade skill, and remove it afterwards.

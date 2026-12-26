@@ -63,7 +63,7 @@ Then plan and write them. Then tell me it's ready for /handoff. After I've merge
 
 ## Templates
 
-They skip the design doc and plan. A Small change is brainstorming's "quick, clear task": just do it. The others are its "small change" size: agree the change in chat first. Effort: high for Bug fix, Upstream API changed and Docs review, medium for the rest.
+They skip the design doc and plan. A Small change is brainstorming's "quick, clear task": just do it. The others are its "small change" size: agree the change in chat first. Effort: high for Bug fix, Upstream API changed and Docs review, the session's own level for Resume, medium for the rest.
 
 **Branches.** A template that changes code runs on its own branch: start the prompt with "Create branch `fix-<slug>` from the latest `main`." — `/handoff` then opens a pull request for it. Review fixes are the exception: they go on the PR's existing branch.
 

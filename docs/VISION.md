@@ -44,10 +44,10 @@ The rule is implemented once, as a pure function in `packages/shared/src/selecti
 ## 4. v1 screens
 
 ### 4.1 Main — the game day
-- **Changing the day:** a dock of days along the bottom, with a "Latest" cell when you are elsewhere, or a swipe left or right. The header has the date, Search and Settings.
+- **Changing the day:** a dock of days along the bottom, with a "Latest" cell when you are elsewhere, or a swipe left or right. The header has the date, Search, Standings and Settings.
 - **Default game day:** the latest US game day on which at least one game in the selected leagues has started (provided by the server). In the Riga morning this is last night's games.
 - **Order:** games that include shown players come first (by start time); games where all of them sat out share one compact card after those; all other games are in an "Other games" section that can be closed. On the latest day, "Tonight" lists the next game day's games of your players.
-- **Game card:** away @ home team abbreviations and score; status:
+- **Game card:** the two teams' abbreviations and records at the ends, the score between them (D-083); status:
   - scheduled → start time in the device's local time
   - live → "Live" (no live updates in v1; data refreshes on pull)
   - final → "Final", "Final/OT", "Final/SO"
@@ -191,7 +191,7 @@ Postgres everywhere (PGlite locally and in tests). Drizzle schema in `apps/serve
 | `games` | `id`, `public_id`, `league`, `season` ("2026-27"), `season_type` (PRE/REG/POST), `game_date`, `start_time_utc`, `status`, `home_team_id`, `away_team_id`, scores, `period_scores` (jsonb), `ended_in` (REG/OT/SO), `final_at`, `boxscore_fetched_at`, `corrected_at`, `away_standing`, `home_standing` (jsonb), `source`, `external_id` | `status` ∈ SCHEDULED, LIVE, FINAL, POSTPONED, CANCELLED. `playoff_round` (0 = the NBA's play-in) and `playoff_game` are set on playoff games (D-087). The two standings hold each team's wins, losses, overtime losses and place in its conference before the game; null when unknown |
 | `standings` | `team_id`, `season`, `full_name`, `conference`, `division`, conference/division/wild-card rank, `games_played`, `wins`, `losses`, `ot_losses`, `points`, `win_pct`, `games_behind`, scored and allowed per game, `last_ten`, `streak`, `home`, `away`, `updated_at` | One row per team: the current table only. Division, overtime losses and points are null for the NBA, games behind for the NHL |
 | `stat_lines` | `game_id`, `player_id`, `team_id`, `kind`, `played`, `dnp_reason`, `starter`, `stats` (jsonb), `updated_at` | PK (`game_id`, `player_id`); `kind` ∈ `hockey_skater`, `hockey_goalie`, `basketball_player`; `stats` validated by a zod schema per kind |
-| `season_stats` | `player_id`, `season`, `season_type`, `kind`, `basis` (`totals`/`per_game`), `stats` (jsonb), `fetched_at` | Both sources give totals, stored as given; the app divides by games played |
+| `season_stats` | `player_id`, `season`, `season_type`, `kind`, `basis` (`totals`/`per_game`), `stats` (jsonb), `fetched_at` | Stored as the source gives it: totals, plus the NHL's own rates and averages. The app divides NBA totals by games played |
 | `job_runs` | `id`, `job`, `args`, `started_at`, `finished_at`, `status`, `counts`, `error` | Observability |
 
 **Stat payloads** (zod schemas in `packages/shared`):
@@ -202,7 +202,7 @@ Postgres everywhere (PGlite locally and in tests). Drizzle schema in `apps/serve
 Why common columns plus typed JSON: new sports and positions add a `kind` and a schema instead of a migration of wide nullable tables; queries v1 needs (by game, by player) stay on indexed columns.
 
 **Status mapping:**
-- NHL `gameState`: FUT, PRE → SCHEDULED; LIVE, CRIT → LIVE; FINAL, OFF → FINAL (OFF = official); postponed/cancelled from the schedule state.
+- NHL `gameState`: FUT, PRE → SCHEDULED; LIVE, CRIT, OVER → LIVE; FINAL, OFF → FINAL (OFF = official); postponed/cancelled from the schedule state.
 - ESPN `status.type.name`: STATUS_SCHEDULED → SCHEDULED; STATUS_IN_PROGRESS, STATUS_HALFTIME, STATUS_END_PERIOD → LIVE; STATUS_FINAL → FINAL; STATUS_POSTPONED → POSTPONED; STATUS_CANCELED → CANCELLED.
 
 ## 9. Data sources
@@ -230,11 +230,11 @@ All responses are JSON validated by zod schemas in `packages/shared/src/contract
 | `GET /v1/teams/{teamId}?<prefs>` | team, its standings row (or null), up to 3 next games, last 5 final games, and the active roster with regular-season and playoff stats and shown players marked |
 | `GET /v1/countries?leagues=` | countries (by sporting nationality) that have active players, with counts per league |
 | `GET /health` | Liveness for the host's health check: 200 when the DB answers, plus the last successful run per job. Never fails because upstream data is stale |
-| `GET /health/data` | Freshness for the uptime monitor: 503 when, during the season, results have gone stale, or when a league had no successful `schedule` or `standings` run for 50 h |
+| `GET /health/data` | Freshness for the uptime monitor: 503 when, during the season, results have gone stale, a league had no successful `schedule` or `standings` run for 50 h, or its season stats stopped updating while games were played |
 
 In every game, each team also has its `id` (`nhl-5`) and `standing`, its record from before the game (or null). A player's `team` has the `id` too.
 
-Errors: `{ "error": { "code": "BAD_REQUEST", "message": "..." } }`. Day and game responses send `Cache-Control: public, max-age=0, s-maxage=60`: the browser and the phone always ask the server (the app's own cache is TanStack Query), a shared cache (CDN) may keep them 60 s (D-051). Request logs omit query strings, so preferences are never logged — this covers the host's router and reverse-proxy access logs too, not only ours. CORS allows the web app's origin. A per-IP rate limit protects the small host (429 in the error format).
+Errors: `{ "error": { "code": "BAD_REQUEST", "message": "..." } }`. Day, game, standings, bracket and team responses send `Cache-Control: public, max-age=0, s-maxage=60`: the browser and the phone always ask the server (the app's own cache is TanStack Query), a shared cache (CDN) may keep them 60 s (D-051). Request logs omit query strings, so preferences are never logged — this covers the host's router and reverse-proxy access logs too, not only ours. CORS allows the web app's origin. A per-IP rate limit protects the small host (429 in the error format).
 
 ## 11. Platforms, distribution and policies
 
@@ -265,4 +265,4 @@ Errors: `{ "error": { "code": "BAD_REQUEST", "message": "..." } }`. Day and game
 | Public ID | Stable, source-derived ID used by the app (`nhl-8478402`) |
 | Adapter | Code that fetches one upstream source and maps it to the normalized model |
 | Fixture | A recorded raw upstream response used in tests |
-| Session | One Claude Code working session with one branch and one pull request (`docs/SESSIONS.md`); decisions and notes cite finished ones by ID (S00 to S19b) |
+| Session | One Claude Code working session with one branch and one pull request (`docs/SESSIONS.md`); commits and pull requests name the finished ones by ID (S00 to S19b) |

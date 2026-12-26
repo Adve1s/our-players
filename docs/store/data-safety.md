@@ -36,7 +36,7 @@ Tick these four and nothing else. For each one, the form then asks the questions
 ## What the log holds, and how we know
 
 - **`apps/server/src/api/app.ts`** logs `c.req.path`, which has no query string.
-- **The API's error log** holds no query parameters: a failed database query's message carries them, so only the error code is logged.
+- **The API's error log** holds no query parameters: a failed database query's message carries them, so only the error code and the SQL with placeholders (`$1`, `$2`, …) are logged.
 - **The host's Caddy** (`Caddyfile` in the owner's `server` repo) strips the query from Caddy's logs and deletes client addresses from them, also from the `X-Forwarded-For` header and from `error`, where a failed write to a client that left quotes one.
 - **`deploy/compose.yaml`** caps logs at 5 × 10 MB per service.
 - **`apps/server/src/api/rate-limit.ts`** holds the IP address in memory only. Later traffic or a restart clears it, and it isn't saved to disk or written to a log.

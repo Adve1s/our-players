@@ -19,7 +19,7 @@
 - **The whole season's schedule.** The schedule job stores about a week ahead, and Today's strip shows 14 days either side; an endless strip needs both.
 - **Offline after a restart.** Server data lives only in memory, so an app started offline shows an error. Persist loaded days on the device, perhaps with the next game day loaded ahead.
 - **Languages.** v1 is English only; only the 12/24 h clock follows the phone.
-- **Settings' countries:** search by code and shortest English name only. **Defaults** when nothing is stored: Latvia, both leagues.
+- **Choices to look at again:** the country search in Settings finds only codes and the shortest English names, and a new user starts with Latvia and both leagues.
 - **Playoffs:** games whose teams or time aren't decided shown as "TBD"; the next game's date on a series in the bracket; your players' totals over a series; your players' teams marked in the bracket; a player's series record on the player page.
 
 ## Parking lot

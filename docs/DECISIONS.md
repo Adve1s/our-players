@@ -2,7 +2,7 @@
 
 What we decided, why, and what we turned down. Each entry says what applies today: when a decision changes, edit its entry (and its date) instead of adding an amendment; git history has the earlier versions. A new decision gets the next free number, and numbers are never reused, because code and docs cite them.
 
-Retired, no longer in force or folded into another entry: D-014 to D-020 (D-016 → D-024, D-017 → D-070, D-018 → D-079), D-025 (→ D-079), D-027, D-045 (→ D-041), D-048, D-056 (→ D-061), D-062, D-063, D-069, D-074, D-075.
+Retired, no longer in force or folded into another entry: D-014 to D-020 (D-016 and D-020 → D-024, D-017 → D-070, D-018 → D-079), D-025 (→ D-079), D-027, D-045 (→ D-041), D-048, D-056 (→ D-061), D-062 (→ D-064), D-063 (→ D-065), D-069, D-074, D-075.
 
 ## Foundations
 
@@ -93,7 +93,7 @@ It is the season of the latest started game, so summer stays on the finished sea
 A box score first fetched 12 h or more after the start counts as settled, which covers backfill and downtime without a flag. The later re-fetch and the limits are in D-068. Turned down: re-fetching every final for days.
 
 **D-041 — Scheduler: a pure `decide()` every 10 minutes, daily UTC slots** (2026-10-18)
-Per league: schedule (09:00) → results → roster (10:00) → season-stats (11:00); in Riga the slots move an hour with daylight saving (owner accepted). A daily job is due when its slot has passed and it hasn't run since, whatever that run's status, so a failing job waits for tomorrow instead of retrying every tick. `results` runs while a game started in the last 24 h awaits its result. The startup tick reaches games of any age, and stays the startup tick until one completes. The API always opens the database; the dev server runs the scheduler only with `SCHEDULER_ENABLED=1`. Turned down: a cron library (the missed-slot check needs `job_runs` anyway), a separate scheduler process.
+Per league: schedule (09:00) → results → standings (09:00, and again after a final, D-081) → roster (10:00) → season-stats (11:00); in Riga the slots move an hour with daylight saving (owner accepted). A daily job is due when its slot has passed and it hasn't run since, whatever that run's status, so a failing job waits for tomorrow instead of retrying every tick. `results` runs while a game started in the last 24 h awaits its result. The startup tick reaches games of any age, and stays the startup tick until one completes. The API always opens the database; the dev server runs the scheduler only with `SCHEDULER_ENABLED=1`. Turned down: a cron library (the missed-slot check needs `job_runs` anyway), a separate scheduler process.
 
 **D-042 — ESPN NBA adapter rules** (2026-10-18)
 The game day is the `dates=` day requested, since no field carries it; a Pacific date from the start time is wrong for games in Asia. An unknown status or season type skips that game with a warning. Stats are read by label. A DNP reason is stored word for word. Minutes stay whole. An unknown position throws. Country names map through the iso-codes names plus ESPN's aliases; unknown → null and a warning.
@@ -130,7 +130,7 @@ Search matches a substring of a lower-case, accent-free name, active players fir
 **D-049 — Upcoming rows and the full box score** (2026-10-20, owner)
 A game without a stored box score has an `upcoming` row for each shown player whose team plays, so the app answers "who plays tomorrow, and when". The game page shows every stored line of both teams, yours marked. A new row `type` breaks older apps (the schema is a discriminated union): the app must tolerate unknown types first.
 
-**D-051 — Day and game responses: no cache on the device, 60 s in a shared cache** (2026-10-21)
+**D-051 — Day, game, standings, bracket and team responses: no cache on the device, 60 s in a shared cache** (2026-10-21)
 `Cache-Control: public, max-age=0, s-maxage=60`. Why: browsers and Android's HTTP client kept serving a stale day after a refetch; the app's cache is TanStack Query. There is no CDN today.
 
 **D-058 — Staleness alert: `/health/data`, polled by UptimeRobot** (2026-10-25)
@@ -172,7 +172,7 @@ One amber accent in small areas. Tokens live in `apps/mobile/src/tokens.ts`, con
 An empty day with nothing stored after it says "yet" only past today + 5 days, because the schedule is stored about a week ahead. Turned down: measuring from the latest game day (said "yet" on past days).
 
 **D-076 — No tab bar, flat sections, Tonight, condensed numerals** (2026-12-04, owner)
-Today is the root of a stack with Search and Settings as header icons; the day dock is the one bottom control, and a swipe changes day. Only your players' lines sit on cards; other games, box scores and season stats are flat. The player hero shows the number instead of a photo. Tonight's day comes from the API's `nextGameDate`, never the device's date (rule 8). Settings' order stays still while you tick.
+Today is the root of a stack with Search, Standings and Settings as header icons; the day dock is the one bottom control, and a swipe changes day. Only your players' lines sit on cards; other games, box scores and season stats are flat. The player hero shows the number instead of a photo. Tonight's day comes from the API's `nextGameDate`, never the device's date (rule 8). Settings' order stays still while you tick.
 
 **D-077 — Settings' collapsed countries: ticked first, then the first 6 others A–Z** (2026-12-05, owner)
 It reads as one alphabet. Countries without players sink to the end. Turned down: the 6 with the most players (read as "ordered by size").
