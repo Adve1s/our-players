@@ -4,12 +4,11 @@
 
 ## Current state
 - **v1 is live** on Android (Google Play's closed track) and the web; the look is D-091. Nothing is in progress.
-- **Last session:** Play release 1.3.0 prepared (PR #61, branch `chore-release-1-3-0`): version, listing text and screenshots, privacy page and Data safety evidence.
+- **Last session:** Play release 1.3.0 built from `1a3c862` (the merge of PR #61), checked with §4.4 and on a real phone, and sent for review (branch `chore-1-3-0-in-review`).
 - **Production** runs `3cac168` since 2026-12-26 (D-095, migration `0005`); rollback image `b4bf49f`. **Nothing waits for a deploy:** what came after it changes only comments on the server. The web app deploys itself on each merge.
-- **Google Play:** 1.2.0 (versionCode 7) is the last build sent (closed track, 2026-12-12). **1.3.0 waits for,** in this order (`docs/store/release.md`): the merge; the build and its §4.4 check; "Internal track" and the phone checks below; "Before a review with changed forms" steps 2–3 (the policy and the listing changed, the form answers didn't; its log checks printed 0 on 2026-12-26); then the closed track, sent for review once. Release notes are in PR #61. The API must keep working with 1.2.0 until testers have updated.
+- **Google Play:** 1.3.0 (versionCode 8) is the last build sent (closed track, 2026-12-26), with new listing text and screenshots. The API must keep working with 1.2.0 until testers have updated.
 - **Next:** S15 (`docs/SESSIONS.md`) once 12+ testers have been opted in for 14 days in a row. Until then only bug fixes and small changes, with the templates there.
 - **Dates:** host maintenance late January (`docs/SECURITY-CHECKS.md` section 6; also check that kernel 6.8.0-163, held back by apt, is in, and give the other projects on the host memory limits); the TLS certificate runs until 2027-03-24 and renews itself; the real playoff schedule in early April 2027 (`docs/DEPLOY.md`, end of section 7).
-- **To check on a real phone with the next app build:** that it starts (D-096's Metro config bundles for Android but has only run on web); reduced motion and light ↔ dark switched with the app open; Today and a game page; Home beside Android's own Back arrow, also on Settings and a player page; dots during a fast drag of the dock; the swipe near the screen edge; pull to refresh; bottom insets; at the largest font Tonight's "+N" line, a day when someone sat out and a player's Last game card.
 
 ## Known issues
 - NBA opening week: ESPN's table with teams that haven't played yet couldn't be observed. The `standings` job may fail loudly and the NBA table stay out of date until the mapper is fixed (D-081).
