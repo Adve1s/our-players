@@ -14,7 +14,7 @@ The **superpowers** plugin drives every session: brainstorm the design, write a 
 | **Red tests for contract code** | the project `test-writer` agent, as the task right after the stubs — only for the selection rule, nationality and the two adapters | — |
 | **Final review** | the project `reviewer` agent (acceptance criteria, architecture rules, test trustworthiness, the ledger's deferred findings) over the whole branch; one fix wave follows | — |
 | **Your steps** | after the final review, Claude walks you through the session's in-session "You:" and "run by you" steps one at a time; later ones go in the briefing's Next | Run each; paste results |
-| **Handoff** | `/handoff`: PROGRESS/DECISIONS, commit, push, PR, briefing, `/code-review high --comment`, CI | Approve the push and the `gh pr create` / `gh pr comment` prompts, and any `gh api` call `/code-review --comment` makes (gh writes ask since S16) |
+| **Handoff** | `/handoff`: PROGRESS/DECISIONS, commit, push, PR, briefing, `/code-review high --comment`, CI | Nothing to approve in auto mode, which reviews the push and the gh writes itself (D-094) |
 | **PR review** | the built-in `/code-review` posts findings as inline PR comments | Decide accept / reject / defer per comment; run "Review fixes" if needed; merge |
 
 Not used: git worktrees, agent teams, parallel sessions. Sessions depend on each other and your review attention is the bottleneck.
@@ -49,7 +49,7 @@ Not used: git worktrees, agent teams, parallel sessions. Sessions depend on each
 - **Slices** stay as roadmap groups in SESSIONS.md; they no longer map to a branch or PR.
 - **CI** (GitHub Actions, added in S00) runs `pnpm verify` on Node 22 and 24 on every push to a PR. Tests never touch the network, so CI needs no secrets.
 - **Merge commits, not squash:** `main` keeps each task's commits, including the red test commits that show the tests came first, while `git log --first-parent main` reads as one entry per session.
-- **Claude never merges.** Pushes always ask for your approval; force pushes and repo deletion are denied; branch protection (setup step 4) is the real guard for `main`.
+- **Claude never merges.** Merging always asks; pushes go through auto mode's check (D-094); force pushes and repo deletion are denied; branch protection (setup step 4) is the real guard for `main`.
 - **Backup:** `origin/slice-0-setup` holds the earlier attempt at S00, S01 and R0 under the old workflow. It stays untouched and won't be merged.
 
 ## Cloud sessions
@@ -84,7 +84,7 @@ A cloud session runs on an Anthropic-managed VM against your GitHub repo. Start 
    On a fresh clone the project plugins are already listed in `.claude/settings.json`; Claude Code should offer to install them when you trust the folder (otherwise run the commands above).
 7. **Start Claude Code** in the repo and accept the trust prompt (project allow rules apply only after that).
 8. **Check the setup:** `/plugin` (superpowers, context7, ponytail, claude-security, frontend-design and expo from the project, plus typescript-lsp from your user settings; a fresh clone or cloud session shows only the project ones), `/skills` (handoff, walkthrough, the superpowers and ponytail skills), `/hooks` (the kit's SessionStart and PostToolUse hooks plus the plugins'), `/mcp` (context7 and playwright connected; S18 also uses Mobbin, added at user scope), `/permissions`, and "which custom subagents are available?" (reviewer, test-writer, design-critic, design-judge).
-9. Sessions start in **default** mode (`permissions.defaultMode`): edits ask until you `Shift+Tab` to auto, right before you approve the plan. In the VS Code extension, set `claudeCode.initialPermissionMode` to `default`.
+9. Work in **auto** mode (D-094): pick it in T3 Code's permission selector, or `Shift+Tab` in the terminal. The project sets no mode of its own.
 10. **Optional:** a desktop notification when Claude needs you — a `Notification` hook running `notify-send` in `~/.claude/settings.json`; a status line showing context tokens (`/statusline …`). Both are already set up on your machine.
 11. Personal preferences go in `.claude/settings.local.json` and `CLAUDE.local.md` — both gitignored.
 
@@ -92,7 +92,7 @@ A cloud session runs on an Anthropic-managed VM against your GitHub repo. Start 
 
 | File | Purpose |
 |---|---|
-| `.claude/settings.json` | Default mode; allow rules for routine commands and read-only `gh pr …`/`gh run …`; **ask** rules for pushes, merges, rebases, resets, merging or closing PRs and dependency changes (these prompt even in auto mode); every gh write (`gh pr create/edit/comment/review`, `gh api`, `gh issue`, `gh gist`, `gh release`, `gh secret`, `gh variable`, `gh workflow`, `gh repo` and the like) asks too instead of being auto-allowed (`gh api` asks even for reads, since a pattern can't tell its reads from its writes), because the repo is public and PR comments are untrusted text a prompt-injected agent could act on (S16 A1–A3); **deny** rules for force pushes, deleting the repo, reading `.env` files at any depth, editing fixtures and the expo plugin's unpinned `npx` feedback call; the two hooks; the project plugins |
+| `.claude/settings.json` | Allow rules for routine commands and read-only `gh pr …`/`gh run …`; **ask** rules, which prompt even in auto mode, only for `git merge/rebase/reset`, `gh pr merge`, `pnpm add/remove`, `pnpm db:reset`, `gh repo/secret/auth/release`; pushes and the other gh writes are left to auto mode's check (D-094); **deny** rules for force pushes, deleting the repo, reading `.env` files at any depth, editing fixtures and the expo plugin's unpinned `npx` feedback call; the two hooks; the project plugins |
 | `.claude/hooks/session-start.mjs` | At startup, after `/clear` and after compaction: branch, uncommitted changes, recent commits and PROGRESS.md "Current state" |
 | `.claude/hooks/format-file.mjs` | After every Edit/Write: formats the file with Biome (silent; skips fixtures; inactive until S00 installs Biome) |
 | `.claude/agents/reviewer.md` | Read-only final review: acceptance criteria, architecture rules, test trustworthiness; reports, never edits |
@@ -131,7 +131,7 @@ Each practice comes from Anthropic's Claude Code guidance or engineering write-u
 - Watch for test gaming: weakened assertions, skipped tests, mocks of the unit under test, edited fixtures. → CLAUDE.md, the fixture deny rule, the reviewer's checklist.
 
 ### 5. Guardrails: advisory vs enforced
-- CLAUDE.md and skills shape what Claude tries; permission rules, modes and hooks are enforced. → Biome via hook; `.env` reads and fixture edits denied; pushes, merges, resets and new dependencies always ask, even in auto mode.
+- CLAUDE.md and skills shape what Claude tries; permission rules, modes and hooks are enforced. → Biome via hook; `.env` reads and fixture edits denied; merges, resets and new dependencies always ask, even in auto mode.
 - Permission rules match command text, so they're guardrails, not a security boundary. → branch protection keeps `main` safe.
 - Git is the real undo. → a branch per session, a commit per task, pushed at every handoff.
 
