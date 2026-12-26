@@ -1,7 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 // Per-weight imports, so the unused italics stay out of the bundle.
 import { InstrumentSans_400Regular } from '@expo-google-fonts/instrument-sans/400Regular';
-import { InstrumentSans_500Medium } from '@expo-google-fonts/instrument-sans/500Medium';
 import { InstrumentSans_600SemiBold } from '@expo-google-fonts/instrument-sans/600SemiBold';
 import { InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans/700Bold';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -59,7 +58,6 @@ export default function RootLayout() {
   const inset = useHeaderInset();
   const [fontsLoaded, fontError] = useFonts({
     [FONTS.regular]: InstrumentSans_400Regular,
-    [FONTS.medium]: InstrumentSans_500Medium,
     [FONTS.semiBold]: InstrumentSans_600SemiBold,
     [FONTS.bold]: InstrumentSans_700Bold,
     [FONTS.numeral]: require('../../assets/fonts/InstrumentSansCondensed-Bold.ttf'),
