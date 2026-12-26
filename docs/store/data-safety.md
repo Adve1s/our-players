@@ -26,7 +26,7 @@ Tick these four and nothing else. For each one, the form then asks the questions
 |---|---|---|---|---|---|---|
 | App activity → In-app search history | Yes | No | Yes | Optional | App functionality | Search text goes in the `q` query parameter (`packages/shared/src/client.ts`). The server answers and discards it, and it's never logged (`apps/server/src/api/app.ts`). |
 | App activity → Other actions | Yes | No | Yes | Required | App functionality | Followed countries, leagues, favorites and hidden players go in query parameters on each request and are never logged (same two files). |
-| App activity → App interactions | Yes | No | No | Required | Analytics | The logged path shows which day, game or player page was requested (`apps/server/src/api/app.ts`, which logs `c.req.path`). |
+| App activity → App interactions | Yes | No | No | Required | Analytics | The logged path shows which day, game, player or team was requested, or which league's standings or bracket (`apps/server/src/api/app.ts`, which logs `c.req.path`). |
 | App info and performance → Diagnostics | Yes | No | No | Required | Analytics | The logged status and duration (same file). Google's definition of Diagnostics covers them: "loading time, latency, framerate, or any technical diagnostics". |
 
 **Why Analytics:** we read the log to watch the service's health and to diagnose bugs, and Google's definition of Analytics names exactly that ("to monitor app health, to diagnose and fix bugs or crashes"). Google has no exemption for anonymized data on the collection side, so a log with no IP address still gets declared.

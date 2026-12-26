@@ -14,7 +14,7 @@ Read on 2026-11-04 from Google's help pages, for a personal developer account. G
 | Store listing | Name up to 30 characters, short description up to 80, full description up to 4000, category and tags, a required support email. | Written in `listing.md`. The email `ourplayers@adveis.dev` is shown publicly *(not from Google)*. |
 | Icon | 512×512 px, up to 1024 KB. No badges or ranking text. Google's two pages differ: the console page says 32-bit PNG with alpha; the design spec says full square, no rounded corners or shadow, avoid transparency (Google masks it with a 30% radius). So: 32-bit PNG with a fully opaque field. | `docs/store/graphics/icon-512.png`. |
 | Feature graphic | 1024×500 px, JPEG or 24-bit PNG without alpha. | `docs/store/graphics/feature-graphic.png`. |
-| Screenshots | A minimum of two across different device types, up to 8 per device type. JPEG or 24-bit PNG without alpha, 320–3840 px, longest side at most twice the shortest. Four at 1080 px or more are required for recommendation eligibility, not to publish. | Four at 1080×2160 in `docs/store/graphics/screenshots/`, from `pnpm screenshots --store`. |
+| Screenshots | A minimum of two across different device types, up to 8 per device type. JPEG or 24-bit PNG without alpha, 320–3840 px, longest side at most twice the shortest. Four at 1080 px or more are required for recommendation eligibility, not to publish. | Five at 1080×2160 in `docs/store/graphics/screenshots/`, from `pnpm screenshots --store`. |
 
 ## Testing tracks
 

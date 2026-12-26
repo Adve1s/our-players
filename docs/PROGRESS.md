@@ -4,12 +4,12 @@
 
 ## Current state
 - **v1 is live** on Android (Google Play's closed track) and the web; the look is D-091. Nothing is in progress.
-- **Last session:** the docs, scripts, config and Claude setup reduced by two models (PR #60, D-097). Before it: the app (PR #59, D-096) and the server (PR #58, D-095).
-- **Production** runs `b4bf49f` since 2026-12-25 (everything up to PR #55); rollback image `5d3c20a`. **Waits for a deploy:** D-095, with migration `0005` (one index; the live image runs on it too, so a rollback works).
-- **Google Play:** 1.2.0 (versionCode 7) went for review on the closed track on 2026-12-12. If the review flags anything, fix it and ship as in `docs/store/release.md`. The next app update waits for the owner's go, so the API must keep working with 1.2.0.
+- **Last session:** Play release 1.3.0 prepared (PR #61, branch `chore-release-1-3-0`): version, listing text and screenshots, privacy page and Data safety evidence.
+- **Production** runs `3cac168` since 2026-12-26 (D-095, migration `0005`); rollback image `b4bf49f`. **Nothing waits for a deploy:** what came after it changes only comments on the server. The web app deploys itself on each merge.
+- **Google Play:** 1.2.0 (versionCode 7) is the last build sent (closed track, 2026-12-12). **1.3.0 waits for,** in this order (`docs/store/release.md`): the merge; the build and its §4.4 check; "Internal track" and the phone checks below; "Before a review with changed forms" steps 2–3 (the policy and the listing changed, the form answers didn't; its log checks printed 0 on 2026-12-26); then the closed track, sent for review once. Release notes are in PR #61. The API must keep working with 1.2.0 until testers have updated.
 - **Next:** S15 (`docs/SESSIONS.md`) once 12+ testers have been opted in for 14 days in a row. Until then only bug fixes and small changes, with the templates there.
 - **Dates:** host maintenance late January (`docs/SECURITY-CHECKS.md` section 6; also check that kernel 6.8.0-163, held back by apt, is in, and give the other projects on the host memory limits); the TLS certificate runs until 2027-03-24 and renews itself; the real playoff schedule in early April 2027 (`docs/DEPLOY.md`, end of section 7).
-- **To check on a real phone with the next app build:** that it starts (D-096's Metro config has only run on web); reduced motion and light ↔ dark switched with the app open; Today and a game page; Home beside Android's own Back arrow, also on Settings and a player page; dots during a fast drag of the dock; the swipe near the screen edge; pull to refresh; bottom insets; at the largest font Tonight's "+N" line, a day when someone sat out and a player's Last game card.
+- **To check on a real phone with the next app build:** that it starts (D-096's Metro config bundles for Android but has only run on web); reduced motion and light ↔ dark switched with the app open; Today and a game page; Home beside Android's own Back arrow, also on Settings and a player page; dots during a fast drag of the dock; the swipe near the screen edge; pull to refresh; bottom insets; at the largest font Tonight's "+N" line, a day when someone sat out and a player's Last game card.
 
 ## Known issues
 - NBA opening week: ESPN's table with teams that haven't played yet couldn't be observed. The `standings` job may fail loudly and the NBA table stay out of date until the mapper is fixed (D-081).
@@ -56,9 +56,10 @@ Out of scope for now, true on 2026-12-26. Limits the code already names in a `sh
 - A 90-day cap on host logs would allow Data safety's deletion badge and a firmer privacy policy (D-071): reconsider in S15.
 
 **Development**
+- Expo 58.1 and React Native 0.88.2 are out (`expo install --check`); 0.88.2 fixes Android 15+ text losing its last line. Tried on 2026-12-26 and left out of 1.3.0: with them `pnpm screenshots --only game-basketball` finds the first "Final/OT" hidden, cause not looked into. `@react-native/metro-config` then needs an override to the same version as React Native. Three accepted advisories (zod 3, uuid 7, glob 13) go away with it.
 - `pnpm probe` checks only that each body is JSON, not its shape, and prints only at the end (~15 s).
 - The recording table (`apps/server/scripts/endpoints.ts`) still lists nine NHL stats addresses that have refused every request since November 2026, and `eas.json` a `development` profile that can't build. Tests expect both, so removing them means changing those tests.
-- `pnpm screenshots` leaves its API running after a SIGHUP, and that API listens on every network interface. `--store` needs production for `04-settings` (its country list), and store images show seed totals.
+- `pnpm screenshots` leaves its API running after a SIGHUP, and that API listens on every network interface. `--store` needs production for `05-settings` (its country list), and store images show seed totals.
 - The mobile typecheck depends on generated, git-ignored types: a local run can pass where CI fails, and a new route needs `pnpm dev:mobile` or `expo customize tsconfig.json` once. Move `apps/mobile/.expo/types` and `expo-env.d.ts` aside to see what CI sees.
 - `deploy-web.yml` doesn't run for a change to only the root `package.json`, `pnpm-workspace.yaml` or `.tool-versions`: start it by hand.
 - The PGlite lock can stay after a crash if another process has taken its number, and a release at the wrong moment shows a raw ENOENT.
