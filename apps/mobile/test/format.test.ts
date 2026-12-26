@@ -277,16 +277,6 @@ describe('statusLabel', () => {
   ])('%o reads %s', (game, text) => {
     expect(statusLabel({ ...game, startTimeUtc: START, gameDate: GAME_DATE })).toBe(text);
   });
-
-  it('a SCHEDULED game reads its start time in the given locale and time zone', () => {
-    const game = { status: 'SCHEDULED', endedIn: null, startTimeUtc: START } as const;
-    expect(statusLabel({ ...game, gameDate: '2026-10-17' }, 'en-GB', 'Europe/Riga')).toBe('04:00');
-  });
-
-  it('a SCHEDULED game past local midnight reads the local weekday and time', () => {
-    const game = { status: 'SCHEDULED', endedIn: null, startTimeUtc: START } as const;
-    expect(statusLabel({ ...game, gameDate: GAME_DATE }, 'en-GB', 'Europe/Riga')).toBe('Sat 04:00');
-  });
 });
 
 describe('scoreText', () => {

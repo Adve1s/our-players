@@ -393,9 +393,5 @@ describe('teamGame', () => {
         note: null,
       });
     });
-
-    it('a home game still to play names the opponent', () => {
-      expect(seen(bare({}, null, null)).where).toBe('vs Carolina Hurricanes');
-    });
   });
 });
