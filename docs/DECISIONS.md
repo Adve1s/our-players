@@ -134,7 +134,7 @@ A game without a stored box score has an `upcoming` row for each shown player wh
 `Cache-Control: public, max-age=0, s-maxage=60`. Why: browsers and Android's HTTP client kept serving a stale day after a refetch; the app's cache is TanStack Query. There is no CDN today.
 
 **D-058 — Staleness alert: `/health/data`, polled by UptimeRobot** (2026-10-25)
-503 with every reason: a game without its box score long after its start, a league whose last results runs all failed, a daily job without a recent success. `/health` only says the database answers and stays green during upstream outages. The limits keep the off-season and one dead game from alerting forever (at most ~48 h). Turned down: alerting from inside the host (dies with it), last-success age only (misses a game that never gets its box score).
+503 with every reason: a game without its box score long after its start, a league whose last results runs all failed, no recent successful `schedule` or `standings` run, season stats that stopped updating (D-086). `roster` isn't watched. `/health` only says the database answers and stays green during upstream outages. The limits keep the off-season and one dead game from alerting forever (at most ~48 h). Turned down: alerting from inside the host (dies with it), last-success age only (misses a game that never gets its box score).
 
 **D-059 — Rate limit: 120 requests per minute per client IP on `/v1`, in the app** (2026-10-25)
 Keyed on the last `X-Forwarded-For` entry, which our own Caddy sets. In memory: one process, so it is exact. Registered after CORS, so a 429 carries CORS headers. Turned down: Caddy's module (a custom build).

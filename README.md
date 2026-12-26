@@ -88,6 +88,7 @@ It needs a Chromium: either `pnpm --filter @our-players/mobile exec playwright i
 On top of Quick start (Omarchy/Arch):
 
 - `sudo pacman -S github-cli typescript-language-server`, then `gh auth login`.
+- Security scanners (`docs/SECURITY-CHECKS.md` section 2): `sudo pacman -S gitleaks nmap` and `mise use -g trivy zizmor`.
 - Phone testing through the firewall: `sudo ufw allow proto tcp from 192.168.0.0/16 to any port 8081,3001,8090` (adjust the range to your network).
 - Claude Code: accept the trust prompt in the repo; it then offers the plugins from `.claude/settings.json`. Install `typescript-lsp@claude-plugins-official` at user scope yourself. Personal settings go in `.claude/settings.local.json` and `CLAUDE.local.md` (both git-ignored).
 - For an Expo SDK upgrade, install the `expo@claude-plugins-official` plugin at local scope for its upgrade skill, and remove it afterwards.

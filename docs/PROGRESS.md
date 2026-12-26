@@ -4,7 +4,7 @@
 
 ## Current state
 - **v1 is live** on Android (Google Play's closed track) and the web; the look is D-091. Nothing is in progress.
-- **Last session:** the docs, scripts, config and Claude setup reduced by two models (`reduce-docs`, D-097). Before it: the app (PR #59, D-096) and the server (PR #58, D-095).
+- **Last session:** the docs, scripts, config and Claude setup reduced by two models (PR #60, D-097). Before it: the app (PR #59, D-096) and the server (PR #58, D-095).
 - **Production** runs `b4bf49f` since 2026-12-25 (everything up to PR #55); rollback image `5d3c20a`. **Waits for a deploy:** D-095, with migration `0005` (one index; the live image runs on it too, so a rollback works).
 - **Google Play:** 1.2.0 (versionCode 7) went for review on the closed track on 2026-12-12. If the review flags anything, fix it and ship as in `docs/store/release.md`. The next app update waits for the owner's go, so the API must keep working with 1.2.0.
 - **Next:** S15 (`docs/SESSIONS.md`) once 12+ testers have been opted in for 14 days in a row. Until then only bug fixes and small changes, with the templates there.

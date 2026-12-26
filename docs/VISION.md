@@ -45,7 +45,7 @@ The rule is implemented once, as a pure function in `packages/shared/src/selecti
 
 ### 4.1 Main — the game day
 - **Changing the day:** a dock of days along the bottom, with a "Latest" cell when you are elsewhere, or a swipe left or right. The header has the date, Search, Standings and Settings.
-- **Default game day:** the latest US game day on which at least one game in the selected leagues has started (provided by the server). In the Riga morning this is last night's games.
+- **Default game day:** the latest US game day on which at least one game in the selected leagues has started (provided by the server). In the Riga morning this is last night's games. Preseason games are shown too.
 - **Order:** games that include shown players come first (by start time); games where all of them sat out share one compact card after those; all other games are in an "Other games" section that can be closed. On the latest day, "Tonight" lists the next game day's games of your players.
 - **Game card:** the two teams' abbreviations and records at the ends, the score between them (D-083); status:
   - scheduled → start time in the device's local time
@@ -82,7 +82,7 @@ The rule is implemented once, as a pure function in `packages/shared/src/selecti
   - hockey skater: GP, G, A, PTS, +/-, SOG, TOI/GP
   - hockey goalie: GP, W, L, OTL, GAA, SV%, SO
   - basketball (per game): GP, MIN, PTS, REB, AST, FG%, 3P%, FT%
-- **Recent game log:** last 10 stored games, same line format as the cards.
+- **Recent game log:** last 10 stored games, same line format as the cards; stretches of preseason and playoff games get a heading.
 - Favorite / hide actions.
 
 ### 4.5 Game page
