@@ -39,7 +39,7 @@ export function PlayerItem({
   const press = useRowPress(t);
   return (
     <>
-      {divider ? <Divider /> : null}
+      {divider ? <Divider t={t} /> : null}
       <View
         style={{
           flexDirection: 'row',

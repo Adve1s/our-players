@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import { useTheme } from '../theme';
+import { type Theme, useTheme } from '../theme';
 
 // Every section title sits above its box, never inside it.
 export function SectionHeading({
@@ -43,9 +43,8 @@ export function SectionHeading({
   );
 }
 
-// The hairline between a box's rows.
-export function Divider() {
-  const t = useTheme();
+// The hairline between a box's rows. The row's own theme: `useTheme` would add a listener per divider.
+export function Divider({ t }: { t: Theme }) {
   return <View style={{ height: t.layout.hairline, backgroundColor: t.colors.border }} />;
 }
 

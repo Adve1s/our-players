@@ -191,7 +191,7 @@ export function PlayerLine({
   const shooting = line ? shootingLine(line) : null;
   return (
     <>
-      {divider ? <Divider /> : null}
+      {divider ? <Divider t={t} /> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}

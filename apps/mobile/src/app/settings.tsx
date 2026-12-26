@@ -52,7 +52,7 @@ function CountryItem({ row, onPress }: { row: CountryRow; onPress: () => void })
     .join(', ');
   return (
     <>
-      <Divider />
+      <Divider t={t} />
       <Pressable
         accessibilityRole="checkbox"
         aria-checked={row.selected}
@@ -134,7 +134,7 @@ function LeagueRow({
   const inset = (t.layout.switchHeight - t.layout.switchThumb) / 2;
   return (
     <>
-      {divider ? <Divider /> : null}
+      {divider ? <Divider t={t} /> : null}
       <Pressable
         accessibilityRole="switch"
         aria-checked={on}
@@ -374,7 +374,7 @@ export default function Settings() {
                   ))}
                   {toggle ? (
                     <>
-                      <Divider />
+                      <Divider t={t} />
                       <LinkRow
                         label={
                           allCountries
@@ -459,7 +459,7 @@ export default function Settings() {
                 {/* Web only: on Android the app is already installed. */}
                 {Platform.OS === 'web' ? (
                   <>
-                    <Divider />
+                    <Divider t={t} />
                     <LinkRow
                       role="link"
                       label="Add to Home Screen"

@@ -77,8 +77,13 @@ export function dayTitle(date: string): string {
 export const daysBetween = (from: string, to: string): number =>
   (utc(to).getTime() - utc(from).getTime()) / 86_400_000;
 
-export const stripDays = (date: string, span = 14): string[] =>
-  Array.from({ length: 2 * span + 1 }, (_, i) => addDays(date, i - span));
+// Parses the date once, not once a day as `addDays` would: the dock asks on every render.
+export function stripDays(date: string, span = 14): string[] {
+  const start = utc(date).getTime();
+  return Array.from({ length: 2 * span + 1 }, (_, i) =>
+    new Date(start + (i - span) * 86_400_000).toISOString().slice(0, 10),
+  );
+}
 
 // A strip day's top line: its weekday, or on the 1st its short month, so a strip crossing into a new
 // month says so (the dock is the only date left on a scrolled page).

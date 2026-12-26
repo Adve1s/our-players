@@ -88,10 +88,12 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
   const [dragged, setDragged] = useState<{ date: string; more: number } | null>(null);
   if (dragged && (!focused || dragged.date !== date)) setDragged(null);
   const drag = () => setDragged((d) => (d?.date === date ? d : { date, more: WAVE }));
-  const load = new Set(nearestFirst(days, inView).slice(0, inView.length + (dragged?.more ?? 0)));
+  // Nearest first is also the order they're asked in: the days in view don't wait for the others.
+  const nearest = nearestFirst(days, inView);
+  const load = new Set(nearest.slice(0, inView.length + (dragged?.more ?? 0)));
   // Every day already in the cache shows its dot, loading or not.
-  const dock = useDockDays(days, prefs, (d) => online && focused && load.has(d));
-  const waveDone = dock.every((q, i) => !load.has(days[i] ?? '') || q.fetchStatus !== 'fetching');
+  const found = useDockDays(nearest, prefs, (d) => online && focused && load.has(d));
+  const waveDone = found.slice(0, load.size).every((q) => q.fetchStatus !== 'fetching');
   useEffect(() => {
     if (dragged && waveDone && dragged.more < days.length)
       setDragged({ ...dragged, more: dragged.more + WAVE });
@@ -156,7 +158,7 @@ export function DayStrip({ date, asked, disabled, onGo, trailing }: Props) {
               // A day disabled under focus can drop it to <body> on web: the focused day stays
               // enabled while the next day loads, and its press and steps wait instead.
               const off = disabled && !(web && selected);
-              const query = dock[i];
+              const query = found[nearest.indexOf(d)];
               const ours = query?.data;
               const label = `${dayLabel(d)}${ourPlayersSuffix(ours)}`;
               const press = () => !disabled && onGo(d);

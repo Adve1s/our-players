@@ -44,6 +44,8 @@ export function DotLine({
   } as const;
   return (
     <View
+      // Remounts when dots come or go: web never measures a view that mounted without `onLayout`.
+      key={dotted ? 'dotted' : 'single'}
       onLayout={dotted ? laidOut((l) => setLine(l.width)) : undefined}
       style={{
         flexDirection: 'row',
