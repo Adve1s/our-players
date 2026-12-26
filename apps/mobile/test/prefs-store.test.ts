@@ -1,12 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const P = 'nba-3102531';
 const S = 'nhl-8481668';
 
 // The storage edge: AsyncStorage's web build reads window.localStorage, so it must exist before the store loads.
 const stored = new Map<string, string>();
-Object.assign(globalThis, {
-  window: {
+beforeAll(() => {
+  vi.stubGlobal('window', {
     localStorage: {
       getItem: (key: string) => stored.get(key) ?? null,
       setItem: (key: string, value: string) => {
@@ -16,7 +16,11 @@ Object.assign(globalThis, {
         stored.delete(key);
       },
     },
-  },
+  });
+});
+// The other test files share this one's globals.
+afterAll(() => {
+  vi.unstubAllGlobals();
 });
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 10));
