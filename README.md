@@ -45,7 +45,7 @@ If `pnpm` then fails with "No version is set for shim: pnpm", run `corepack enab
 
 Run from the repo root. The dev database takes one process at a time: stop the dev server before `job`, `recap`, `latency` and `db:*`.
 
-- `pnpm job <name> [--league nhl|nba] [--date YYYY-MM-DD] [--from --to]` — run one ingestion job now: `schedule`, `results`, `standings`, `roster`, `season-stats` or `backfill`
+- `pnpm job <name> [--league nhl|nba] [--date YYYY-MM-DD] [--from --to]` — run one ingestion job now: `schedule`, `results`, `standings`, `roster`, `season-stats` or `backfill`. `standings`, `season-stats` and the NBA `roster` always take today's data, so they refuse `--date`
 - `pnpm recap --date YYYY-MM-DD [--countries LVA]` — terminal morning recap from the DB
 - `pnpm latency --date YYYY-MM-DD [--countries LVA]` — the in-process p95 of 100 day requests on the dev DB
 - `pnpm inspect <source> <endpoint> <fixture-id>` — print the normalized result of a fixture
