@@ -45,6 +45,12 @@ export function parseJobArgs(argv: string[]): { name: JobName; args: JobArgs } {
   } else if (args.from !== undefined || args.to !== undefined) {
     throw new Error('only backfill takes --from/--to');
   }
+  // These read the source as it is now: a date would change nothing, yet be stored in job_runs as if it had.
+  if (
+    args.date !== undefined &&
+    (name === 'standings' || name === 'season-stats' || (name === 'roster' && league === 'nba'))
+  )
+    throw new Error(`${name} --league ${league} takes no --date`);
   return { name: name as JobName, args };
 }
 

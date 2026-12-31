@@ -27,6 +27,7 @@ import type {
   DayRow,
   gameDayRows,
 } from './game-day-rows';
+import { printable } from './log';
 
 // 42P01 undefined_table; drizzle wraps the driver's error in `cause`.
 const neverMigrated = (e: unknown) =>
@@ -220,13 +221,16 @@ function header(game: GameSummary): string {
   return `${teamsText}  ${statusLabel(game)}`;
 }
 
+// Names, abbreviations and reasons are the source's text.
+const oneLine = (text: string): string => printable(text.replaceAll('\n', ' '));
+
 export function formatRecap(
   date: string,
   countries: readonly CountryCode[],
   groups: ReturnType<typeof gameDayRows>,
 ): string {
   if (groups.length === 0) return `No players from ${countries.join(', ')} on ${date}.`;
-  const name = (row: DayRow) => `${row.player.firstName} ${row.player.lastName}`;
+  const name = (row: DayRow) => oneLine(`${row.player.firstName} ${row.player.lastName}`);
   const width = Math.max(...groups.flatMap((g) => g.rows.map((r) => name(r).length)));
   return leagueSchema.options
     .flatMap((league) => {
@@ -235,10 +239,10 @@ export function formatRecap(
       return [
         `${league} ${date}`,
         ...ofLeague.flatMap((g) => [
-          header(g.game.summary),
+          oneLine(header(g.game.summary)),
           ...g.rows.map(
             (r) =>
-              `  ${name(r).padEnd(width)}  ${g.game.summary[r.side].abbrev}  ${rowText(r, g.game)}`,
+              `  ${name(r).padEnd(width)}  ${oneLine(`${g.game.summary[r.side].abbrev}  ${rowText(r, g.game)}`)}`,
           ),
         ]),
       ];

@@ -183,6 +183,45 @@ describe('upsertStandings', () => {
     expect(await db.select().from(standings)).toEqual([]);
   });
 
+  it('a count the API would refuse throws and leaves the stored table', async () => {
+    await upsertStandings(db, 'NHL', table);
+    const before = await db.select().from(standings).orderBy(standings.teamId);
+    await expect(upsertStandings(db, 'NHL', [cbjRow, { ...nyiRow, losses: -1 }])).rejects.toThrow(
+      /standings NHL\/NYI: [\s\S]*losses/,
+    );
+    expect(await db.select().from(standings).orderBy(standings.teamId)).toEqual(before);
+  });
+
+  it("removes a row of this season or later that the league's new table leaves out", async () => {
+    await upsertStandings(db, 'NBA', [
+      row({ teamExternalId: '2', teamAbbrev: 'BOS', otLosses: null }),
+    ]);
+    await upsertStandings(db, 'NHL', [...table, row({ teamAbbrev: 'BOS', season: '2099-00' })]);
+    expect(await upsertStandings(db, 'NHL', table)).toBe(1);
+    // CBJ and NYI, and the NBA's Celtics untouched.
+    expect(await db.select().from(standings)).toHaveLength(3);
+  });
+
+  it('refuses a table that leaves out three teams of this season: it is cut short', async () => {
+    const more = ['1', '3', '4'].map((externalId) => ({
+      ...cbj,
+      externalId,
+      name: externalId,
+      abbrev: `T${externalId}`,
+    }));
+    await upsertTeams(db, more);
+    await upsertStandings(db, 'NHL', [...table, ...more.map((t) => row({ teamAbbrev: t.abbrev }))]);
+    await expect(upsertStandings(db, 'NHL', table)).rejects.toThrow('leaves out 3 teams');
+    expect(await db.select().from(standings)).toHaveLength(5);
+  });
+
+  // Seen 2026-09-30: the new season's table starts with only some of the teams.
+  it("keeps last season's row of a team the new table does not have yet", async () => {
+    await upsertStandings(db, 'NHL', [cbjRow, { ...nyiRow, season: '2025-26' }]);
+    await upsertStandings(db, 'NHL', [cbjRow]);
+    expect(await db.select().from(standings)).toHaveLength(2);
+  });
+
   it('matches by external ID, not abbreviation, when the source gives one', async () => {
     await upsertStandings(db, 'NBA', [
       row({ teamExternalId: '2', teamAbbrev: 'BSN', fullName: 'Boston Celtics', otLosses: null }),

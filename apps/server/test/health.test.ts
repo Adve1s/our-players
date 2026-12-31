@@ -85,6 +85,36 @@ it('request logs carry the path but never the query string', async () => {
   }
 });
 
+it('request logs cut a long path, so a few thousand requests cannot rotate the log away', async () => {
+  const { app, lines } = await setup();
+  await app.request(`/${'a'.repeat(16_000)}`);
+  await app.request(`/v1/days/${'a'.repeat(16_000)}`);
+  expect(lines).toHaveLength(2);
+  for (const line of lines) expect(line.length).toBeLessThan(400);
+});
+
+it.each(['/health', '/health/data'])(
+  'concurrent requests for %s share one set of queries',
+  async (path) => {
+    await dataSetup();
+    let selects = 0;
+    const counting = new Proxy(handle.db, {
+      get(target, key, receiver) {
+        if (key === 'select') selects++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const app = appOn(counting);
+    await app.request(path);
+    const alone = selects;
+    selects = 0;
+    const all = await Promise.all(Array.from({ length: 20 }, () => app.request(path)));
+    expect(all.map((r) => r.status)).toEqual(Array(20).fill(200));
+    expect(alone).toBeGreaterThan(0);
+    expect(selects).toBe(alone);
+  },
+);
+
 // setup() also stores one failed NHL results run, short of the three that count as stale.
 async function dataSetup() {
   const s = await setup();

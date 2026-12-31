@@ -39,7 +39,7 @@ async function useUpLimit(app: Hono) {
   for (let i = 0; i < 3; i++) expect((await get(app, IP)).status).toBe(200);
 }
 
-describe('rate limit on /v1', () => {
+describe('rate limit', () => {
   it('answers 429 RATE_LIMITED with Retry-After to the window end once the limit is used up', async () => {
     const { app } = setup();
     await useUpLimit(app);
@@ -76,10 +76,12 @@ describe('rate limit on /v1', () => {
     expect((await get(app, IP)).status).toBe(200);
   });
 
-  it('leaves /health outside the limit', async () => {
+  // Each of these costs database queries or a log line, so none is free (D-098).
+  it.each(['/health', '/health/data', '/nope'])('limits %s too', async (path) => {
     const { app } = setup();
     await useUpLimit(app);
-    expect((await get(app, IP, {}, '/health')).status).toBe(200);
+    expect((await get(app, IP, {}, path)).status).toBe(429);
+    expect((await get(app, '198.51.100.1', {}, path)).status).not.toBe(429);
   });
 
   it('without rateLimitPerMinute there is no limit', async () => {

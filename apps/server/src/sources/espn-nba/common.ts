@@ -51,7 +51,7 @@ export function toTeam(t: { id: string; abbreviation: string; name: string }): T
 
 // "37-31" → wins and losses; the NBA has no overtime losses.
 export function winLoss(summary: string, where: string): TeamRecord {
-  const [, wins, losses] = /^(\d+)-(\d+)$/.exec(summary) ?? [];
+  const [, wins, losses] = /^(\d{1,3})-(\d{1,3})$/.exec(summary) ?? [];
   if (!wins || !losses) throw new Error(`${where}: malformed record "${summary}"`);
   return { wins: Number(wins), losses: Number(losses), otLosses: null };
 }

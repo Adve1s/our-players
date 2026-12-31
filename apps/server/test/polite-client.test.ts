@@ -53,6 +53,77 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('redirects', () => {
+  const URL_NOW = 'https://api-web.nhle.com/v1/standings/now';
+  const to = (location: string) => status(307, { location });
+
+  it('follows one on the same host, spaced and counted like any request', async () => {
+    const { client, fetch, times } = setup([to('/v1/standings/2026-10-17'), ok('table')]);
+    expect(await settle(client.get(URL_NOW))).toMatchObject({ status: 200, text: 'table' });
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      URL_NOW,
+      'https://api-web.nhle.com/v1/standings/2026-10-17',
+    ]);
+    expect(fetch.mock.calls[0]?.[1]?.redirect).toBe('manual');
+    expect(gaps(times)[0]).toBeGreaterThanOrEqual(1000);
+    expect(client.requestCount).toBe(2);
+  });
+
+  it.each([
+    'https://evil.example/x',
+    'http://api-web.nhle.com/v1/x',
+    'http://10.0.0.1:5432/',
+    'https://api-web.nhle.com:8443/x',
+  ])('refuses one to %s without asking it', async (location) => {
+    const { client, fetch } = setup([to(location)]);
+    const e = await settle(client.get(URL_NOW));
+    expect(e).toBeInstanceOf(HttpError);
+    expect((e as Error).message).toContain('redirect');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives up on a loop', async () => {
+    const { client, fetch } = setup(Array.from({ length: 10 }, () => to(URL_NOW)));
+    expect(await settle(client.get(URL_NOW))).toBeInstanceOf(HttpError);
+    expect(fetch.mock.calls.length).toBeLessThan(6);
+  });
+});
+
+describe('body size', () => {
+  it('reads a body up to the limit whole, a character split over two chunks included', async () => {
+    const [a, b] = [Uint8Array.of(0x22, 0xc4), Uint8Array.of(0xbc, 0x22)];
+    const body = new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(a);
+        c.enqueue(b);
+        c.close();
+      },
+    });
+    const { client } = setup([() => new Response(body)], { maxBytes: 4 });
+    expect(await settle(client.get('https://a.example/x'))).toMatchObject({
+      text: '"ļ"',
+      bytes: 4,
+    });
+  });
+
+  it('stops reading a larger one and does not ask again', async () => {
+    let chunks = 0;
+    const long = new ReadableStream<Uint8Array>({
+      pull(c) {
+        // Finite, so a client without the limit fails this test instead of filling the memory.
+        if (chunks++ < 50) c.enqueue(new Uint8Array(1000));
+        else c.close();
+      },
+    });
+    const { client, fetch } = setup([() => new Response(long)], { maxBytes: 5000 });
+    const e = await settle(client.get('https://a.example/x'));
+    expect(e).toBeInstanceOf(HttpError);
+    expect((e as Error).message).toContain('larger than 5000 bytes');
+    expect(chunks).toBeLessThan(10);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('createPoliteClient', () => {
   it('spaces two requests to the same host by ≥ 1000 ms', async () => {
     const { client, times } = setup([ok(), ok()]);

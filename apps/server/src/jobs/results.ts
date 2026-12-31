@@ -183,6 +183,9 @@ async function finalizeGame(
 ): Promise<void> {
   const adapter = ADAPTERS[league];
   const box = await adapter.boxscore(ctx.client, game.externalId);
+  // Before the first write, not only with the lines: by then its teams and players would be stored.
+  const other = box.lines.find((l) => l.gamePublicId !== game.publicId);
+  if (other) throw new Error(`asked for ${game.publicId}, got ${other.gamePublicId}`);
   await upsertTeams(ctx.db, box.teams);
   const stored = new Set(
     (
@@ -201,6 +204,7 @@ async function finalizeGame(
   for (const stub of box.players.filter((p) => !stored.has(p.publicId))) {
     try {
       const { player, warnings } = await adapter.player(ctx.client, stub.externalId);
+      if (player.publicId !== stub.publicId) throw new Error(`got ${player.publicId}`);
       for (const w of warnings) run.log.warn(w);
       const team = player.currentTeamExternalId;
       const teamStored =

@@ -103,6 +103,16 @@ describe('runProbe', () => {
     );
   });
 
+  it('shows control characters of a non-JSON body escaped', async () => {
+    const { lines } = await runProbe([{ name: 'odd', url: 'https://odd.example/x' }], {
+      userAgent: UA,
+      fetch: async () => new Response('\u009b2J\u001b[H\u202e'),
+      minIntervalMs: 0,
+    });
+    expect(lines[0]).not.toMatch(/[\p{Cc}\u202e]/u);
+    expect(lines[0]).toContain('u009b2J');
+  });
+
   it('times the whole response, body included', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () => {
       const body = new ReadableStream<Uint8Array>({

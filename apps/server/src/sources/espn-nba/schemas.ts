@@ -1,20 +1,29 @@
 import * as z from 'zod';
 
 // Raw ESPN NBA payloads, the fields we use only: z.object strips unknown keys, the ones listed are strict.
-// ESPN IDs are strings everywhere ("9", "3102531").
+// ESPN IDs are strings everywhere ("9", "3102531"). Ranges and list lengths are checked here for the same reasons as in
+// the NHL's schemas (D-098).
+const id = z.string().regex(/^[1-9]\d*$/);
+const MAX_TEAMS = 40; // 30 clubs
+const MAX_GAMES = 50; // a day; 15 at most with 30 clubs
+const MAX_PLAYERS = 60; // a team
 
 // At least one item, typed so `[0]` needs no check (zod's nonempty() keeps the type T[]).
 const nonEmpty = <T extends z.ZodType>(item: T) => z.tuple([item], item);
 
-const team = z.object({ id: z.string(), abbreviation: z.string(), name: z.string() });
+const team = z.object({ id, abbreviation: z.string(), name: z.string() });
 
 // Statuses and season types stay raw: the mapper's tables skip unknown values by name (D-035).
 const competitor = z.object({
   homeAway: z.enum(['home', 'away']),
-  team,
+  // Any ID: an undecided team has a made-up one, and the mapper skips its game.
+  team: team.extend({ id: z.string() }),
   // Read only for LIVE/FINAL games; a scheduled game shows "0".
   score: z.string().optional(),
-  linescores: z.array(z.object({ value: z.int() })).optional(),
+  linescores: z
+    .array(z.object({ value: z.int().min(0) }))
+    .max(20)
+    .optional(),
   winner: z.boolean().optional(),
   // Loose, so an odd record can't fail the games job; mapRecordsBefore checks what it needs.
   records: z
@@ -22,7 +31,7 @@ const competitor = z.object({
     .optional(),
 });
 export const scoreboardEventSchema = z.object({
-  id: z.string(),
+  id,
   date: z.string(),
   season: z.object({ year: z.int(), type: z.int() }),
   status: z.object({ type: z.object({ name: z.string() }) }),
@@ -37,33 +46,35 @@ export const scoreboardEventSchema = z.object({
     }),
   ),
 });
-export const scoreboardSchema = z.object({ events: z.array(scoreboardEventSchema) });
+export const scoreboardSchema = z.object({ events: z.array(scoreboardEventSchema).max(MAX_GAMES) });
 
 export const standingsSchema = z.object({
-  // One per conference.
-  children: z.array(
-    z.object({
-      abbreviation: z.string(),
-      standings: z.object({
-        season: z.int(),
-        seasonType: z.int(),
-        entries: z.array(
-          z.object({
-            team: z.object({ id: z.string(), abbreviation: z.string(), displayName: z.string() }),
-            // Numbers come as `value`, records as `summary`; the mapper requires the ones it reads.
-            stats: z.array(
-              z.object({
-                type: z.string(),
-                value: z.number().optional(),
-                displayValue: z.string().optional(),
-                summary: z.string().optional(),
-              }),
-            ),
-          }),
-        ),
+  // One per conference. One alone is half a table.
+  children: z
+    .array(
+      z.object({
+        abbreviation: z.string(),
+        standings: z.object({
+          season: z.int(),
+          seasonType: z.int(),
+          entries: z.array(
+            z.object({
+              team: z.object({ id, abbreviation: z.string(), displayName: z.string() }),
+              // Numbers come as `value`, records as `summary`; the mapper requires the ones it reads.
+              stats: z.array(
+                z.object({
+                  type: z.string(),
+                  value: z.number().optional(),
+                  displayValue: z.string().optional(),
+                  summary: z.string().optional(),
+                }),
+              ),
+            }),
+          ),
+        }),
       }),
-    }),
-  ),
+    )
+    .refine((c) => c.length !== 1, 'only one conference'),
 });
 
 const rowFields = {
@@ -74,7 +85,7 @@ const rowFields = {
 const boxscoreRow = z.union([
   z.object({
     athlete: z.object({
-      id: z.string(),
+      id,
       displayName: z.string(),
       jersey: z.string().nullish(),
       position: z.object({ abbreviation: z.string() }),
@@ -99,17 +110,21 @@ export const summarySchema = z.object({
         z.object({
           team,
           statistics: nonEmpty(
-            z.object({ labels: z.array(z.string()), athletes: z.array(boxscoreRow) }),
+            z.object({
+              labels: z.array(z.string()),
+              athletes: z.array(boxscoreRow).max(MAX_PLAYERS),
+            }),
           ),
         }),
       )
+      .max(2)
       .optional(),
   }),
 });
 
 // roster/9 has `"jersey": null` for some athletes; others may omit it.
 const bio = {
-  id: z.string(),
+  id,
   firstName: z.string(),
   lastName: z.string(),
   jersey: z.string().nullish(),
@@ -121,8 +136,8 @@ const bio = {
   birthPlace: z.object({ city: z.string().optional(), country: z.string().optional() }).optional(),
 };
 export const rosterSchema = z.object({
-  team: z.object({ id: z.string() }),
-  athletes: z.array(z.object(bio)),
+  team: z.object({ id }),
+  athletes: z.array(z.object(bio)).max(MAX_PLAYERS),
 });
 export const athleteSchema = z.object({ ...bio, team: z.object({ $ref: z.string() }).optional() });
 
@@ -133,7 +148,7 @@ export const byAthleteSchema = z.object({
   categories: z.array(z.object({ name: z.string(), names: z.array(z.string()) })),
   athletes: z.array(
     z.object({
-      athlete: z.object({ id: z.string() }),
+      athlete: z.object({ id }),
       categories: z.array(z.object({ name: z.string(), values: z.array(z.number()) })),
     }),
   ),
@@ -141,6 +156,8 @@ export const byAthleteSchema = z.object({
 
 export const teamsSchema = z.object({
   sports: nonEmpty(
-    z.object({ leagues: nonEmpty(z.object({ teams: z.array(z.object({ team })) })) }),
+    z.object({
+      leagues: nonEmpty(z.object({ teams: z.array(z.object({ team })).max(MAX_TEAMS) })),
+    }),
   ),
 });

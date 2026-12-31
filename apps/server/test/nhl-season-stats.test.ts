@@ -168,6 +168,12 @@ describe('inputs no fixture contains (mutated copies)', () => {
     expect(row(merged(...payloads), SKINNER).stats).not.toHaveProperty('savePct');
   });
 
+  it('gives a skater listed at two clubs without a game 0 time on ice, not NaN', () => {
+    const payloads = [raw('EDM'), raw('PIT')];
+    for (const p of payloads) rawRow(p, 'skaters', KULAK).gamesPlayed = 0;
+    expect(row(merged(...payloads), KULAK).stats.toiPerGameSeconds).toBe(0);
+  });
+
   it.each([
     ['skaters', KULAK, 'goals', '6'],
     ['skaters', KULAK, 'avgTimeOnIcePerGame', undefined],

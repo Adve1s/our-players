@@ -1,13 +1,28 @@
 import {
   type Game,
+  gameDateSchema,
   LEAGUE_SPORT,
   type League,
   type PublicId,
   parseStatPayload,
+  publicIdSchema,
   type Source,
   type StatLine,
 } from '@our-players/shared';
-import { and, asc, desc, eq, gt, lte, ne, notInArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  lte,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { Db } from './client';
 import { playerLookup } from './players';
 import { games, statLines } from './schema';
@@ -48,6 +63,14 @@ export async function currentSeason(
   return next?.season ?? null;
 }
 
+// What the API's contract would refuse to serve. null: nothing wrong.
+function gameProblem(g: Game): string | null {
+  if (!publicIdSchema.safeParse(g.publicId).success) return 'not a public ID';
+  if (!gameDateSchema.safeParse(g.gameDate).success) return `"${g.gameDate}" is not a date`;
+  const round = g.playoff?.round ?? 0;
+  return round >= 0 && round <= 4 ? null : `unknown playoff round ${round}`;
+}
+
 export async function upsertGames(db: Db, list: readonly Game[]): Promise<number> {
   const batch = lastByKey(list, (g) => g.publicId);
   if (batch.length === 0) return 0;
@@ -58,31 +81,58 @@ export async function upsertGames(db: Db, list: readonly Game[]): Promise<number
       { source: g.source, externalId: g.awayTeamExternalId },
     ]),
   );
-  // Every game is checked before anything is written: one bad game rejects the batch.
-  const rows = batch.map(
-    ({ homeTeamExternalId, awayTeamExternalId, startTimeUtc, playoff, ...g }) => {
-      const fail = (problem: string): never => {
-        throw new Error(`game ${g.publicId}: ${problem}`);
-      };
-      if (SOURCE_LEAGUES[g.source] !== g.league) {
-        fail(`league ${g.league} does not fit source ${g.source}`);
-      }
-      if (homeTeamExternalId === awayTeamExternalId) fail('home and away are the same team');
-      const teamId = (externalId: string) => {
-        const { id, league } = team(g.source, externalId);
-        if (league !== g.league) fail(`team ${g.source}/${externalId} is in league ${league}`);
-        return id;
-      };
-      return {
-        ...g,
-        startTimeUtc: new Date(startTimeUtc),
-        homeTeamId: teamId(homeTeamExternalId),
-        awayTeamId: teamId(awayTeamExternalId),
-        playoffRound: playoff?.round ?? null,
-        playoffGame: playoff?.game ?? null,
-      };
-    },
+  const withBoxScore = new Map(
+    (
+      await db
+        .select({ publicId: games.publicId, home: games.homeTeamId, away: games.awayTeamId })
+        .from(games)
+        .where(
+          and(
+            inArray(
+              games.publicId,
+              batch.map((g) => g.publicId),
+            ),
+            isNotNull(games.boxscoreFetchedAt),
+          ),
+        )
+    ).map((g) => [g.publicId, g]),
   );
+  // Every game is checked before anything is written: one bad game rejects the batch.
+  const rows = batch.map((game) => {
+    const { homeTeamExternalId, awayTeamExternalId, startTimeUtc, playoff, ...g } = game;
+    const fail = (problem: string): never => {
+      throw new Error(`game ${g.publicId}: ${problem}`);
+    };
+    const problem = gameProblem(game);
+    if (problem) fail(problem);
+    if (SOURCE_LEAGUES[g.source] !== g.league) {
+      fail(`league ${g.league} does not fit source ${g.source}`);
+    }
+    if (homeTeamExternalId === awayTeamExternalId) fail('home and away are the same team');
+    const teamId = (externalId: string) => {
+      const { id, league } = team(g.source, externalId);
+      if (league !== g.league) fail(`team ${g.source}/${externalId} is in league ${league}`);
+      return id;
+    };
+    const homeTeamId = teamId(homeTeamExternalId);
+    const awayTeamId = teamId(awayTeamExternalId);
+    // Its stat lines would belong to neither side, and every page with one of them would fail.
+    const before = withBoxScore.get(g.publicId);
+    if (
+      before &&
+      ![before.home, before.away].every((id) => id === homeTeamId || id === awayTeamId)
+    ) {
+      fail('its teams changed after its box score was stored');
+    }
+    return {
+      ...g,
+      startTimeUtc: new Date(startTimeUtc),
+      homeTeamId,
+      awayTeamId,
+      playoffRound: playoff?.round ?? null,
+      playoffGame: playoff?.game ?? null,
+    };
+  });
   const { set, setWhere } = conflictUpdate(
     games,
     [

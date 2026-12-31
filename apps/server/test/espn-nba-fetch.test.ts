@@ -178,6 +178,15 @@ describe('fetchSeasonStats', () => {
     expect(shifted.requests).toEqual([page1Url, page2Url, page1Url, page2Url]);
   });
 
+  it('throws when a later page is of another season', async () => {
+    const other = page2(10);
+    obj(other, 'requestedSeason').year = 2025;
+    const client = fakeClient({ [page1Url]: page1(2, 60), [page2Url]: other });
+    await expect(fetchSeasonStats(client, '2025-26', 'REG')).rejects.toThrow(
+      'asked for 2025-26 REG, got 2024-25 REG',
+    );
+  });
+
   it('gives up after three passes over the pages', async () => {
     const client = fakeClient({ [page1Url]: page1(2, 60), [page2Url]: page2(9, 1) });
     await expect(fetchSeasonStats(client, '2025-26', 'REG')).rejects.toThrow(

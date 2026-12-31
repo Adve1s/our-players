@@ -1,6 +1,6 @@
 import type { Game } from '@our-players/shared';
 import { eq } from 'drizzle-orm';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Db, DbHandle } from '../src/db/client';
 import { upsertGames } from '../src/db/games';
 import { upsertPlayers } from '../src/db/players';
@@ -9,6 +9,7 @@ import { upsertSeasonStats } from '../src/db/season-stats';
 import { upsertTeams } from '../src/db/teams';
 import { createTestDb } from './db';
 import {
+  bos,
   cbj,
   celtics,
   girgensons,
@@ -30,6 +31,39 @@ async function gameRow(db: Db, publicId: string) {
 }
 
 const live = { ...nhlGame, status: 'LIVE', endedIn: null } satisfies Game;
+
+describe('upsertGames refuses what the API could not serve', () => {
+  let handle: DbHandle;
+  beforeAll(async () => {
+    handle = await createTestDb();
+    await upsertTeams(handle.db, [cbj, nyi, bos]);
+  });
+  afterAll(() => handle.close());
+
+  it.each([
+    ['a malformed public ID', { publicId: 'nhl-0' }, 'public ID'],
+    ['a date that is not one', { gameDate: 'infinity' }, 'date'],
+    ['a negative round', { seasonType: 'POST', playoff: { round: -1, game: 1 } }, 'round -1'],
+    ['a fifth round', { seasonType: 'POST', playoff: { round: 5, game: 1 } }, 'round 5'],
+  ] as [string, Partial<Game>, string][])('%s', async (_name, over, message) => {
+    await expect(upsertGames(handle.db, [{ ...nhlGame, ...over }])).rejects.toThrow(message);
+    expect(await handle.db.select().from(games)).toEqual([]);
+  });
+});
+
+describe('upsertSeasonStats', () => {
+  it('refuses a number JSON would store as null', async () => {
+    const handle = await createTestDb();
+    try {
+      await upsertTeams(handle.db, [nyi]);
+      await upsertPlayers(handle.db, [girgensons], NO_OVERRIDES);
+      const nan = { ...nhlSeasonStats, stats: { ...nhlSeasonStats.stats, goals: Number.NaN } };
+      await expect(upsertSeasonStats(handle.db, [nan])).rejects.toThrow('goals is NaN');
+    } finally {
+      await handle.close();
+    }
+  });
+});
 
 describe('repository guards', () => {
   let handle: DbHandle | undefined;
@@ -66,6 +100,25 @@ describe('repository guards', () => {
       expect(row.periodScores).toHaveLength(4);
       expect(row.endedIn).toBe('OT');
       expect(row.updatedAt.getTime()).toBe(before.updatedAt.getTime());
+    });
+
+    it('a game with a box score never changes teams, or its lines would fit neither side', async () => {
+      const db = await open();
+      await upsertTeams(db, [bos]);
+      const swapped = { ...nhlGame, homeTeamExternalId: '6' } satisfies Game;
+      await upsertGames(db, [nhlGame]);
+      // Before the box score a wrong team can still be put right.
+      expect(await upsertGames(db, [swapped])).toBe(1);
+      await upsertGames(db, [nhlGame]);
+      await db.update(games).set({ boxscoreFetchedAt: new Date() });
+      // The same two teams the other way round: every line still has its team.
+      const turned = {
+        ...nhlGame,
+        homeTeamExternalId: nhlGame.awayTeamExternalId,
+        awayTeamExternalId: nhlGame.homeTeamExternalId,
+      } satisfies Game;
+      expect(await upsertGames(db, [turned])).toBe(1);
+      await expect(upsertGames(db, [swapped])).rejects.toThrow('teams changed after its box score');
     });
 
     it('a stored FINAL game is not set back to LIVE', async () => {

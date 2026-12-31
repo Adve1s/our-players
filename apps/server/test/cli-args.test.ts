@@ -54,6 +54,9 @@ describe('parseJobArgs', () => {
     [['backfill', '--from', '2026-03-24', '--to', '2026-03-23'], '--from is after --to'],
     [['backfill', '--from', '2026-03-23'], 'backfill needs --from and --to'],
     [['results', '--from', '2026-03-23'], 'only backfill takes --from/--to'],
+    [['standings', '--date', '2026-01-17'], 'standings --league nhl takes no --date'],
+    [['season-stats', '--date', '2026-01-17'], 'season-stats --league nhl takes no --date'],
+    [['roster', '--league', 'nba', '--date', '2026-01-17'], 'roster --league nba takes no --date'],
   ])('rejects %j with "%s"', (argv, message) => {
     expect(() => parseJobArgs(argv)).toThrow(message);
   });
