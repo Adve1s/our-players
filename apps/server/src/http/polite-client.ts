@@ -6,6 +6,7 @@ export type PoliteClientOptions = {
   maxRetries?: number;
   baseDelayMs?: number;
   maxRetryAfterMs?: number;
+  maxBytes?: number;
   random?: () => number;
 };
 
@@ -34,6 +35,9 @@ export function userAgent(version: string, contactUrl: string): string {
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const isRedirect = (status: number) => [301, 302, 303, 307, 308].includes(status);
+// NHL standings/now takes one.
+const MAX_REDIRECTS = 3;
 const isRetryable = (status: number) => status === 429 || status >= 500;
 
 /** Milliseconds to wait, or undefined when the header is absent, unparsable or in the past. */
@@ -44,6 +48,22 @@ function retryAfterMs(value: string | null, now: number): number | undefined {
   return Number.isNaN(at) || at <= now ? undefined : at - now;
 }
 
+class TooLarge extends Error {}
+
+// Counts the bytes as they arrive, after decompression: a small gzip body can unpack to more than the container has.
+async function readText(res: Response, maxBytes: number): Promise<string> {
+  if (!res.body) return '';
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = '';
+  for await (const chunk of res.body) {
+    bytes += chunk.byteLength;
+    if (bytes > maxBytes) throw new TooLarge(`body larger than ${maxBytes} bytes`);
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 export function createPoliteClient(o: PoliteClientOptions): PoliteClient {
   const {
     fetch = globalThis.fetch,
@@ -52,6 +72,8 @@ export function createPoliteClient(o: PoliteClientOptions): PoliteClient {
     maxRetries = 3,
     baseDelayMs = 1000,
     maxRetryAfterMs = 60_000,
+    // The largest answer in use is about 1.3 MB.
+    maxBytes = 5_000_000,
     random = Math.random,
   } = o;
   const nextAllowed = new Map<string, number>();
@@ -73,7 +95,12 @@ export function createPoliteClient(o: PoliteClientOptions): PoliteClient {
     }
   }
 
-  type Reply = { status: number; retryAfter: string | null; text: string };
+  type Reply = {
+    status: number;
+    retryAfter: string | null;
+    location: string | null;
+    text: string;
+  };
 
   async function attempt(url: string): Promise<Reply | HttpError> {
     const controller = new AbortController();
@@ -82,14 +109,18 @@ export function createPoliteClient(o: PoliteClientOptions): PoliteClient {
       const res = await fetch(url, {
         headers: { 'User-Agent': o.userAgent },
         signal: controller.signal,
+        redirect: 'manual',
       });
       // The body is read under the same timeout so a stalled stream also aborts.
       return {
         status: res.status,
         retryAfter: res.headers.get('retry-after'),
-        text: await res.text(),
+        location: res.headers.get('location'),
+        text: await readText(res, maxBytes),
       };
     } catch (e) {
+      // Asking again would only download it again.
+      if (e instanceof TooLarge) throw new HttpError(url, null, `GET ${url} failed: ${e.message}`);
       const reason = controller.signal.aborted
         ? `timed out after ${timeoutMs} ms`
         : e instanceof Error
@@ -102,12 +133,14 @@ export function createPoliteClient(o: PoliteClientOptions): PoliteClient {
   }
 
   async function get(url: string): Promise<PoliteResponse> {
-    const host = new URL(url).hostname;
-    for (let n = 0; ; n++) {
+    const { origin, hostname: host } = new URL(url);
+    let target = url;
+    let redirects = 0;
+    for (let n = 0; ; ) {
       await waitTurn(host);
       requestCount++;
       requestsByHost.set(host, (requestsByHost.get(host) ?? 0) + 1);
-      const res = await attempt(url);
+      const res = await attempt(target);
       const status = res instanceof HttpError ? null : res.status;
 
       if (!(res instanceof HttpError)) {
@@ -118,6 +151,19 @@ export function createPoliteClient(o: PoliteClientOptions): PoliteClient {
             text: res.text,
             bytes: Buffer.byteLength(res.text, 'utf8'),
           };
+        }
+        // Only within the host asked: anywhere else, the source would choose what this server requests.
+        if (isRedirect(res.status) && res.location !== null) {
+          const next = URL.canParse(res.location, target) ? new URL(res.location, target) : null;
+          if (next?.origin !== origin || ++redirects > MAX_REDIRECTS) {
+            throw new HttpError(
+              url,
+              res.status,
+              `GET ${url} → ${res.status}, redirect not followed`,
+            );
+          }
+          target = next.href;
+          continue;
         }
         if (!isRetryable(res.status))
           throw new HttpError(url, res.status, `GET ${url} → ${res.status}`);
@@ -144,6 +190,7 @@ export function createPoliteClient(o: PoliteClientOptions): PoliteClient {
       const until = Date.now() + delay;
       pausedUntil.set(host, until);
       nextAllowed.set(host, Math.max(nextAllowed.get(host) ?? 0, until));
+      n++;
     }
   }
 
