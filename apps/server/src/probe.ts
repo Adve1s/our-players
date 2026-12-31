@@ -1,6 +1,6 @@
 import { usGameDay } from '@our-players/shared';
 import { createPoliteClient, HttpError } from './http/polite-client';
-import { errorMessage } from './log';
+import { errorMessage, printable } from './log';
 import { espnUrls } from './sources/espn-nba/client';
 import { nhlUrls } from './sources/nhl/client';
 
@@ -59,7 +59,7 @@ export async function runProbe(
       try {
         JSON.parse(r.text);
       } catch {
-        note = ` not JSON: ${JSON.stringify(r.text.slice(0, 80))}`;
+        note = ` not JSON: ${printable(JSON.stringify(r.text.slice(0, 80)))}`;
       }
       if (note) failed++;
       const kb = (r.bytes / 1024).toFixed(1).padStart(7);

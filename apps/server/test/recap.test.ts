@@ -83,6 +83,13 @@ describe('formatRecap', () => {
     expect(recapOf([lineRow(skater)])).toContain('CBJ  1 G · 1 A · +2 · 4 SOG · 18:32');
   });
 
+  it('control characters in a name are shown escaped, never sent to the terminal', () => {
+    const odd = { ...player, lastName: 'X\u001b]52;c;AAAA\u0007\u009b2J\nY' };
+    const text = recapOf([{ player: odd, side: 'away', kind: 'line', line: skater }]);
+    expect(text.replaceAll('\n', '')).not.toMatch(/\p{Cc}/u);
+    expect(text.split('\n')).toHaveLength(3);
+  });
+
   it('a goalie line reads saves/shots, save percentage, goals against and decision', () => {
     expect(recapOf([lineRow(goalie)])).toContain('CBJ  28/30 · .933 · 2 GA · W');
   });
