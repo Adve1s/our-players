@@ -117,13 +117,13 @@ async function pageSeasonStats(
   for (let page = 1; page <= pages; page++) {
     const url = espnUrls.byathlete(endYear, typeId, page);
     const result = mapByAthlete(await getJson(client, 'byathlete', url));
+    // Rows are labelled from the response, so a fallback season would be stored as success.
+    if (result.season !== season || result.seasonType !== seasonType) {
+      throw new Error(
+        `espn-nba byathlete: asked for ${season} ${seasonType}, got ${result.season} ${result.seasonType}`,
+      );
+    }
     if (page === 1) {
-      // Rows are labelled from the response, so a fallback season would be stored as success.
-      if (result.season !== season || result.seasonType !== seasonType) {
-        throw new Error(
-          `espn-nba byathlete: asked for ${season} ${seasonType}, got ${result.season} ${result.seasonType}`,
-        );
-      }
       if (result.pages > BYATHLETE_MAX_PAGES) {
         throw new Error(
           `espn-nba byathlete: ${result.pages} pages exceeds the budget of ${BYATHLETE_MAX_PAGES}`,

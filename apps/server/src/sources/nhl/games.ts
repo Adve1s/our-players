@@ -8,6 +8,7 @@ import type {
   Team,
 } from '@our-players/shared';
 import type * as z from 'zod';
+import { checkGameTime } from '../common';
 import { lookup, parsePayload, seasonFromId, toTeam } from './common';
 import {
   type scheduleGameSchema,
@@ -101,12 +102,14 @@ function toGame(
   const where = `nhl ${endpoint}: game ${g.id}`;
   const gameStatus = status(g, where, warnings);
   if (!gameStatus) return null;
+  const season = seasonFromId(g.season, where);
+  checkGameTime({ season, gameDate, startTimeUtc: g.startTimeUTC, status: gameStatus }, where);
   return {
     publicId: `nhl-${g.id}`,
     league: 'NHL',
     source: 'nhl',
     externalId: String(g.id),
-    season: seasonFromId(g.season, where),
+    season,
     seasonType,
     gameDate,
     startTimeUtc: g.startTimeUTC,

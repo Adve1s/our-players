@@ -259,6 +259,33 @@ describe('resultsJob', () => {
     expect(result.status === 'skipped' ? undefined : result.error).toContain(MERZLIKINS);
   });
 
+  it("another game's box score is refused before anything of it is stored", async () => {
+    const other = loadFixture('nhl', 'boxscore', GAME) as { id: number };
+    other.id = 2025020761;
+    useRoutes({
+      ...scoreRoute('2026-01-17', scoreOnly('2026-01-17', [GAME])),
+      [nhlUrls.boxscore(GAME)]: other,
+    });
+    const result = await results({ date: '2026-01-17' });
+    expect(result.status).toBe('partial');
+    expect(result.status === 'skipped' ? undefined : result.error).toContain('nhl-2025020761');
+    expect(await handle.db.select().from(players)).toEqual([]);
+  });
+
+  it("another player's answer is not stored; the stub stands in", async () => {
+    await seedAllButMerzlikins();
+    useRoutes({
+      ...scoreRoute('2026-01-17', scoreOnly('2026-01-17', [GAME])),
+      ...boxRoute(GAME),
+      [nhlUrls.playerLanding('8478007')]: loadFixture('nhl', 'player-landing', '8476878'),
+    });
+    const result = await results({ date: '2026-01-17' });
+    expect(result.status).toBe('partial');
+    const names = await handle.db.select({ id: players.publicId }).from(players);
+    expect(names).not.toContainEqual({ id: 'nhl-8476878' });
+    expect((await linesOf(`nhl-${GAME}`)).map((l) => l.player)).toContain(MERZLIKINS);
+  });
+
   it('a failed box score leaves the game for the next run', async () => {
     useRoutes(scoreRoute('2026-01-17', scoreOnly('2026-01-17', [GAME])));
     const failed = await results({ date: '2026-01-17' });

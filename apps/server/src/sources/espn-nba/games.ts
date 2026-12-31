@@ -8,6 +8,7 @@ import {
   type Team,
 } from '@our-players/shared';
 import type * as z from 'zod';
+import { checkGameTime } from '../common';
 import { lookup, parsePayload, SEASON_TYPES, seasonFromYear, toTeam } from './common';
 import { type scoreboardEventSchema, scoreboardSchema } from './schemas';
 
@@ -87,7 +88,7 @@ function playoffSlot(e: RawEvent, where: string, warnings: string[]): PlayoffSlo
 // A bracket spot nobody has won yet comes as a made-up team. ESPN numbers the NBA's 30 teams 1 to 30; preseason
 // guests have IDs of their own, so only the postseason can ask for one of the 30.
 const undecided = (id: string, postseason: boolean): boolean =>
-  !/^\d+$/.test(id) || Number(id) < 1 || (postseason && Number(id) > 30);
+  !/^[1-9]\d*$/.test(id) || (postseason && Number(id) > 30);
 
 // null for a game we skip, with a warning: an unknown season type (All-Star) or status (D-035), an undecided team
 // or a start time still open.
@@ -123,12 +124,14 @@ function toGame(e: RawEvent, gameDate: string, warnings: string[]): Game | null 
     // The NBA has no shootout: any period past regulation is overtime.
     endedIn = periods.length > REGULATION_PERIODS ? 'OT' : 'REG';
   }
+  const season = seasonFromYear(e.season.year);
+  checkGameTime({ season, gameDate, startTimeUtc: e.date, status }, where);
   return {
     publicId: `nba-${e.id}`,
     league: 'NBA',
     source: 'espn',
     externalId: e.id,
-    season: seasonFromYear(e.season.year),
+    season,
     seasonType,
     gameDate,
     startTimeUtc: e.date,

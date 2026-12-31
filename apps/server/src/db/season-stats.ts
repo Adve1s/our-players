@@ -20,6 +20,12 @@ export async function upsertSeasonStats(db: Db, list: readonly SeasonStats[]): P
         `season stats ${playerPublicId}/${r.season}: ${r.kind} is not a ${sport} kind`,
       );
     }
+    for (const [key, value] of Object.entries(r.stats)) {
+      // JSON stores NaN as null, which the API then refuses to serve.
+      if (!Number.isFinite(value)) {
+        throw new Error(`season stats ${playerPublicId}/${r.season}: ${key} is ${value}`);
+      }
+    }
     return { playerId: id, ...r };
   });
   const written = await db

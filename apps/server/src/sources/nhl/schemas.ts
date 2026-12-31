@@ -1,16 +1,24 @@
 import * as z from 'zod';
 
 // Raw NHL payloads, the fields we use only: z.object strips unknown keys, the ones listed are strict.
+// Ranges and list lengths are checked here, so a wrong answer fails whole instead of being stored: an ID or a negative
+// count the API's contract refuses would break pages, and a list's length decides how many requests a job sends (D-098).
 const localized = z.object({ default: z.string() });
+const id = z.int().positive();
+const count = z.int().min(0);
+const MAX_TEAMS = 40; // 32 clubs
+const MAX_GAMES = 50; // a day; 16 at most with 32 clubs
+const MAX_PLAYERS = 60; // a position group; a camp roster is the longest
 
 const periodDescriptor = z.object({
-  number: z.int(),
+  // The mapper builds a row per period. The longest game took nine.
+  number: z.int().min(0).max(20),
   periodType: z.string(),
-  maxRegulationPeriods: z.int(),
+  maxRegulationPeriods: z.int().min(1).max(5),
 });
 
 // score names a team `name`, schedule `commonName` (both "Blue Jackets"); one shape after parsing.
-const gameTeam = z.object({ id: z.int(), abbrev: z.string(), score: z.int().optional() });
+const gameTeam = z.object({ id, abbrev: z.string(), score: count.optional() });
 const scoreTeam = gameTeam
   .extend({ name: localized })
   .transform(({ name, ...t }) => ({ ...t, name: name.default }));
@@ -19,12 +27,12 @@ const scheduleTeam = gameTeam
   .transform(({ commonName, ...t }) => ({ ...t, name: commonName.default }));
 
 export const scheduleCalendarSchema = z.object({
-  teams: z.array(z.object({ id: z.int(), abbrev: z.string(), commonName: localized })),
+  teams: z.array(z.object({ id, abbrev: z.string(), commonName: localized })).max(MAX_TEAMS),
 });
 
 // gameState and gameScheduleState stay strings: the mapper's tables reject unknown values by name.
 const game = z.object({
-  id: z.int(),
+  id,
   season: z.int(),
   gameType: z.int(),
   startTimeUTC: z.string(),
@@ -33,7 +41,9 @@ const game = z.object({
   periodDescriptor: periodDescriptor.nullish(),
   gameOutcome: z.object({ lastPeriodType: z.string() }).optional(),
   // Playoff games only.
-  seriesStatus: z.object({ round: z.int(), gameNumberOfSeries: z.int().min(1) }).nullish(),
+  seriesStatus: z
+    .object({ round: z.int().min(1).max(4), gameNumberOfSeries: z.int().min(1) })
+    .nullish(),
 });
 
 // Only gameType 1–3 (PRE/REG/POST) are league games. Others (All-Star, international) are dropped
@@ -67,11 +77,11 @@ const leagueGames = <T extends z.ZodType>(schema: T) =>
             return !parsed.success || LEAGUE_GAME_TYPES.includes(parsed.data.gameType);
           })
         : games,
-    z.array(schema),
+    z.array(schema).max(MAX_GAMES),
   );
 
 export const scoreGameSchema = game.extend({
-  gameDate: z.string(),
+  gameDate: z.iso.date(),
   awayTeam: scoreTeam,
   homeTeam: scoreTeam,
   goals: z
@@ -82,11 +92,11 @@ export const scoreSchema = z.object({ games: leagueGames(scoreGameSchema) });
 
 export const scheduleGameSchema = game.extend({ awayTeam: scheduleTeam, homeTeam: scheduleTeam });
 export const scheduleSchema = z.object({
-  gameWeek: z.array(z.object({ date: z.string(), games: leagueGames(scheduleGameSchema) })),
+  gameWeek: z.array(z.object({ date: z.iso.date(), games: leagueGames(scheduleGameSchema) })),
 });
 
 const boxscorePlayer = {
-  playerId: z.int(),
+  playerId: id,
   sweaterNumber: z.int(),
   position: z.string(),
   name: localized,
@@ -114,13 +124,13 @@ const boxscoreGoalie = z.object({
   starter: z.boolean().optional(),
 });
 const boxscoreSide = z.object({
-  forwards: z.array(boxscoreSkater),
-  defense: z.array(boxscoreSkater),
-  goalies: z.array(boxscoreGoalie),
+  forwards: z.array(boxscoreSkater).max(MAX_PLAYERS),
+  defense: z.array(boxscoreSkater).max(MAX_PLAYERS),
+  goalies: z.array(boxscoreGoalie).max(MAX_PLAYERS),
 });
-const boxscoreTeam = z.object({ id: z.int(), abbrev: z.string(), commonName: localized });
+const boxscoreTeam = z.object({ id, abbrev: z.string(), commonName: localized });
 export const boxscoreSchema = z.object({
-  id: z.int(),
+  id,
   awayTeam: boxscoreTeam,
   homeTeam: boxscoreTeam,
   playerByGameStats: z.object({ awayTeam: boxscoreSide, homeTeam: boxscoreSide }),
@@ -134,18 +144,18 @@ const bio = {
   birthCity: localized.optional(),
   birthCountry: z.string().optional(),
 };
-const rosterPlayer = z.object({ ...bio, id: z.int(), positionCode: z.string() });
+const rosterPlayer = z.object({ ...bio, id, positionCode: z.string() });
 export const rosterSchema = z.object({
-  forwards: z.array(rosterPlayer),
-  defensemen: z.array(rosterPlayer),
-  goalies: z.array(rosterPlayer),
+  forwards: z.array(rosterPlayer).max(MAX_PLAYERS),
+  defensemen: z.array(rosterPlayer).max(MAX_PLAYERS),
+  goalies: z.array(rosterPlayer).max(MAX_PLAYERS),
 });
 
 export const playerLandingSchema = z.object({
   ...bio,
-  playerId: z.int(),
+  playerId: id,
   position: z.string(),
-  currentTeamId: z.int().optional(),
+  currentTeamId: id.optional(),
 });
 
 export const clubStatsSchema = z.object({
@@ -153,7 +163,7 @@ export const clubStatsSchema = z.object({
   gameType: z.int(),
   skaters: z.array(
     z.object({
-      playerId: z.int(),
+      playerId: id,
       gamesPlayed: z.int(),
       goals: z.int(),
       assists: z.int(),
@@ -167,7 +177,7 @@ export const clubStatsSchema = z.object({
   ),
   goalies: z.array(
     z.object({
-      playerId: z.int(),
+      playerId: id,
       gamesPlayed: z.int(),
       gamesStarted: z.int(),
       wins: z.int(),
@@ -196,23 +206,23 @@ export const standingsSchema = z.object({
       divisionName: z.string(),
       conferenceSequence: z.int().min(1),
       divisionSequence: z.int().min(1),
-      wildcardSequence: z.int(),
-      gamesPlayed: z.int(),
-      wins: z.int(),
-      losses: z.int(),
-      otLosses: z.int(),
-      points: z.int(),
-      goalFor: z.int(),
-      goalAgainst: z.int(),
-      l10Wins: z.int(),
-      l10Losses: z.int(),
-      l10OtLosses: z.int(),
-      homeWins: z.int(),
-      homeLosses: z.int(),
-      homeOtLosses: z.int(),
-      roadWins: z.int(),
-      roadLosses: z.int(),
-      roadOtLosses: z.int(),
+      wildcardSequence: count,
+      gamesPlayed: count,
+      wins: count,
+      losses: count,
+      otLosses: count,
+      points: count,
+      goalFor: count,
+      goalAgainst: count,
+      l10Wins: count,
+      l10Losses: count,
+      l10OtLosses: count,
+      homeWins: count,
+      homeLosses: count,
+      homeOtLosses: count,
+      roadWins: count,
+      roadLosses: count,
+      roadOtLosses: count,
       // Absent at 0 games played; the mapper requires them after that.
       winPctg: z.number().optional(),
       streakCode: z.string().optional(),

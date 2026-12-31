@@ -71,7 +71,9 @@ function skaterStats(stints: RawSkater[]) {
     toiPerGameSeconds:
       only && !other
         ? only.avgTimeOnIcePerGame
-        : total(stints, (s) => s.avgTimeOnIcePerGame * s.gamesPlayed) / gamesPlayed,
+        : gamesPlayed === 0
+          ? 0
+          : total(stints, (s) => s.avgTimeOnIcePerGame * s.gamesPlayed) / gamesPlayed,
   };
 }
 

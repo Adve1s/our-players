@@ -1,6 +1,14 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { GameStanding, League, PastRecord, Standing, TeamRecord } from '@our-players/shared';
-import { and, eq, gt, inArray, lt, min, ne, type SQL, sql } from 'drizzle-orm';
+import {
+  type GameStanding,
+  type League,
+  type PastRecord,
+  type Standing,
+  standingSchema,
+  type TeamRecord,
+} from '@our-players/shared';
+import { and, eq, gt, gte, inArray, lt, min, ne, notInArray, type SQL, sql } from 'drizzle-orm';
+import * as z from 'zod';
 import type { Db } from './client';
 import { playedOrPlaying } from './games';
 import { games, standings, teams } from './schema';
@@ -28,46 +36,69 @@ export async function upsertStandings(
   if (rows.length === 0) return 0;
   const stored = await leagueTeams(db, league);
   // Every row is checked before anything is written: one unknown team rejects the batch.
-  const values = rows.map(({ teamExternalId, teamAbbrev, ...row }) => {
+  const values = rows.map((r) => {
+    const { teamExternalId, teamAbbrev, ...row } = r;
+    // The API parses what it reads, so a value out of range must not get in.
+    const checked = standingSchema.safeParse(r);
+    if (!checked.success) {
+      throw new Error(`standings ${league}/${teamAbbrev}: ${z.prettifyError(checked.error)}`);
+    }
     const [team, other] = stored.filter((t) => isTeam(t, { teamExternalId, teamAbbrev }));
     if (!team) throw new Error(`unknown team ${league}/${teamAbbrev}`);
     if (other) throw new Error(`ambiguous team ${league}/${teamAbbrev}`);
     return { ...row, teamId: team.id };
   });
-  const written = await db
-    .insert(standings)
-    .values(lastByKey(values, (v) => String(v.teamId)))
-    .onConflictDoUpdate({
-      target: standings.teamId,
-      ...conflictUpdate(
-        standings,
-        [
-          'season',
-          'fullName',
-          'conference',
-          'division',
-          'conferenceRank',
-          'divisionRank',
-          'wildcardRank',
-          'gamesPlayed',
-          'wins',
-          'losses',
-          'otLosses',
-          'points',
-          'winPct',
-          'gamesBehind',
-          'scoredPerGame',
-          'allowedPerGame',
-          'lastTen',
-          'streak',
-          'home',
-          'away',
-        ],
-        'updatedAt',
-      ),
-    })
-    .returning({ teamId: standings.teamId });
-  return written.length;
+  // A row the new table no longer has would stay in the public table for good. Last season's rows stay: a new
+  // season's table can start with only some of the teams.
+  const seasons = values.map((v) => v.season).sort();
+  const stale = and(
+    inArray(
+      standings.teamId,
+      stored.map((t) => t.id),
+    ),
+    notInArray(
+      standings.teamId,
+      values.map((v) => v.teamId),
+    ),
+    gte(standings.season, seasons[0] as string),
+  );
+  return db.transaction(async (tx) => {
+    const removed = await tx.delete(standings).where(stale).returning({ teamId: standings.teamId });
+    const written = await tx
+      .insert(standings)
+      .values(lastByKey(values, (v) => String(v.teamId)))
+      .onConflictDoUpdate({
+        target: standings.teamId,
+        ...conflictUpdate(
+          standings,
+          [
+            'season',
+            'fullName',
+            'conference',
+            'division',
+            'conferenceRank',
+            'divisionRank',
+            'wildcardRank',
+            'gamesPlayed',
+            'wins',
+            'losses',
+            'otLosses',
+            'points',
+            'winPct',
+            'gamesBehind',
+            'scoredPerGame',
+            'allowedPerGame',
+            'lastTen',
+            'streak',
+            'home',
+            'away',
+          ],
+          'updatedAt',
+        ),
+      })
+      .returning({ teamId: standings.teamId });
+    return removed.length + written.length;
+  });
 }
 
 type GameRow = typeof games.$inferSelect;

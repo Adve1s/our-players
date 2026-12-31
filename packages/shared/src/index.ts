@@ -73,6 +73,7 @@ export {
   gameStandingSchema,
   type PastRecord,
   type Standing,
+  standingSchema,
   type TeamRecord,
 } from './standings';
 export {
