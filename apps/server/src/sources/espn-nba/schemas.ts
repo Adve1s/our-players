@@ -49,7 +49,7 @@ export const scoreboardEventSchema = z.object({
 export const scoreboardSchema = z.object({ events: z.array(scoreboardEventSchema).max(MAX_GAMES) });
 
 export const standingsSchema = z.object({
-  // One per conference. With one missing, its 15 teams would be deleted as no longer in the table.
+  // One per conference. One alone is half a table.
   children: z
     .array(
       z.object({
@@ -117,6 +117,7 @@ export const summarySchema = z.object({
           ),
         }),
       )
+      .max(2)
       .optional(),
   }),
 });

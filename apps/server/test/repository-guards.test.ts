@@ -111,6 +111,13 @@ describe('repository guards', () => {
       expect(await upsertGames(db, [swapped])).toBe(1);
       await upsertGames(db, [nhlGame]);
       await db.update(games).set({ boxscoreFetchedAt: new Date() });
+      // The same two teams the other way round: every line still has its team.
+      const turned = {
+        ...nhlGame,
+        homeTeamExternalId: nhlGame.awayTeamExternalId,
+        awayTeamExternalId: nhlGame.homeTeamExternalId,
+      } satisfies Game;
+      expect(await upsertGames(db, [turned])).toBe(1);
       await expect(upsertGames(db, [swapped])).rejects.toThrow('teams changed after its box score');
     });
 

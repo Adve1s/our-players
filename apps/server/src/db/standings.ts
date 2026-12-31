@@ -14,6 +14,9 @@ import { playedOrPlaying } from './games';
 import { games, standings, teams } from './schema';
 import { conflictUpdate, lastByKey } from './upsert';
 
+// A replaced team leaves one row behind; more than two missing means the source cut its table short.
+const MAX_REMOVED = 2;
+
 type TeamRef = Pick<Standing, 'teamExternalId' | 'teamAbbrev'>;
 
 const leagueTeams = (db: Db, league: League) =>
@@ -64,6 +67,9 @@ export async function upsertStandings(
   );
   return db.transaction(async (tx) => {
     const removed = await tx.delete(standings).where(stale).returning({ teamId: standings.teamId });
+    if (removed.length > MAX_REMOVED) {
+      throw new Error(`standings ${league}: the new table leaves out ${removed.length} teams`);
+    }
     const written = await tx
       .insert(standings)
       .values(lastByKey(values, (v) => String(v.teamId)))

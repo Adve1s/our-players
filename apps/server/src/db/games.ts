@@ -118,7 +118,10 @@ export async function upsertGames(db: Db, list: readonly Game[]): Promise<number
     const awayTeamId = teamId(awayTeamExternalId);
     // Its stat lines would belong to neither side, and every page with one of them would fail.
     const before = withBoxScore.get(g.publicId);
-    if (before && (before.home !== homeTeamId || before.away !== awayTeamId)) {
+    if (
+      before &&
+      ![before.home, before.away].every((id) => id === homeTeamId || id === awayTeamId)
+    ) {
       fail('its teams changed after its box score was stored');
     }
     return {

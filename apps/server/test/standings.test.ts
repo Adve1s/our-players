@@ -202,6 +202,19 @@ describe('upsertStandings', () => {
     expect(await db.select().from(standings)).toHaveLength(3);
   });
 
+  it('refuses a table that leaves out three teams of this season: it is cut short', async () => {
+    const more = ['1', '3', '4'].map((externalId) => ({
+      ...cbj,
+      externalId,
+      name: externalId,
+      abbrev: `T${externalId}`,
+    }));
+    await upsertTeams(db, more);
+    await upsertStandings(db, 'NHL', [...table, ...more.map((t) => row({ teamAbbrev: t.abbrev }))]);
+    await expect(upsertStandings(db, 'NHL', table)).rejects.toThrow('leaves out 3 teams');
+    expect(await db.select().from(standings)).toHaveLength(5);
+  });
+
   // Seen 2026-09-30: the new season's table starts with only some of the teams.
   it("keeps last season's row of a team the new table does not have yet", async () => {
     await upsertStandings(db, 'NHL', [cbjRow, { ...nyiRow, season: '2025-26' }]);

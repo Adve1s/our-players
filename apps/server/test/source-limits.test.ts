@@ -114,6 +114,7 @@ const cases: [string, () => unknown, (raw: unknown) => unknown, [string, Change]
         set('', 'boxscore', 'players', 0, 'statistics', 0, 'athletes', 0, 'athlete', 'id'),
       ],
       ['hundreds of athletes', grow(300, 'boxscore', 'players', 0, 'statistics', 0, 'athletes')],
+      ['a third team', grow(3, 'boxscore', 'players')],
     ],
   ],
   [
