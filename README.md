@@ -3,7 +3,7 @@
 A nationality-first sports tracker: it shows how athletes from the countries you follow (default: Latvia) did in NHL and NBA games last night — a morning recap. A hobby project; Claude writes most of the code.
 
 - **Web app:** https://ourplayers.adveis.dev (works as a home-screen app on iPhone too)
-- **Android:** in Google Play's closed testing as `dev.adveis.ourplayers`, by invitation only
+- **Android:** https://play.google.com/store/apps/details?id=dev.adveis.ourplayers
 - **Privacy policy:** https://ourplayers.adveis.dev/privacy
 
 Data comes from the public NHL and ESPN web APIs. Not affiliated with or endorsed by the NHL, the NBA, their teams or ESPN.

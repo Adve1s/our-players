@@ -28,37 +28,31 @@ For Claude: these override the superpowers skills. Read them before the first sk
 - Ponytail stays at `full`: `ultra` challenges requirements, and here the criteria are the contract. LSP diagnostics are hints; `pnpm verify` decides.
 - While a plan runs, superpowers' four stops apply plus one: a red-phase test or a fixture looks wrong. Everything else becomes a `Ruling:` line in the ledger, and its five-round fix loop replaces CLAUDE.md's "fails twice".
 
-## S15 — Production access + runbook
+## S15 — Runbook
 
-**When:** you start it once 12+ testers have been opted in for 14 continuous days.
+Production access is granted and the app is public since 2026-12-31, so only the runbook is left of this session.
 
-**Goal:** the production-access answers and the runbook are ready and merged. After the merge you apply and, once approved, release the app publicly, with no PR waiting for Google.
+**Goal:** `docs/RUNBOOK.md` says what to do when something breaks or a season turns.
 
-Branch `s15-launch`, medium effort, on your machine.
+Branch `s15-runbook`, medium effort, on your machine.
 
 **In scope**
-- Draft the production-access answers (`docs/store/production-access.md`) from your private tester notes, with no tester names or emails (the repo is public).
-- Fix tester-reported issues first, each in its own bug-fix session (template below).
-- Check `docs/store/play-requirements.md` against Google's current rules.
-- `docs/SECURITY-CHECKS.md` re-run before the production release; results in the pull request (VISION §12).
 - `docs/RUNBOOK.md`: upstream breakage (detect via the staleness alert and `job_runs` → record a fresh fixture → red test → fix the adapter), season rollover, adding a nationality override, adding a league (checklist), switching NHL to the ESPN backup.
 
 **Acceptance criteria**
-1. Answers saved in `docs/store/production-access.md`.
-2. `RUNBOOK.md` covers the five scenarios.
-3. Security re-run results in the pull request (run with you).
-4. `pnpm verify` green.
+1. `RUNBOOK.md` covers the five scenarios.
+2. `pnpm verify` green.
 
-**After merging, you (with Claude):** submit the application; Google says review usually takes seven days or less. If it asks for more testing, carry on adding testers. Once it's approved, release to production. Afterwards, one more `/walkthrough the whole system end to end` for yourself.
+**After merging:** one more `/walkthrough the whole system end to end` for yourself.
 
 ```text
-Session S15 — Production access + runbook. Create branch `s15-launch` from the latest `main`.
+Session S15 — Runbook. Create branch `s15-runbook` from the latest `main`.
 
-Read docs/PROGRESS.md, docs/SESSIONS.md (the rules, and §S15 as the contract), docs/VISION.md §11, and docs/store/. First run the tests.
+Read docs/PROGRESS.md and docs/SESSIONS.md (the rules, and §S15 as the contract). First run the tests.
 
-Brainstorm with §S15 as the spec. The design must cover: the production-access answers based on our real closed test (ask me for tester feedback and numbers); the RUNBOOK.md outline per scenario, grounded in how the code actually works (cite files).
+Brainstorm with §S15 as the spec. The design must cover the RUNBOOK.md outline per scenario, grounded in how the code actually works (cite files).
 
-Then plan and write them. Then tell me it's ready for /handoff. After I've merged, walk me through the application and release steps.
+Then plan and write it. Then tell me it's ready for /handoff.
 ```
 
 ## Templates
