@@ -40,7 +40,8 @@ const listen = ({ db }: DbHandle, port: number, clock: string) =>
       log: createLogger(),
       corsOrigins: ['http://localhost:8091'],
     });
-    serve({ fetch, port }, () => ok());
+    // Loopback, as the web build beside it: without a hostname Node listens on every interface.
+    serve({ fetch, port, hostname: '127.0.0.1' }, () => ok());
   });
 await listen(handle, 3101, '2026-03-24T12:00:00Z');
 await listen(playoffs, 3102, '2026-04-26T12:00:00Z');
