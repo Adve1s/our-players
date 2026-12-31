@@ -109,7 +109,7 @@ export function createApp({ db, now, log, corsOrigins = [], rateLimitPerMinute }
   app.use('/v1/*', cors({ origin: [...corsOrigins], allowMethods: ['GET'] }));
   // After CORS, so a browser can read the 429.
   if (rateLimitPerMinute !== undefined) {
-    // Every path: the health checks query the database and an unknown path writes a log line (D-098).
+    // Every path, because the health checks query the database too (D-059).
     app.use(rateLimit({ limit: rateLimitPerMinute, windowMs: 60_000, now }));
   }
 
