@@ -139,6 +139,7 @@ const cases: [string, () => unknown, (raw: unknown) => unknown, [string, Change]
     () => loadFixture('espn-nba', 'standings', '2026'),
     mapNbaStandings,
     [
+      ['a table with only one conference', (raw) => list(raw, 'children').splice(1)],
       ['a malformed team ID', set('07', 'children', 0, 'standings', 'entries', 0, 'team', 'id')],
       [
         'a record too long to be one',
@@ -163,4 +164,13 @@ describe.each(cases)('%s', (_source, load, map, changes) => {
     change(raw);
     expect(() => map(raw)).toThrow(/invalid payload|malformed|does not fit its start/);
   });
+});
+
+// A postponed game may keep its old date or start for weeks.
+it.each(['PPD', 'CNCL'])('takes a game marked %s whose date no longer fits its start', (state) => {
+  const raw = loadFixture('nhl', 'score', '2026-01-17');
+  set('2026-04-10', 'games', 0, 'gameDate')(raw);
+  expect(() => mapScore(raw)).toThrow('does not fit its start');
+  set(state, 'games', 0, 'gameScheduleState')(raw);
+  expect(() => mapScore(raw)).not.toThrow();
 });

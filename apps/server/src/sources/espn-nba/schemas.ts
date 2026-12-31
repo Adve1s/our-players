@@ -49,30 +49,32 @@ export const scoreboardEventSchema = z.object({
 export const scoreboardSchema = z.object({ events: z.array(scoreboardEventSchema).max(MAX_GAMES) });
 
 export const standingsSchema = z.object({
-  // One per conference.
-  children: z.array(
-    z.object({
-      abbreviation: z.string(),
-      standings: z.object({
-        season: z.int(),
-        seasonType: z.int(),
-        entries: z.array(
-          z.object({
-            team: z.object({ id, abbreviation: z.string(), displayName: z.string() }),
-            // Numbers come as `value`, records as `summary`; the mapper requires the ones it reads.
-            stats: z.array(
-              z.object({
-                type: z.string(),
-                value: z.number().optional(),
-                displayValue: z.string().optional(),
-                summary: z.string().optional(),
-              }),
-            ),
-          }),
-        ),
+  // One per conference. With one missing, its 15 teams would be deleted as no longer in the table.
+  children: z
+    .array(
+      z.object({
+        abbreviation: z.string(),
+        standings: z.object({
+          season: z.int(),
+          seasonType: z.int(),
+          entries: z.array(
+            z.object({
+              team: z.object({ id, abbreviation: z.string(), displayName: z.string() }),
+              // Numbers come as `value`, records as `summary`; the mapper requires the ones it reads.
+              stats: z.array(
+                z.object({
+                  type: z.string(),
+                  value: z.number().optional(),
+                  displayValue: z.string().optional(),
+                  summary: z.string().optional(),
+                }),
+              ),
+            }),
+          ),
+        }),
       }),
-    }),
-  ),
+    )
+    .refine((c) => c.length !== 1, 'only one conference'),
 });
 
 const rowFields = {
