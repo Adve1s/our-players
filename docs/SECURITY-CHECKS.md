@@ -14,7 +14,7 @@ How to re-run the security audit by hand: the scanners, the manual checklist wit
 | Every Monday, automatically | The **Audit** workflow (`.github/workflows/audit.yml`) runs `pnpm audit` (fails on high) and the API's runtime dependencies alone (fails on moderate). A red run emails you: read the advisory, then fix (an update or an `overrides` entry in `pnpm-workspace.yaml`) or accept it (an `audit.ignore` entry with the reason). |
 | After adding or upgrading a dependency | Section 2: `pnpm audit`. After an Expo SDK upgrade also re-check the accepted D1 and D3 advisories (section 5): the upgrade may fix them, then delete their `ignore` lines. |
 | Monthly | Section 2: `pnpm audit` and `trivy image`. Section 6: host updates and image pulls. |
-| Before S15 (public launch) | Everything: sections 2, 3 (a codebase scan) and 4. |
+| Before a big release | Everything: sections 2, 3 (a codebase scan) and 4. |
 | Before uploading an Android build | Section 4.4, "The built app". |
 
 ## 2. Scanners
@@ -32,7 +32,7 @@ Success: the first ends with `All found vulnerabilities were already reviewed an
 ```bash
 trivy fs --scanners vuln,secret,misconfig --skip-dirs '**/node_modules,apps/mobile/dist,apps/server/.data' --skip-files '**/.env' .
 ```
-Success: `pnpm-lock.yaml` shows only the accepted D1/D3 packages (section 5): uuid (D1), minimatch and glob (D3), and plist 3 (`CVE-2026-124078`, a false alarm: GitHub's advisory covers only plist 5.0.0), `Dockerfile` only `DS-0026` (no `HEALTHCHECK`, accepted X3), and no secrets.
+Success: `pnpm-lock.yaml` shows only the accepted D1/D3 packages (section 5): uuid (D1), minimatch and glob (D3), and plist 3 (`CVE-2026-124078`, a false alarm: GitHub's advisory covers only plist 5.0.0), `Dockerfile` only `DS-0026` (no `HEALTHCHECK`, accepted X3) and `DS-0002` (runs as root: a false alarm, the distroless `:nonroot` base sets the user), and no secrets.
 
 **Secrets in the git history:**
 ```bash
@@ -72,7 +72,7 @@ Success: `0` (the accepted D1 and D3 advisories, section 5, are dismissed on Git
 
 The `claude-security` plugin (`/claude-security`) reasons about logic and cross-file flaws the scanners can't see. It costs real usage, so:
 - **Scan changes** on a pull request that touches `apps/server/src/api/`, `deploy/`, `.github/workflows/` or `.claude/settings.json`: `/claude-security` → scan changes → this branch. Cheap, minutes.
-- **Scan the codebase** (whole repository, effort `high`) before S15, and after a big change to the API, the deploy or the CI. The first one took ~19 minutes and ~1.07M subagent tokens; plan it for a day with usage to spare.
+- **Scan the codebase** (whole repository, effort `high`) before a big release, and after a big change to the API, the deploy or the CI. The first one took ~19 minutes and ~1.07M subagent tokens; plan it for a day with usage to spare.
 
 Success: no Critical or High finding. Every finding gets a severity and a decision: fixed, or accepted with the reason in section 5. The report folder `CLAUDE-SECURITY-<timestamp>/` ignores itself in git: never commit it.
 
@@ -259,7 +259,7 @@ These show up in a re-run on purpose. Anything else is new.
 | X2 | Host: a few packages upgradable. | Unattended-upgrades applies security updates daily but never reboots for a new kernel: section 6 does that monthly. |
 | X3 | Dockerfile without `HEALTHCHECK`; zizmor `concurrency-limits` and `anonymous-definition`; a 404 echoes the request path; Caddy's error log keeps request headers; `android:allowBackup="true"`; Dependabot security updates off. | `compose.yaml` has the health check; overlapping CI runs are harmless; workflow names are cosmetic; the 404 body is JSON, so the echo can't run as script; the error log had no IPs or query strings (section 4.3); the backup holds only preferences and restores to the same Google account; Dependabot alerts and the weekly Audit report problems, and updates are made by hand. |
 
-**Last full re-run:** 2026-11-23, before the closed test: everything passed after fixing new `hono` and `node-forge` advisories.
+**Last full re-run:** 2026-12-31, at the public launch: sections 2 and 4 passed after updating `node-forge`, `ua-parser-js` and `js-yaml`, except what only the owner can confirm (4.5: two-factor login, the Cloudflare token). The codebase scan (section 3, effort `medium`) found no Critical or High; its Medium and Low findings wait for their own session. Two newer advisories in `glob` 13 (`GHSA-ph72-6qx5-m2gq` moderate, `GHSA-w4g8-mp59-hhc3` low) still show in `pnpm audit`: the build tooling of D3, not accepted yet. Section 6 was done the same day.
 
 ## 6. Monthly host routine
 

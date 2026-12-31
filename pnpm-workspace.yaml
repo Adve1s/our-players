@@ -19,7 +19,7 @@ minimumReleaseAge: 1440
 
 overrides:
   # GHSA-86w9-cpqp-85rv, GHSA-w4xr-hqv8-ch44, GHSA-6cv4-p8m7-4r25 and two more, GHSA-w73w-hhm4-q25p, in @expo/cli.
-  node-forge: "^1.4.4"
+  node-forge: "^1.5.0"
   # GHSA-xjj6-f33q-929c, GHSA-4w7w-5xrc-9h26, GHSA-2m5v-pch6-74hx, GHSA-qrxm-fqhp-jwvm, via wrangler > miniflare.
   # shortcut: overrides miniflare's exact undici pin, drop it once wrangler ships a miniflare with undici ≥7.30.1
   "undici@7": "^7.30.1"

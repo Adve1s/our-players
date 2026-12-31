@@ -1,6 +1,6 @@
 # Testers
 
-Google needs at least 12 testers opted in continuously for 14 days before a personal account can apply for production (`play-requirements.md`). There's no rush and no session open: add people as you meet them. How to add one is in `release.md` ("Add a tester").
+Google needs at least 12 testers opted in continuously for 14 days before a personal account can apply for production (`play-requirements.md`). **This is done:** the app is public since 2026-12-31, and testers may leave. The rest of this file is for a test of a later app or version. How to add a tester is in `release.md` ("Add a tester").
 
 The repo is public, so no tester's name or email ever goes in it. That includes this file.
 
@@ -33,15 +33,15 @@ Thank you!
   Thanks for testing Our Players! A quick nudge: if you haven't yet, try opening a player's page or changing the countries you follow, and tell me anything that seemed off. And please stay in the test until I tell you it's done.
   ```
 
-- **Nobody opts out until S15 is done.** Google doesn't say what happens if someone leaves after their 14 days, so keep everyone in until production access is approved. Then thank them and let them know they can leave.
+- **Nobody opts out until production access is approved.** Google doesn't say what happens if someone leaves after their 14 days, so keep everyone in until then. After that, thank them and let them know they can leave.
 - **Use counts too.** Google sets no minimum, but it asks about usage, and too little can mean more testing.
 
 ## Your private notes
 
-Keep these outside the repo, in a note only you can see. S15's production-access answers need them:
+Keep these outside the repo, in a note only you can see. The production application asks about them:
 
 - the date Google approved the closed-track release;
 - when each person joined;
 - any feedback they gave and what you did about it.
 
-Found a bug, or someone reported one? Come back for a normal bug-fix session, then ship it as `release.md` says ("Ship an update"). When 12 or more have been opted in for 14 days in a row, come back and start S15.
+Found a bug, or someone reported one? Come back for a normal bug-fix session, then ship it as `release.md` says ("Ship an update").

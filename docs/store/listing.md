@@ -1,6 +1,6 @@
 # Store listing
 
-The text to paste into the Play Console's store listing, for the closed track and later for production. Each of the next three sections holds only the text to paste. Copy it as it stands: a test in `apps/mobile/test/store-config.test.ts` keeps each one inside Google's limit.
+The text to paste into the Play Console's store listing, for every track. Each of the next three sections holds only the text to paste. Copy it as it stands: a test in `apps/mobile/test/store-config.test.ts` keeps each one inside Google's limit.
 
 **Where it goes:** Play Console → your app → Grow users → Store presence → Store listings → the default listing. Console menu names change, so look for the nearest match.
 

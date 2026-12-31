@@ -3,12 +3,12 @@
 **Current state** is rewritten at each `/handoff` and loads by itself at the start of every session. The lists below it hold only what is still open: delete an item when it's done. History is in git and the pull requests.
 
 ## Current state
-- **v1 is live** on Android (Google Play's closed track) and the web; the look is D-091. Nothing is in progress.
-- **Last session:** Play release 1.3.0 built from `1a3c862` (the merge of PR #61), checked with §4.4 and on a real phone, and sent for review (branch `chore-1-3-0-in-review`).
-- **Production** runs `3cac168` since 2026-12-26 (D-095, migration `0005`); rollback image `b4bf49f`. **Nothing waits for a deploy:** what came after it changes only comments on the server. The web app deploys itself on each merge.
-- **Google Play:** 1.3.0 (versionCode 8) is the last build sent (closed track, 2026-12-26), with new listing text and screenshots. The API must keep working with 1.2.0 until testers have updated.
-- **Next:** S15 (`docs/SESSIONS.md`) once 12+ testers have been opted in for 14 days in a row. Until then only bug fixes and small changes, with the templates there.
-- **Dates:** host maintenance late January (`docs/SECURITY-CHECKS.md` section 6; also check that kernel 6.8.0-163, held back by apt, is in, and give the other projects on the host memory limits); the TLS certificate runs until 2027-03-24 and renews itself; the real playoff schedule in early April 2027 (`docs/DEPLOY.md`, end of section 7).
+- **v1 is public** on Google Play since 2026-12-31 (https://play.google.com/store/apps/details?id=dev.adveis.ourplayers) and on the web; the look is D-091.
+- **Last session:** the public launch. 1.3.0 went from the closed track to production in every country; the security checks were re-run, the advisories in `node-forge`, `ua-parser-js` and `js-yaml` fixed, and the host updated and restarted (branch `chore-launch-and-advisories`).
+- **Production** runs `3cac168` since 2026-12-26 (D-095, migration `0005`); rollback image `b4bf49f`. **Nothing waits for a deploy.** The web app deploys itself on each merge.
+- **Google Play:** 1.3.0 (versionCode 8) is live in production. The API must keep working with released versions: people update when they like.
+- **Next:** a session for the findings of the codebase scan of 2026-12-31 (2 Medium, 25 Low; the report is in the git-ignored `CLAUDE-SECURITY-20261230-224500/`), then S15, now only the runbook (`docs/SESSIONS.md`).
+- **Dates:** the next host maintenance late January (`docs/SECURITY-CHECKS.md` section 6; also give the other projects on the host memory limits); from 1 February 2027 updates must support 16 KB memory pages (`docs/store/release.md`, Notes); the TLS certificate runs until 2027-03-24 and renews itself; the real playoff schedule in early April 2027 (`docs/DEPLOY.md`, end of section 7).
 
 ## Known issues
 - NBA opening week: ESPN's table with teams that haven't played yet couldn't be observed. The `standings` job may fail loudly and the NBA table stay out of date until the mapper is fixed (D-081).
@@ -52,7 +52,7 @@ Out of scope for now, true on 2026-12-26. Limits the code already names in a `sh
 - A standings outage under 50 h raises no alert, but games that start during it keep an old record until `backfill` is run (`docs/DEPLOY.md` section 8). One lasting the whole day the regular season ends leaves round 1 seeded from the table before it; games played correct the pairs.
 - An NHL game page shows records without a place, because a game stores only the conference place (D-083): storing the division's needs the job, the API and a backfill.
 - Before December 2027: keep records off the NBA Cup final on the server (`competitions[].type.abbreviation` `"CC"`), or the app adds its result to a frozen record (D-084).
-- A 90-day cap on host logs would allow Data safety's deletion badge and a firmer privacy policy (D-071): reconsider in S15.
+- A 90-day cap on host logs would allow Data safety's deletion badge and a firmer privacy policy (D-071).
 
 **Development**
 - Expo 58.1 and React Native 0.88.2 are out (`expo install --check`); 0.88.2 fixes Android 15+ text losing its last line. Tried on 2026-12-26 and left out of 1.3.0: with them `pnpm screenshots --only game-basketball` finds the first "Final/OT" hidden, cause not looked into. `@react-native/metro-config` then needs an override to the same version as React Native. Three accepted advisories (zod 3, uuid 7, glob 13) go away with it.

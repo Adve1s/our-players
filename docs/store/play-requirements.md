@@ -1,6 +1,6 @@
 # Google Play requirements
 
-Read on 2026-11-04 from Google's help pages, for a personal developer account. Google changes these without notice, so re-check them at the start of S15. Marked *(not from Google)* where only third-party guides say it.
+Read on 2026-11-04 from Google's help pages, for a personal developer account. Google changes these without notice, so re-check them before relying on one. Marked *(not from Google)* where only third-party guides say it.
 
 ## Before anyone can test
 

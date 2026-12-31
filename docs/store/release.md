@@ -50,11 +50,11 @@ Merge the change to `main` first, so what's built is what was reviewed.
    Success: it ends with a link to the finished build on expo.dev.
 3. **Download the AAB** from that page's download button (or expo.dev → the `our-players` project → Builds).
 4. **Check the build** with `docs/SECURITY-CHECKS.md` §4.4, "The built app". Don't upload it if an unexpected permission shows up: tell Claude first.
-5. **Upload.** Play Console → your app → Test and release → Testing → the track (Closed testing for testers, Internal testing to try it on your own phone first) → Create new release → upload the AAB.
+5. **Upload.** Play Console → your app → Test and release → **Production** → Create new release → upload the AAB. To try it on your own phone first, upload it under Testing → Internal testing, then use **Add from library** in Production for the same build. Check the page's title before you create the release: Open testing looks the same.
 6. **Write release notes:** a sentence or two in plain English, for example "Fixes a crash on the player page."
-7. **Roll out.** Next → check the warnings → Save → start the rollout. On the closed track this may then need "Send for review" under Publishing overview; the console's wording may differ.
+7. **Roll out.** Next → check the warnings → Save. Then Publishing overview must list the release under **Production**, and nothing under a testing track you didn't mean: wait for the quick checks, then **Submit changes for review**. With managed publishing off it goes live by itself once approved (the first one took under an hour).
 
-Success: the release's status moves to in review or published, and testers get the update through Google Play with nothing to do.
+Success: the release's status moves to in review or published, and everyone gets the update through Google Play with nothing to do.
 
 If the change adds an SDK, a logged field or a permission, redo `data-safety.md` first.
 
@@ -70,7 +70,7 @@ Success: the app installs on your phone and Today loads from the production API.
 
 ## Before a review with changed forms
 
-The closed track is live since 2026-11-24. If an update changes what the forms say (a logged field, an SDK, a permission, the policy), do these before sending it for review:
+The app is public since 2026-12-31. If an update changes what the forms say (a logged field, an SDK, a permission, the policy), do these before sending it for review:
 
 1. Deploy the API if the change is there (`docs/DEPLOY.md` §3), then run `docs/SECURITY-CHECKS.md` §4.3's four log checks. All must print `0`; anything else: stop and tell Claude.
 2. Check the privacy page by its text, because a missing page still answers 200:
