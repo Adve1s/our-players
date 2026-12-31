@@ -73,6 +73,21 @@ const CACHE_CONTROL = 'public, max-age=0, s-maxage=60';
 const errorBody = (c: Context, status: ContentfulStatusCode, code: string, message: string) =>
   c.json({ error: { code, message } } satisfies ErrorResponse, status);
 
+// Long enough for every real path. The log keeps 50 MB, so 16 KB paths would push it all out in 3,300 requests.
+const LOGGED_PATH_MAX = 200;
+const loggedPath = (c: Context): string => c.req.path.slice(0, LOGGED_PATH_MAX);
+
+// Callers that come while an answer is being worked out share it, so any number of them cost one set of queries.
+function shareInFlight<T>(load: () => Promise<T>): () => Promise<T> {
+  let running: Promise<T> | undefined;
+  return () => {
+    running ??= load().finally(() => {
+      running = undefined;
+    });
+    return running;
+  };
+}
+
 export function createApp({ db, now, log, corsOrigins = [], rateLimitPerMinute }: ApiDeps): Hono {
   const app = new Hono();
 
@@ -85,7 +100,7 @@ export function createApp({ db, now, log, corsOrigins = [], rateLimitPerMinute }
     await next();
     log.info('request', {
       method: c.req.method,
-      path: c.req.path,
+      path: loggedPath(c),
       status: c.res.status,
       ms: Math.round(performance.now() - start),
     });
@@ -94,7 +109,8 @@ export function createApp({ db, now, log, corsOrigins = [], rateLimitPerMinute }
   app.use('/v1/*', cors({ origin: [...corsOrigins], allowMethods: ['GET'] }));
   // After CORS, so a browser can read the 429.
   if (rateLimitPerMinute !== undefined) {
-    app.use('/v1/*', rateLimit({ limit: rateLimitPerMinute, windowMs: 60_000, now }));
+    // Every path: the health checks query the database and an unknown path writes a log line (D-098).
+    app.use(rateLimit({ limit: rateLimitPerMinute, windowMs: 60_000, now }));
   }
 
   app.onError((err, c) => {
@@ -112,15 +128,16 @@ export function createApp({ db, now, log, corsOrigins = [], rateLimitPerMinute }
             query: err.query,
           }
         : { error: err.message };
-    log.error('request failed', { method: c.req.method, path: c.req.path, ...detail });
+    log.error('request failed', { method: c.req.method, path: loggedPath(c), ...detail });
     return errorBody(c, 500, 'INTERNAL', 'internal error');
   });
 
   app.notFound((c) => errorBody(c, 404, 'NOT_FOUND', `no route ${c.req.method} ${c.req.path}`));
 
+  const health = shareInFlight(() => loadHealth(db));
   app.get('/health', async (c) => {
     try {
-      return c.json(await loadHealth(db));
+      return c.json(await health());
     } catch (e) {
       log.error('health check failed', { error: errorMessage(e) });
       return errorBody(c, 503, 'UNAVAILABLE', 'database unavailable');
@@ -128,10 +145,11 @@ export function createApp({ db, now, log, corsOrigins = [], rateLimitPerMinute }
   });
 
   // For an external uptime monitor: 503 while ingestion has stalled, naming what is stale.
+  const dataHealth = shareInFlight(() => loadDataHealth(db, now()));
   app.get('/health/data', async (c) => {
     let reasons: string[];
     try {
-      reasons = await loadDataHealth(db, now());
+      reasons = await dataHealth();
     } catch (e) {
       log.error('data health check failed', { error: errorMessage(e) });
       return errorBody(c, 503, 'UNAVAILABLE', 'database unavailable');

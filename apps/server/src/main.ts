@@ -24,6 +24,11 @@ const shutdown = () => {
   if (stopping) return;
   stopping = true;
   if (scheduler) console.log('stopping scheduler: waiting for the running tick');
+  // A half-sent request would hold the close open; every real answer is out by then.
+  const cut = setTimeout(() => {
+    if (server && 'closeAllConnections' in server) server.closeAllConnections();
+  }, 5_000);
+  cut.unref();
   // The server closes first, so no request arrives while the scheduler stops or after the DB is gone.
   new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()))
     .then(() => scheduler?.stop())
@@ -68,6 +73,9 @@ function start() {
       console.log(`API listening on http://localhost:${info.port}`);
     },
   );
+
+  // Node waits forever by default, and an answer nobody reads stays in memory: enough of them would fill the container.
+  server.setTimeout(30_000);
 
   if (schedulerEnabled) {
     const client = createPoliteClient({ userAgent: userAgent(pkg.version, contactUrl) });
