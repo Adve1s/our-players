@@ -175,12 +175,13 @@ export function pgliteHandle(client: PGlite): DbHandle {
 export function openPostgres(url: string, log: Logger = createLogger()): DbHandle {
   // shortcut: CI only starts the API on Postgres (its `image` job); the tests run on PGlite
   // Four at most: the host has one CPU, so more don't answer sooner, and each holds up to about 5 MB.
-  // The timeouts make a request fail instead of waiting without end behind a stuck query or a full pool.
+  // The timeouts make a request fail instead of waiting without end behind a stuck query or a full pool. Together
+  // they stay under the server's 30 s socket timeout (main.ts), so the client still gets the error.
   const pool = new Pool({
     connectionString: url,
     max: 4,
-    connectionTimeoutMillis: 10_000,
-    statement_timeout: 30_000,
+    connectionTimeoutMillis: 5_000,
+    statement_timeout: 15_000,
   });
   // An idle client's error (e.g. Postgres restarting) is emitted on the pool; unhandled, it would crash the API.
   // The pool drops that client and opens a new one on the next query.
