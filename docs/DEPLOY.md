@@ -44,11 +44,11 @@ internet ──443/80──▶ the host's Caddy (TLS) ──▶ api:3001 (Hono +
 
 1. **Domain:** `adveis.dev`, registered at Cloudflare (Domains → Registrations), auto-renew on.
 2. **Linode:** create it as the `server` repo's README says. Note its IPv4 address: that's `<server-ip>`.
-3. **Cloudflare DNS:** adveis.dev → DNS → Records → Add record: type `A`, name `api.ourplayers`, IPv4 address `<server-ip>`, proxy status **DNS only** (grey cloud). Caddy gets its own certificate, and behind Cloudflare's proxy every visitor would share Cloudflare's addresses in the rate limit. Optionally an `AAAA` record with the Linode's IPv6 address, also DNS only. Check **on your computer**:
+3. **Cloudflare DNS:** adveis.dev → DNS → Records → Add record: type `A`, name `api.ourplayers`, IPv4 address `<server-ip>`, proxy status **DNS only** (grey cloud). Caddy gets its own certificate, and behind Cloudflare's proxy every visitor would share Cloudflare's addresses in the rate limit. Check **on your computer**:
    ```bash
    getent hosts api.ourplayers.adveis.dev
    ```
-   Success: it prints `<server-ip>` (or the IPv6 address). If it prints nothing, wait a few minutes for DNS.
+   Success: it prints `<server-ip>`. If it prints nothing, wait a few minutes for DNS.
 
 ### 2.2–2.6 The server
 

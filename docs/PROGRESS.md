@@ -48,7 +48,7 @@ Out of scope for now, true on 2026-12-26. Limits the code already names in a `sh
 - The NHL's `score` without `goals[]` would store 0–0 periods without an error (`nhl/games.ts`).
 - A fix a league makes more than a day after the final never reaches us (D-068). After that only `counts.correctionsFailed` in `job_runs` says a re-fetch failed.
 - A game stuck SCHEDULED or LIVE keeps showing "who plays" rows on its old date.
-- `standings/now` redirects, so each NHL run makes two requests while the polite client counts one. A job that throws loses the text of its earlier `run.fail` lines.
+- A job that throws loses the text of its earlier `run.fail` lines.
 - A standings outage under 50 h raises no alert, but games that start during it keep an old record until `backfill` is run (`docs/DEPLOY.md` section 8). One lasting the whole day the regular season ends leaves round 1 seeded from the table before it; games played correct the pairs.
 - An NHL game page shows records without a place, because a game stores only the conference place (D-083): storing the division's needs the job, the API and a backfill.
 - Before December 2027: keep records off the NBA Cup final on the server (`competitions[].type.abbreviation` `"CC"`), or the app adds its result to a frozen record (D-084).
@@ -58,7 +58,7 @@ Out of scope for now, true on 2026-12-26. Limits the code already names in a `sh
 - Expo 58.1 and React Native 0.88.2 are out (`expo install --check`); 0.88.2 fixes Android 15+ text losing its last line. Tried on 2026-12-26 and left out of 1.3.0: with them `pnpm screenshots --only game-basketball` finds the first "Final/OT" hidden, cause not looked into. `@react-native/metro-config` then needs an override to the same version as React Native. Three accepted advisories (zod 3, uuid 7, glob 13) go away with it.
 - `pnpm probe` checks only that each body is JSON, not its shape, and prints only at the end (~15 s).
 - The recording table (`apps/server/scripts/endpoints.ts`) still lists nine NHL stats addresses that have refused every request since November 2026, and `eas.json` a `development` profile that can't build. Tests expect both, so removing them means changing those tests.
-- `pnpm screenshots` leaves its API running after a SIGHUP, and that API listens on every network interface. `--store` needs production for `05-settings` (its country list), and store images show seed totals.
+- `pnpm screenshots` leaves its API running after a SIGHUP. `--store` needs production for `05-settings` (its country list), and store images show seed totals.
 - The mobile typecheck depends on generated, git-ignored types: a local run can pass where CI fails, and a new route needs `pnpm dev:mobile` or `expo customize tsconfig.json` once. Move `apps/mobile/.expo/types` and `expo-env.d.ts` aside to see what CI sees.
 - `deploy-web.yml` doesn't run for a change to only the root `package.json`, `pnpm-workspace.yaml` or `.tool-versions`: start it by hand.
 - The PGlite lock can stay after a crash if another process has taken its number, and a release at the wrong moment shows a raw ENOENT.
