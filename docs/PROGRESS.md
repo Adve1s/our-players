@@ -5,9 +5,9 @@
 ## Current state
 - **v1 is public** on Google Play since 2026-12-31 (https://play.google.com/store/apps/details?id=dev.adveis.ourplayers) and on the web; the look is D-091.
 - **Last session:** the findings of the codebase scan and the attack surface analysis of 2026-12-31, all decided: fixed (D-098, D-059) or accepted (`docs/SECURITY-CHECKS.md` section 5, S1 to S5). Branch `fix-security-findings`, PR #65.
-- **Production** runs `3cac168` since 2026-12-26 (D-095, migration `0005`); rollback image `b4bf49f`. **PR #65 waits for a deploy** (server only, no migration). After it, run `docs/DEPLOY.md` section 7 and check that the next `standings` and `results` runs succeed: the adapters now refuse values out of range, and a refused one names its field. The web app deploys itself on each merge.
+- **Production** runs `f4d9482` since 2026-12-31 (PR #65, server only, no migration); rollback image `3cac168`. In the first day after it every job of both leagues succeeded and all 13 finished games got their box score. **Nothing waits for a deploy.** The web app deploys itself on each merge.
 - **Google Play:** 1.3.0 (versionCode 8) is live in production. The API must keep working with released versions: people update when they like. The next build drops the `ourplayers:` link scheme: open it once on a phone before release, since no Android build has been tried without it.
-- **Next:** S15, now only the runbook (`docs/SESSIONS.md`). Owner: check that Cloudflare has no `AAAA` record for `api.ourplayers`; optional, a write timeout in the private `server` repo's Caddy (S3).
+- **Next:** S15, now only the runbook (`docs/SESSIONS.md`). Optional, owner: a write timeout in the private `server` repo's Caddy (S3).
 - **Dates:** the next host maintenance late January (`docs/SECURITY-CHECKS.md` section 6; also give the other projects on the host memory limits); from 1 February 2027 updates must support 16 KB memory pages (`docs/store/release.md`, Notes); the TLS certificate runs until 2027-03-24 and renews itself; the real playoff schedule in early April 2027 (`docs/DEPLOY.md`, end of section 7).
 
 ## Known issues
